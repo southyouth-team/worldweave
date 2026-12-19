@@ -1,0 +1,1341 @@
+{
+  "schemaVersion": "1.0.0",
+  "name": "Nanchang Institute of Science and Technology — campus guide digitization",
+  "source": {
+    "title": "南昌工学院校园导览图",
+    "publisher": "南昌工学院",
+    "url": "https://jxxy.ncpu.edu.cn/uploadfile/2024/07/10/1720599350110118.pdf",
+    "pdfPage": 5,
+    "sourceType": "illustrated-campus-guide",
+    "coordinateReference": "guide-image-pixel",
+    "imageBounds": {
+      "xMin": 125,
+      "yMin": 159,
+      "xMax": 1315,
+      "yMax": 877
+    },
+    "disclaimer": "手绘导览图数字化结果，仅用于恢复空间拓扑与相对布局；不是测绘成果，不具备地理坐标、真实尺寸或精确方位精度。"
+  },
+  "coordinateTransform": {
+    "description": "图像像素坐标，原点位于 PDF 第5页导览图左上角；后续配准时再转换至统一校园局部坐标。",
+    "xAxis": "right",
+    "yAxis": "down"
+  },
+  "features": [
+    {
+      "id": "campus-water-perimeter",
+      "type": "Polygon",
+      "category": "water",
+      "name": "外围水域",
+      "confidence": "high",
+      "source": "official-guide-trace",
+      "coordinates": [
+        [
+          [
+            125,
+            159
+          ],
+          [
+            1315,
+            159
+          ],
+          [
+            1315,
+            877
+          ],
+          [
+            125,
+            877
+          ],
+          [
+            125,
+            159
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "campus-main-island",
+      "type": "Polygon",
+      "category": "campus-area",
+      "name": "校园主体陆地区域",
+      "confidence": "medium",
+      "source": "official-guide-trace",
+      "coordinates": [
+        [
+          [
+            171,
+            190
+          ],
+          [
+            216,
+            178
+          ],
+          [
+            1204,
+            183
+          ],
+          [
+            1268,
+            206
+          ],
+          [
+            1291,
+            267
+          ],
+          [
+            1291,
+            752
+          ],
+          [
+            1259,
+            817
+          ],
+          [
+            1208,
+            846
+          ],
+          [
+            478,
+            847
+          ],
+          [
+            443,
+            821
+          ],
+          [
+            442,
+            663
+          ],
+          [
+            180,
+            663
+          ],
+          [
+            147,
+            627
+          ],
+          [
+            145,
+            237
+          ],
+          [
+            171,
+            190
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "northwest-pond",
+      "type": "Polygon",
+      "category": "water",
+      "name": "西北湖区",
+      "confidence": "high",
+      "source": "official-guide-trace",
+      "coordinates": [
+        [
+          [
+            210,
+            268
+          ],
+          [
+            250,
+            244
+          ],
+          [
+            299,
+            242
+          ],
+          [
+            345,
+            269
+          ],
+          [
+            367,
+            310
+          ],
+          [
+            355,
+            355
+          ],
+          [
+            324,
+            382
+          ],
+          [
+            276,
+            379
+          ],
+          [
+            238,
+            351
+          ],
+          [
+            210,
+            315
+          ],
+          [
+            210,
+            268
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "central-lake",
+      "type": "Polygon",
+      "category": "water",
+      "name": "中央湖区",
+      "confidence": "high",
+      "source": "official-guide-trace",
+      "coordinates": [
+        [
+          [
+            667,
+            340
+          ],
+          [
+            700,
+            319
+          ],
+          [
+            744,
+            310
+          ],
+          [
+            790,
+            320
+          ],
+          [
+            836,
+            345
+          ],
+          [
+            872,
+            376
+          ],
+          [
+            899,
+            415
+          ],
+          [
+            905,
+            452
+          ],
+          [
+            889,
+            486
+          ],
+          [
+            858,
+            508
+          ],
+          [
+            835,
+            539
+          ],
+          [
+            818,
+            580
+          ],
+          [
+            793,
+            612
+          ],
+          [
+            760,
+            625
+          ],
+          [
+            731,
+            610
+          ],
+          [
+            711,
+            579
+          ],
+          [
+            710,
+            545
+          ],
+          [
+            718,
+            508
+          ],
+          [
+            700,
+            478
+          ],
+          [
+            677,
+            451
+          ],
+          [
+            654,
+            416
+          ],
+          [
+            650,
+            378
+          ],
+          [
+            667,
+            340
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "central-lake-island",
+      "type": "Polygon",
+      "category": "greenery",
+      "name": "中央湖心绿地",
+      "confidence": "medium",
+      "source": "official-guide-trace",
+      "coordinates": [
+        [
+          [
+            715,
+            433
+          ],
+          [
+            742,
+            415
+          ],
+          [
+            779,
+            414
+          ],
+          [
+            810,
+            433
+          ],
+          [
+            836,
+            462
+          ],
+          [
+            827,
+            488
+          ],
+          [
+            803,
+            506
+          ],
+          [
+            779,
+            526
+          ],
+          [
+            763,
+            556
+          ],
+          [
+            744,
+            578
+          ],
+          [
+            728,
+            558
+          ],
+          [
+            731,
+            526
+          ],
+          [
+            718,
+            497
+          ],
+          [
+            697,
+            470
+          ],
+          [
+            715,
+            433
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "west-green-zone",
+      "type": "Polygon",
+      "category": "greenery",
+      "name": "西侧集中绿地",
+      "confidence": "high",
+      "source": "official-guide-trace",
+      "coordinates": [
+        [
+          [
+            177,
+            431
+          ],
+          [
+            428,
+            431
+          ],
+          [
+            432,
+            586
+          ],
+          [
+            384,
+            618
+          ],
+          [
+            200,
+            610
+          ],
+          [
+            172,
+            552
+          ],
+          [
+            177,
+            431
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "northwest-green-zone",
+      "type": "Polygon",
+      "category": "greenery",
+      "name": "西北景观绿地",
+      "confidence": "high",
+      "source": "official-guide-trace",
+      "coordinates": [
+        [
+          [
+            180,
+            201
+          ],
+          [
+            334,
+            203
+          ],
+          [
+            378,
+            246
+          ],
+          [
+            362,
+            291
+          ],
+          [
+            218,
+            294
+          ],
+          [
+            170,
+            255
+          ],
+          [
+            180,
+            201
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "north-central-green-zone",
+      "type": "Polygon",
+      "category": "greenery",
+      "name": "北部教学区绿化",
+      "confidence": "medium",
+      "source": "official-guide-trace",
+      "coordinates": [
+        [
+          [
+            470,
+            205
+          ],
+          [
+            1138,
+            204
+          ],
+          [
+            1140,
+            316
+          ],
+          [
+            470,
+            316
+          ],
+          [
+            470,
+            205
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "east-green-zone",
+      "type": "Polygon",
+      "category": "greenery",
+      "name": "东侧湖滨绿地",
+      "confidence": "high",
+      "source": "official-guide-trace",
+      "coordinates": [
+        [
+          [
+            842,
+            486
+          ],
+          [
+            1054,
+            480
+          ],
+          [
+            1112,
+            533
+          ],
+          [
+            1084,
+            640
+          ],
+          [
+            923,
+            650
+          ],
+          [
+            850,
+            584
+          ],
+          [
+            842,
+            486
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "south-green-zone",
+      "type": "Polygon",
+      "category": "greenery",
+      "name": "南部景观绿地",
+      "confidence": "medium",
+      "source": "official-guide-trace",
+      "coordinates": [
+        [
+          [
+            1000,
+            657
+          ],
+          [
+            1248,
+            652
+          ],
+          [
+            1264,
+            782
+          ],
+          [
+            1194,
+            814
+          ],
+          [
+            1010,
+            797
+          ],
+          [
+            1000,
+            657
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "northwest-building-01",
+      "type": "Polygon",
+      "category": "building-cluster",
+      "name": "西北建筑组团 A",
+      "confidence": "medium",
+      "source": "official-guide-trace",
+      "coordinates": [
+        [
+          [
+            190,
+            223
+          ],
+          [
+            294,
+            222
+          ],
+          [
+            294,
+            253
+          ],
+          [
+            190,
+            253
+          ],
+          [
+            190,
+            223
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "west-building-01",
+      "type": "Polygon",
+      "category": "building-cluster",
+      "name": "西侧建筑组团 A",
+      "confidence": "high",
+      "source": "official-guide-trace",
+      "coordinates": [
+        [
+          [
+            181,
+            321
+          ],
+          [
+            263,
+            321
+          ],
+          [
+            263,
+            374
+          ],
+          [
+            181,
+            374
+          ],
+          [
+            181,
+            321
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "west-building-02",
+      "type": "Polygon",
+      "category": "building-cluster",
+      "name": "西侧建筑组团 B",
+      "confidence": "high",
+      "source": "official-guide-trace",
+      "coordinates": [
+        [
+          [
+            181,
+            388
+          ],
+          [
+            263,
+            388
+          ],
+          [
+            263,
+            439
+          ],
+          [
+            181,
+            439
+          ],
+          [
+            181,
+            388
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "west-building-03",
+      "type": "Polygon",
+      "category": "building-cluster",
+      "name": "西侧建筑组团 C",
+      "confidence": "high",
+      "source": "official-guide-trace",
+      "coordinates": [
+        [
+          [
+            181,
+            454
+          ],
+          [
+            263,
+            454
+          ],
+          [
+            263,
+            507
+          ],
+          [
+            181,
+            507
+          ],
+          [
+            181,
+            454
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "west-building-04",
+      "type": "Polygon",
+      "category": "building-cluster",
+      "name": "西侧建筑组团 D",
+      "confidence": "medium",
+      "source": "official-guide-trace",
+      "coordinates": [
+        [
+          [
+            181,
+            522
+          ],
+          [
+            260,
+            522
+          ],
+          [
+            260,
+            570
+          ],
+          [
+            181,
+            570
+          ],
+          [
+            181,
+            522
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "north-academic-row-01",
+      "type": "Polygon",
+      "category": "building-cluster",
+      "name": "北部教学建筑组团 01",
+      "confidence": "medium",
+      "source": "official-guide-trace",
+      "coordinates": [
+        [
+          [
+            462,
+            215
+          ],
+          [
+            548,
+            215
+          ],
+          [
+            548,
+            253
+          ],
+          [
+            462,
+            253
+          ],
+          [
+            462,
+            215
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "north-academic-row-02",
+      "type": "Polygon",
+      "category": "building-cluster",
+      "name": "北部教学建筑组团 02",
+      "confidence": "medium",
+      "source": "official-guide-trace",
+      "coordinates": [
+        [
+          [
+            574,
+            214
+          ],
+          [
+            649,
+            214
+          ],
+          [
+            649,
+            250
+          ],
+          [
+            574,
+            250
+          ],
+          [
+            574,
+            214
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "north-academic-row-03",
+      "type": "Polygon",
+      "category": "building-cluster",
+      "name": "北部教学建筑组团 03",
+      "confidence": "medium",
+      "source": "official-guide-trace",
+      "coordinates": [
+        [
+          [
+            674,
+            213
+          ],
+          [
+            753,
+            213
+          ],
+          [
+            753,
+            249
+          ],
+          [
+            674,
+            249
+          ],
+          [
+            674,
+            213
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "north-academic-row-04",
+      "type": "Polygon",
+      "category": "building-cluster",
+      "name": "北部教学建筑组团 04",
+      "confidence": "medium",
+      "source": "official-guide-trace",
+      "coordinates": [
+        [
+          [
+            778,
+            213
+          ],
+          [
+            865,
+            213
+          ],
+          [
+            865,
+            249
+          ],
+          [
+            778,
+            249
+          ],
+          [
+            778,
+            213
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "north-academic-row-05",
+      "type": "Polygon",
+      "category": "building-cluster",
+      "name": "北部教学建筑组团 05",
+      "confidence": "medium",
+      "source": "official-guide-trace",
+      "coordinates": [
+        [
+          [
+            886,
+            213
+          ],
+          [
+            975,
+            213
+          ],
+          [
+            975,
+            249
+          ],
+          [
+            886,
+            249
+          ],
+          [
+            886,
+            213
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "north-academic-row-06",
+      "type": "Polygon",
+      "category": "building-cluster",
+      "name": "北部教学建筑组团 06",
+      "confidence": "medium",
+      "source": "official-guide-trace",
+      "coordinates": [
+        [
+          [
+            995,
+            213
+          ],
+          [
+            1090,
+            213
+          ],
+          [
+            1090,
+            249
+          ],
+          [
+            995,
+            249
+          ],
+          [
+            995,
+            213
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "north-academic-row-07",
+      "type": "Polygon",
+      "category": "building-cluster",
+      "name": "北部教学建筑组团 07",
+      "confidence": "medium",
+      "source": "official-guide-trace",
+      "coordinates": [
+        [
+          [
+            1100,
+            213
+          ],
+          [
+            1215,
+            213
+          ],
+          [
+            1215,
+            249
+          ],
+          [
+            1100,
+            249
+          ],
+          [
+            1100,
+            213
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "library-building",
+      "type": "Polygon",
+      "category": "landmark-footprint",
+      "name": "图书馆（导览图标注）",
+      "confidence": "medium",
+      "source": "official-guide-trace",
+      "coordinates": [
+        [
+          [
+            570,
+            352
+          ],
+          [
+            657,
+            352
+          ],
+          [
+            657,
+            415
+          ],
+          [
+            570,
+            415
+          ],
+          [
+            570,
+            352
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "administration-building",
+      "type": "Polygon",
+      "category": "landmark-footprint",
+      "name": "行政大楼（导览图标注）",
+      "confidence": "medium",
+      "source": "official-guide-trace",
+      "coordinates": [
+        [
+          [
+            1084,
+            345
+          ],
+          [
+            1167,
+            345
+          ],
+          [
+            1167,
+            437
+          ],
+          [
+            1084,
+            437
+          ],
+          [
+            1084,
+            345
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "east-sports-track",
+      "type": "Polygon",
+      "category": "sports",
+      "name": "东侧环形运动场",
+      "confidence": "high",
+      "source": "official-guide-trace",
+      "coordinates": [
+        [
+          [
+            1143,
+            202
+          ],
+          [
+            1268,
+            202
+          ],
+          [
+            1268,
+            323
+          ],
+          [
+            1143,
+            323
+          ],
+          [
+            1143,
+            202
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "southwest-sports-courts",
+      "type": "Polygon",
+      "category": "sports",
+      "name": "西南运动场地组团",
+      "confidence": "high",
+      "source": "official-guide-trace",
+      "coordinates": [
+        [
+          [
+            474,
+            468
+          ],
+          [
+            560,
+            468
+          ],
+          [
+            560,
+            587
+          ],
+          [
+            474,
+            587
+          ],
+          [
+            474,
+            468
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "south-east-sports-courts",
+      "type": "Polygon",
+      "category": "sports",
+      "name": "东南运动场地组团",
+      "confidence": "medium",
+      "source": "official-guide-trace",
+      "coordinates": [
+        [
+          [
+            873,
+            695
+          ],
+          [
+            1124,
+            695
+          ],
+          [
+            1124,
+            776
+          ],
+          [
+            873,
+            776
+          ],
+          [
+            873,
+            695
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "main-perimeter-road",
+      "type": "LineString",
+      "category": "road",
+      "name": "外围环行道路",
+      "confidence": "medium",
+      "source": "official-guide-trace",
+      "coordinates": [
+        [
+          165,
+          215
+        ],
+        [
+          190,
+          190
+        ],
+        [
+          1210,
+          190
+        ],
+        [
+          1270,
+          220
+        ],
+        [
+          1280,
+          760
+        ],
+        [
+          1245,
+          820
+        ],
+        [
+          1195,
+          835
+        ],
+        [
+          480,
+          835
+        ],
+        [
+          450,
+          810
+        ],
+        [
+          450,
+          650
+        ],
+        [
+          190,
+          650
+        ],
+        [
+          155,
+          620
+        ],
+        [
+          155,
+          245
+        ],
+        [
+          165,
+          215
+        ]
+      ]
+    },
+    {
+      "id": "north-grid-road",
+      "type": "LineString",
+      "category": "road",
+      "name": "北部东西向道路",
+      "confidence": "medium",
+      "source": "official-guide-trace",
+      "coordinates": [
+        [
+          445,
+          285
+        ],
+        [
+          550,
+          285
+        ],
+        [
+          650,
+          285
+        ],
+        [
+          760,
+          285
+        ],
+        [
+          870,
+          285
+        ],
+        [
+          980,
+          285
+        ],
+        [
+          1090,
+          285
+        ],
+        [
+          1200,
+          285
+        ]
+      ]
+    },
+    {
+      "id": "central-west-road",
+      "type": "LineString",
+      "category": "road",
+      "name": "中西部南北向道路",
+      "confidence": "medium",
+      "source": "official-guide-trace",
+      "coordinates": [
+        [
+          455,
+          300
+        ],
+        [
+          455,
+          420
+        ],
+        [
+          455,
+          550
+        ],
+        [
+          455,
+          640
+        ]
+      ]
+    },
+    {
+      "id": "central-road",
+      "type": "LineString",
+      "category": "road",
+      "name": "校园中部道路",
+      "confidence": "medium",
+      "source": "official-guide-trace",
+      "coordinates": [
+        [
+          565,
+          290
+        ],
+        [
+          565,
+          370
+        ],
+        [
+          565,
+          460
+        ],
+        [
+          565,
+          560
+        ],
+        [
+          565,
+          650
+        ]
+      ]
+    },
+    {
+      "id": "east-road",
+      "type": "LineString",
+      "category": "road",
+      "name": "东部环湖道路",
+      "confidence": "medium",
+      "source": "official-guide-trace",
+      "coordinates": [
+        [
+          850,
+          290
+        ],
+        [
+          890,
+          330
+        ],
+        [
+          920,
+          390
+        ],
+        [
+          945,
+          460
+        ],
+        [
+          990,
+          525
+        ],
+        [
+          1080,
+          590
+        ],
+        [
+          1180,
+          650
+        ]
+      ]
+    },
+    {
+      "id": "south-access-road",
+      "type": "LineString",
+      "category": "road",
+      "name": "南部主通道",
+      "confidence": "medium",
+      "source": "official-guide-trace",
+      "coordinates": [
+        [
+          455,
+          650
+        ],
+        [
+          580,
+          650
+        ],
+        [
+          700,
+          670
+        ],
+        [
+          820,
+          690
+        ],
+        [
+          950,
+          700
+        ],
+        [
+          1080,
+          700
+        ],
+        [
+          1210,
+          700
+        ]
+      ]
+    }
+  ],
+  "validation": {
+    "status": "reference-digitized",
+    "georeferenced": false,
+    "surveyGrade": false,
+    "buildingFootprintsComplete": false,
+    "featureCount": 33
+  }
+}
