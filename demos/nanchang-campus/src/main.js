@@ -226,9 +226,11 @@ function renderCalibratedCandidates(data) {
     const geometry = feature.geometry || {}
     const coords = geometry.coordinates
     if (role === 'building-roof-candidate' && geometry.type === 'Polygon') {
-      addLocalOutline(roofLayer, coords, 0xe3a34b, 1.8)
+      addLocalPolygon(roofLayer, coords, new THREE.MeshStandardMaterial({ color: 0xe3a34b, transparent: true, opacity: 0.34, side: THREE.DoubleSide, roughness: 1 }), 0.7)
+      addLocalOutline(roofLayer, coords, 0xb87928, 1.8)
     } else if (role === 'osm-building-candidate' && geometry.type === 'Polygon') {
-      addLocalOutline(osmBuildings, coords, 0x4d5f70, 2.4)
+      addLocalPolygon(osmBuildings, coords, new THREE.MeshStandardMaterial({ color: 0x71869a, transparent: true, opacity: 0.32, side: THREE.DoubleSide }), 0.8)
+      addLocalOutline(osmBuildings, coords, 0x405a70, 2.4)
     } else if (role === 'road' && geometry.type === 'LineString') {
       const points = coords.map(p => { const v = localPoint(p); return new THREE.Vector3(v.x, 1.5, v.z) })
       if (points.length > 1) roads.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), Math.max(24, points.length * 8), 3.2, 7, false), new THREE.MeshStandardMaterial({ color: palette.road, roughness: 1 })))
@@ -238,8 +240,10 @@ function renderCalibratedCandidates(data) {
     } else if (role === 'sports' && geometry.type === 'Polygon') {
       addLocalPolygon(context, coords, new THREE.MeshStandardMaterial({ color: palette.sports, roughness: 0.95 }), 0.2)
       addLocalOutline(context, coords, 0x8e8068, 1.1)
+    } else if (role === 'campus-boundary' && geometry.type === 'Polygon') {
+      addLocalOutline(context, coords, 0x607b68, 0.9)
     } else if (role === 'campus-boundary' && geometry.type === 'MultiPolygon') {
-      for (const polygon of coords) addLocalPolygon(context, polygon, new THREE.MeshStandardMaterial({ color: 0x91a985, transparent: true, opacity: 0.12, side: THREE.DoubleSide }), 0.05)
+      for (const polygon of coords) addLocalOutline(context, polygon, 0x607b68, 0.9)
     } else if (role === 'landuse' && geometry.type === 'Polygon') {
       addLocalPolygon(context, coords, new THREE.MeshStandardMaterial({ color: 0x799b78, transparent: true, opacity: 0.22 }), 0.12)
     }
