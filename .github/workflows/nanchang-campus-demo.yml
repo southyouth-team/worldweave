@@ -1,0 +1,27 @@
+name: Nanchang campus demo build
+on:
+  push:
+    branches: [demo/nanchang-campus-clean]
+    paths:
+      - 'demos/nanchang-campus/**'
+      - '.github/workflows/nanchang-campus-demo.yml'
+  pull_request:
+    paths:
+      - 'demos/nanchang-campus/**'
+      - '.github/workflows/nanchang-campus-demo.yml'
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: demos/nanchang-campus
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: demos/nanchang-campus/package-lock.json
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
