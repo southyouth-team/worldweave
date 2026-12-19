@@ -90,7 +90,8 @@ controls.dampingFactor = .06;
 controls.maxPolarAngle = Math.PI * .47;
 controls.minDistance = 22;
 controls.maxDistance = 145;
-controls.target.set(0, 0, 0);\ncontrols.maxDistance = 220;
+controls.target.set(0, 0, 0);
+controls.maxDistance = 220;
 
 const hemi = new THREE.HemisphereLight('#e7f5ff', '#71836c', 2.0);
 scene.add(hemi);
