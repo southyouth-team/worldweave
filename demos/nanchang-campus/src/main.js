@@ -38,7 +38,7 @@ const sceneHost = document.querySelector('#scene')
 const scene = new THREE.Scene()
 scene.background = new THREE.Color('#111e29')
 const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 10000)
-camera.position.set(0, 780, 940)
+camera.position.set(-250, 780, 550)
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false })
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
 renderer.outputColorSpace = THREE.SRGBColorSpace
@@ -47,7 +47,7 @@ renderer.toneMappingExposure = 1.15
 sceneHost.appendChild(renderer.domElement)
 const controls = new OrbitControls(camera, renderer.domElement)
 controls.enableDamping = true
-controls.target.set(0, 0, 0)
+controls.target.set(-250, 0, -390)
 controls.maxPolarAngle = Math.PI * 0.48
 controls.minDistance = 100
 controls.maxDistance = 4500
@@ -56,7 +56,7 @@ const sun = new THREE.DirectionalLight(0xffe6c5, 2.2)
 sun.position.set(-500, 900, 400)
 scene.add(sun)
 const grid = new THREE.GridHelper(2200, 44, 0x29404b, 0x1c303b)
-grid.position.y = -1
+grid.position.set(-250, -1, -390)
 scene.add(grid)
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(5000, 5000), new THREE.MeshStandardMaterial({ color: 0x172832, roughness: 1 }))
 ground.rotation.x = -Math.PI / 2
@@ -121,7 +121,7 @@ function resize() {
 new ResizeObserver(resize).observe(sceneHost)
 resize()
 document.querySelector('#reset').addEventListener('click', () => {
-  camera.position.set(0, 780, 940); controls.target.set(0, 0, 0); controls.update()
+  camera.position.set(-250, 780, 550); controls.target.set(-250, 0, -390); controls.update()
 })
 function animate() { requestAnimationFrame(animate); controls.update(); renderer.render(scene, camera) }
 animate()
