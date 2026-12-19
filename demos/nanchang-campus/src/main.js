@@ -150,7 +150,7 @@ function addLabel(title,px,py){
 function addBuilding({name,px,py,w,d,h=12,color,desc='校园建筑',floors=4,kind='academic',label=true}){
   const [x,z]=mp(px,py),ww=w/6.35,dd=d/6.3,g=new THREE.Group();g.position.set(x,0,z);world.add(g);
   const base=new THREE.Mesh(new THREE.BoxGeometry(ww,h,dd),mat(color||facadePalette[Math.floor((px+py)%facadePalette.length)],.76));
-  base.position.y=h/2;base.castShadow=true;base.receiveShadow=true;base.userData.landmark=name;g.add(base);pickables.push(base);
+  base.position.y=h/2;base.castShadow=true;base.receiveShadow=true;base.userData.landmark=label?name:null;g.add(base);if(label)pickables.push(base);
   const floorHeight=h/Math.max(2,floors);
   for(let f=1;f<floors;f++){const band=new THREE.Mesh(new THREE.BoxGeometry(ww+.08,.12,dd+.08),trimMat);band.position.y=f*floorHeight;g.add(band);}
   const cols=Math.max(2,Math.floor(ww/1.6));
@@ -171,7 +171,7 @@ function addBuilding({name,px,py,w,d,h=12,color,desc='校园建筑',floors=4,kin
     const wings=[-.32,.32];wings.forEach((v)=>{const wing=new THREE.Mesh(new THREE.BoxGeometry(ww*.28,h*.82,dd*.95),mat('#b8c8c2'));wing.position.set(ww*v,h*.42,0);g.add(wing);});
     const accent=new THREE.Mesh(new THREE.BoxGeometry(ww*.13,h+.8,.25),mat('#a94f3e'));accent.position.set(ww*.43,h/2,dd*.51);g.add(accent);
   }
-  const item={name,x,z,desc,group:g,label:label?addLabel(name,px,py):null,base,kind};landmarks.push(item);return item;
+  const item={name,x,z,desc,group:g,label:label?addLabel(name,px,py):null,base,kind};if(label)landmarks.push(item);return item;
 }
 function addCampusRow(xs,py,w=55,d=22,h=9,count=4){
   xs.forEach((px,i)=>addBuilding({name:'教学楼群',px,py:py+i*(d+7),w,d,h,color:facadePalette[i%facadePalette.length],floors:3,label:false}));
