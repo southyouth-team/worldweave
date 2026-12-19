@@ -58,7 +58,33 @@
     "geo/greenery-round6-empty.geojson": {
       "features": 0,
       "status": "empty_round6_result_not_absence_of_greenery"
+    },
+    "plan/building-cluster-zones-pixel.geojson": {
+      "features": 41,
+      "status": "reference_only_image_pixel_geometry",
+      "crs": "IMAGE_PIXEL",
+      "georeference_status": "not_georeferenced",
+      "geometry_accuracy": "coarse_group_envelope_not_roof_footprint"
+    },
+    "building-entity-inventory.json": {
+      "entities": 47,
+      "status": "inventory_only_unmatched"
+    },
+    "geo/landscape-landuse-candidate.geojson": {
+      "features": 3,
+      "status": "candidate_landscape_landuse_not_verified_greenery"
+    },
+    "source/REFRESH_AUDIT_2026-12-19.md": {
+      "status": "source_and_spatial_qa_audit"
+    },
+    "source/official-source-register.csv": {
+      "records": 5,
+      "status": "source_register"
+    },
+    "source/landmark-register.csv": {
+      "records": 24,
+      "status": "landmark_and_photo_reference_register"
     }
   },
-  "repository_import": "Candidate layers are copied for traceability only; they are not enabled as authoritative default scene geometry."
+  "repository_import": "Candidate layers are copied for traceability only; they are not enabled as authoritative default scene geometry. Plan digitization remains in source IMAGE_PIXEL coordinates and is not georeferenced."
 }
