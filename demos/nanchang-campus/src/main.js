@@ -230,16 +230,27 @@ mapPolygon([[158,38],[834,38],[834,461],[158,461]],lawnMat,-.1);
 
 // Perimeter roads and principal internal circulation.
 mapPath([[150,24],[850,24],[850,477],[150,477],[150,24]],4.2,roadMat);
-mapPath([[153,126],[260,126],[332,126],[420,126],[485,126],[555,126],[650,126],[745,126],[840,126]],2.4,roadMat);
+// North circulation is routed around the west pond and central lake instead of
+// drawing straight road strokes through the water polygons.
+mapPath([[270,82],[330,82],[390,82],[435,82],[510,82],[565,82],[615,82],[640,82],[755,82],[840,82]],2.25,roadMat);
+mapPath([[270,126],[330,126],[390,126],[435,126]],2.1,roadMat);
+mapPath([[615,126],[640,126],[755,126],[840,126]],2.1,roadMat);
+mapPath([[435,82],[435,126]],1.8,pathMat);
+mapPath([[615,82],[615,126]],1.8,pathMat);
 mapPath([[153,330],[260,330],[350,330],[420,330],[470,330],[520,330]],2.2,roadMat);
 mapPath([[270,38],[270,130],[270,220],[270,310],[270,455]],2.1,roadMat);
 mapPath([[390,38],[390,120],[390,205],[390,300],[390,455]],1.8,pathMat);
-mapPath([[510,38],[510,95],[510,150],[510,215],[510,300],[510,390],[510,470]],2.1,roadMat);
+// The central north-south road is split around the lake's south bank.
+mapPath([[510,38],[510,82]],2.1,roadMat);
+mapPath([[510,290],[510,330],[510,390],[510,470]],2.1,roadMat);
 mapPath([[640,38],[640,110],[640,180],[640,250],[640,330],[640,450]],1.8,pathMat);
 mapPath([[755,38],[755,125],[755,205],[755,280],[755,360],[755,455]],2.0,roadMat);
-mapPath([[275,210],[350,210],[425,210],[470,210]],1.7,pathMat);
+mapPath([[275,210],[350,210],[425,210],[445,210]],1.7,pathMat);
 mapPath([[300,300],[380,300],[455,300],[510,300],[585,300],[670,300],[750,300],[830,300]],2.0,roadMat);
 mapPath([[520,385],[600,385],[680,385],[760,385],[830,385]],1.8,pathMat);
+// Gate approach roads connect the perimeter circulation to the east and south entrances.
+mapPath([[755,205],[805,205],[838,248]],2.1,roadMat);
+mapPath([[510,430],[510,466],[500,466]],2.1,roadMat);
 
 // West pond and the large central lake are distinct landscape features.
 mapPolygon([[166,55],[205,48],[244,57],[266,82],[267,122],[251,153],[224,173],[190,161],[170,137],[160,100]],waterMat,.03);
@@ -272,17 +283,17 @@ mapPolygon([[456,174],[469,170],[481,178],[486,190],[481,201],[469,207],[457,201
 
 // Building clusters follow the visible plan blocks; anonymous footprints remain unlabelled
 // where individual building names cannot be read reliably from the source image.
-for(let r=0;r<3;r++)for(let c=0;c<5;c++){
+for(let r=0;r<2;r++)for(let c=0;c<5;c++){
   addBuilding({name:'北部教学楼组团',px:330+c*42,py:55+r*24,w:30,d:13,h:8+(c%2),floors:3,label:false,color:facadePalette[(r+c)%5]});
 }
-for(let r=0;r<3;r++)for(let c=0;c<4;c++){
+for(let r=0;r<2;r++)for(let c=0;c<4;c++){
   addBuilding({name:'北部教学楼组团',px:535+c*47,py:55+r*23,w:34,d:13,h:8,floors:3,label:false,color:facadePalette[(r+c+1)%5]});
 }
 for(let r=0;r<4;r++){
   addBuilding({name:'西侧宿舍组团',px:194,py:190+r*28,w:47,d:18,h:13,floors:5,label:false,color:'#d9d7cb'});
 }
 for(let r=0;r<4;r++)for(let c=0;c<3;c++){
-  addBuilding({name:'中西部教学组团',px:420+c*22,py:225+r*28,w:16,d:22,h:10,floors:4,label:false,color:facadePalette[(r+c)%5]});
+  addBuilding({name:'中西部教学组团',px:400+c*18,py:225+r*28,w:16,d:22,h:10,floors:4,label:false,color:facadePalette[(r+c)%5]});
 }
 for(let r=0;r<3;r++)for(let c=0;c<4;c++){
   addBuilding({name:'南部生活组团',px:675+c*34,py:355+r*26,w:25,d:16,h:12,floors:5,label:false,color:'#d8d6ca'});
