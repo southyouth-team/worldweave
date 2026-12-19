@@ -191,6 +191,8 @@ async function load() {
     const guideData = await guideResponse.json()
     const guideGroup = new THREE.Group()
     guideGroup.name = 'guideDigitization'
+    // This image-pixel layer is not registered to WGS84; keep it hidden until explicitly enabled.
+    guideGroup.visible = false
     const bounds = guideData.source.imageBounds
     const guideScale = 1.35
     const mapPoint = ([px, py]) => [
@@ -198,7 +200,7 @@ async function load() {
       -390 + (py - (bounds.yMin + bounds.yMax) / 2) * guideScale
     ]
     const guideColors = {
-      water: 0x4d91a5, greenery: 0x557b65, road: 0xb1a995,
+      water: 0x4d91a5, greenery: 0x557b65, road: 0xb1a995, 'reference-frame': 0x73808a,
       sports: 0x8b9c76, 'building-cluster': 0xe6a18f,
       'landmark-footprint': 0xe6c99a, 'campus-area': 0x8c9f7d
     }
@@ -267,11 +269,11 @@ async function load() {
     groups.guideDigitization = guideGroup
     const guideRow = document.createElement('label')
     guideRow.className = 'layer-row'
-    guideRow.innerHTML = `<span class="swatch" style="--swatch:#c58c79"></span><span class="layer-name">官方导览图数字化</span><small>${guideData.features.length}</small><input type="checkbox" checked>`
+    guideRow.innerHTML = `<span class="swatch" style="--swatch:#c58c79"></span><span class="layer-name">官方导览图相对布局（未配准）</span><small>${guideData.features.length}</small><input type="checkbox">`
     guideRow.querySelector('input').addEventListener('change', event => { guideGroup.visible = event.target.checked })
     layerHost.appendChild(guideRow)
     const qaNote = document.querySelector('.panel-note')
-    if (qaNote) qaNote.textContent = `导览图数字化图层已载入 ${guideData.features.length} 个要素。建筑按组团占地生成简化三维体块，暂用演示高度；整体布局仍为示意图像素坐标，尚未与 WGS84 地理图层配准。`
+    if (qaNote) qaNote.textContent = `导览图相对布局已载入 ${guideData.features.length} 个要素，默认关闭以避免与 WGS84 图层产生未配准叠加；开启后仅用于观察导览图内部的相对空间关系。建筑高度仍为演示参数。`
     loading.remove()
   } catch (e) {
     loading.remove()
