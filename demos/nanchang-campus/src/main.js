@@ -76,20 +76,32 @@ function extrudeBuilding(group, feature) {
   const ring = feature.coordinates?.[0]
   if (!ring || ring.length < 4) return
   const landmark = feature.category === 'landmark-footprint'
-  const height = landmark ? 48 : 26 + (feature.name.length % 4) * 5
+  // Heights are visual placeholders, not surveyed storey counts.
+  const height = landmark ? 54 : 30 + (feature.id?.length % 3) * 6
+  const floors = Math.max(2, Math.round(height / 12))
   const shape = makeShape(ring)
-  const material = new THREE.MeshStandardMaterial({ color: landmark ? palette.landmark : palette.building, roughness: 0.82, metalness: 0.04 })
-  const body = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: true, bevelSegments: 1, steps: 1, bevelSize: 1.2, bevelThickness: 1.2 }), material)
+  const material = new THREE.MeshStandardMaterial({ color: landmark ? palette.landmark : palette.building, roughness: 0.78, metalness: 0.03 })
+  const body = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false, steps: 1 }), material)
   body.rotation.x = -Math.PI / 2
   body.castShadow = true
   body.receiveShadow = true
-  body.userData = { name: feature.name, category: landmark ? '地标建筑占地' : '建筑组团占地', height, confidence: feature.confidence || '未标注', source: feature.source || 'campus guide digitization' }
+  body.userData = {
+    id: feature.id || 'unidentified',
+    name: feature.name || '未命名建筑',
+    category: landmark ? '导览图标注地标占地' : '组团级建筑体量',
+    height,
+    floors,
+    confidence: feature.confidence || '未标注',
+    source: feature.source || 'campus guide digitization',
+    note: feature.note || '导览图数字化占地；非测绘级单体建筑轮廓'
+  }
   group.add(body)
   selectable.push(body)
-  const roof = polygonMesh(ring, new THREE.MeshStandardMaterial({ color: landmark ? 0xb89b72 : 0xcbb99a, roughness: 0.9 }), height + 0.6)
-  roof.userData = body.userData
+  const roof = polygonMesh(ring, new THREE.MeshStandardMaterial({ color: landmark ? 0xb89b72 : 0xcbb99a, roughness: 0.88 }), height + 0.5)
   group.add(roof)
-  addOutline(group, ring, 0x776b59, 1.1)
+  // Subtle floor bands provide readable 3D scale without pretending to model real facades.
+  for (let floor = 1; floor < floors; floor++) addOutline(group, ring, 0x887b67, (height / floors) * floor)
+  addOutline(group, ring, 0x665b4d, 1)
 }
 function addRoad(group, coords, major = false) {
   if (!coords || coords.length < 2) return
@@ -107,7 +119,26 @@ function addTree(group, x, z, scale = 1) {
   crown.castShadow = true
   group.add(trunk, crown)
 }
-function featureRing(feature) { return feature.coordinates?.[0] || [] }
+function normalizeFeature(feature) {
+  const properties = feature.properties || feature
+  const geometry = feature.geometry || feature
+  return {
+    ...feature,
+    id: properties.id || properties.candidate_id || feature.id || 'feature',
+    name: properties.name || properties.label || '未命名对象',
+    category: properties.category || properties.layer || properties.dataset_role || properties.feature_type || 'unclassified',
+    type: geometry.type || feature.type,
+    coordinates: geometry.coordinates || feature.coordinates,
+    confidence: properties.confidence,
+    source: properties.source,
+    note: properties.note
+  }
+}
+function featureRing(feature) {
+  if (feature.type === 'Polygon') return feature.coordinates?.[0] || []
+  if (feature.type === 'MultiPolygon') return feature.coordinates?.[0]?.[0] || []
+  return []
+}
 function makeLayer(name) { const g = new THREE.Group(); g.name = name; world.add(g); layerGroups[name] = g; return g }
 function addGround() {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(2500, 1700), new THREE.MeshStandardMaterial({ color: 0x9daf91, roughness: 1 }))
@@ -170,7 +201,23 @@ host.addEventListener('pointerdown', event => {
   const data = hit?.object.userData
   const inspector = document.querySelector('#inspector')
   if (data?.name) {
-    inspector.innerHTML = `<b>${data.name}</b><p>${data.category}</p><p>演示体量高度：${data.height} 场景单位</p><p>来源可信度：${data.confidence}</p><small>注意：该对象来自导览图组团/地标占地，并非测绘级单体建筑轮廓。</small>`
+    inspector.replaceChildren()
+    const title = document.createElement('b')
+    title.textContent = data.name
+    inspector.appendChild(title)
+    for (const value of [
+      `对象编号：${data.id}`,
+      data.category,
+      `演示体量：约 ${data.floors} 层 / ${data.height} 场景单位`,
+      `数据置信度：${data.confidence}`
+    ]) {
+      const line = document.createElement('p')
+      line.textContent = value
+      inspector.appendChild(line)
+    }
+    const note = document.createElement('small')
+    note.textContent = data.note
+    inspector.appendChild(note)
     document.querySelector('#selection').textContent = data.name
   }
 })
@@ -190,6 +237,8 @@ async function load() {
     const response = await fetch('/data/campus-layout.json')
     if (!response.ok) throw new Error('校园空间数据加载失败：' + response.status)
     const data = await response.json()
+    if (!Array.isArray(data.features)) throw new Error('校园空间数据格式不正确：缺少 features 数组')
+    data.features = data.features.map(normalizeFeature)
     renderGuide(data)
     addLayerControls()
     document.querySelector('#loading').remove()
