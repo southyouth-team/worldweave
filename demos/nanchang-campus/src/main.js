@@ -1,0 +1,160 @@
+import * as THREE from 'three'
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { projectFeatureCollection } from './data/coordinates.js'
+import './style.css'
+
+const root = document.querySelector('#app')
+root.innerHTML = `
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">W</span><div><strong>WORLDWEAVE</strong><small>CAMPUS SPATIAL LAB</small></div></div>
+      <div class="top-meta"><span class="live-dot"></span> GIS DATA REVIEW <i>·</i> NANCHANG</div>
+    </header>
+    <section class="intro">
+      <div><p class="eyebrow">CAMPUS RECONSTRUCTION / 01</p><h1>南昌工学院<span> · </span>校园空间底图</h1><p class="sub">基于可追溯地理数据构建的校园空间核验场景</p></div>
+      <div class="status"><b>ROUND 06</b><small>OSM SPATIAL AUDIT</small></div>
+    </section>
+    <section class="workspace">
+      <div class="viewport"><div id="scene"></div><div class="scene-tag">WGS84 → UTM 50N <span>·</span> LOCAL METRIC SPACE</div><div id="loading" class="loading">正在载入空间图层…</div><div id="error" class="error" hidden></div></div>
+      <aside class="panel">
+        <div class="panel-head"><span>图层管理</span><small>LAYERS</small></div>
+        <div id="layers"></div>
+        <div class="panel-divider"></div>
+        <div class="panel-head"><span>数据质量</span><small>QA STATUS</small></div>
+        <div class="qa-list">
+          <div><span>建筑轮廓</span><b class="warn">待核验</b></div>
+          <div><span>校园边界</span><b class="warn">候选范围</b></div>
+          <div><span>建筑高度</span><b>未提供</b></div>
+          <div><span>绿地面数据</span><b>缺失</b></div>
+        </div>
+        <p class="panel-note">当前展示候选 GIS 几何，不代表正式测绘底图。未核验建筑不进行高度拉伸，缺失要素不使用程序化几何补齐。</p>
+        <button id="reset">重置视角 ↗</button>
+      </aside>
+    </section>
+    <footer><span>© OpenStreetMap contributors</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">数据署名与许可 ↗</a><span class="footer-right">WORLDWEAVE / SOUTHYOUTH</span></footer>
+  </main>`
+
+const sceneHost = document.querySelector('#scene')
+const scene = new THREE.Scene()
+scene.background = new THREE.Color('#111e29')
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 10000)
+camera.position.set(0, 780, 940)
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false })
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+renderer.outputColorSpace = THREE.SRGBColorSpace
+renderer.toneMapping = THREE.ACESFilmicToneMapping
+renderer.toneMappingExposure = 1.15
+sceneHost.appendChild(renderer.domElement)
+const controls = new OrbitControls(camera, renderer.domElement)
+controls.enableDamping = true
+controls.target.set(0, 0, 0)
+controls.maxPolarAngle = Math.PI * 0.48
+controls.minDistance = 100
+controls.maxDistance = 4500
+scene.add(new THREE.HemisphereLight(0xdce9ef, 0x263b43, 2.0))
+const sun = new THREE.DirectionalLight(0xffe6c5, 2.2)
+sun.position.set(-500, 900, 400)
+scene.add(sun)
+const grid = new THREE.GridHelper(2200, 44, 0x29404b, 0x1c303b)
+grid.position.y = -1
+scene.add(grid)
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(5000, 5000), new THREE.MeshStandardMaterial({ color: 0x172832, roughness: 1 }))
+ground.rotation.x = -Math.PI / 2
+ground.position.y = -2
+scene.add(ground)
+
+const groups = {}
+const palette = { boundary: 0x90a6a8, buildings: 0xe6c99a, roads: 0xb1a995, water: 0x4d91a5, sports: 0x8b9c76, pois: 0xf0a66b, greenery: 0x557b65 }
+const labels = { boundary: '校园范围候选', buildings: '建筑轮廓候选', roads: '道路', water: '水体', sports: '运动场地', pois: 'POI', greenery: '绿地' }
+const paths = {
+  boundary: 'round6-campus-boundary.geojson', buildings: 'round6-buildings.geojson',
+  roads: 'roads.geojson', water: 'water.geojson', sports: 'sports.geojson',
+  pois: 'pois.geojson', greenery: 'greenery.geojson'
+}
+const base = '/data/gis/candidates/'
+const toXZ = (point) => { const [x, z] = projectFeatureCollection({ type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: point }, properties: {} }] }).features[0].geometry.coordinates; return [x, z] }
+
+function addPolygon(group, coordinates, color, opacity = 0.8, y = 0) {
+  const outer = coordinates[0]
+  if (!outer || outer.length < 4) return
+  const points = outer.map(toXZ)
+  const shape = new THREE.Shape()
+  shape.moveTo(points[0][0], -points[0][1])
+  for (let i = 1; i < points.length; i++) shape.lineTo(points[i][0], -points[i][1])
+  shape.closePath()
+  const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshBasicMaterial({ color, transparent: opacity < 1, opacity, side: THREE.DoubleSide, depthWrite: opacity >= 1 }))
+  mesh.rotation.x = -Math.PI / 2
+  mesh.position.y = y
+  group.add(mesh)
+  const linePoints = points.map(([x, z]) => new THREE.Vector3(x, y + 0.25, z))
+  const outline = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(linePoints), new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.95 }))
+  group.add(outline)
+}
+function addLine(group, coordinates, color) {
+  const pts = coordinates.map(([lon, lat]) => { const [x, z] = toXZ([lon, lat]); return new THREE.Vector3(x, 0.5, z) })
+  if (pts.length < 2) return
+  group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.82 })))
+}
+function addPoint(group, coordinates, color) {
+  const [x, z] = toXZ(coordinates)
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(4, 12, 8), new THREE.MeshBasicMaterial({ color }))
+  mesh.position.set(x, 5, z)
+  group.add(mesh)
+}
+function renderFeature(group, feature, key) {
+  const g = feature.geometry
+  if (!g) return
+  const color = palette[key]
+  if (g.type === 'Polygon') addPolygon(group, g.coordinates, color, key === 'boundary' ? 0.08 : 0.72, key === 'water' ? 1 : 0)
+  if (g.type === 'MultiPolygon') g.coordinates.forEach(poly => addPolygon(group, poly, color, 0.72, key === 'water' ? 1 : 0))
+  if (g.type === 'LineString') addLine(group, g.coordinates, color)
+  if (g.type === 'MultiLineString') g.coordinates.forEach(line => addLine(group, line, color))
+  if (g.type === 'Point') addPoint(group, g.coordinates, color)
+}
+function resize() {
+  const w = sceneHost.clientWidth, h = sceneHost.clientHeight
+  if (!w || !h) return
+  camera.aspect = w / h
+  camera.updateProjectionMatrix()
+  renderer.setSize(w, h, false)
+}
+new ResizeObserver(resize).observe(sceneHost)
+resize()
+document.querySelector('#reset').addEventListener('click', () => {
+  camera.position.set(0, 780, 940); controls.target.set(0, 0, 0); controls.update()
+})
+function animate() { requestAnimationFrame(animate); controls.update(); renderer.render(scene, camera) }
+animate()
+
+async function load() {
+  const layerHost = document.querySelector('#layers')
+  const loading = document.querySelector('#loading')
+  const error = document.querySelector('#error')
+  try {
+    const entries = await Promise.all(Object.entries(paths).map(async ([key, file]) => {
+      const response = await fetch(base + file)
+      if (!response.ok) throw new Error(`图层读取失败：${file} (${response.status})`)
+      return [key, await response.json()]
+    }))
+    for (const [key, collection] of entries) {
+      const group = new THREE.Group()
+      group.name = key
+      collection.features.forEach(feature => renderFeature(group, feature, key))
+      groups[key] = group
+      scene.add(group)
+      const row = document.createElement('label')
+      row.className = 'layer-row'
+      const count = collection.features.length
+      row.innerHTML = `<span class="swatch" style="--swatch:#${palette[key].toString(16).padStart(6, '0')}"></span><span class="layer-name">${labels[key]}</span><small>${count}</small><input type="checkbox" ${count ? 'checked' : 'disabled'}>`
+      const input = row.querySelector('input')
+      input.addEventListener('change', () => { group.visible = input.checked })
+      layerHost.appendChild(row)
+    }
+    loading.remove()
+  } catch (e) {
+    loading.remove()
+    error.hidden = false
+    error.textContent = e.message
+  }
+}
+load()
