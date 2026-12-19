@@ -20,6 +20,7 @@ npm run preview
 ## 当前展示
 
 - Round 6 OSM 候选校园工作范围、建筑 footprint、道路、水体、运动场地及 POI。
+- 可选加载 Overture `building` 与 `building_part` 候选层；未下载时不会阻断场景启动。
 - WGS84 → UTM 50N → Three.js 米制局部坐标转换。
 - 图层开关、轨道控制和视角重置。
 - 建筑仅显示 footprint，不推断高度；候选数据不代表测绘级底图。
@@ -36,6 +37,8 @@ GeoJSON 放在 `public/data/gis/candidates/`，metadata 位于 `public/data/gis/
 4. 现有导览图描绘尚未通过可定位控制点与 WGS84 配准，因此本 Demo 不把候选图层伪装成已与手绘建筑布局对齐。
 5. 绿地面当前为 0，仅表示数据缺口。
 6. Round 3 图片错配产生的 41 个建筑包络坐标已作废。
+7. Overture 建筑主题融合 OSM、Esri 和机器学习来源；部分 ML footprint 精度较低，需逐栋影像复核。`building` 与 `building_part` 是父级轮廓和分体表达，不可不经关联去重直接叠加拉伸。
+8. Overture 建筑主题包含 OSM 数据，按 ODbL 发布；分发衍生数据库前必须评估 share-alike 义务。
 
 ## 数据许可
 
