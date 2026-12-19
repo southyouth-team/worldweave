@@ -30,7 +30,7 @@
 - entity-index.json：实体类型和审核状态汇总。
 - building-entity-inventory.json：47 个实体的逐实体清单（41 个平面图组团 + 6 个 OSM 建筑候选）。
 - plan/building-cluster-zones-pixel.geojson：41 个 IMAGE_PIXEL 组团包络；不是单栋屋顶轮廓。
-- plan/individual-building-roof-envelope-candidates-v1.geojson：50 个建筑/屋顶体量候选；其中创业孵化中心、天工楼、图书馆、学生生活活动中心共 4 个已进行第二轮边缘描绘；学生生活活动中心东侧独立翼楼新增为待核名候选。全部仍需人工复核，不是测绘屋顶轮廓。
+- plan/individual-building-roof-envelope-candidates-v1.geojson：50 个建筑/屋顶体量候选；其中创业孵化中心、天工楼、图书馆、学生生活活动中心共 4 个已进行第二轮边缘描绘；中央教学区另有 3 个未命名屋顶体量完成第二轮边缘描绘；学生生活活动中心东侧独立翼楼新增为待核名候选。全部仍需人工复核，不是测绘屋顶轮廓。
 - geo/：地理坐标候选层，包括建筑、道路、水体、运动设施、景观/土地利用和 POI。
 - source/：来源审计、官方来源登记和地标登记。
 
