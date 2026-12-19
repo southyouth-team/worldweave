@@ -33,5 +33,15 @@
     "review_status",
     "source_ids"
   ],
-  "height_policy": "null when unavailable; never infer measured height"
+  "height_policy": "null when unavailable; never infer measured height",
+  "geo_layers": [
+    "geo/campus-boundary-candidate.geojson",
+    "geo/buildings-osm-candidate.geojson",
+    "geo/roads-candidate.geojson",
+    "geo/water-candidate.geojson",
+    "geo/sports-candidate.geojson",
+    "geo/pois-candidate.geojson",
+    "geo/greenery-round6-empty.geojson"
+  ],
+  "notes": "GeoJSON candidate files are stored in geo/ and remain non-authoritative. Pixel-space plan digitization and the full 47-entity inventory are still only in the separately delivered source package."
 }
