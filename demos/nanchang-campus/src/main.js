@@ -11,7 +11,7 @@ root.innerHTML = `
       <div class="top-meta"><span class="live-dot"></span> GIS DATA REVIEW <i>·</i> NANCHANG</div>
     </header>
     <section class="intro">
-      <div><p class="eyebrow">CAMPUS RECONSTRUCTION / 01</p><h1>南昌工学院<span> · </span>校园空间底图</h1><p class="sub">基于可追溯地理数据构建的校园空间核验场景</p></div>
+      <div><p class="eyebrow">CAMPUS RECONSTRUCTION / 01</p><h1>南昌工学院<span> · </span>校园空间底图</h1><p class="sub">优先还原校园整体占地、建筑分布与空间关系的三维示意</p></div>
       <div class="status"><b>ROUND 06</b><small>OSM SPATIAL AUDIT</small></div>
     </section>
     <section class="workspace">
@@ -22,12 +22,12 @@ root.innerHTML = `
         <div class="panel-divider"></div>
         <div class="panel-head"><span>数据质量</span><small>QA STATUS</small></div>
         <div class="qa-list">
-          <div><span>建筑轮廓</span><b class="warn">待核验</b></div>
-          <div><span>校园边界</span><b class="warn">候选范围</b></div>
-          <div><span>建筑高度</span><b>未提供</b></div>
-          <div><span>绿地面数据</span><b>缺失</b></div>
+          <div><span>整体占地布局</span><b class="warn">示意图参考</b></div>
+          <div><span>建筑分布</span><b class="warn">组团级参考</b></div>
+          <div><span>建筑高度</span><b>演示参数</b></div>
+          <div><span>地理配准</span><b>未完成</b></div>
         </div>
-        <p class="panel-note">当前展示候选 GIS 几何，不代表正式测绘底图。未核验建筑不进行高度拉伸，缺失要素不使用程序化几何补齐。</p>
+        <p class="panel-note">校园导览图用于恢复整体空间关系；建筑按组团占地生成简化体块，高度仅为视觉演示参数，不代表实测。导览图像素坐标与 WGS84 图层尚未完成配准。</p>
         <button id="reset">重置视角 ↗</button><button id="view-mode" class="secondary-action">切换至三维视角 ↗</button><button id="reference-mode" class="secondary-action">查看校园导览结构 ↗</button>
       </aside>
     </section>
@@ -211,24 +211,50 @@ async function load() {
         const shape = new THREE.Shape()
         points.forEach(([x, z], i) => i === 0 ? shape.moveTo(x, -z) : shape.lineTo(x, -z))
         shape.closePath()
-        if (['water', 'greenery', 'sports', 'building-cluster', 'landmark-footprint', 'campus-area'].includes(feature.category)) {
-          const fill = new THREE.Mesh(
-            new THREE.ShapeGeometry(shape),
-            new THREE.MeshBasicMaterial({
-              color, transparent: true,
-              opacity: feature.category === 'campus-area' ? 0.045 : feature.category === 'building-cluster' || feature.category === 'landmark-footprint' ? 0.48 : 0.22,
-              side: THREE.DoubleSide, depthWrite: false
+        const isBuilding = feature.category === 'building-cluster' || feature.category === 'landmark-footprint'
+        if (isBuilding) {
+          // The guide map provides block-level occupancy only. Extrusion is a
+          // visual massing proxy, not a surveyed footprint or measured height.
+          const height = feature.category === 'landmark-footprint' ? 30 : 18
+          const mass = new THREE.Mesh(
+            new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false, curveSegments: 1 }),
+            new THREE.MeshStandardMaterial({
+              color: feature.category === 'landmark-footprint' ? 0xd9b98f : 0xb9a58b,
+              roughness: 0.88, metalness: 0.02
             })
           )
-          fill.rotation.x = -Math.PI / 2
-          fill.position.y = feature.category === 'water' ? 0.8 : 0.18
-          guideGroup.add(fill)
+          mass.rotation.x = -Math.PI / 2
+          mass.position.y = 0
+          guideGroup.add(mass)
+          const baseLine = new THREE.LineLoop(
+            new THREE.BufferGeometry().setFromPoints(points.map(([x, z]) => new THREE.Vector3(x, 0.35, z))),
+            new THREE.LineBasicMaterial({ color: 0x6e6254, transparent: true, opacity: 0.9 })
+          )
+          const roofLine = new THREE.LineLoop(
+            new THREE.BufferGeometry().setFromPoints(points.map(([x, z]) => new THREE.Vector3(x, height + 0.2, z))),
+            new THREE.LineBasicMaterial({ color: 0xe5d5bd, transparent: true, opacity: 0.85 })
+          )
+          guideGroup.add(baseLine, roofLine)
+        } else {
+          if (['water', 'greenery', 'sports', 'campus-area'].includes(feature.category)) {
+            const fill = new THREE.Mesh(
+              new THREE.ShapeGeometry(shape),
+              new THREE.MeshBasicMaterial({
+                color, transparent: true,
+                opacity: feature.category === 'campus-area' ? 0.045 : 0.22,
+                side: THREE.DoubleSide, depthWrite: false
+              })
+            )
+            fill.rotation.x = -Math.PI / 2
+            fill.position.y = feature.category === 'water' ? 0.8 : 0.18
+            guideGroup.add(fill)
+          }
+          const line = new THREE.LineLoop(
+            new THREE.BufferGeometry().setFromPoints(points.map(([x, z]) => new THREE.Vector3(x, 1.2, z))),
+            new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.92 })
+          )
+          guideGroup.add(line)
         }
-        const line = new THREE.LineLoop(
-          new THREE.BufferGeometry().setFromPoints(points.map(([x, z]) => new THREE.Vector3(x, 1.2, z))),
-          new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.92 })
-        )
-        guideGroup.add(line)
       } else if (feature.type === 'LineString') {
         const points = feature.coordinates.map(mapPoint).map(([x, z]) => new THREE.Vector3(x, 1.4, z))
         guideGroup.add(new THREE.Line(
@@ -245,7 +271,7 @@ async function load() {
     guideRow.querySelector('input').addEventListener('change', event => { guideGroup.visible = event.target.checked })
     layerHost.appendChild(guideRow)
     const qaNote = document.querySelector('.panel-note')
-    if (qaNote) qaNote.textContent = `导览图数字化图层已载入 ${guideData.features.length} 个要素。其坐标为导览图像素坐标，仅表达相对布局，未与真实地理坐标配准；建筑轮廓与功能区仍需逐项核验。`
+    if (qaNote) qaNote.textContent = `导览图数字化图层已载入 ${guideData.features.length} 个要素。建筑按组团占地生成简化三维体块，暂用演示高度；整体布局仍为示意图像素坐标，尚未与 WGS84 地理图层配准。`
     loading.remove()
   } catch (e) {
     loading.remove()
