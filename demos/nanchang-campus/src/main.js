@@ -259,7 +259,6 @@ addPOI('大草坪',700,285,'校园绿地节点，按平面图绿化区作示意�
  [680,405],[715,420],[755,430],[795,415],[820,390],[320,420],[350,430]
 ].forEach(([x,y],i)=>addTree(x,y,.55+(i%4)*.12));
 
-const field=mapBox(world,790,80,62,46,.18,mat('#5f8b6d'));field.position.y=.09;
 const court=mapBox(world,485,370,46,30,.16,mat('#a96e5c'));court.position.y=.08;
 
 const list=document.querySelector('#landmarkList');
