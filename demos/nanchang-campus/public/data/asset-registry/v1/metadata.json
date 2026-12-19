@@ -21,7 +21,7 @@
   "boundary": "OSM merged institution-area candidate; analysis/scene mask only, not surveyed boundary",
   "license": "OSM-derived geometries require © OpenStreetMap contributors attribution and ODbL review",
   "known_gaps": [
-    "49 first-pass roof/building-mass envelope candidates are approximate; some compound masses remain unsplit and all require manual edge review.",
+    "50 building/roof-mass candidates are approximate; 4 named candidates have second-pass visual edge traces, one adjacent wing is a subdivision candidate, and all require manual review.",
     "No complete individual building footprints for main campus",
     "Amap source currently contains only one institution POI anchor, not building footprints",
     "No valid georeference control-point set for Round3 plan image",
@@ -87,12 +87,13 @@
       "status": "landmark_and_photo_reference_register"
     },
     "plan/individual-building-roof-envelope-candidates-v1.geojson": {
-      "features": 49,
-      "status": "first_pass_visual_envelope_candidates",
+      "features": 50,
+      "status": "mixed_first_pass_envelopes_and_second_pass_named_roof_traces",
       "crs": "IMAGE_PIXEL",
       "georeference_status": "not_georeferenced",
-      "review_status": "manual_edge_review_and_subdivision_required",
-      "extrusion_allowed": false
+      "review_status": "manual_review_required",
+      "extrusion_allowed": false,
+      "notes": "4个命名建筑候选已进行第二轮边缘描绘；另新增1个学生生活活动中心东侧独立翼楼候选，名称未核实。"
     }
   },
   "repository_import": "Candidate layers are copied for traceability only; they are not enabled as authoritative default scene geometry. Plan digitization remains in source IMAGE_PIXEL coordinates and is not georeferenced."
