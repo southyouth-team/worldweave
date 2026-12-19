@@ -52,12 +52,12 @@
     "plan/individual-building-roof-envelope-candidates-v1.geojson"
   ],
   "individual_roof_envelope_candidates": {
-    "count": 49,
+    "count": 50,
     "geometry_ref": "plan/individual-building-roof-envelope-candidates-v1.geojson",
     "crs": "IMAGE_PIXEL",
-    "status": "first_pass_approximate_visual_envelopes",
+    "status": "mixed_approximate_visual_envelopes_and_second_pass_traces",
     "match_status": "unmatched_to_osm",
     "extrusion_allowed": false,
-    "notes": "部分复杂体量仍未拆分；不作为测绘屋顶轮廓，需人工复核边缘和单体边界。"
+    "notes": "4个命名建筑候选已完成第二轮示意图边缘描绘；学生生活活动中心东侧翼楼单独登记但名称未核实。所有候选仍需人工复核，不能视为测绘屋顶轮廓。"
   }
 }
