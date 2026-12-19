@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0.0",
+  "coordinate_policy": "Never combine IMAGE_PIXEL geometries with EPSG:4326 geometries without a validated georeference transform.",
+  "matching_policy": "No automatic building-to-zone or POI-to-footprint association has been accepted.",
+  "entity_groups": [
+    {
+      "entity_type": "building_cluster_zone",
+      "count": 41,
+      "id_prefix": "PLAN-ZONE-",
+      "geometry_ref": "plan/building-cluster-zones-pixel.geojson",
+      "source_id": "SRC-ROUND3-PLAN",
+      "crs": "IMAGE_PIXEL",
+      "status": "reference_only",
+      "match_status": "unmatched",
+      "notes": "粗略组团包络，不是逐栋建筑屋顶轮廓；不可直接拉伸。"
+    },
+    {
+      "entity_type": "building_footprint_candidate",
+      "count": 6,
+      "id_prefix": "OSM-BLDG-way-",
+      "geometry_ref": "geo/buildings-osm-candidate.geojson",
+      "source_id": "SRC-OSM-168",
+      "crs": "EPSG:4326",
+      "status": "candidate_requires_visual_review",
+      "match_status": "unmatched_to_plan_zone",
+      "notes": "OSM 原始建筑轮廓候选；未提供高度，不可直接挤出。"
+    }
+  ],
+  "required_match_fields": [
+    "match_method",
+    "distance_m",
+    "confidence",
+    "review_status",
+    "source_ids"
+  ],
+  "height_policy": "null when unavailable; never infer measured height"
+}
