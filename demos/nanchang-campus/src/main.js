@@ -28,7 +28,7 @@ root.innerHTML = `
           <div><span>绿地面数据</span><b>缺失</b></div>
         </div>
         <p class="panel-note">当前展示候选 GIS 几何，不代表正式测绘底图。未核验建筑不进行高度拉伸，缺失要素不使用程序化几何补齐。</p>
-        <button id="reset">重置视角 ↗</button>
+        <button id="reset">重置视角 ↗</button><button id="view-mode" class="secondary-action">切换至三维视角 ↗</button>
       </aside>
     </section>
     <footer><span>© OpenStreetMap contributors</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">数据署名与许可 ↗</a><span class="footer-right">WORLDWEAVE / SOUTHYOUTH</span></footer>
@@ -38,7 +38,7 @@ const sceneHost = document.querySelector('#scene')
 const scene = new THREE.Scene()
 scene.background = new THREE.Color('#111e29')
 const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 10000)
-camera.position.set(-250, 780, 550)
+camera.position.set(-250, 1500, -390)
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false })
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
 renderer.outputColorSpace = THREE.SRGBColorSpace
@@ -47,8 +47,9 @@ renderer.toneMappingExposure = 1.15
 sceneHost.appendChild(renderer.domElement)
 const controls = new OrbitControls(camera, renderer.domElement)
 controls.enableDamping = true
+camera.up.set(0, 0, -1)
 controls.target.set(-250, 0, -390)
-controls.maxPolarAngle = Math.PI * 0.48
+controls.maxPolarAngle = Math.PI / 2
 controls.minDistance = 100
 controls.maxDistance = 4500
 scene.add(new THREE.HemisphereLight(0xdce9ef, 0x263b43, 2.0))
@@ -131,9 +132,23 @@ function resize() {
 }
 new ResizeObserver(resize).observe(sceneHost)
 resize()
-document.querySelector('#reset').addEventListener('click', () => {
-  camera.position.set(-250, 780, 550); controls.target.set(-250, 0, -390); controls.update()
-})
+let viewMode = 'top'
+function setView(mode) {
+  viewMode = mode
+  controls.target.set(-250, 0, -390)
+  if (mode === 'top') {
+    camera.up.set(0, 0, -1)
+    camera.position.set(-250, 1500, -390)
+    document.querySelector('#view-mode').textContent = '切换至三维视角 ↗'
+  } else {
+    camera.up.set(0, 1, 0)
+    camera.position.set(-250, 780, 550)
+    document.querySelector('#view-mode').textContent = '切换至二维俯视 ↗'
+  }
+  controls.update()
+}
+document.querySelector('#reset').addEventListener('click', () => setView(viewMode))
+document.querySelector('#view-mode').addEventListener('click', () => setView(viewMode === 'top' ? '3d' : 'top'))
 function animate() { requestAnimationFrame(animate); controls.update(); renderer.render(scene, camera) }
 animate()
 
