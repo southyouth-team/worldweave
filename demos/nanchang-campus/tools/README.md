@@ -9,7 +9,7 @@ python -m pip install overturemaps shapely
 python demos/nanchang-campus/tools/download_overture_buildings.py
 ```
 
-脚本会自动读取 Demo 内的 Round 6 合并校园范围候选，按 bbox 下载 `building` 与 `building_part`，再分别筛选与候选范围相交的几何。
+脚本会自动读取 Demo 内的 Round 6 合并校园范围候选，按 bbox 下载 `building` 与 `building_part`，再分别筛选与候选范围相交的几何。当前使用 Overture 官方 Python CLI，默认解析其最新可用 release；具体 release 和获取时间会记录在下载元数据中。
 
 ## 输出
 
