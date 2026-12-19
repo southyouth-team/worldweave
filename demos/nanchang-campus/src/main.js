@@ -225,6 +225,18 @@ for(let i=0;i<28;i++){const a=i/28*Math.PI*2;tree(-4+Math.cos(a)*21,-1+Math.sin(
 const bridge=new THREE.Mesh(new THREE.BoxGeometry(13,.42,2.2),mat('#d5c8ad'));bridge.position.set(-4,.65,14);bridge.rotation.y=.16;world.add(bridge);
 for(let i=0;i<16;i++){const post=box(world,-10.2+i*.82,.75,13.2,.12,.85,.12,mat('#eee5d5'),false);}
 
+// Named landscape POIs are first-class landmarks in the explorer.
+function addPOI(name,x,z,desc){
+  const marker=new THREE.Mesh(new THREE.SphereGeometry(.9,16,12),new THREE.MeshStandardMaterial({color:'#d7b779',emissive:'#7b5c2c',emissiveIntensity:.35}));
+  marker.position.set(x,1.25,z);marker.castShadow=true;marker.userData.landmark=name;world.add(marker);pickables.push(marker);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.35,.1,8,32),mat('#e1c18a'));
+  ring.rotation.x=-Math.PI/2;ring.position.set(x,.35,z);world.add(ring);
+  const label=addLabel(name,x,z);
+  landmarks.push({name,x,z,desc,label,group:new THREE.Group(),kind:'landscape'});
+}
+addPOI('望月湖',-4,-1,'校园中心湖景，是校园导览图中标示的核心水域。');
+addPOI('景明桥',-4,14,'连接湖岸景观空间的校园桥梁地标。');
+
 // Campus entry marker.
 const entry=addBuilding({name:'校园主入口',x:0,z:-62,w:18,d:3,h:2.2,color:'#eee9dd',floors:1,desc:'校园主要入口意向节点。',kind:'gate'});
 
