@@ -64,10 +64,11 @@ ground.position.y = -2
 scene.add(ground)
 
 const groups = {}
-const palette = { boundary: 0x90a6a8, buildings: 0xe6c99a, roads: 0xb1a995, water: 0x4d91a5, sports: 0x8b9c76, pois: 0xf0a66b, greenery: 0x557b65 }
-const labels = { boundary: '校园范围候选', buildings: '建筑轮廓候选', roads: '道路', water: '水体', sports: '运动场地', pois: 'POI', greenery: '绿地' }
+const palette = { boundary: 0x90a6a8, buildings: 0xe6c99a, overtureBuildings: 0x8ec7c2, overtureParts: 0xc1a3d8, roads: 0xb1a995, water: 0x4d91a5, sports: 0x8b9c76, pois: 0xf0a66b, greenery: 0x557b65 }
+const labels = { boundary: '校园范围候选', buildings: 'OSM 建筑候选', overtureBuildings: 'Overture 建筑候选', overtureParts: 'Overture 建筑分体', roads: '道路', water: '水体', sports: '运动场地', pois: 'POI', greenery: '绿地' }
 const paths = {
   boundary: 'round6-campus-boundary.geojson', buildings: 'round6-buildings.geojson',
+  overtureBuildings: 'overture-buildings.geojson', overtureParts: 'overture-building-parts.geojson',
   roads: 'roads.geojson', water: 'water.geojson', sports: 'sports.geojson',
   pois: 'pois.geojson', greenery: 'greenery.geojson'
 }
@@ -143,10 +144,12 @@ async function load() {
   try {
     const entries = await Promise.all(Object.entries(paths).map(async ([key, file]) => {
       const response = await fetch(base + file)
+      if (!response.ok && (key === 'overtureBuildings' || key === 'overtureParts') && response.status === 404) return [key, null]
       if (!response.ok) throw new Error(`图层读取失败：${file} (${response.status})`)
       return [key, await response.json()]
     }))
     for (const [key, collection] of entries) {
+      if (!collection) continue
       const group = new THREE.Group()
       group.name = key
       collection.features.forEach(feature => renderFeature(group, feature, key))
