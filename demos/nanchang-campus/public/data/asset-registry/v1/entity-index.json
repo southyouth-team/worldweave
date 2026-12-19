@@ -43,5 +43,5 @@
     "geo/pois-candidate.geojson",
     "geo/greenery-round6-empty.geojson"
   ],
-  "notes": "GeoJSON candidate files are stored in geo/ and remain non-authoritative. Pixel-space plan digitization and the full 47-entity inventory are still only in the separately delivered source package."
+  "notes": "GeoJSON candidate files are stored in geo/ and remain non-authoritative. Pixel-space plan digitization and the full 47-entity inventory are still only in the separately delivered source package. The only Round6 POI candidate was 南昌工业工程学校 (node/2269052434), whose spatial overlap with the target campus is zero; it has been excluded, leaving no verified in-campus POIs."
 }
