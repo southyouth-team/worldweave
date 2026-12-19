@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { projectFeatureCollection } from './data/coordinates.js'
+import { wgs84ToLocal } from './data/coordinates.js'
 import './style.css'
 
 const root = document.querySelector('#app')
@@ -72,16 +72,26 @@ const paths = {
   pois: 'pois.geojson', greenery: 'greenery.geojson'
 }
 const base = '/data/gis/candidates/'
-const toXZ = (point) => { const [x, z] = projectFeatureCollection({ type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: point }, properties: {} }] }).features[0].geometry.coordinates; return [x, z] }
+const toXZ = (point) => wgs84ToLocal(point)
 
 function addPolygon(group, coordinates, color, opacity = 0.8, y = 0) {
   const outer = coordinates[0]
   if (!outer || outer.length < 4) return
-  const points = outer.map(toXZ)
+  const toShapePath = (ring) => {
+    const points = ring.map(toXZ)
+    const path = new THREE.Path()
+    path.moveTo(points[0][0], -points[0][1])
+    for (let i = 1; i < points.length; i++) path.lineTo(points[i][0], -points[i][1])
+    path.closePath()
+    return path
+  }
   const shape = new THREE.Shape()
-  shape.moveTo(points[0][0], -points[0][1])
-  for (let i = 1; i < points.length; i++) shape.lineTo(points[i][0], -points[i][1])
-  shape.closePath()
+  const outerPath = toShapePath(outer)
+  shape.copy(outerPath)
+  for (const ring of coordinates.slice(1)) {
+    if (ring?.length >= 4) shape.holes.push(toShapePath(ring))
+  }
+  const points = outer.map(toXZ)
   const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshBasicMaterial({ color, transparent: opacity < 1, opacity, side: THREE.DoubleSide, depthWrite: opacity >= 1 }))
   mesh.rotation.x = -Math.PI / 2
   mesh.position.y = y
