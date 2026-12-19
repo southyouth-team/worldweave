@@ -1,0 +1,29 @@
+{
+  "project": "WorldWeave Nanchang Campus Demo",
+  "version": "1.0.0",
+  "created": "2026-12-19",
+  "scope": "南昌工学院与原南昌应用技术师范学院连片物理空间；排除南昌医学院九龙湖校区",
+  "counts": {
+    "plan_building_cluster_zones": 41,
+    "osm_building_footprint_candidates": 6,
+    "roads": 7,
+    "water": 2,
+    "sports": 4,
+    "landscape_landuse": 3,
+    "pois_facilities": 1
+  },
+  "coordinate_systems": {
+    "geographic": "EPSG:4326 WGS84",
+    "plan": "IMAGE_PIXEL; no valid georeference",
+    "amap": "GCJ-02"
+  },
+  "boundary": "OSM merged institution-area candidate; analysis/scene mask only, not surveyed boundary",
+  "license": "OSM-derived geometries require © OpenStreetMap contributors attribution and ODbL review",
+  "known_gaps": [
+    "No complete individual building footprints for main campus",
+    "Amap source currently contains only one institution POI anchor, not building footprints",
+    "No valid georeference control-point set for Round3 plan image",
+    "No verified building heights",
+    "No satellite imagery QA performed in this package"
+  ]
+}
