@@ -193,6 +193,28 @@ function addBuilding({name,px,py,w,d,h=12,color,desc='校园建筑',floors=4,kin
   }
   const item={name,x,z,desc,group:g,label:label?addLabel(name,px,py):null,base,kind};if(label)landmarks.push(item);return item;
 }
+function addBridge(name,px,py,desc){
+  const [x,z]=mp(px,py),g=new THREE.Group();g.position.set(x,0,z);world.add(g);
+  const deckMat=mat('#b9aa8d',.78),railMat=mat('#e4ddca',.68),postMat=mat('#8d8069',.82);
+  // Segmented deck gives the footbridge a shallow crown rather than a flat marker.
+  const segments=9,length=10.5,width=1.65;
+  for(let i=0;i<segments;i++){
+    const t=i/(segments-1),y=.58+Math.sin(t*Math.PI)*.48;
+    const deck=new THREE.Mesh(new THREE.BoxGeometry(length/segments+.08,.24,width),deckMat);
+    deck.position.set(-length/2+t*length,y,0);deck.castShadow=true;deck.receiveShadow=true;g.add(deck);
+  }
+  for(const side of [-1,1]){
+    const rail=new THREE.Mesh(new THREE.BoxGeometry(length,.16,.13),railMat);
+    rail.position.set(0,1.65,side*width*.48);g.add(rail);
+    for(let i=0;i<9;i++){
+      const t=i/8,post=new THREE.Mesh(new THREE.BoxGeometry(.13,.92,.13),postMat);
+      post.position.set(-length/2+t*length,1.13+Math.sin(t*Math.PI)*.48,side*width*.48);
+      post.castShadow=true;g.add(post);
+    }
+  }
+  const item={name,x,z,desc,label:addLabel(name,px,py),group:g,kind:'bridge'};
+  landmarks.push(item);return item;
+}
 function addPOI(name,px,py,desc){
  const [x,z]=mp(px,py),marker=new THREE.Mesh(new THREE.SphereGeometry(.85,18,14),new THREE.MeshStandardMaterial({color:'#dfbd7e',emissive:'#76542a',emissiveIntensity:.4}));
  marker.position.set(x,1.2,z);marker.castShadow=true;marker.userData.landmark=name;world.add(marker);pickables.push(marker);
@@ -221,9 +243,22 @@ mapPath([[520,385],[600,385],[680,385],[760,385],[830,385]],1.8,pathMat);
 
 // West pond and the large central lake are distinct landscape features.
 mapPolygon([[166,55],[205,48],[244,57],[266,82],[267,122],[251,153],[224,173],[190,161],[170,137],[160,100]],waterMat,.03);
-mapPolygon([[458,117],[485,96],[523,88],[563,96],[595,118],[615,150],[619,190],[610,229],[592,263],[566,288],[532,304],[497,294],[473,270],[459,238],[449,204],[450,164]],waterMat,.04);
-mapPolygon([[489,145],[516,128],[548,129],[571,146],[584,174],[584,205],[570,230],[546,250],[521,260],[499,245],[485,220],[480,190]],grassMat,.08);
-mapPolygon([[459,117],[470,109],[478,124],[469,144],[460,151]],pathMat,.09);
+// Central lake: use the older hand-drawn campus map for the organic shoreline / island
+// character, while retaining the newer freshman-guide plan for the campus boundary and gates.
+// The outline is manually traced in normalized plan coordinates, not survey geometry.
+mapPolygon([
+  [465,116],[482,101],[505,94],[527,96],[548,105],[567,119],[582,137],
+  [594,157],[600,178],[597,198],[588,218],[575,237],[559,254],[542,270],
+  [521,281],[501,279],[484,266],[470,247],[459,225],[451,203],[450,181],
+  [453,159]
+],waterMat,.04);
+mapPolygon([
+  [484,145],[499,132],[516,128],[533,132],[548,142],[559,157],[566,175],
+  [564,193],[555,210],[541,226],[525,238],[509,240],[495,231],[485,216],
+  [478,197],[478,177]
+],grassMat,.08);
+// A narrow landscaped neck / causeway links the western bank to the lake-side green.
+mapPolygon([[456,174],[469,170],[481,178],[486,190],[481,201],[469,207],[457,201]],pathMat,.09);
 
 // Main green spaces and recreation areas traced from the 2026 plan.
 [
@@ -270,7 +305,7 @@ addBuilding({name:'南门',px:500,py:466,w:50,d:12,h:5,color:'#d9d2c2',floors:1,
 addBuilding({name:'食堂',px:610,py:350,w:38,d:24,h:9,color:'#e3d9c7',floors:2,desc:'校园餐饮设施；当前为组团级示意位置。'});
 addBuilding({name:'电子信息楼',px:780,py:340,w:42,d:26,h:13,color:'#d6dfdf',floors:4,desc:'学校公开校园景观目录收录的教学设施；具体落位待校方资料核准。'});
 addPOI('望月湖',535,185,'校园中央湖区；轮廓依据 2026 新生指南平面图描绘。');
-addPOI('景明桥',475,205,'中央湖区附近的桥梁景观；具体桥位仍待实景资料校准。');
+addBridge('景明桥',475,205,'参考校园手绘导览图建立的步行桥示意；桥体形态为程序化重建，精确桥位与尺寸待实景资料校准。');
 addPOI('大草坪',700,285,'校园绿地节点，按平面图绿化区作示意。');
 
 // Tree placement is deterministic and constrained to mapped green belts.
