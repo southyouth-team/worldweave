@@ -30,3 +30,17 @@
 ## 许可
 
 OSM 衍生数据遵循 ODbL。展示署名：© OpenStreetMap contributors — https://www.openstreetmap.org/copyright。分发衍生数据库前评估 ODbL 义务。
+
+
+## 已纳入仓库的 GeoJSON
+
+本版将 Round6 候选图层复制到 `geo/` 子目录，便于独立审查，不接入默认渲染：
+- `campus-boundary-candidate.geojson`（1）
+- `buildings-osm-candidate.geojson`（6）
+- `roads-candidate.geojson`（7）
+- `water-candidate.geojson`（2）
+- `sports-candidate.geojson`（4）
+- `pois-candidate.geojson`（1）
+- `greenery-round6-empty.geojson`（0；仅表示该轮采集无结果）
+
+注意：统一数据包中另有 3 个 landscape/landuse 候选；它们不等同于经核验的绿地，后续应单独导入并审查。
