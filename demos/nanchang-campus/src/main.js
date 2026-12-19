@@ -119,6 +119,15 @@ function addTree(group, x, z, scale = 1) {
   crown.castShadow = true
   group.add(trunk, crown)
 }
+function pointInRing(x, y, ring) {
+  let inside = false
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j]
+    const crosses = ((yi > y) !== (yj > y)) && (x < ((xj - xi) * (y - yi)) / ((yj - yi) || 1e-9) + xi)
+    if (crosses) inside = !inside
+  }
+  return inside
+}
 function normalizeFeature(feature) {
   const properties = feature.properties || feature
   const geometry = feature.geometry || feature
@@ -162,16 +171,21 @@ function renderGuide(data) {
     } else if ((f.category === 'greenery' || f.category === 'campus-area') && f.type === 'Polygon') {
       greenery.add(polygonMesh(ring, new THREE.MeshStandardMaterial({ color: f.category === 'campus-area' ? 0x91a985 : palette.greenery, roughness: 1, transparent: f.category === 'campus-area', opacity: f.category === 'campus-area' ? 0.24 : 1 }), 0.1))
       if (f.category === 'greenery') {
-        const xs = ring.map(p => point(p).x), zs = ring.map(p => point(p).z)
-        const minX = Math.min(...xs), maxX = Math.max(...xs), minZ = Math.min(...zs), maxZ = Math.max(...zs)
-        const area = Math.max(1, Math.floor(((maxX-minX)*(maxZ-minZ))/9000))
-        for (let i=0; i<Math.min(area, 28); i++) addTree(greenery, minX + ((i*37)%Math.max(1,maxX-minX)), minZ + ((i*53)%Math.max(1,maxZ-minZ)), 0.7 + (i%4)*0.12)
+        const xs = ring.map(p => p[0]), ys = ring.map(p => p[1])
+        const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys)
+        let planted = 0
+        for (let y = minY + 18; y < maxY && planted < 22; y += 43) {
+          for (let x = minX + 18; x < maxX && planted < 22; x += 47) {
+            if (!pointInRing(x, y, ring)) continue
+            const v = point([x, y])
+            addTree(greenery, v.x, v.z, 0.62 + (planted % 4) * 0.1)
+            planted++
+          }
+        }
       }
     } else if (f.category === 'road' && f.type === 'LineString') addRoad(roads, f.coordinates, /外围|主通道/.test(f.name))
     else if (f.category === 'reference-frame' && f.type === 'Polygon') addOutline(campus, ring, 0x657d70, 2)
   }
-  // Context trees around the outer edge give the blockout a readable 3D scale.
-  for (let i=0;i<42;i++) addTree(greenery, -880 + (i*83)%1760, -530 + (i*127)%1060, 0.55 + (i%3)*0.12)
 }
 function resize() {
   const w = host.clientWidth, h = host.clientHeight
