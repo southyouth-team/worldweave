@@ -83,7 +83,7 @@ def main():
                         invalid += 1
                     else:
                         area = float(geom.area)
-                        geometry_hashes[hashlib.sha1(geom.normalize().wkb).hexdigest()] += 1
+                        geometry_hashes[hashlib.sha1(geom.wkb).hexdigest()] += 1
                         bounds = [float(v) for v in geom.bounds]
                         areas.append(area)
                 except Exception:
