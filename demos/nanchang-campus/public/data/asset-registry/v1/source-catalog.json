@@ -1,0 +1,42 @@
+{
+  "SRC-OSM-168": {
+    "name": "Overpass Turbo export (1)",
+    "source": "user-uploaded OSM export",
+    "feature_count": 168,
+    "crs": "EPSG:4326",
+    "license": "ODbL",
+    "role": "primary geographic candidate geometry"
+  },
+  "SRC-OSM-339": {
+    "name": "Overpass Turbo export",
+    "source": "user-uploaded OSM export",
+    "feature_count": 339,
+    "crs": "EPSG:4326",
+    "license": "ODbL",
+    "role": "historical wider source; 24 southern medical-college building polygons excluded from target scene"
+  },
+  "SRC-ROUND3-PLAN": {
+    "name": "南昌工学院校园地形建筑平面图.png",
+    "source": "recovered project source asset",
+    "dimensions": [1254, 1254],
+    "role": "pixel-space schematic layout reference only",
+    "georeference_status": "invalid_previous_transform; requires new independent control points"
+  },
+  "SRC-AMAP-POI": {
+    "name": "Amap POI 南昌工学院",
+    "url": "https://ditu.amap.com/place/B031704SZJ",
+    "coordinate": [115.760117, 28.610344],
+    "coordinate_system": "GCJ-02",
+    "role": "single institution location anchor only",
+    "geometry": "Point",
+    "footprint_available": false,
+    "note": "No Amap building polygons or full POI export were found in recovered files."
+  },
+  "SRC-OFFICIAL-2024": {
+    "name": "南昌工学院2024招生宣传资料第5页校园导览图",
+    "url": "https://jxxy.ncpu.edu.cn/uploadfile/2024/07/10/1720599350110118.pdf#page=6",
+    "role": "landmark topology and relative spatial layout",
+    "georeference_status": "not_georeferenced",
+    "accuracy": "schematic, not survey-grade"
+  }
+}
