@@ -7,7 +7,8 @@
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "validate:gis": "python tools/validate_gis.py"
+    "validate:gis": "python tools/validate_gis.py",
+    "audit:buildings": "python tools/audit_overture_buildings.py"
   },
   "dependencies": {
     "three": "^0.180.0"
