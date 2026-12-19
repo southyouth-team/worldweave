@@ -24,7 +24,8 @@
     "Amap source currently contains only one institution POI anchor, not building footprints",
     "No valid georeference control-point set for Round3 plan image",
     "No verified building heights",
-    "No satellite imagery QA performed in this package"
+    "No satellite imagery QA performed in this package",
+    "No verified in-campus POIs in the Round6 candidate set; the 南昌工业工程学校 point was excluded because its spatial overlap with the target campus is zero."
   ],
   "layers": {
     "geo/campus-boundary-candidate.geojson": {
@@ -48,8 +49,10 @@
       "status": "candidate_facilities"
     },
     "geo/pois-candidate.geojson": {
-      "features": 1,
-      "status": "candidate_poi_not_building"
+      "features": 0,
+      "status": "empty_after_spatial_exclusion",
+      "excluded_source_feature": "node/2269052434",
+      "exclusion_reason": "南昌工业工程学校POI与目标校园范围交叉率为0，不属于校园内POI"
     },
     "geo/greenery-round6-empty.geojson": {
       "features": 0,
