@@ -15,7 +15,7 @@ root.innerHTML = `
       <div class="status"><b>ROUND 06</b><small>OSM SPATIAL AUDIT</small></div>
     </section>
     <section class="workspace">
-      <div class="viewport"><div id="scene"></div><div class="scene-tag">WGS84 → UTM 50N <span>·</span> LOCAL METRIC SPACE</div><div id="loading" class="loading">正在载入空间图层…</div><div id="error" class="error" hidden></div></div>
+      <div class="viewport"><div id="scene"></div><div class="scene-tag">WGS84 → UTM 50N <span>·</span> LOCAL METRIC SPACE</div><div id="reference-view" class="reference-view" hidden><img src="/data/gis/reference/official-campus-layout-schematic.svg" alt="依据官方校园导览图整理的空间结构示意"><span>参考图结构示意 · 非比例地图 · 未做地理配准</span></div><div id="loading" class="loading">正在载入空间图层…</div><div id="error" class="error" hidden></div></div>
       <aside class="panel">
         <div class="panel-head"><span>图层管理</span><small>LAYERS</small></div>
         <div id="layers"></div>
@@ -28,7 +28,7 @@ root.innerHTML = `
           <div><span>绿地面数据</span><b>缺失</b></div>
         </div>
         <p class="panel-note">当前展示候选 GIS 几何，不代表正式测绘底图。未核验建筑不进行高度拉伸，缺失要素不使用程序化几何补齐。</p>
-        <button id="reset">重置视角 ↗</button><button id="view-mode" class="secondary-action">切换至三维视角 ↗</button>
+        <button id="reset">重置视角 ↗</button><button id="view-mode" class="secondary-action">切换至三维视角 ↗</button><button id="reference-mode" class="secondary-action">查看校园导览结构 ↗</button>
       </aside>
     </section>
     <footer><span>© OpenStreetMap contributors</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">数据署名与许可 ↗</a><span class="footer-right">WORLDWEAVE / SOUTHYOUTH</span></footer>
@@ -149,6 +149,12 @@ function setView(mode) {
 }
 document.querySelector('#reset').addEventListener('click', () => setView(viewMode))
 document.querySelector('#view-mode').addEventListener('click', () => setView(viewMode === 'top' ? '3d' : 'top'))
+const referenceView = document.querySelector('#reference-view')
+document.querySelector('#reference-mode').addEventListener('click', () => {
+  const opening = referenceView.hidden
+  referenceView.hidden = !opening
+  document.querySelector('#reference-mode').textContent = opening ? '返回 GIS 空间图层 ↗' : '查看校园导览结构 ↗'
+})
 function animate() { requestAnimationFrame(animate); controls.update(); renderer.render(scene, camera) }
 animate()
 
