@@ -116,9 +116,10 @@ const waterMat=new THREE.MeshStandardMaterial({color:'#4c9cae',roughness:.28,met
 const facadePalette=['#e7e0d1','#d6dedb','#d8d1c2','#e8e5dc','#c8d3d1'];
 const glassMat=mat('#6f9ca5',.28,.12), trimMat=mat('#f0ece1');
 
-// Coordinate system traced from the official campus guide map (PDF page 5).
-// The guide image spans approximately x=140..1295, y=183..850.
-const mp=(px,py)=>[(px-718)/6.35,-(py-516)/6.3];
+// Coordinate system traced from the 2026 campus plan published with the university's
+// freshman guide. Source image bounds are approximately x=145..850, y=28..480.
+// This is a visual-plan trace, not a georeferenced survey.
+const mp=(px,py)=>[(px-500)/4.2,-(py-255)/4.2];
 const shapeFrom=(points)=>{const s=new THREE.Shape();points.forEach((p,i)=>{const [x,z]=mp(p[0],p[1]);i?s.lineTo(x,-z):s.moveTo(x,-z);});s.closePath();return s;};
 function mapPolygon(points,material,y=.02){
   const mesh=new THREE.Mesh(new THREE.ShapeGeometry(shapeFrom(points)),material);
@@ -130,14 +131,14 @@ function mapPath(points,width=2.2,material=roadMat,parent=roadLayer){
   mesh.position.y=.01;parent.add(mesh);return mesh;
 }
 function mapBox(parent,px,py,wpx,dpx,h,material,rotation=0){
-  const [x,z]=mp(px,py),w=wpx/6.35,d=dpx/6.3;
+  const [x,z]=mp(px,py),w=wpx/4.2,d=dpx/4.2;
   const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
   mesh.position.set(x,h/2,z);mesh.rotation.y=rotation;mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
 }
 function addTree(px,py,scale=1){
   const [x,z]=mp(px,py),g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(scale);
   const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.11,.17,1.25,7),mat('#765b42'));trunk.position.y=.62;trunk.castShadow=true;g.add(trunk);
-  const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(.82,1),mat(['#547d5d','#638b62','#77986b'][Math.floor((px*7+py*11)%3)]));
+  const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(.82,1),mat('#638b62'));
   crown.position.y=1.65;crown.scale.set(1,1.1,.92);crown.castShadow=true;crown.receiveShadow=true;g.add(crown);treeLayer.add(g);
 }
 function addLabel(title,px,py){
@@ -148,8 +149,8 @@ function addLabel(title,px,py){
   const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false}));
   sprite.position.set(x,13,z);sprite.scale.set(12,3,1);labelLayer.add(sprite);return sprite;
 }
-function addBuilding({name,px,py,w,d,h=12,color,desc='校园建筑',floors=4,kind='academic',label=true}){
-  const [x,z]=mp(px,py),ww=w/6.35,dd=d/6.3,g=new THREE.Group();g.position.set(x,0,z);world.add(g);
+function addBuilding({name,px,py,w,d,h=12,color,desc='校园建筑',floors=4,kind='academic',label=true,rotation=0}){
+  const [x,z]=mp(px,py),ww=w/4.2,dd=d/4.2,g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rotation;world.add(g);
   const base=new THREE.Mesh(new THREE.BoxGeometry(ww,h,dd),mat(color||facadePalette[Math.floor((px+py)%facadePalette.length)],.76));
   base.position.y=h/2;base.castShadow=true;base.receiveShadow=true;base.userData.landmark=label?name:null;g.add(base);if(label)pickables.push(base);
   const floorHeight=h/Math.max(2,floors);
@@ -166,117 +167,100 @@ function addBuilding({name,px,py,w,d,h=12,color,desc='校园建筑',floors=4,kin
   }
   if(kind==='traditional'){
     const roofShape=new THREE.Mesh(new THREE.ConeGeometry(ww*.68,2.8,4),mat('#65564a'));roofShape.position.y=h+1.5;roofShape.rotation.y=Math.PI/4;g.add(roofShape);
-    for(let i=0;i<4;i++){const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.13,.15,h,8),mat('#754c37'));pillar.position.set(-ww*.4+i*ww*.27,h/2,dd*.53);g.add(pillar);}
   }
   if(kind==='admin'){
-    const wings=[-.32,.32];wings.forEach((v)=>{const wing=new THREE.Mesh(new THREE.BoxGeometry(ww*.28,h*.82,dd*.95),mat('#b8c8c2'));wing.position.set(ww*v,h*.42,0);g.add(wing);});
     const accent=new THREE.Mesh(new THREE.BoxGeometry(ww*.13,h+.8,.25),mat('#a94f3e'));accent.position.set(ww*.43,h/2,dd*.51);g.add(accent);
   }
   const item={name,x,z,desc,group:g,label:label?addLabel(name,px,py):null,base,kind};if(label)landmarks.push(item);return item;
 }
-function addCampusRow(xs,py,w=55,d=22,h=9,count=4){
-  xs.forEach((px,i)=>addBuilding({name:'教学楼群',px,py:py+i*(d+7),w,d,h,color:facadePalette[i%facadePalette.length],floors:3,label:false}));
-}
-
-// Surrounding water and the irregular campus island perimeter.
-const sea=new THREE.Mesh(new THREE.PlaneGeometry(235,150),waterMat);sea.rotation.x=-Math.PI/2;sea.position.y=-.5;world.add(sea);
-mapPolygon([[177,184],[1237,184],[1287,211],[1294,777],[1260,825],[1194,847],[475,847],[440,820],[440,652],[179,652],[145,622],[145,231]],grassMat,-.16);
-mapPolygon([[179,191],[1234,191],[1278,218],[1281,774],[1249,814],[1190,832],[482,832],[454,808],[454,637],[188,637],[158,612],[158,238]],lawnMat,-.1);
-
-// Main water bodies traced from the guide: north-west pond and central winding lake.
-mapPolygon([[224,262],[262,246],[312,256],[350,285],[363,325],[344,359],[304,374],[267,358],[244,333],[221,306]],waterMat,.04);
-mapPolygon([[653,332],[688,309],[734,302],[778,312],[824,337],[856,365],[882,394],[900,427],[889,458],[865,477],[839,489],[817,519],[800,554],[786,586],[760,614],[731,603],[715,576],[711,543],[717,510],[700,479],[675,453],[652,423],[641,389]],waterMat,.05);
-mapPolygon([[704,432],[734,412],[771,410],[802,426],[827,450],[820,472],[797,487],[773,506],[757,531],[750,558],[735,572],[724,551],[729,519],[715,493],[695,470]],grassMat,.08);
-
-// Major planted zones visible on the campus plan.
-[
- [[178,208],[322,207],[360,252],[335,289],[212,281],[175,251]],
- [[180,390],[429,391],[429,560],[374,603],[196,596],[174,535]],
- [[472,304],[555,302],[557,410],[482,410]],
- [[480,432],[554,433],[554,570],[477,571]],
- [[836,492],[1006,486],[1071,546],[1035,628],[913,624],[851,577]],
- [[1000,652],[1245,650],[1262,783],[1187,807],[1010,789]],
- [[1140,214],[1253,208],[1273,316],[1232,343],[1154,312]],
- [[904,540],[982,542],[1007,604],[951,633],[895,601]]
-].forEach(p=>mapPolygon(p,grassMat,.025));
-
-// Road network traced to the actual guide's perimeter, north grid, central loop and southern access.
-mapPath([[171,218],[181,196],[330,195],[432,195],[580,195],[760,195],[940,195],[1130,195],[1250,207],[1275,240],[1276,770],[1240,814],[1180,830],[900,830],[650,830],[480,830],[451,808],[450,665],[192,665],[160,635],[160,250],[171,218]],3.2);
-mapPath([[433,198],[433,300],[455,315],[455,580],[455,650]],2.1);
-mapPath([[557,200],[557,300],[570,335],[570,630]],2.0);
-mapPath([[700,200],[700,286],[670,313],[624,342],[600,380],[600,635]],2.0);
-mapPath([[850,200],[850,285],[890,315],[920,360],[930,430],[950,485],[1030,520],[1110,560],[1190,620],[1245,650]],2.2);
-mapPath([[1040,200],[1040,300],[1070,345],[1100,390],[1120,445],[1135,500],[1170,560],[1210,620]],2.0);
-mapPath([[190,380],[330,380],[430,380],[490,380],[560,380]],1.8);
-mapPath([[190,610],[340,610],[450,610],[560,610],[630,640],[710,660],[800,690],[900,700],[1020,700],[1190,700]],2.1);
-mapPath([[455,300],[520,300],[570,300],[620,300],[670,300],[720,300],[780,300],[840,300],[900,300],[970,300],[1040,300],[1110,300],[1200,300]],1.45,pathMat);
-mapPath([[570,350],[630,350],[670,350],[710,350],[760,350],[810,350],[860,350]],1.35,pathMat);
-mapPath([[570,420],[620,420],[650,420]],1.35,pathMat);
-mapPath([[570,500],[620,500],[665,500]],1.35,pathMat);
-mapPath([[570,575],[630,575],[690,575]],1.35,pathMat);
-mapPath([[780,650],[850,650],[920,650],[1000,650],[1080,650],[1160,650]],1.5,pathMat);
-mapPath([[480,790],[620,790],[760,790],[900,790],[1040,790],[1190,790]],1.5,pathMat);
-
-// Building footprints: the dense north teaching blocks, west residential blocks,
-// library/admin landmarks, east-side facilities and southern dormitory rows.
-for(let row=0;row<4;row++){
-  const y=224+row*38;
-  for(let col=0;col<7;col++){
-    const x=590+col*82+(row%2)*8;
-    if(x>1190)continue;
-    addBuilding({name:'教学楼群',px:x,py:y,w:58,d:17,h:8+(col%3),color:facadePalette[(row+col)%facadePalette.length],floors:3,label:false});
-  }
-}
-for(let row=0;row<4;row++){
-  addBuilding({name:'宿舍楼群',px:350,py:315+row*68,w:44,d:49,h:14,color:'#d9d7cb',floors:5,label:false});
-}
-for(let row=0;row<3;row++){
-  for(let col=0;col<4;col++){
-    addBuilding({name:'宿舍楼群',px:510+col*42,py:625+row*48,w:30,d:34,h:13,color:facadePalette[(row+col)%5],floors:5,label:false});
-  }
-}
-for(let row=0;row<2;row++)for(let col=0;col<4;col++){
-  addBuilding({name:'教学楼群',px:900+col*58,py:560+row*44,w:43,d:26,h:9,floors:3,label:false});
-}
-addBuilding({name:'图书馆',px:620,py:384,w:92,d:58,h:23,color:'#d8dfdc',floors:6,kind:'library',desc:'学校公开资料显示，新馆为 24 层、总面积约 4.5 万平方米。'});
-addBuilding({name:'行政大楼',px:1112,py:398,w:68,d:75,h:20,color:'#c9d2ca',floors:6,kind:'admin',desc:'校园行政办公地标，位于校园东部偏北。'});
-addBuilding({name:'天工书院',px:820,py:350,w:48,d:35,h:8,color:'#c6b18c',floors:2,kind:'traditional',desc:'传统中式建筑风格的校园文化空间。'});
-addBuilding({name:'民族活动中心',px:485,py:250,w:68,d:45,h:10,color:'#d9d4c8',floors:3,desc:'校园文化活动空间。'});
-addBuilding({name:'电子信息楼',px:1160,py:535,w:62,d:42,h:13,color:'#d6dfdf',floors:4,desc:'电子信息相关教学与实验空间。'});
-addBuilding({name:'致远楼',px:1030,py:245,w:65,d:23,h:11,color:'#e3e0d5',floors:4,desc:'学校公开教学设施中的教学楼。'});
-addBuilding({name:'笃行楼',px:1090,py:270,w:65,d:22,h:11,color:'#d5dcd8',floors:4,desc:'学校公开校园导览资料中的教学建筑。'});
-addBuilding({name:'食堂',px:490,py:690,w:58,d:38,h:9,color:'#e3d9c7',floors:2,desc:'校园餐饮服务空间。'});
-addBuilding({name:'东大门',px:500,py:806,w:90,d:18,h:5,color:'#d8c7a7',floors:1,kind:'traditional',desc:'校园东大门意向节点。'});
-addBuilding({name:'校园主入口',px:300,py:640,w:78,d:28,h:7,color:'#d9d2c2',floors:2,desc:'校园南侧入口及门前道路空间。'});
-// Large west-side academic blocks and east-side landmark complexes visible in the guide.
-[[215,320],[215,397],[215,474],[215,551]].forEach(([px,py],i)=>addBuilding({name:'校园功能建筑',px,py,w:68,d:52,h:12+i%2*2,color:'#b45f4d',floors:3,label:false}));
-addBuilding({name:'校园功能建筑',px:1210,py:465,w:54,d:94,h:16,color:'#a94f42',floors:5,label:false});
-addBuilding({name:'校园功能建筑',px:740,py:742,w:78,d:52,h:11,color:'#a95a4b',floors:3,label:false});
-addBuilding({name:'校园功能建筑',px:950,py:750,w:72,d:34,h:9,color:'#d2d8ca',floors:3,label:false});
-addBuilding({name:'校园功能建筑',px:500,py:230,w:58,d:35,h:9,color:'#b65b4a',floors:3,label:false});
-
-addBuilding({name:'体育场',px:1080,py:760,w:150,d:55,h:1,color:'#668d70',floors:1,desc:'校园运动场地。',label:false});
-
-// Bridge, lawn courts and campus green network.
-mapPath([[685,440],[708,428],[731,430],[752,447],[766,465]],2.6,mat('#c6b18c'));
-for(let i=0;i<70;i++){
-  const x=180+(i*137)%1060,y=210+(i*83)%580;
-  const inBuilding=landmarks.some(b=>Math.abs(b.x-mp(x,y)[0])<4&&Math.abs(b.z-mp(x,y)[1])<4);
-  if(!inBuilding&&((x<420&&y>390&&y<590)||(x>850&&y>490)||(x<350&&y<290)||(x>1120&&y<320)))addTree(x,y,.55+((i%5)*.1));
-}
-const field=mapBox(world,1035,750,145,62,.18,mat('#5f8b6d'));field.position.y=.09;
-for(let i=0;i<5;i++)mapPath([[970+i*28,720],[970+i*28,780]],.18,mat('#e4e9d9'),world);
-const court=mapBox(world,480,520,82,48,.16,mat('#a96e5c'));court.position.y=.08;
-
 function addPOI(name,px,py,desc){
  const [x,z]=mp(px,py),marker=new THREE.Mesh(new THREE.SphereGeometry(.85,18,14),new THREE.MeshStandardMaterial({color:'#dfbd7e',emissive:'#76542a',emissiveIntensity:.4}));
  marker.position.set(x,1.2,z);marker.castShadow=true;marker.userData.landmark=name;world.add(marker);pickables.push(marker);
  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.2,.09,8,32),mat('#d9b77c'));ring.rotation.x=-Math.PI/2;ring.position.set(x,.28,z);world.add(ring);
  const label=addLabel(name,px,py);landmarks.push({name,x,z,desc,label,group:new THREE.Group(),kind:'landscape'});
 }
-addPOI('望月湖',772,468,'校园中央水系景观，位置与轮廓依据学校公开校园导览图描绘。');
-addPOI('景明桥',716,437,'校园湖区的桥梁景观节点。');
-addPOI('大草坪',520,490,'校园西侧的集中绿地与活动空间。');
+
+// Campus footprint: rectangular urban campus bounded by surrounding streets.
+// The 2026 plan does not support the former "island surrounded by water" treatment.
+const sea=new THREE.Mesh(new THREE.PlaneGeometry(250,160),mat('#c6d5d1'));sea.rotation.x=-Math.PI/2;sea.position.y=-.55;world.add(sea);
+mapPolygon([[151,31],[842,31],[842,468],[151,468]],grassMat,-.18);
+mapPolygon([[158,38],[834,38],[834,461],[158,461]],lawnMat,-.1);
+
+// Perimeter roads and principal internal circulation.
+mapPath([[150,24],[850,24],[850,477],[150,477],[150,24]],4.2,roadMat);
+mapPath([[153,126],[260,126],[332,126],[420,126],[485,126],[555,126],[650,126],[745,126],[840,126]],2.4,roadMat);
+mapPath([[153,330],[260,330],[350,330],[420,330],[470,330],[520,330]],2.2,roadMat);
+mapPath([[270,38],[270,130],[270,220],[270,310],[270,455]],2.1,roadMat);
+mapPath([[390,38],[390,120],[390,205],[390,300],[390,455]],1.8,pathMat);
+mapPath([[510,38],[510,95],[510,150],[510,215],[510,300],[510,390],[510,470]],2.1,roadMat);
+mapPath([[640,38],[640,110],[640,180],[640,250],[640,330],[640,450]],1.8,pathMat);
+mapPath([[755,38],[755,125],[755,205],[755,280],[755,360],[755,455]],2.0,roadMat);
+mapPath([[275,210],[350,210],[425,210],[470,210]],1.7,pathMat);
+mapPath([[300,300],[380,300],[455,300],[510,300],[585,300],[670,300],[750,300],[830,300]],2.0,roadMat);
+mapPath([[520,385],[600,385],[680,385],[760,385],[830,385]],1.8,pathMat);
+
+// West pond and the large central lake are distinct landscape features.
+mapPolygon([[166,55],[205,48],[244,57],[266,82],[267,122],[251,153],[224,173],[190,161],[170,137],[160,100]],waterMat,.03);
+mapPolygon([[458,117],[485,96],[523,88],[563,96],[595,118],[615,150],[619,190],[610,229],[592,263],[566,288],[532,304],[497,294],[473,270],[459,238],[449,204],[450,164]],waterMat,.04);
+mapPolygon([[489,145],[516,128],[548,129],[571,146],[584,174],[584,205],[570,230],[546,250],[521,260],[499,245],[485,220],[480,190]],grassMat,.08);
+mapPolygon([[459,117],[470,109],[478,124],[469,144],[460,151]],pathMat,.09);
+
+// Main green spaces and recreation areas traced from the 2026 plan.
+[
+ [[164,178],[250,178],[260,300],[164,300]],
+ [[292,145],[365,145],[378,285],[292,285]],
+ [[405,36],[470,36],[470,90],[405,90]],
+ [[630,155],[735,155],[742,240],[630,240]],
+ [[650,320],[830,320],[830,445],[650,445]],
+ [[300,350],[470,350],[470,445],[300,445]]
+].forEach(p=>mapPolygon(p,grassMat,.025));
+
+// Building clusters follow the visible plan blocks; anonymous footprints remain unlabelled
+// where individual building names cannot be read reliably from the source image.
+for(let r=0;r<3;r++)for(let c=0;c<5;c++){
+  addBuilding({name:'北部教学楼组团',px:330+c*42,py:55+r*24,w:30,d:13,h:8+(c%2),floors:3,label:false,color:facadePalette[(r+c)%5]});
+}
+for(let r=0;r<3;r++)for(let c=0;c<4;c++){
+  addBuilding({name:'北部教学楼组团',px:535+c*47,py:55+r*23,w:34,d:13,h:8,floors:3,label:false,color:facadePalette[(r+c+1)%5]});
+}
+for(let r=0;r<4;r++){
+  addBuilding({name:'西侧宿舍组团',px:194,py:190+r*28,w:47,d:18,h:13,floors:5,label:false,color:'#d9d7cb'});
+}
+for(let r=0;r<4;r++)for(let c=0;c<3;c++){
+  addBuilding({name:'中西部教学组团',px:420+c*22,py:225+r*28,w:16,d:22,h:10,floors:4,label:false,color:facadePalette[(r+c)%5]});
+}
+for(let r=0;r<3;r++)for(let c=0;c<4;c++){
+  addBuilding({name:'南部生活组团',px:675+c*34,py:355+r*26,w:25,d:16,h:12,floors:5,label:false,color:'#d8d6ca'});
+}
+for(let r=0;r<2;r++)for(let c=0;c<3;c++){
+  addBuilding({name:'东侧教学组团',px:770+c*22,py:215+r*30,w:16,d:24,h:10,floors:4,label:false,color:facadePalette[(r+c+2)%5]});
+}
+
+// Distinctive landmarks are placed only where the plan and public campus references
+// provide a defensible area-level location; footprints remain approximate.
+addBuilding({name:'图书馆',px:350,py:180,w:58,d:42,h:23,color:'#d8dfdc',floors:7,kind:'library',desc:'学校公开资料显示，新馆总面积约 4.5 万平方米；本模型仅示意建筑体量。'});
+addBuilding({name:'天工体育场',px:790,py:80,w:70,d:54,h:1,color:'#668d70',floors:1,desc:'平面图北部偏东可见运动场区域。',label:false});
+addBuilding({name:'天工体育馆',px:480,py:370,w:52,d:36,h:12,color:'#d7d2c4',floors:3,desc:'2026 级新生报到指南将天工体育馆列为报到地点。'});
+addBuilding({name:'民族活动中心',px:310,py:320,w:42,d:30,h:9,color:'#d9d4c8',floors:3,desc:'学校公开校园景观目录收录的校园文化设施。'});
+addBuilding({name:'致远楼',px:700,py:190,w:42,d:22,h:11,color:'#e3e0d5',floors:4,desc:'学校公开校园景观目录收录的教学建筑；具体楼栋落位仍待校方总平面图校准。'});
+addBuilding({name:'笃行楼',px:735,py:225,w:42,d:22,h:11,color:'#d5dcd8',floors:4,desc:'学校公开校园景观目录收录的教学建筑；具体楼栋落位仍待校方总平面图校准。'});
+addBuilding({name:'东大门',px:838,py:248,w:14,d:42,h:5,color:'#d8c7a7',floors:1,kind:'traditional',desc:'位于狮子山大道一侧的东门；按新生报到指南确认入口方向。'});
+addBuilding({name:'南门',px:500,py:466,w:50,d:12,h:5,color:'#d9d2c2',floors:1,desc:'自驾车辆进入校园的南门，位置按新生报到指南示意。'});
+addBuilding({name:'食堂',px:610,py:350,w:38,d:24,h:9,color:'#e3d9c7',floors:2,desc:'校园餐饮设施；当前为组团级示意位置。'});
+addBuilding({name:'电子信息楼',px:780,py:340,w:42,d:26,h:13,color:'#d6dfdf',floors:4,desc:'学校公开校园景观目录收录的教学设施；具体落位待校方资料核准。'});
+addPOI('望月湖',535,185,'校园中央湖区；轮廓依据 2026 新生指南平面图描绘。');
+addPOI('景明桥',475,205,'中央湖区附近的桥梁景观；具体桥位仍待实景资料校准。');
+addPOI('大草坪',700,285,'校园绿地节点，按平面图绿化区作示意。');
+
+// Tree placement is deterministic and constrained to mapped green belts.
+[
+ [178,75],[184,150],[235,275],[250,285],[305,160],[315,175],[335,265],
+ [370,280],[380,390],[410,400],[630,165],[650,175],[735,165],[755,180],
+ [680,405],[715,420],[755,430],[795,415],[820,390],[320,420],[350,430]
+].forEach(([x,y],i)=>addTree(x,y,.55+(i%4)*.12));
+
+const field=mapBox(world,790,80,62,46,.18,mat('#5f8b6d'));field.position.y=.09;
+const court=mapBox(world,485,370,46,30,.16,mat('#a96e5c'));court.position.y=.08;
 
 const list=document.querySelector('#landmarkList');
 const unique=[...new Map(landmarks.map(x=>[x.name,x])).values()];
