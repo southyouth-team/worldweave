@@ -18,14 +18,20 @@
   "SRC-ROUND3-PLAN": {
     "name": "南昌工学院校园地形建筑平面图.png",
     "source": "recovered project source asset",
-    "dimensions": [1254, 1254],
+    "dimensions": [
+      1254,
+      1254
+    ],
     "role": "pixel-space schematic layout reference only",
     "georeference_status": "invalid_previous_transform; requires new independent control points"
   },
   "SRC-AMAP-POI": {
     "name": "Amap POI 南昌工学院",
     "url": "https://ditu.amap.com/place/B031704SZJ",
-    "coordinate": [115.760117, 28.610344],
+    "coordinate": [
+      115.760117,
+      28.610344
+    ],
     "coordinate_system": "GCJ-02",
     "role": "single institution location anchor only",
     "geometry": "Point",
@@ -38,5 +44,19 @@
     "role": "landmark topology and relative spatial layout",
     "georeference_status": "not_georeferenced",
     "accuracy": "schematic, not survey-grade"
+  },
+  "SRC-2026-FRESHMAN-GUIDE": {
+    "name": "南昌工学院2026级新生报到指南校园平面图与手绘地图",
+    "source": "third-party republication; page credits 南昌工学院 as source",
+    "url": "https://app.gaokaozhitongche.com/newsguide/h/Rg1KJO0N",
+    "published_at": "2026-08-28",
+    "images": {
+      "campus_plan": "https://mmbiz.qpic.cn/sz_mmbiz_jpg/I7CrcZW85viauJhPE5oxIic650acadic3zicLbM1kQ4eHcz4fbdYMNw0QliaiapzFkyBOakxlRcZINmMyD2DO1ib6Da2agZD6iaKM9RhmA1mkh3H8Pc/640?from=appmsg&wx_fmt=jpeg",
+      "hand_drawn_map": "https://mmbiz.qpic.cn/sz_mmbiz_png/I7CrcZW85vgvBkHZ9D8pnUNGtMPkR0bvXvIjiaLpUQgNa3k2ia2reZs0HGmSXgW60dgVHvyibYaHhqOAvyRwknR8PckwTjacVARDtXHadoQFx8/640?from=appmsg&wx_fmt=png"
+    },
+    "role": "newer visual reference for overall campus occupancy, building-block distribution, roads, water and sports areas",
+    "georeference_status": "not_georeferenced",
+    "digitization_status": "identified_not_yet_digitized",
+    "limitations": "The accessible page is a third-party republication attributed to Nanchang Institute of Science and Technology. The images have no declared CRS, scale or survey control; use only for relative layout tracing until independently verified."
   }
 }
