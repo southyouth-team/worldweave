@@ -162,8 +162,28 @@ function addBuilding({name,px,py,w,d,h=12,color,desc='校园建筑',floors=4,kin
   }
   const roof=new THREE.Mesh(new THREE.BoxGeometry(ww+.22,.32,dd+.22),trimMat);roof.position.y=h+.16;roof.castShadow=true;g.add(roof);
   if(kind==='library'){
-    const wing=new THREE.Mesh(new THREE.BoxGeometry(ww*.32,h*.68,dd+.15),mat('#c8d3d0'));wing.position.set(ww*.34,h*.34,0);g.add(wing);
-    const tower=new THREE.Mesh(new THREE.BoxGeometry(ww*.22,4,dd*.4),mat('#d8e0dc'));tower.position.set(-ww*.28,h+2,0);g.add(tower);
+    // Reference-led silhouette: a tall glazed reading tower above a broad entrance podium.
+    // The official library photo shows a curtain-wall facade with dense vertical bronze fins.
+    const towerH=h*.78,towerW=ww*.78,towerD=dd*.78;
+    const tower=new THREE.Mesh(new THREE.BoxGeometry(towerW,towerH,towerD),mat('#45636b',.32,.18));
+    tower.position.set(0,h*.61,-dd*.035);tower.castShadow=true;g.add(tower);
+    const podium=new THREE.Mesh(new THREE.BoxGeometry(ww*1.02,h*.24,dd*1.02),mat('#c9c8bd',.72));
+    podium.position.set(0,h*.12,0);podium.castShadow=true;g.add(podium);
+    const glazing=new THREE.Mesh(new THREE.BoxGeometry(towerW*.94,towerH*.94,.09),mat('#31515d',.24,.2));
+    glazing.position.set(0,h*.61,towerD*.5+.025);g.add(glazing);
+    const finMat=mat('#9b7958',.48,.32);
+    const finCount=15;
+    for(let i=0;i<finCount;i++){
+      const fin=new THREE.Mesh(new THREE.BoxGeometry(.095,towerH*.98,.16),finMat);
+      fin.position.set(-towerW*.47+(i/(finCount-1))*towerW*.94,h*.61,towerD*.5+.12);
+      fin.castShadow=true;g.add(fin);
+    }
+    const entranceFrame=new THREE.Mesh(new THREE.BoxGeometry(ww*.34,h*.19,.32),mat('#263f49',.3,.18));
+    entranceFrame.position.set(0,h*.095,dd*.52);g.add(entranceFrame);
+    const canopy=new THREE.Mesh(new THREE.BoxGeometry(ww*.5,.34,dd*.2),mat('#b8a58a',.55,.15));
+    canopy.position.set(0,h*.25,dd*.52);canopy.castShadow=true;g.add(canopy);
+    const crown=new THREE.Mesh(new THREE.BoxGeometry(towerW*.86,.55,towerD*.82),trimMat);
+    crown.position.set(0,h*.61+towerH*.5,0);g.add(crown);
   }
   if(kind==='traditional'){
     const roofShape=new THREE.Mesh(new THREE.ConeGeometry(ww*.68,2.8,4),mat('#65564a'));roofShape.position.y=h+1.5;roofShape.rotation.y=Math.PI/4;g.add(roofShape);
@@ -238,7 +258,7 @@ for(let r=0;r<2;r++)for(let c=0;c<3;c++){
 
 // Distinctive landmarks are placed only where the plan and public campus references
 // provide a defensible area-level location; footprints remain approximate.
-addBuilding({name:'图书馆',px:350,py:180,w:58,d:42,h:23,color:'#d8dfdc',floors:7,kind:'library',desc:'学校公开资料显示，新馆总面积约 4.5 万平方米；本模型仅示意建筑体量。'});
+addBuilding({name:'图书馆',px:350,py:180,w:58,d:42,h:46,color:'#d8dfdc',floors:24,kind:'library',desc:'学校公开资料显示，新馆为 24 层、总面积约 4.5 万平方米；模型依据官方外观照片重建主要立面特征，尺寸仍为示意。'});
 mapPolygon([[760,54],[822,54],[836,69],[836,104],[822,118],[760,118],[746,104],[746,69]],mat('#668d70'),.04);
 mapPath([[760,60],[820,60],[830,72],[830,100],[820,112],[760,112],[752,100],[752,72],[760,60]],.45,mat('#e4e9d9'));
 addBuilding({name:'天工体育馆',px:480,py:370,w:52,d:36,h:12,color:'#d7d2c4',floors:3,desc:'2026 级新生报到指南将天工体育馆列为报到地点。'});
