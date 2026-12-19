@@ -239,7 +239,8 @@ for(let r=0;r<2;r++)for(let c=0;c<3;c++){
 // Distinctive landmarks are placed only where the plan and public campus references
 // provide a defensible area-level location; footprints remain approximate.
 addBuilding({name:'图书馆',px:350,py:180,w:58,d:42,h:23,color:'#d8dfdc',floors:7,kind:'library',desc:'学校公开资料显示，新馆总面积约 4.5 万平方米；本模型仅示意建筑体量。'});
-mapPolygon([[760,54],[822,54],[836,69],[836,104],[822,118],[760,118],[746,104],[746,69]],mat('#668d70'),.04);\nmapPath([[760,60],[820,60],[830,72],[830,100],[820,112],[760,112],[752,100],[752,72],[760,60]],.45,mat('#e4e9d9'));
+mapPolygon([[760,54],[822,54],[836,69],[836,104],[822,118],[760,118],[746,104],[746,69]],mat('#668d70'),.04);
+mapPath([[760,60],[820,60],[830,72],[830,100],[820,112],[760,112],[752,100],[752,72],[760,60]],.45,mat('#e4e9d9'));
 addBuilding({name:'天工体育馆',px:480,py:370,w:52,d:36,h:12,color:'#d7d2c4',floors:3,desc:'2026 级新生报到指南将天工体育馆列为报到地点。'});
 addBuilding({name:'民族活动中心',px:310,py:320,w:42,d:30,h:9,color:'#d9d4c8',floors:3,desc:'学校公开校园景观目录收录的校园文化设施。'});
 addBuilding({name:'致远楼',px:700,py:190,w:42,d:22,h:11,color:'#e3e0d5',floors:4,desc:'学校公开校园景观目录收录的教学建筑；具体楼栋落位仍待校方总平面图校准。'});
