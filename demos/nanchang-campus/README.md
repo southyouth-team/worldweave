@@ -19,7 +19,7 @@ npm run dev
 - 地标标注、道路、绿化图层开关
 - 桌面端与移动端响应式界面
 
-## 场景数据口径
+## 参考资料\n\n- [南昌工学院招生信息网：美丽校园](https://zsb.ncpu.edu.cn/xiaoyuansh/meilixiaoyuan/)（地标名称与校园照片）\n- [南昌工学院校园导览地图及学校资料 PDF](https://jxxy.ncpu.edu.cn/uploadfile/2024/07/10/1720599350110118.pdf)（校园整体空间关系参考）\n- [南昌工学院图书馆：本馆简介](https://lib.ncpu.edu.cn/index/Gaikuang/gaikuang?id=1)（图书馆建筑与功能资料）\n\n## 场景数据口径
 
 场景参考南昌工学院公开校园导览资料构建，包含图书馆、致远楼、笃行楼、望月湖、景明桥、宿舍楼群、电子信息楼、食堂、民族活动中心等校园元素。
 
