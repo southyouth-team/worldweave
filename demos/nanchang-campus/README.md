@@ -14,8 +14,22 @@ npm run dev
 
 ```bash
 npm run build
+npm run validate:gis
+npm run audit:buildings
 npm run preview
 ```
+
+## 补充建筑数据
+
+在可联网且安装 Python 的环境执行：
+
+```bash
+python -m pip install overturemaps shapely
+python tools/download_overture_buildings.py
+python tools/audit_overture_buildings.py
+```
+
+下载器按候选校园范围自动计算检索 bbox，分别保存 Overture `building` 和 `building_part`。审计器生成来源统计、重复 ID、几何有效性、高度字段覆盖率及逐要素 CSV。下载数据仍需逐栋影像复核，不会自动升级为正式建筑层。
 
 ## 当前展示
 
