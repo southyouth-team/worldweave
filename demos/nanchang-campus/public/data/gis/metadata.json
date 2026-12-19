@@ -4,12 +4,45 @@
   "generator": "overpass-turbo",
   "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.",
   "source_feature_count": 339,
-  "source_geometry_types": {"Polygon": 99, "LineString": 231, "Point": 9},
-  "study_extent_wgs84": {"west": 115.748, "south": 28.6035, "east": 115.762, "north": 28.616},
+  "source_geometry_types": {
+    "Polygon": 99,
+    "LineString": 231,
+    "Point": 9
+  },
+  "study_extent_wgs84": {
+    "west": 115.748,
+    "south": 28.6035,
+    "east": 115.762,
+    "north": 28.616
+  },
   "study_extent_is_official_campus_boundary": false,
-  "layer_counts": {"greenery": 8, "water": 1, "buildings": 24, "roads": 52, "pois": 1, "campus-facilities": 1},
+  "layer_counts": {
+    "greenery": 8,
+    "water": 1,
+    "buildings": 24,
+    "roads": 52,
+    "pois": 1,
+    "campus-facilities": 1
+  },
   "campus_boundary": "Not present/confirmed in uploaded export; do not infer from study extent",
   "building_height": "Not supplied; any extrusion heights must be marked estimated",
   "coordinate_handling": "Source geometries retained in WGS84. Project to UTM zone 50N (EPSG:32650), then local metres relative to longitude 115.755 latitude 28.61.",
-  "license_note": "OpenStreetMap data is ODbL; retain attribution and assess share-alike obligations when publishing derived database."
+  "license_note": "OpenStreetMap data is ODbL; retain attribution and assess share-alike obligations when publishing derived database.",
+  "import_status": {
+    "uploaded_layers": [
+      "buildings",
+      "water",
+      "pois",
+      "campus-facilities"
+    ],
+    "pending_layers": [
+      "roads",
+      "greenery"
+    ],
+    "pending_source_files": [
+      "source/osm-export.geojson",
+      "scene-data.local.json"
+    ],
+    "note": "Only the listed uploaded layers are currently available in the repository. Do not treat the GIS dataset as fully integrated."
+  }
 }
