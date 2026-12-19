@@ -20,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 GIS = ROOT / "public" / "data" / "gis"
 BOUNDARY = GIS / "candidates" / "round6-campus-boundary.geojson"
-BBOX = (115.7430, 28.6035, 115.7630, 28.6180)  # west,south,east,north; study window
+BBOX_BUFFER_DEGREES = 0.0008  # small retrieval margin around the candidate boundary
 
 
 def main() -> int:
@@ -45,6 +45,9 @@ def main() -> int:
         print("Candidate boundary contains no usable geometry.", file=sys.stderr)
         return 2
     campus_candidate = unary_union(geometries)
+    min_lon, min_lat, max_lon, max_lat = campus_candidate.bounds
+    buffer = BBOX_BUFFER_DEGREES
+    bbox = (min_lon - buffer, min_lat - buffer, max_lon + buffer, max_lat + buffer)
 
     output_dir = GIS / "candidates"
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -58,7 +61,7 @@ def main() -> int:
             raw_file = Path(temp_dir) / f"{feature_type}.geojson"
             command = [
                 "overturemaps", "download",
-                f"--bbox={','.join(map(str, BBOX))}",
+                f"--bbox={','.join(f'{value:.7f}' for value in bbox)}",
                 "-f", "geojson",
                 f"--type={feature_type}",
                 "-o", str(raw_file),
@@ -124,7 +127,8 @@ def main() -> int:
             "https://docs.overturemaps.org/guides/buildings/",
         ],
         "release_selection": "latest release resolved by Overture client at runtime",
-        "study_bbox_wgs84": list(BBOX),
+        "study_bbox_wgs84": list(bbox),
+        "bbox_method": "candidate boundary bounds plus a fixed 0.0008 degree retrieval margin",
         "boundary_filter": "Round 6 merged OSM college-area candidate; not an official surveyed boundary",
         "results": results,
         "quality_policy": [
