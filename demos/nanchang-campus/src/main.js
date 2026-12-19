@@ -8,7 +8,7 @@ root.innerHTML = `
   <header class="topbar"><div class="brand"><span class="brand-mark">W</span><div><strong>WORLDWEAVE</strong><small>3D CAMPUS BUILDER</small></div></div><div class="top-meta"><span class="live-dot"></span> PURE 3D SCENE <i>·</i> NANCHANG</div></header>
   <section class="intro"><div><p class="eyebrow">WORLD RECONSTRUCTION / 3D BLOCKOUT</p><h1>南昌工学院 <span>·</span> 三维校园场景</h1><p class="sub">基于现有校园导览数字化数据构建的 3D 空间底稿；建筑体量为待校准模型</p></div><div class="status"><b>3D BLOCKOUT</b><small>IMAGE-SPACE / NOT GEOREFERENCED</small></div></section>
   <section class="workspace"><div class="viewport"><div id="scene"></div><div class="scene-tag">IMAGE-SPACE LOCAL METRIC <span>·</span> ORBIT / PAN / ZOOM</div><div id="loading" class="loading">正在构建三维校园…</div><div id="error" class="error" hidden></div><div id="selection" class="selection">选择建筑查看模型信息</div></div>
-  <aside class="panel"><div class="panel-head"><span>场景图层</span><small>SCENE</small></div><div id="layers"></div><div class="panel-divider"></div><div class="panel-head"><span>模型信息</span><small>INSPECTOR</small></div><div id="inspector" class="inspector"><b>未选择对象</b><p>点击建筑体块查看对象信息。</p></div><div class="panel-divider"></div><div class="panel-head"><span>视图控制</span><small>VIEW</small></div><button id="reset">重置视角 ↗</button><button id="top-view" class="secondary-action">俯视校园 ↗</button><button id="toggle-wire" class="secondary-action">切换建筑线框 ↗</button><p class="panel-note">当前阶段为纯 3D 空间构建：建筑按导览图中的组团/地标占地生成可交互体量，层数与高度为演示参数；道路、水体、运动区和绿地均为相对布局。尚未与卫星影像或 WGS84 坐标配准。</p></aside></section>
+  <aside class="panel"><div class="panel-head"><span>场景图层</span><small>SCENE</small></div><div id="layers"></div><div class="panel-divider"></div><div class="panel-head"><span>模型信息</span><small>INSPECTOR</small></div><div id="inspector" class="inspector"><b>未选择对象</b><p>点击建筑体块查看对象信息。</p></div><div class="panel-divider"></div><div class="panel-head"><span>视图控制</span><small>VIEW</small></div><button id="reset">重置视角 ↗</button><button id="top-view" class="secondary-action">俯视校园 ↗</button><button id="toggle-wire" class="secondary-action">切换建筑线框 ↗</button><button id="calibrated-view" class="secondary-action">查看校准空间候选 ↗</button><p class="panel-note">当前阶段为纯 3D 空间构建：建筑按导览图中的组团/地标占地生成可交互体量，层数与高度为演示参数；道路、水体、运动区和绿地均为相对布局。尚未与卫星影像或 WGS84 坐标配准。</p></aside></section>
   <footer><span>数据：南昌工学院校园导览图数字化层</span><span>模型精度：空间关系示意 / 非测绘成果</span><span class="footer-right">WORLDWEAVE / SOUTHYOUTH</span></footer>
 </main>`
 
@@ -46,6 +46,10 @@ scene.add(ambient)
 
 const world = new THREE.Group()
 scene.add(world)
+const calibratedRoot = new THREE.Group()
+calibratedRoot.name = 'calibrated-local-candidates'
+calibratedRoot.visible = false
+world.add(calibratedRoot)
 const layerGroups = {}
 const raycaster = new THREE.Raycaster()
 const pointer = new THREE.Vector2()
@@ -187,6 +191,61 @@ function renderGuide(data) {
     else if (f.category === 'reference-frame' && f.type === 'Polygon') addOutline(campus, ring, 0x657d70, 2)
   }
 }
+function localPoint([x, y]) {
+  const scale = 1.35
+  return new THREE.Vector3(x * scale, 0, -y * scale)
+}
+function addLocalPolygon(group, coordinates, material, y = 0) {
+  const ring = coordinates?.[0]
+  if (!ring || ring.length < 4) return
+  const shape = new THREE.Shape()
+  ring.forEach(([x, yy], i) => {
+    const v = localPoint([x, yy])
+    if (!i) shape.moveTo(v.x, -v.z)
+    else shape.lineTo(v.x, -v.z)
+  })
+  shape.closePath()
+  const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape), material)
+  mesh.rotation.x = -Math.PI / 2
+  mesh.position.y = y
+  mesh.receiveShadow = true
+  group.add(mesh)
+}
+function addLocalOutline(group, coordinates, color, y = 1.2) {
+  const ring = coordinates?.[0]
+  if (!ring || ring.length < 4) return
+  const points = ring.map(p => { const v = localPoint(p); return new THREE.Vector3(v.x, y, v.z) })
+  group.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(points), new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.94 })))
+}
+function renderCalibratedCandidates(data) {
+  const roofLayer = new THREE.Group(), osmBuildings = new THREE.Group(), roads = new THREE.Group()
+  const context = new THREE.Group()
+  calibratedRoot.add(context, roads, osmBuildings, roofLayer)
+  for (const feature of data.features) {
+    const role = feature.properties?.dataset_role
+    const geometry = feature.geometry || {}
+    const coords = geometry.coordinates
+    if (role === 'building-roof-candidate' && geometry.type === 'Polygon') {
+      addLocalOutline(roofLayer, coords, 0xe3a34b, 1.8)
+    } else if (role === 'osm-building-candidate' && geometry.type === 'Polygon') {
+      addLocalOutline(osmBuildings, coords, 0x4d5f70, 2.4)
+    } else if (role === 'road' && geometry.type === 'LineString') {
+      const points = coords.map(p => { const v = localPoint(p); return new THREE.Vector3(v.x, 1.5, v.z) })
+      if (points.length > 1) roads.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), Math.max(24, points.length * 8), 3.2, 7, false), new THREE.MeshStandardMaterial({ color: palette.road, roughness: 1 })))
+    } else if (role === 'water' && geometry.type === 'Polygon') {
+      addLocalPolygon(context, coords, new THREE.MeshStandardMaterial({ color: palette.water, transparent: true, opacity: 0.82, roughness: 0.3 }), 0.4)
+      addLocalOutline(context, coords, 0x3e7e8b, 1.2)
+    } else if (role === 'sports' && geometry.type === 'Polygon') {
+      addLocalPolygon(context, coords, new THREE.MeshStandardMaterial({ color: palette.sports, roughness: 0.95 }), 0.2)
+      addLocalOutline(context, coords, 0x8e8068, 1.1)
+    } else if (role === 'campus-boundary' && geometry.type === 'MultiPolygon') {
+      for (const polygon of coords) addLocalPolygon(context, polygon, new THREE.MeshStandardMaterial({ color: 0x91a985, transparent: true, opacity: 0.12, side: THREE.DoubleSide }), 0.05)
+    } else if (role === 'landuse' && geometry.type === 'Polygon') {
+      addLocalPolygon(context, coords, new THREE.MeshStandardMaterial({ color: 0x799b78, transparent: true, opacity: 0.22 }), 0.12)
+    }
+  }
+  calibratedRoot.userData.layerCounts = { roofCandidates: data.features.filter(f => f.properties?.dataset_role === 'building-roof-candidate').length, osmBuildings: data.features.filter(f => f.properties?.dataset_role === 'osm-building-candidate').length }
+}
 function resize() {
   const w = host.clientWidth, h = host.clientHeight
   if (!w || !h) return
@@ -205,6 +264,37 @@ let wire = false
 document.querySelector('#toggle-wire').addEventListener('click', () => {
   wire = !wire
   layerGroups.buildings?.traverse(o => { if (o.isMesh && o.material?.isMaterial) o.material.wireframe = wire })
+})
+let calibratedMode = false
+document.querySelector('#calibrated-view').addEventListener('click', async () => {
+  const button = document.querySelector('#calibrated-view')
+  if (!calibratedRoot.children.length) {
+    button.disabled = true
+    button.textContent = '正在加载校准候选…'
+    try {
+      const response = await fetch('/data/georeferenced/campus-local-candidates-v1.geojson')
+      if (!response.ok) throw new Error('校准空间数据加载失败：' + response.status)
+      renderCalibratedCandidates(await response.json())
+    } catch (error) {
+      document.querySelector('#error').hidden = false
+      document.querySelector('#error').textContent = error.message
+      button.disabled = false
+      button.textContent = '查看校准空间候选 ↗'
+      return
+    }
+    button.disabled = false
+  }
+  calibratedMode = !calibratedMode
+  calibratedRoot.visible = calibratedMode
+  Object.values(layerGroups).forEach(group => { group.visible = !calibratedMode })
+  button.textContent = calibratedMode ? '返回导览图空间 ↗' : '查看校准空间候选 ↗'
+  document.querySelector('.scene-tag').textContent = calibratedMode
+    ? 'CALIBRATED LOCAL SPACE · ROOF OUTLINES ARE UNVERIFIED'
+    : 'IMAGE-SPACE LOCAL METRIC · ORBIT / PAN / ZOOM'
+  document.querySelector('#selection').textContent = calibratedMode
+    ? '校准空间候选：屋顶轮廓仅供核验，不代表最终建筑模型'
+    : '选择建筑查看模型信息'
+  fitView(false)
 })
 host.addEventListener('pointerdown', event => {
   const rect = host.getBoundingClientRect()
