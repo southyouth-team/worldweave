@@ -25,9 +25,9 @@
     {
       "id": "campus-water-perimeter",
       "type": "Polygon",
-      "category": "water",
-      "name": "外围水域",
-      "confidence": "high",
+      "category": "reference-frame",
+      "name": "导览图图幅范围（非水体）",
+      "confidence": "low",
       "source": "official-guide-trace",
       "coordinates": [
         [
@@ -52,7 +52,8 @@
             159
           ]
         ]
-      ]
+      ],
+      "note": "该矩形与 source.imageBounds 完全一致，是导览图图幅参考框，不是外围水域边界；仅绘制边线，不参与水面填充或校园边界推断。"
     },
     {
       "id": "campus-main-island",
