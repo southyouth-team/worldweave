@@ -44,3 +44,11 @@ npm run dev
 ## 工程边界
 
 本 Demo 使用独立 package.json 和 Vite 构建入口，依赖仅在本目录安装。场景数据、建筑模型和交互模块可在后续迁入 WorldWeave 正式产品。
+
+## GIS 数据核验状态（2026-12-19）
+
+Round 6 已将 OSM 空间候选数据放入 `demos/nanchang-campus/public/data/gis/candidates/`，包括合并工作范围、6 个建筑候选、7 条道路、2 个水体、4 个运动设施、1 个 POI，以及 0 个绿地面。详细限制见 `demos/nanchang-campus/public/data/gis/ROUND6_OSM_SPATIAL_AUDIT.md`。
+
+**这些候选数据目前没有叠加到本 3D 场景。** 当前场景的平面位置仍来自导览图人工描绘，尚未通过可定位控制点与 WGS84 完成配准；直接叠加会制造空间错位。原有 24 个 `building=school` 面已确认属于南昌医学院九龙湖校区，正式建筑层已清空，不得恢复。6 个新候选仍需逐栋影像核验。
+
+Overture 建筑补充数据的下载脚本位于 `demos/nanchang-campus/tools/download_overture_buildings.py`。当前运行环境未能连接远端数据服务，脚本已入库但尚未实际获取 Overture 建筑数据。
