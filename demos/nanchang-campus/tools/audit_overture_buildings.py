@@ -3,6 +3,7 @@
 from __future__ import annotations
 import csv, json
 from collections import Counter
+import hashlib
 from datetime import datetime, timezone
 from pathlib import Path
 from shapely.geometry import shape
@@ -45,12 +46,15 @@ def main():
         "layers": {}
     }
     csv_rows = []
+    layer_ids = {}
+    layer_parent_ids = {}
     for kind, path in INPUTS.items():
         features = load_collection(path)
         if features is None:
             report["layers"][kind] = {"status": "not_downloaded", "count": 0}
             continue
-        ids, sources, classes = Counter(), Counter(), Counter()
+        ids, sources, classes, geometry_hashes = Counter(), Counter(), Counter(), Counter()
+        referenced_parent_ids = set()
         height_present = floors_present = invalid = empty = 0
         areas, parent_ids = [], set()
         for feature in features:
@@ -67,6 +71,7 @@ def main():
             parent = props.get("building_id")
             if parent:
                 parent_ids.add(str(parent))
+                referenced_parent_ids.add(str(parent))
             area = None
             bounds = None
             if feature.get("geometry"):
@@ -78,6 +83,7 @@ def main():
                         invalid += 1
                     else:
                         area = float(geom.area)
+                        geometry_hashes[hashlib.sha1(geom.normalize().wkb).hexdigest()] += 1
                         bounds = [float(v) for v in geom.bounds]
                         areas.append(area)
                 except Exception:
@@ -98,6 +104,7 @@ def main():
             "status": "downloaded", "count": len(features),
             "unique_feature_ids": len(ids),
             "duplicate_id_records": sum(n - 1 for n in ids.values() if n > 1),
+            "exact_duplicate_geometry_records": sum(n - 1 for n in geometry_hashes.values() if n > 1),
             "invalid_geometry_count": invalid, "empty_geometry_count": empty,
             "source_frequency": dict(sources), "class_frequency": dict(classes),
             "features_with_source_height": height_present,
@@ -106,6 +113,17 @@ def main():
             "area_degrees_squared_min": min(areas) if areas else None,
             "area_degrees_squared_max": max(areas) if areas else None,
             "height_policy": "source values only; missing heights are not inferred"
+        }
+        layer_ids[kind] = set(ids)
+        layer_parent_ids[kind] = referenced_parent_ids
+    if "building_part" in layer_parent_ids and "building" in layer_ids:
+        parent_ids = layer_parent_ids["building_part"]
+        known_building_ids = layer_ids["building"]
+        report["building_part_parent_linkage"] = {
+            "parts_with_parent_id": len(parent_ids),
+            "parent_ids_matching_downloaded_buildings": len(parent_ids & known_building_ids),
+            "orphan_parent_ids": sorted(parent_ids - known_building_ids),
+            "note": "Only compares IDs in this clipped download; missing parents may exist outside the download bbox or be absent from this release."
         }
     if csv_rows:
         with (GIS / "overture-building-review.csv").open("w", newline="", encoding="utf-8-sig") as handle:
@@ -124,7 +142,7 @@ def main():
             continue
         for label, key in [
             ("要素数", "count"), ("唯一 ID 数", "unique_feature_ids"),
-            ("重复 ID 记录", "duplicate_id_records"), ("无效几何", "invalid_geometry_count"),
+            ("重复 ID 记录", "duplicate_id_records"), ("完全重复几何记录", "exact_duplicate_geometry_records"), ("无效几何", "invalid_geometry_count"),
             ("空几何", "empty_geometry_count"), ("含来源高度值", "features_with_source_height"),
             ("含来源楼层值", "features_with_source_floor_count")]:
             lines.append(f"- {label}：{stats[key]}")
