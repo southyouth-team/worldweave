@@ -8,17 +8,19 @@
       "count": 41,
       "id_prefix": "PLAN-ZONE-",
       "geometry_ref": "plan/building-cluster-zones-pixel.geojson",
+      "inventory_ref": "building-entity-inventory.json",
       "source_id": "SRC-ROUND3-PLAN",
       "crs": "IMAGE_PIXEL",
       "status": "reference_only",
       "match_status": "unmatched",
-      "notes": "粗略组团包络，不是逐栋建筑屋顶轮廓；不可直接拉伸。"
+      "notes": "原始像素坐标；粗略组团包络，不是逐栋建筑屋顶轮廓；不可直接拉伸。"
     },
     {
       "entity_type": "building_footprint_candidate",
       "count": 6,
       "id_prefix": "OSM-BLDG-way-",
       "geometry_ref": "geo/buildings-osm-candidate.geojson",
+      "inventory_ref": "building-entity-inventory.json",
       "source_id": "SRC-OSM-168",
       "crs": "EPSG:4326",
       "status": "candidate_requires_visual_review",
@@ -26,13 +28,7 @@
       "notes": "OSM 原始建筑轮廓候选；未提供高度，不可直接挤出。"
     }
   ],
-  "required_match_fields": [
-    "match_method",
-    "distance_m",
-    "confidence",
-    "review_status",
-    "source_ids"
-  ],
+  "required_match_fields": ["match_method", "distance_m", "confidence", "review_status", "source_ids"],
   "height_policy": "null when unavailable; never infer measured height",
   "geo_layers": [
     "geo/campus-boundary-candidate.geojson",
@@ -40,8 +36,9 @@
     "geo/roads-candidate.geojson",
     "geo/water-candidate.geojson",
     "geo/sports-candidate.geojson",
+    "geo/landscape-landuse-candidate.geojson",
     "geo/pois-candidate.geojson",
     "geo/greenery-round6-empty.geojson"
   ],
-  "notes": "GeoJSON candidate files are stored in geo/ and remain non-authoritative. Pixel-space plan digitization and the full 47-entity inventory are still only in the separately delivered source package. The only Round6 POI candidate was 南昌工业工程学校 (node/2269052434), whose spatial overlap with the target campus is zero; it has been excluded, leaving no verified in-campus POIs."
+  "notes": "GeoJSON candidate files are stored for traceability and remain non-authoritative. The full 47-entity inventory is now included in this registry. The only Round6 POI candidate was 南昌工业工程学校 (node/2269052434), whose spatial overlap with the target campus is zero; it has been excluded, leaving no verified in-campus POIs."
 }
