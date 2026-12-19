@@ -74,5 +74,17 @@
       "geometry": "Point",
       "status": "candidate_requires_semantic_review"
     }
+  },
+  "formal_layers": {
+    "layers/buildings.geojson": {
+      "features": 0,
+      "status": "invalidated_pending_round6_visual_qa",
+      "reason": "previous 24 school polygons spatially attributed to excluded Nanchang Medical College Jiulonghu campus"
+    }
+  },
+  "integration_status": {
+    "candidate_layers_committed": true,
+    "registered_in_current_3d_scene": false,
+    "reason": "current 3D plan trace has not been georeferenced to WGS84 control points"
   }
 }
