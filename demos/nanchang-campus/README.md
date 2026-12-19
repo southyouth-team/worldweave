@@ -23,8 +23,10 @@ npm run dev
 
 本版已废弃第一版随机散布建筑的布局，改为依据南昌工学院公开校园导览图描绘空间底图：
 
-- [南昌工学院 2026 级新生报到指南中的校园平面图](https://app.gaokaozhitongche.com/newsguide/h/Rg1KJO0N)：页面注明来源为南昌工学院，包含较新的校园平面图、道路、楼栋组团、湖区和出入口信息；本轮将其作为优先空间参考。\n- [南昌工学院校园导览地图（官方 PDF，第 5 页）](https://jxxy.ncpu.edu.cn/uploadfile/2024/07/10/1720599350110118.pdf#page=6)：作为补充参考，用于核对校园景观和地标分布。
-- [南昌工学院招生信息网：美丽校园](https://zsb.ncpu.edu.cn/xiaoyuansh/meilixiaoyuan/)：核对致远楼、笃行楼、宿舍楼群、景明桥、望月湖、东大门、图书馆、食堂、民族活动中心、电子信息楼等地标名称。\n- [南昌工学院招生信息网：鸟瞰图与全景图目录](https://zsb.ncpu.edu.cn/lunfantupian/)：学校公开的鸟瞰图、魅力夜景和校园全景入口（图片发布于 2017 年，使用时需注意时效性）。
+- [南昌工学院 2026 级新生报到指南中的校园平面图](https://app.gaokaozhitongche.com/newsguide/h/Rg1KJO0N)：页面注明来源为南昌工学院，包含较新的校园平面图、道路、楼栋组团、湖区和出入口信息；本轮将其作为优先空间参考。
+- [南昌工学院校园导览地图（官方 PDF，第 5 页）](https://jxxy.ncpu.edu.cn/uploadfile/2024/07/10/1720599350110118.pdf#page=6)：作为补充参考，用于核对校园景观和地标分布。
+- [南昌工学院招生信息网：美丽校园](https://zsb.ncpu.edu.cn/xiaoyuansh/meilixiaoyuan/)：核对致远楼、笃行楼、宿舍楼群、景明桥、望月湖、东大门、图书馆、食堂、民族活动中心、电子信息楼等地标名称。
+- [南昌工学院招生信息网：鸟瞰图与全景图目录](https://zsb.ncpu.edu.cn/lunfantupian/)：学校公开的鸟瞰图、魅力夜景和校园全景入口（图片发布于 2017 年，使用时需注意时效性）。
 - [南昌工学院图书馆：本馆简介](https://lib.ncpu.edu.cn/index/Gaikuang/gaikuang?id=1)：图书馆楼层与建筑规模参考。
 - [南昌工学院高德地图位置](https://ditu.amap.com/place/B031704SZJ)：校区位置参考。
 
