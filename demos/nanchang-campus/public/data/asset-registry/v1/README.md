@@ -40,7 +40,7 @@ OSM 衍生数据遵循 ODbL。展示署名：© OpenStreetMap contributors — h
 - `roads-candidate.geojson`（7）
 - `water-candidate.geojson`（2）
 - `sports-candidate.geojson`（4）
-- `pois-candidate.geojson`（1）
+- `pois-candidate.geojson`（0；已排除校外南昌工业工程学校 POI）
 - `greenery-round6-empty.geojson`（0；仅表示该轮采集无结果）
 
 注意：统一数据包中另有 3 个 landscape/landuse 候选；它们不等同于经核验的绿地，后续应单独导入并审查。
