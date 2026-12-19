@@ -73,7 +73,7 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color('#b9d1d9');
 scene.fog = new THREE.Fog('#b9d1d9', 95, 220);
 const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 600);
-camera.position.set(62, 58, 76);
+camera.position.set(0, 150, 12);
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.8));
 renderer.setSize(innerWidth, innerHeight);
@@ -90,7 +90,7 @@ controls.dampingFactor = .06;
 controls.maxPolarAngle = Math.PI * .47;
 controls.minDistance = 22;
 controls.maxDistance = 145;
-controls.target.set(0, 0, 0);
+controls.target.set(0, 0, 0);\ncontrols.maxDistance = 220;
 
 const hemi = new THREE.HemisphereLight('#e7f5ff', '#71836c', 2.0);
 scene.add(hemi);
@@ -246,6 +246,14 @@ addBuilding({name:'致远楼',px:1030,py:245,w:65,d:23,h:11,color:'#e3e0d5',floo
 addBuilding({name:'笃行楼',px:1090,py:270,w:65,d:22,h:11,color:'#d5dcd8',floors:4,desc:'学校公开校园导览资料中的教学建筑。'});
 addBuilding({name:'食堂',px:490,py:690,w:58,d:38,h:9,color:'#e3d9c7',floors:2,desc:'校园餐饮服务空间。'});
 addBuilding({name:'东大门',px:500,py:806,w:90,d:18,h:5,color:'#d8c7a7',floors:1,kind:'traditional',desc:'校园东大门意向节点。'});
+addBuilding({name:'校园主入口',px:300,py:640,w:78,d:28,h:7,color:'#d9d2c2',floors:2,desc:'校园南侧入口及门前道路空间。'});
+// Large west-side academic blocks and east-side landmark complexes visible in the guide.
+[[215,320],[215,397],[215,474],[215,551]].forEach(([px,py],i)=>addBuilding({name:'校园功能建筑',px,py,w:68,d:52,h:12+i%2*2,color:'#b45f4d',floors:3,label:false}));
+addBuilding({name:'校园功能建筑',px:1210,py:465,w:54,d:94,h:16,color:'#a94f42',floors:5,label:false});
+addBuilding({name:'校园功能建筑',px:740,py:742,w:78,d:52,h:11,color:'#a95a4b',floors:3,label:false});
+addBuilding({name:'校园功能建筑',px:950,py:750,w:72,d:34,h:9,color:'#d2d8ca',floors:3,label:false});
+addBuilding({name:'校园功能建筑',px:500,py:230,w:58,d:35,h:9,color:'#b65b4a',floors:3,label:false});
+
 addBuilding({name:'体育场',px:1080,py:760,w:150,d:55,h:1,color:'#668d70',floors:1,desc:'校园运动场地。',label:false});
 
 // Bridge, lawn courts and campus green network.
@@ -285,7 +293,7 @@ function focusLandmark(item,button){
   document.querySelector('#detailCard').classList.add('visible');
 }
 document.querySelector('#detailClose').onclick=()=>document.querySelector('#detailCard').classList.remove('visible');
-document.querySelector('#overviewBtn').onclick=()=>{camera.position.set(62,58,76);controls.target.set(0,0,0);document.querySelector('#detailCard').classList.remove('visible');document.querySelectorAll('.landmark-item').forEach(x=>x.classList.remove('selected'));};
+document.querySelector('#overviewBtn').onclick=()=>{camera.position.set(0,150,12);controls.target.set(0,0,0);document.querySelector('#detailCard').classList.remove('visible');document.querySelectorAll('.landmark-item').forEach(x=>x.classList.remove('selected'));};
 
 const presets={
  day:{bg:'#b9d1d9',fog:'#b9d1d9',hemi:2,sun:3.2,exposure:1.18},
@@ -298,8 +306,8 @@ document.querySelectorAll('[data-time]').forEach(btn=>btn.addEventListener('clic
  world.traverse(o=>{if(o.isMesh&&o.material?.emissive){o.material.emissive.set(btn.dataset.time==='night'?'#14243a':'#000000');}});
 }));
 document.querySelectorAll('[data-view]').forEach(btn=>btn.addEventListener('click',()=>{
- if(btn.dataset.view==='aerial'){camera.position.set(62,58,76);controls.target.set(0,0,0);controls.maxPolarAngle=Math.PI*.47;}
- else{camera.position.set(0,7,42);controls.target.set(0,3,0);controls.maxPolarAngle=Math.PI*.49;}
+ if(btn.dataset.view==='aerial'){camera.position.set(0,150,12);controls.target.set(0,0,0);controls.maxPolarAngle=Math.PI*.47;}
+ else{camera.position.set(-28,10,42);controls.target.set(-2,2,0);controls.maxPolarAngle=Math.PI*.49;}
 }));
 document.querySelector('#labelsToggle').onchange=e=>labelLayer.visible=e.target.checked;
 document.querySelector('#roadsToggle').onchange=e=>roadLayer.visible=e.target.checked;
