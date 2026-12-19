@@ -184,6 +184,68 @@ async function load() {
       input.addEventListener('change', () => { group.visible = input.checked })
       layerHost.appendChild(row)
     }
+    // Reference-map digitization is intentionally kept in image coordinates.
+    // It is a separate review layer and is NOT geographically registered to OSM.
+    const guideResponse = await fetch('/data/campus-layout.json')
+    if (!guideResponse.ok) throw new Error(`导览图数字化图层读取失败 (${guideResponse.status})`)
+    const guideData = await guideResponse.json()
+    const guideGroup = new THREE.Group()
+    guideGroup.name = 'guideDigitization'
+    const bounds = guideData.source.imageBounds
+    const guideScale = 1.35
+    const mapPoint = ([px, py]) => [
+      -250 + (px - (bounds.xMin + bounds.xMax) / 2) * guideScale,
+      -390 + (py - (bounds.yMin + bounds.yMax) / 2) * guideScale
+    ]
+    const guideColors = {
+      water: 0x4d91a5, greenery: 0x557b65, road: 0xb1a995,
+      sports: 0x8b9c76, 'building-cluster': 0xe6a18f,
+      'landmark-footprint': 0xe6c99a, 'campus-area': 0x8c9f7d
+    }
+    for (const feature of guideData.features) {
+      const color = guideColors[feature.category] ?? 0xb8b8a8
+      if (feature.type === 'Polygon') {
+        const ring = feature.coordinates?.[0]
+        if (!ring || ring.length < 4) continue
+        const points = ring.map(mapPoint)
+        const shape = new THREE.Shape()
+        points.forEach(([x, z], i) => i === 0 ? shape.moveTo(x, -z) : shape.lineTo(x, -z))
+        shape.closePath()
+        if (['water', 'greenery', 'sports', 'building-cluster', 'landmark-footprint', 'campus-area'].includes(feature.category)) {
+          const fill = new THREE.Mesh(
+            new THREE.ShapeGeometry(shape),
+            new THREE.MeshBasicMaterial({
+              color, transparent: true,
+              opacity: feature.category === 'campus-area' ? 0.045 : feature.category === 'building-cluster' || feature.category === 'landmark-footprint' ? 0.48 : 0.22,
+              side: THREE.DoubleSide, depthWrite: false
+            })
+          )
+          fill.rotation.x = -Math.PI / 2
+          fill.position.y = feature.category === 'water' ? 0.8 : 0.18
+          guideGroup.add(fill)
+        }
+        const line = new THREE.LineLoop(
+          new THREE.BufferGeometry().setFromPoints(points.map(([x, z]) => new THREE.Vector3(x, 1.2, z))),
+          new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.92 })
+        )
+        guideGroup.add(line)
+      } else if (feature.type === 'LineString') {
+        const points = feature.coordinates.map(mapPoint).map(([x, z]) => new THREE.Vector3(x, 1.4, z))
+        guideGroup.add(new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints(points),
+          new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.9 })
+        ))
+      }
+    }
+    scene.add(guideGroup)
+    groups.guideDigitization = guideGroup
+    const guideRow = document.createElement('label')
+    guideRow.className = 'layer-row'
+    guideRow.innerHTML = `<span class="swatch" style="--swatch:#c58c79"></span><span class="layer-name">官方导览图数字化</span><small>${guideData.features.length}</small><input type="checkbox" checked>`
+    guideRow.querySelector('input').addEventListener('change', event => { guideGroup.visible = event.target.checked })
+    layerHost.appendChild(guideRow)
+    const qaNote = document.querySelector('.panel-note')
+    if (qaNote) qaNote.textContent = `导览图数字化图层已载入 ${guideData.features.length} 个要素。其坐标为导览图像素坐标，仅表达相对布局，未与真实地理坐标配准；建筑轮廓与功能区仍需逐项核验。`
     loading.remove()
   } catch (e) {
     loading.remove()
