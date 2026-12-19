@@ -7,19 +7,25 @@
 ```bash
 python -m pip install overturemaps shapely
 python demos/nanchang-campus/tools/download_overture_buildings.py
+python demos/nanchang-campus/tools/audit_overture_buildings.py
 ```
 
 脚本会自动读取 Demo 内的 Round 6 合并校园范围候选，按 bbox 下载 `building` 与 `building_part`，再分别筛选与候选范围相交的几何。当前使用 Overture 官方 Python CLI，默认解析其最新可用 release；具体 release 和获取时间会记录在下载元数据中。
+
+下载完成后执行审计脚本，生成逐要素复核 CSV、来源分布、重复 ID、无效几何及高度字段覆盖统计。审计报告仅用于分诊，不替代影像核验。
 
 ## 输出
 
 - `public/data/gis/candidates/overture-buildings.geojson`
 - `public/data/gis/candidates/overture-building-parts.geojson`
 - `public/data/gis/overture-download-metadata.json`
+- `public/data/gis/overture-qa-report.json`
+- `public/data/gis/OVERTURE_QA_REPORT.md`
+- `public/data/gis/overture-building-review.csv`（有候选要素时生成）
 
 ## 质量控制
 
-- BBOX `115.7430,28.6035,115.7630,28.6180` 是下载窗口，不是校园边界。
+- 下载 BBOX 从候选校园范围自动计算，并向外增加小幅缓冲；它不是校园边界。
 - 合并 OSM 校园面仅用于空间过滤，不是官方测绘边界。
 - building 与 building_part 分开保存，不能直接同时拉伸，否则可能重复建模。
 - 所有下载结果都是候选数据，需影像和来源核验后才能提升为正式图层。
