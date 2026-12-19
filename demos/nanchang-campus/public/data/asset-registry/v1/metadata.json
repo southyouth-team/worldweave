@@ -10,7 +10,8 @@
     "water": 2,
     "sports": 4,
     "landscape_landuse": 3,
-    "pois_facilities": 1
+    "pois_facilities": 0,
+    "excluded_out_of_campus_pois": 1
   },
   "coordinate_systems": {
     "geographic": "EPSG:4326 WGS84",
