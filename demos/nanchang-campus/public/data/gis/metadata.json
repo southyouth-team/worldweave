@@ -1,0 +1,90 @@
+{
+  "dataset": "nanchang-campus-demo-gis",
+  "round": 6,
+  "crs": "EPSG:4326 / CRS84",
+  "institution": "南昌工学院Demo",
+  "physical_scope": "南昌工学院与原南昌应用技术师范学院连片校园；南昌医学院九龙湖校区排除",
+  "campus_boundary": {
+    "file": "candidates/round6-campus-boundary.geojson",
+    "status": "OSM institution-area candidate; not an official surveyed boundary; analysis clip mask only",
+    "source_osm_ids": [
+      "way/317074068",
+      "way/317074070"
+    ]
+  },
+  "counts": {
+    "building_candidates": 6,
+    "roads_clipped": 7,
+    "water_clipped": 2,
+    "greenery_clipped": 0,
+    "sports_clipped": 4,
+    "pois_in_campus": 1
+  },
+  "limitations": [
+    "建筑轮廓候选尚未逐栋影像核验",
+    "建筑高度未提供，禁止作为实测高度",
+    "绿地图层为0仅代表本次数据缺失，不代表校园没有绿化",
+    "POI点不能替代建筑footprint",
+    "候选边界不可作为正式校园权属或测绘边界"
+  ],
+  "source": {
+    "name": "OpenStreetMap",
+    "input": "user uploaded Overpass Turbo export (export (1).geojson; 168 features)",
+    "license": "ODbL",
+    "attribution": "© OpenStreetMap contributors — https://www.openstreetmap.org/copyright"
+  },
+  "render_policy": {
+    "candidate_layers_not_default_authoritative": true,
+    "building_height": "not_provided",
+    "no_synthetic_geometry": true
+  },
+  "layers": {
+    "candidates/round6-campus-boundary.geojson": {
+      "features": 1,
+      "geometry": "Polygon",
+      "status": "analysis_clip_mask_only"
+    },
+    "candidates/round6-buildings.geojson": {
+      "features": 6,
+      "geometry": "Polygon",
+      "status": "unverified_building_footprints"
+    },
+    "candidates/roads.geojson": {
+      "features": 7,
+      "geometry": "LineString",
+      "status": "clipped_candidate"
+    },
+    "candidates/water.geojson": {
+      "features": 2,
+      "geometry": "Polygon",
+      "status": "clipped_candidate"
+    },
+    "candidates/sports.geojson": {
+      "features": 4,
+      "geometry": "Polygon",
+      "status": "clipped_candidate"
+    },
+    "candidates/greenery.geojson": {
+      "features": 0,
+      "geometry": "Polygon",
+      "status": "source_gap"
+    },
+    "candidates/pois.geojson": {
+      "features": 1,
+      "geometry": "Point",
+      "status": "candidate_requires_semantic_review"
+    }
+  },
+  "formal_layers": {
+    "layers/buildings.geojson": {
+      "features": 0,
+      "status": "invalidated_pending_round6_visual_qa",
+      "reason": "previous 24 school polygons spatially attributed to excluded Nanchang Medical College Jiulonghu campus"
+    }
+  },
+  "integration_status": {
+    "candidate_layers_committed": true,
+    "registered_in_current_3d_scene": false,
+    "reason": "current 3D plan trace has not been georeferenced to WGS84 control points"
+  }
+}
