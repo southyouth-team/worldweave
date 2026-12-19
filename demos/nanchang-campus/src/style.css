@@ -13,3 +13,8 @@ footer{height:60px;display:flex;align-items:center;gap:20px;font-size:9px;color:
 @media(max-width:900px){.shell{padding:0 18px}.workspace{grid-template-columns:1fr}.viewport{min-height:520px}.panel{border-left:0;border-top:1px solid #344650}.intro{padding-top:32px}.top-meta{display:none}.footer-right{display:none}}
 
 button.secondary-action{margin-top:9px;border-color:#40545c;color:#a9bbc0}button.secondary-action:hover{background:#1d3038}
+
+.reference-view{position:absolute;inset:0;z-index:4;background:#e8dfc4;display:grid;place-items:center;padding:20px}
+.reference-view[hidden]{display:none}
+.reference-view img{display:block;width:100%;height:100%;object-fit:contain;max-height:100%;filter:saturate(.9)}
+.reference-view span{position:absolute;left:18px;top:18px;padding:8px 11px;background:#172a2ddd;border:1px solid #718176;color:#e8dfc4;font:10px "DM Mono",monospace;letter-spacing:.04em}
