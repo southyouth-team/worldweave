@@ -11,3 +11,5 @@
 footer{height:60px;display:flex;align-items:center;gap:20px;font-size:9px;color:#81939a}footer a{color:#bda681;text-decoration:none}.footer-right{margin-left:auto;color:#53666e}
 .loading,.error{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font:11px "DM Mono",monospace;color:#c5b08e;background:#14232c;padding:14px 18px;border:1px solid #4b5b5e}.error{color:#e5a38e;max-width:80%;line-height:1.6}
 @media(max-width:900px){.shell{padding:0 18px}.workspace{grid-template-columns:1fr}.viewport{min-height:520px}.panel{border-left:0;border-top:1px solid #344650}.intro{padding-top:32px}.top-meta{display:none}.footer-right{display:none}}
+
+button.secondary-action{margin-top:9px;border-color:#40545c;color:#a9bbc0}button.secondary-action:hover{background:#1d3038}
