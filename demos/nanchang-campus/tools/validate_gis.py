@@ -21,6 +21,8 @@ LAYERS = {
     "sports.geojson": {"Polygon", "MultiPolygon", "LineString", "MultiLineString"},
     "pois.geojson": {"Point", "MultiPoint"},
     "greenery.geojson": {"Polygon", "MultiPolygon"},
+    "overture-buildings.geojson": {"Polygon", "MultiPolygon"},
+    "overture-building-parts.geojson": {"Polygon", "MultiPolygon"},
 }
 
 
@@ -89,6 +91,9 @@ def main():
     failed = False
     print(f"GIS candidate validation: {ROOT}")
     for filename, allowed in LAYERS.items():
+        if filename.startswith("overture-") and not (ROOT / filename).exists():
+            print(f"SKIP  {filename}: not downloaded yet")
+            continue
         count, errors = validate(ROOT / filename, allowed)
         status = "FAIL" if errors else ("EMPTY" if count == 0 else "OK")
         print(f"{status:5} {filename}: {count} feature(s)")
