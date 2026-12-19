@@ -34,3 +34,9 @@ npm run dev
 5. 最后再接入 WorldWeave 通用世界编辑工作流。
 
 OSM 数据署名：© OpenStreetMap contributors — https://www.openstreetmap.org/copyright。数据许可及衍生数据库分发义务需按具体来源分别核查。
+
+## 校准空间候选视图
+
+- 使用「查看校准空间候选」切换到经望月湖控制范围近似配准的 campus-local 候选空间。
+- 50 个平面图屋顶候选、6 个 OSM 建筑候选均只显示轮廓，不直接拉伸；OSM 建筑候选位于相邻机构区域，需人工核验归属。
+- 图像像素到 WGS84 使用望月湖 OSM 控制框线性插值，后续转校园局部平面坐标。该结果仅为近似视觉配准，非测绘成果。
