@@ -25,5 +25,36 @@
     "No valid georeference control-point set for Round3 plan image",
     "No verified building heights",
     "No satellite imagery QA performed in this package"
-  ]
+  ],
+  "layers": {
+    "geo/campus-boundary-candidate.geojson": {
+      "features": 1,
+      "status": "analysis_clip_mask_only"
+    },
+    "geo/buildings-osm-candidate.geojson": {
+      "features": 6,
+      "status": "unverified_building_footprints"
+    },
+    "geo/roads-candidate.geojson": {
+      "features": 7,
+      "status": "candidate_network"
+    },
+    "geo/water-candidate.geojson": {
+      "features": 2,
+      "status": "candidate_water"
+    },
+    "geo/sports-candidate.geojson": {
+      "features": 4,
+      "status": "candidate_facilities"
+    },
+    "geo/pois-candidate.geojson": {
+      "features": 1,
+      "status": "candidate_poi_not_building"
+    },
+    "geo/greenery-round6-empty.geojson": {
+      "features": 0,
+      "status": "empty_round6_result_not_absence_of_greenery"
+    }
+  },
+  "repository_import": "Candidate layers are copied for traceability only; they are not enabled as authoritative default scene geometry."
 }
