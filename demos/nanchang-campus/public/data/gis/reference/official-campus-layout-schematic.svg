@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" role="img" aria-labelledby="title desc">
+<title id="title">南昌工学院校园导览图空间结构示意</title>
+<desc id="desc">根据南昌工学院官方2024招生宣传资料第5页手绘导览图整理的非测绘示意。用于表达校园外围水系、中央水域、道路和建筑组团的相对关系，不代表真实比例或地理坐标。</desc>
+<defs>
+ <pattern id="trees" width="24" height="22" patternUnits="userSpaceOnUse"><circle cx="7" cy="8" r="5" fill="#7d9b63"/><circle cx="17" cy="15" r="5" fill="#91a96f"/></pattern>
+ <pattern id="roof" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 0H12V12H0Z" fill="#d77b62"/><path d="M0 6H12" stroke="#bd6554" stroke-width="1"/></pattern>
+ <style>
+ .road{fill:none;stroke:#e7d7a9;stroke-width:20;stroke-linecap:round;stroke-linejoin:round}
+ .road2{fill:none;stroke:#f5ebcf;stroke-width:8;stroke-linecap:round;stroke-linejoin:round}
+ .bld{fill:url(#roof);stroke:#99594a;stroke-width:2}
+ .green{fill:url(#trees);stroke:#73915e;stroke-width:2}
+ .label{font:600 17px sans-serif;fill:#42513d}
+ .small{font:13px sans-serif;fill:#58634d}
+ </style>
+</defs>
+<rect width="1200" height="760" fill="#52b7c0"/>
+<path d="M65 60 Q90 28 145 36 L1080 35 Q1140 50 1145 110 L1150 640 Q1135 700 1070 706 L150 708 Q60 700 54 630Z" fill="#e8d9aa" stroke="#b8a87c" stroke-width="8"/>
+<path d="M85 90 Q130 65 190 75 L1040 72 Q1100 85 1110 135 L1110 610 Q1095 660 1040 670 L160 675 Q95 665 90 610Z" fill="#b7c98e" stroke="#91a56e" stroke-width="3"/>
+<!-- campus circulation -->
+<path class="road" d="M120 125 H1060 Q1080 125 1080 155 V590 Q1080 625 1040 625 H155 Q125 625 125 590 V155 Q125 125 160 125"/>
+<path class="road2" d="M125 315 H1060 M420 95 V620 M620 110 V630 M850 100 V620 M180 470 H1020"/>
+<path class="road" d="M440 340 C510 300 560 285 635 300 S790 355 850 405"/>
+<path class="road2" d="M440 340 C510 300 560 285 635 300 S790 355 850 405"/>
+<!-- central lake and west lake -->
+<path d="M570 250 C620 210 720 220 765 270 C810 320 780 360 730 385 C680 415 690 455 640 470 C590 485 555 450 560 405 C565 360 525 335 535 295Z" fill="#4f9eaf" stroke="#d9e8d2" stroke-width="7"/>
+<path d="M180 170 C225 135 290 150 315 195 C335 235 305 265 270 270 C230 275 220 315 185 300 C145 280 145 205 180 170Z" fill="#4f9eaf" stroke="#d9e8d2" stroke-width="6"/>
+<!-- green spaces -->
+<rect class="green" x="150" y="335" width="245" height="120" rx="18"/>
+<rect class="green" x="450" y="150" width="95" height="145" rx="12"/>
+<path class="green" d="M790 170 Q920 125 1000 205 L1010 330 Q930 355 850 315Z"/>
+<rect class="green" x="720" y="490" width="300" height="95" rx="16"/>
+<rect class="green" x="165" y="490" width="220" height="100" rx="14"/>
+<!-- building clusters -->
+<g>
+ <rect class="bld" x="150" y="135" width="175" height="32"/><rect class="bld" x="150" y="185" width="150" height="35"/><rect class="bld" x="150" y="235" width="150" height="35"/>
+ <rect class="bld" x="455" y="95" width="78" height="34"/><rect class="bld" x="550" y="95" width="82" height="34"/><rect class="bld" x="650" y="95" width="82" height="34"/><rect class="bld" x="750" y="95" width="82" height="34"/><rect class="bld" x="850" y="95" width="82" height="34"/>
+ <rect class="bld" x="455" y="145" width="78" height="32"/><rect class="bld" x="550" y="145" width="82" height="32"/><rect class="bld" x="650" y="145" width="82" height="32"/><rect class="bld" x="750" y="145" width="82" height="32"/><rect class="bld" x="850" y="145" width="82" height="32"/>
+ <rect class="bld" x="455" y="195" width="78" height="32"/><rect class="bld" x="850" y="195" width="82" height="32"/><rect class="bld" x="950" y="195" width="92" height="32"/>
+ <rect class="bld" x="455" y="390" width="90" height="35"/><rect class="bld" x="455" y="440" width="90" height="35"/><rect class="bld" x="455" y="490" width="90" height="35"/>
+ <rect class="bld" x="800" y="385" width="95" height="32"/><rect class="bld" x="910" y="385" width="95" height="32"/><rect class="bld" x="800" y="430" width="95" height="32"/><rect class="bld" x="910" y="430" width="95" height="32"/>
+ <rect class="bld" x="470" y="550" width="90" height="34"/><rect class="bld" x="580" y="550" width="90" height="34"/><rect class="bld" x="690" y="550" width="90" height="34"/>
+</g>
+<!-- sports fields -->
+<rect x="320" y="490" width="105" height="82" rx="4" fill="#a4b87e" stroke="#e7d7a9" stroke-width="5"/>
+<path d="M372 492V570 M322 531H423" stroke="#e9edcf" stroke-width="2"/>
+<ellipse cx="985" cy="270" rx="55" ry="78" fill="#b86d56" stroke="#e7d7a9" stroke-width="12"/>
+<ellipse cx="985" cy="270" rx="35" ry="58" fill="none" stroke="#f3d7a9" stroke-width="2"/>
+<!-- labels -->
+<text class="label" x="600" y="330">中央水域</text>
+<text class="label" x="205" y="300">西侧水域</text>
+<text class="label" x="565" y="205">图书馆周边组团</text>
+<text class="label" x="930" y="365">行政建筑组团</text>
+<text class="label" x="790" y="610">南侧建筑组团</text>
+<text class="label" x="315" y="600">运动活动区</text>
+<text class="small" x="105" y="735">示意结构复原 · 非比例地图 · 非地理配准成果</text>
+</svg>
