@@ -181,10 +181,13 @@ function addBuilding({name,x,z,w=10,d=8,h=12,color='#e7e5dc',floors=4,desc='цабх
 // Water perimeter and central lake, following the public campus guide's island-and-lake composition.
 const water=new THREE.Mesh(new THREE.PlaneGeometry(210,180),waterMat);
 water.rotation.x=-Math.PI/2; water.position.y=-.52; world.add(water);
-const island=new THREE.Mesh(new THREE.ShapeGeometry((()=>{const s=new THREE.Shape();s.moveTo(-84,-62);s.quadraticCurveTo(-96,-8,-74,62);s.quadraticCurveTo(-15,82,58,67);s.quadraticCurveTo(90,35,82,-40);s.quadraticCurveTo(20,-78,-84,-62);return s;})()),grassMat);
-island.rotation.x=-Math.PI/2; island.position.y=-.18; island.scale.set(1,1,.92); world.add(island);
-const lake=new THREE.Mesh(new THREE.CircleGeometry(13,64),waterMat); lake.rotation.x=-Math.PI/2; lake.position.set(-4,.04,-1); lake.scale.set(1.42,.72,1); world.add(lake);
-const shore=new THREE.Mesh(new THREE.RingGeometry(13.2,14.1,64),mat('#b9c8a4')); shore.rotation.x=-Math.PI/2; shore.position.set(-4,.08,-1); shore.scale.set(1.42,.72,1); world.add(shore);
+const island=new THREE.Mesh(new THREE.ShapeGeometry((()=>{const s=new THREE.Shape();s.moveTo(-82,-58);s.quadraticCurveTo(-91,-58,-91,-47);s.lineTo(-91,48);s.quadraticCurveTo(-91,61,-77,61);s.lineTo(77,61);s.quadraticCurveTo(91,61,91,46);s.lineTo(91,-46);s.quadraticCurveTo(91,-60,77,-60);s.lineTo(-82,-58);return s;})()),grassMat);
+island.rotation.x=-Math.PI/2; island.position.y=-.18; world.add(island);
+// Main winding lake, shaped from the campus guide instead of a generic circular pond.
+const lakeShape=(()=>{const s=new THREE.Shape();s.moveTo(-13,-37);s.bezierCurveTo(-5,-31,-5,-23,3,-17);s.bezierCurveTo(10,-11,19,-8,17,1);s.bezierCurveTo(15,9,5,12,-2,17);s.bezierCurveTo(-11,24,-8,33,0,39);s.lineTo(17,39);s.bezierCurveTo(12,29,18,21,26,14);s.bezierCurveTo(37,4,28,-9,19,-17);s.bezierCurveTo(11,-25,14,-31,21,-37);s.lineTo(-13,-37);return s;})();
+const lake=new THREE.Mesh(new THREE.ShapeGeometry(lakeShape),waterMat);lake.rotation.x=-Math.PI/2;lake.position.y=.04;world.add(lake);
+const northPond=new THREE.Mesh(new THREE.CircleGeometry(8,48),waterMat);northPond.rotation.x=-Math.PI/2;northPond.position.set(-61,.03,-35);northPond.scale.set(1.55,.78,1);world.add(northPond);
+const shore=new THREE.Mesh(new THREE.RingGeometry(8.2,9.1,48),mat('#b9c8a4'));shore.rotation.x=-Math.PI/2;shore.position.set(-61,.08,-35);shore.scale.set(1.55,.78,1);world.add(shore);
 
 // Main circulation loop and pedestrian paths.
 road([[-70,-43],[-48,-48],[-20,-45],[18,-48],[54,-40],[70,-18],[67,20],[45,43],[8,48],[-34,44],[-67,22],[-70,-43]],4.4);
