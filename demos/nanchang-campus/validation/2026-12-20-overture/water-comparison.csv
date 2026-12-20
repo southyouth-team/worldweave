@@ -1,0 +1,11 @@
+﻿overture_id,name,class,subtype,area_m2,centroid_x,centroid_y,intersects_campus_boundary,osm_id,osm_iou,handdrawn_id,handdrawn_name,handdrawn_area_m2,delta_x_overture_minus_handdrawn,delta_y_overture_minus_handdrawn,centroid_dist_m,iou,overlap_of_overture,area_ratio_overture_over_handdrawn
+fa979547-8015-3951-9efe-12296fd69741,,water,water,25007.2,-1125.4,526.77,false,way/1450656360,1.0,,,,,,,,,
+27720275-bfb5-322e-b897-ceadcb2acf8d,,water,water,12337.1,-755.54,-652.88,true,way/317070822,1.0,west-pond-upper,西湖（北）,23030.4,-5.87,-18.99,19.87,0.3439,0.7336,0.536
+903bbb39-3eae-3c7d-a7c2-a14af639ddf6,,water,water,4505.6,1691.52,742.75,false,way/1584539953,1.0,,,,,,,,,
+16057ab7-3acd-3a0a-bb72-77326e35f328,望月湖,lake,lake,44177.5,-136.03,-486.31,true,way/1282006508,1.0,moon-lake-outer,望月湖,93842.8,9.76,-44.91,45.96,0.3573,0.8224,0.471
+849ce651-8533-3681-995f-de8d3452f299,,water,water,3682.2,2189.04,-1529.92,false,way/1584539956,1.0,,,,,,,,,
+c5d61baa-caa3-32d9-8417-cfb09bdfb731,,water,water,20036.0,2315.38,-144.19,false,way/259339916,1.0,,,,,,,,,
+27db64f7-90f1-338f-a501-bc9880243294,,water,water,5721.2,2057.13,386.89,false,way/259339937,1.0,,,,,,,,,
+ec457d9f-85ce-351c-af86-2fdbdc7f0346,,water,water,9384.1,1962.09,690.58,false,way/1584539952,1.0,,,,,,,,,
+6e0c6757-4a25-346e-a1bf-a4396fac1cb9,,water,water,21948.6,2461.36,1021.45,false,way/259340014,1.0,,,,,,,,,
+98d16084-86a7-3f24-bb75-310d1ba9efa6,九龙湖,lake,lake,1690757.2,3467.64,2234.48,false,,,,,,,,,,,

@@ -1,0 +1,49 @@
+{
+  "source": "Esri World Imagery (ArcGIS REST World_Imagery MapServer)",
+  "url_template": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+  "zoom": 19,
+  "fetch_time_utc": "2026-12-19T17:17:12Z",
+  "fetch_time_local": "2026-12-20 01:17:12 +0800",
+  "local_bbox": {
+    "xmin": -1040.0,
+    "xmax": 560.0,
+    "ymin": -900.0,
+    "ymax": 110.0
+  },
+  "grid_step_m": 0.4,
+  "grid_shape_wh": [
+    4000,
+    2525
+  ],
+  "grid_x_min": -1040.0,
+  "grid_y_min": -900.0,
+  "tile_range": {
+    "x": [
+      430708,
+      430733
+    ],
+    "y": [
+      218616,
+      218632
+    ]
+  },
+  "tile_count": 442,
+  "tile_fail": 0,
+  "tile_missing": 0,
+  "resolution_m_per_px": 0.26212508741895724,
+  "note": "Imagery capture date unknown (Esri World Imagery metadata not available offline); used only as local visual reference, tiles not committed to repo.",
+  "affine_local_to_mosaic_px": [
+    [
+      3.812789257094405,
+      -0.03996897558121468
+    ],
+    [
+      0.03976245561398173,
+      3.8325922221026874
+    ],
+    [
+      4207.990674423842,
+      3517.217626761978
+    ]
+  ]
+}

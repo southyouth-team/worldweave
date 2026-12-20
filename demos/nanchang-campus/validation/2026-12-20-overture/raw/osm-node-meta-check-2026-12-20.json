@@ -1,0 +1,232 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.11 87bfad18",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-19T16:56:21Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "node",
+  "id": 12879457750,
+  "lat": 28.6149738,
+  "lon": 115.7453418,
+  "timestamp": "2026-07-17T11:33:45Z",
+  "version": 2,
+  "changeset": 185899947,
+  "user": "南安南洋南昌",
+  "uid": 21313310
+},
+{
+  "type": "node",
+  "id": 12879457751,
+  "lat": 28.6149831,
+  "lon": 115.7463748,
+  "timestamp": "2026-07-17T11:33:45Z",
+  "version": 2,
+  "changeset": 185899947,
+  "user": "南安南洋南昌",
+  "uid": 21313310
+},
+{
+  "type": "node",
+  "id": 12879457752,
+  "lat": 28.6151436,
+  "lon": 115.7463729,
+  "timestamp": "2026-07-17T11:33:45Z",
+  "version": 2,
+  "changeset": 185899947,
+  "user": "南安南洋南昌",
+  "uid": 21313310
+},
+{
+  "type": "node",
+  "id": 12879457753,
+  "lat": 28.6151345,
+  "lon": 115.7453400,
+  "timestamp": "2026-07-17T11:33:45Z",
+  "version": 2,
+  "changeset": 185899947,
+  "user": "南安南洋南昌",
+  "uid": 21313310
+},
+{
+  "type": "node",
+  "id": 12899624492,
+  "lat": 28.6084648,
+  "lon": 115.7541345,
+  "timestamp": "2026-11-29T07:27:16Z",
+  "version": 4,
+  "changeset": 192606515,
+  "user": "南安南洋南昌",
+  "uid": 21313310
+},
+{
+  "type": "node",
+  "id": 12899624493,
+  "lat": 28.6080357,
+  "lon": 115.7541426,
+  "timestamp": "2026-11-29T07:27:16Z",
+  "version": 4,
+  "changeset": 192606515,
+  "user": "南安南洋南昌",
+  "uid": 21313310
+},
+{
+  "type": "node",
+  "id": 12899624494,
+  "lat": 28.6080440,
+  "lon": 115.7547104,
+  "timestamp": "2026-11-29T07:27:16Z",
+  "version": 4,
+  "changeset": 192606515,
+  "user": "南安南洋南昌",
+  "uid": 21313310
+},
+{
+  "type": "node",
+  "id": 12899624495,
+  "lat": 28.6084732,
+  "lon": 115.7547023,
+  "timestamp": "2026-11-29T07:27:16Z",
+  "version": 4,
+  "changeset": 192606515,
+  "user": "南安南洋南昌",
+  "uid": 21313310
+},
+{
+  "type": "node",
+  "id": 12899625601,
+  "lat": 28.6083966,
+  "lon": 115.7557721,
+  "timestamp": "2026-11-29T07:27:16Z",
+  "version": 4,
+  "changeset": 192606515,
+  "user": "南安南洋南昌",
+  "uid": 21313310
+},
+{
+  "type": "node",
+  "id": 12899625602,
+  "lat": 28.6079674,
+  "lon": 115.7557803,
+  "timestamp": "2026-11-29T07:27:16Z",
+  "version": 4,
+  "changeset": 192606515,
+  "user": "南安南洋南昌",
+  "uid": 21313310
+},
+{
+  "type": "node",
+  "id": 12899625603,
+  "lat": 28.6079757,
+  "lon": 115.7563480,
+  "timestamp": "2026-11-29T07:27:16Z",
+  "version": 4,
+  "changeset": 192606515,
+  "user": "南安南洋南昌",
+  "uid": 21313310
+},
+{
+  "type": "node",
+  "id": 12899625604,
+  "lat": 28.6084049,
+  "lon": 115.7563399,
+  "timestamp": "2026-11-29T07:27:16Z",
+  "version": 4,
+  "changeset": 192606515,
+  "user": "南安南洋南昌",
+  "uid": 21313310
+},
+{
+  "type": "node",
+  "id": 12899625613,
+  "lat": 28.6075187,
+  "lon": 115.7585254,
+  "timestamp": "2026-11-29T07:27:16Z",
+  "version": 4,
+  "changeset": 192606515,
+  "user": "南安南洋南昌",
+  "uid": 21313310
+},
+{
+  "type": "node",
+  "id": 12899625614,
+  "lat": 28.6069581,
+  "lon": 115.7585315,
+  "timestamp": "2026-11-29T07:27:16Z",
+  "version": 4,
+  "changeset": 192606515,
+  "user": "南安南洋南昌",
+  "uid": 21313310
+},
+{
+  "type": "node",
+  "id": 12899625615,
+  "lat": 28.6069643,
+  "lon": 115.7592623,
+  "timestamp": "2026-11-29T07:27:16Z",
+  "version": 4,
+  "changeset": 192606515,
+  "user": "南安南洋南昌",
+  "uid": 21313310
+},
+{
+  "type": "node",
+  "id": 12899625616,
+  "lat": 28.6075249,
+  "lon": 115.7592561,
+  "timestamp": "2026-11-29T07:27:16Z",
+  "version": 4,
+  "changeset": 192606515,
+  "user": "南安南洋南昌",
+  "uid": 21313310
+},
+{
+  "type": "node",
+  "id": 12899625653,
+  "lat": 28.6092865,
+  "lon": 115.7585250,
+  "timestamp": "2026-11-29T07:27:16Z",
+  "version": 4,
+  "changeset": 192606515,
+  "user": "南安南洋南昌",
+  "uid": 21313310
+},
+{
+  "type": "node",
+  "id": 12899625654,
+  "lat": 28.6090863,
+  "lon": 115.7585233,
+  "timestamp": "2026-11-29T07:27:16Z",
+  "version": 4,
+  "changeset": 192606515,
+  "user": "南安南洋南昌",
+  "uid": 21313310
+},
+{
+  "type": "node",
+  "id": 12899625655,
+  "lat": 28.6090810,
+  "lon": 115.7593454,
+  "timestamp": "2026-11-29T07:27:16Z",
+  "version": 4,
+  "changeset": 192606515,
+  "user": "南安南洋南昌",
+  "uid": 21313310
+},
+{
+  "type": "node",
+  "id": 12899625656,
+  "lat": 28.6092813,
+  "lon": 115.7593471,
+  "timestamp": "2026-11-29T07:27:16Z",
+  "version": 4,
+  "changeset": 192606515,
+  "user": "南安南洋南昌",
+  "uid": 21313310
+}
+
+  ]
+}

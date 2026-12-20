@@ -1,0 +1,25 @@
+=== Overture validation summary ===
+overture release: 2026-12-16.0 | bbox: [115.735, 28.598, 115.78, 28.625]
+Overture buildings in bbox: 1398 | building_parts: 0 | water: 10
+Overture buildings inside demo boundary: 113 | area: 78031.3 m2 | union: 78030.9 m2 | by source: {'east_asian_buildings': 107, 'planet': 6}
+Boundary area: 991283.6 m2 | registered total area: 428754.2 m2
+Registered any overlap: 60 /78
+Registered centroid inside overture: 14 /78
+Registered assigned group: 44 /78 | reliable: 19
+Registered any-overlap >=10% / >=25% of registered area: 36 / 20
+Registered nearest overture centroid <30m/<50m: 35 / 61
+OSM inside boundary: 6 buildings, 10787.9 m2; registered any overlap with OSM inside: 2 /78
+Assigned Overture buildings: 76 | unassigned: 37 (>=300m2: 17 )
+Reliable set n = 19
+ reliable centroid dist: {'n': 19, 'min': 5.01, 'p25': 7.95, 'median': 16.93, 'p75': 25.15, 'p90': 28.94, 'max': 58.29, 'mean': 18.97, 'rms': 22.92}
+ reliable IoU: {'n': 19, 'min': 0.12, 'p25': 0.22, 'median': 0.25, 'p75': 0.33, 'p90': 0.39, 'max': 0.42, 'mean': 0.28, 'rms': 0.29}
+ reliable IoU/ceiling: {'n': 19, 'min': 0.5, 'p25': 0.6, 'median': 0.86, 'p75': 0.92, 'p90': 0.97, 'max': 1.0, 'mean': 0.77, 'rms': 0.79}
+ reliable orientation diff: {'n': 19, 'min': 0.26, 'p25': 1.68, 'median': 3.39, 'p75': 6.5, 'p90': 7.87, 'max': 9.64, 'mean': 3.98, 'rms': 4.96}
+ translation: dx=-15.57 dy=0.41 |d|=15.57 RMSE=16.81
+ similarity: scale=0.98650 rot=-0.788 deg RMSE=14.16
+ affine: RMSE=11.84 M={'a': 0.979234471320189, 'b': 0.04774567745010367, 'c': -0.00609142710977395, 'd': 0.9883900325630538, 'tx': 3.3582648937818043, 'ty': -6.143583812811888}
+water 27720275 area 12337.1 osm_iou 0.999989
+   vs west-pond-upper dist 19.87 delta [-5.87, -18.99] iou 0.3439
+water 望月湖 area 44177.5 osm_iou 0.999993
+   vs moon-lake-outer dist 45.96 delta [9.76, -44.91] iou 0.3573
+OSM consistency: overture OSM-sourced 73 matched 73 identical 51 shifted 22 missing from overture [{'osm_id': 'way/1586142715', 'name': '学生活动中心', 'area_m2': 2765.3, 'centroid': [-164.8, 116.5]}]

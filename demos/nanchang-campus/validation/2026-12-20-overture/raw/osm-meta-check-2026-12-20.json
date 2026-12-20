@@ -1,0 +1,150 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.11 87bfad18",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-19T16:55:21Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "way",
+  "id": 1391414410,
+  "timestamp": "2025-06-01T17:51:58Z",
+  "version": 1,
+  "changeset": 167061637,
+  "user": "南安南洋南昌",
+  "uid": 21313310,
+  "nodes": [
+    12879457746,
+    12879457747,
+    12879457748,
+    12879457749,
+    12879457746
+  ],
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1391414414,
+  "timestamp": "2025-06-01T17:51:58Z",
+  "version": 1,
+  "changeset": 167061637,
+  "user": "南安南洋南昌",
+  "uid": 21313310,
+  "nodes": [
+    12879457762,
+    12879457763,
+    12879457764,
+    12879457765,
+    12879457762
+  ],
+  "tags": {
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1393575692,
+  "timestamp": "2026-03-22T16:38:11Z",
+  "version": 2,
+  "changeset": 180260966,
+  "user": "南安南洋南昌",
+  "uid": 21313310,
+  "nodes": [
+    12899624492,
+    12899624493,
+    12899624494,
+    12899624495,
+    12899624492
+  ],
+  "tags": {
+    "building": "school",
+    "name": "学生活动中心"
+  }
+},
+{
+  "type": "way",
+  "id": 1393575694,
+  "timestamp": "2026-03-22T16:38:11Z",
+  "version": 2,
+  "changeset": 180260966,
+  "user": "南安南洋南昌",
+  "uid": 21313310,
+  "nodes": [
+    12899625601,
+    12899625602,
+    12899625603,
+    12899625604,
+    12899625601
+  ],
+  "tags": {
+    "building": "school",
+    "name": "学术报告厅"
+  }
+},
+{
+  "type": "way",
+  "id": 1393575697,
+  "timestamp": "2026-03-22T16:38:11Z",
+  "version": 2,
+  "changeset": 180260966,
+  "user": "南安南洋南昌",
+  "uid": 21313310,
+  "nodes": [
+    12899625613,
+    12899625614,
+    12899625615,
+    12899625616,
+    12899625613
+  ],
+  "tags": {
+    "building": "school",
+    "name": "笃行楼"
+  }
+},
+{
+  "type": "way",
+  "id": 1393575699,
+  "timestamp": "2026-03-22T16:38:11Z",
+  "version": 2,
+  "changeset": 180260966,
+  "user": "南安南洋南昌",
+  "uid": 21313310,
+  "nodes": [
+    12899625621,
+    12899625622,
+    12899625623,
+    12899625624,
+    12899625621
+  ],
+  "tags": {
+    "building": "school",
+    "name": "综合楼"
+  }
+},
+{
+  "type": "way",
+  "id": 1393575707,
+  "timestamp": "2026-03-22T16:38:11Z",
+  "version": 2,
+  "changeset": 180260966,
+  "user": "南安南洋南昌",
+  "uid": 21313310,
+  "nodes": [
+    12899625653,
+    12899625654,
+    12899625655,
+    12899625656,
+    12899625653
+  ],
+  "tags": {
+    "building": "school",
+    "name": "学10栋"
+  }
+}
+
+  ]
+}

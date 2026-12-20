@@ -1,0 +1,9 @@
+{
+ "type": "FeatureCollection",
+ "name": "overture-building-parts-local-2026-12-20",
+ "overture_release": "2026-12-16.0",
+ "crs": "campus-local metres (origin WGS84 115.755E, 28.610N; x=east, y=south)",
+ "license": "ODbL 1.0",
+ "attribution": "© Overture Maps Foundation contributors, ODbL 1.0",
+ "features": []
+}

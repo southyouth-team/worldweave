@@ -1,0 +1,7240 @@
+{
+ "type": "FeatureCollection",
+ "name": "nanchang-campus-named-building-footprints-2026-v2",
+ "schemaVersion": "2.0.0",
+ "createdAt": "2026-12-20T18:00:00Z",
+ "coordinateSystem": "campus-local",
+ "coordinateUnit": "meter",
+ "crsNote": "NOT EPSG:4326. Local UTM50-relative metric frame: origin WGS84(115.755, 28.610), x=east, y=south. Do not label as WGS84/CRS84.",
+ "supersedes": "named-building-footprints-2026.geojson (v1, 78 features)",
+ "reconciliation": {
+  "report": "demos/nanchang-campus/BUILDING_INVENTORY_2026-12-20.md",
+  "validationDir": "demos/nanchang-campus/validation/2026-12-20-buildings/",
+  "imagerySource": "Esri World Imagery (ArcGIS REST World_Imagery MapServer), z19 tiles, fetched 2026-12-20; imagery capture date unknown (mosaic contains strips of different dates)",
+  "method": "Per-building reconciliation against Esri World Imagery z19 mosaic + Overture Maps 2026-12-16.0 + OSM 2026-12-19 + AMap POIs + 2026 hand-drawn map. Geometry: Overture polygon when aligned, otherwise satellite-traced approximate roof outline; construction-era SW buildings kept from v1 pending confirmation. No global shift applied to any building.",
+  "buildings": 85,
+  "gates": 4,
+  "flat_sites": 7,
+  "totalFeatures": 96,
+  "pendingConfirmationCount": 28
+ },
+ "unlocatedNamedLandmarks": [
+  {
+   "name": "知行楼",
+   "reason": "未在 2026 手绘地图或 2024 主校园地图上读到名称，高德当前 POI 列表中亦无同名 POI；不臆造 footprint。"
+  },
+  {
+   "name": "电子信息楼",
+   "reason": "未在 2026 手绘地图或 2024 主校园地图上读到名称；高德仅有原南应师的“电子信息工程学院”，不是该楼；不臆造 footprint。"
+  },
+  {
+   "name": "开物楼",
+   "reason": "2026 手绘图低置信包络与图书馆重叠 71%（1,611 m²），卫星影像未见可独立确认的“开物楼”楼体；v2 暂移除渲染并列入待确认清单，不臆造位置。"
+  },
+  {
+   "name": "西3栋",
+   "reason": "卫星影像该处（x≈−810,y≈−548）为绿地/树林与小路，未见建筑；手绘图包络与影像不符，v2 暂移除并列入待确认清单。"
+  },
+  {
+   "name": "西4栋",
+   "reason": "卫星影像该处（x≈−814,y≈−508）为树林/小路，未见建筑；v2 暂移除并列入待确认清单。"
+  }
+ ],
+ "features": [
+  {
+   "type": "Feature",
+   "id": "bld-admin",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -914.0,
+       -790.0
+      ],
+      [
+       -914.0,
+       -760.0
+      ],
+      [
+       -870.0,
+       -760.0
+      ],
+      [
+       -870.0,
+       -790.0
+      ],
+      [
+       -914.0,
+       -790.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-admin",
+    "name": "行政楼",
+    "kind": "admin",
+    "source": "satellite_trace",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-admin"
+    ],
+    "overture_codes": [
+     "O008",
+     "O001",
+     "O009"
+    ],
+    "evidence_images": "S_admin_sat / T1_admin_intl / A1_admin_intl",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -892.0,
+     -775.0
+    ],
+    "area_m2_approx": 1320.0,
+    "height_m": 12,
+    "height_status": "estimated_placeholder",
+    "floors": 3,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [],
+    "description": "行政楼院落式合院（两翼红瓦屋顶），按卫星影像描迹；旧包络整体东移约 10 m 并压到道路。",
+    "color": "#e7d9cc",
+    "v2_notes": "由 O008（323.6 m² 西翼）+ O001/O009 碎片与卫星轮廓合并定形；旧 R01 包络修正。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-intl-1",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -868.97,
+       -753.44
+      ],
+      [
+       -841.49,
+       -754.51
+      ],
+      [
+       -842.47,
+       -779.88
+      ],
+      [
+       -869.96,
+       -778.82
+      ],
+      [
+       -868.97,
+       -753.44
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-intl-1",
+    "name": "国际交流中心1号楼（西楼）",
+    "kind": "service",
+    "source": "overture",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-intl"
+    ],
+    "overture_codes": [
+     "O010"
+    ],
+    "evidence_images": "T1_admin_intl / S_intl_sat",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "overture",
+    "geometry_accuracy": "overture_polygon",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -855.7,
+     -766.7
+    ],
+    "area_m2_approx": 698.5,
+    "height_m": 12,
+    "height_status": "estimated_placeholder",
+    "floors": 3,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [],
+    "description": "国际交流中心西侧灰瓦合院楼（Overture O010，698.5 m²）。",
+    "color": "#d9d6c9",
+    "v2_notes": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-intl-2",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -800.87,
+       -785.36
+      ],
+      [
+       -800.05,
+       -791.29
+      ],
+      [
+       -805.98,
+       -792.11
+      ],
+      [
+       -806.59,
+       -787.66
+      ],
+      [
+       -830.31,
+       -790.91
+      ],
+      [
+       -832.96,
+       -771.64
+      ],
+      [
+       -785.51,
+       -765.14
+      ],
+      [
+       -782.26,
+       -788.86
+      ],
+      [
+       -788.2,
+       -789.67
+      ],
+      [
+       -789.0,
+       -783.74
+      ],
+      [
+       -800.87,
+       -785.36
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-intl-2",
+    "name": "国际交流中心2号楼（主楼）",
+    "kind": "service",
+    "source": "overture",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-intl"
+    ],
+    "overture_codes": [
+     "O002"
+    ],
+    "evidence_images": "T1_admin_intl / S_intl_sat",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "overture",
+    "geometry_accuracy": "overture_polygon",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -807.4,
+     -778.5
+    ],
+    "area_m2_approx": 967.2,
+    "height_m": 12,
+    "height_status": "estimated_placeholder",
+    "floors": 3,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [],
+    "description": "国际交流中心橙瓦主楼（Overture O002，967.2 m²）。",
+    "color": "#d9d6c9",
+    "v2_notes": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-intl-3",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -846.25,
+       -794.19
+      ],
+      [
+       -756.33,
+       -795.47
+      ],
+      [
+       -756.42,
+       -801.82
+      ],
+      [
+       -846.34,
+       -800.54
+      ],
+      [
+       -846.25,
+       -794.19
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-intl-3",
+    "name": "国际交流中心3号楼（北侧长楼）",
+    "kind": "service",
+    "source": "overture",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-intl"
+    ],
+    "overture_codes": [
+     "O003"
+    ],
+    "evidence_images": "T1_admin_intl / S_intl_sat",
+    "confidence": "low",
+    "review_status": "requires_manual_review",
+    "pending_confirmation": true,
+    "digitization_method": "overture",
+    "geometry_accuracy": "overture_polygon",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -801.3,
+     -798.0
+    ],
+    "area_m2_approx": 571.2,
+    "height_m": 12,
+    "height_status": "estimated_placeholder",
+    "floors": 3,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [],
+    "description": "国际交流中心北侧沿路蓝色长屋顶附属楼（Overture O003，571.2 m²），性质待确认。",
+    "color": "#d9d6c9",
+    "v2_notes": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-hospital",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -728.0,
+       -801.0
+      ],
+      [
+       -728.0,
+       -753.0
+      ],
+      [
+       -699.0,
+       -753.0
+      ],
+      [
+       -699.0,
+       -801.0
+      ],
+      [
+       -728.0,
+       -801.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-hospital",
+    "name": "校医院",
+    "kind": "service",
+    "source": "satellite_trace",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-hospital"
+    ],
+    "overture_codes": [
+     "O004"
+    ],
+    "evidence_images": "T2_hospital / A2_hospital",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -713.5,
+     -777.0
+    ],
+    "area_m2_approx": 1392.0,
+    "height_m": 9,
+    "height_status": "estimated_placeholder",
+    "floors": 2,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [
+     {
+      "poi_name": "南昌工学院校医院",
+      "match_type": "exact",
+      "confidence": "high",
+      "note": ""
+     }
+    ],
+    "description": "校医院门诊楼（T 形多翼楼），按卫星影像描迹；高德“南昌工学院校医院”POI(−711.9,−773.3) 落在楼内。",
+    "color": "#d9d6c9",
+    "v2_notes": "旧包络 5,293 m² 东移约 48 m 盖住空地；实际楼体约 1,350 m²，O004(671.8 m²) 仅为其主体片段。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-zonghe-lab-1",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -940.0,
+       -626.0
+      ],
+      [
+       -940.0,
+       -597.2
+      ],
+      [
+       -836.0,
+       -597.2
+      ],
+      [
+       -836.0,
+       -626.0
+      ],
+      [
+       -940.0,
+       -626.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-zonghe-lab-1",
+    "name": "综合实验中心1号楼",
+    "kind": "academic",
+    "source": "satellite_trace_from_overture",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-zonghe-lab"
+    ],
+    "overture_codes": [
+     "O042"
+    ],
+    "evidence_images": "B1_slabs_pavilions / T20_O064",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -888.0,
+     -611.6
+    ],
+    "area_m2_approx": 2995.2,
+    "height_m": 16,
+    "height_status": "estimated_placeholder",
+    "floors": 4,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [],
+    "description": "综合实验中心北起第1栋板楼（原 O042，1798.1 m²）；卫星屋面进深约 28 m，比 OSM 矩形更宽。 由旧“综合实验中心”大包络（15,241 m²）拆分。",
+    "color": "#d9d6c9",
+    "v2_notes": "拆分自旧 bld-zonghe-lab；位置/朝向按卫星屋面校正（旧包络与 OSM 矩形质心一致，但进深只覆盖南半坡）。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-zonghe-lab-2",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -940.0,
+       -582.0
+      ],
+      [
+       -940.0,
+       -550.8
+      ],
+      [
+       -836.0,
+       -550.8
+      ],
+      [
+       -836.0,
+       -582.0
+      ],
+      [
+       -940.0,
+       -582.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-zonghe-lab-2",
+    "name": "综合实验中心2号楼",
+    "kind": "academic",
+    "source": "satellite_trace_from_overture",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-zonghe-lab"
+    ],
+    "overture_codes": [
+     "O050"
+    ],
+    "evidence_images": "B1_slabs_pavilions / T20_O064",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -888.0,
+     -566.4
+    ],
+    "area_m2_approx": 3244.8,
+    "height_m": 16,
+    "height_status": "estimated_placeholder",
+    "floors": 4,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [],
+    "description": "综合实验中心第2栋板楼（原 O050，1797.5 m²）。 由旧“综合实验中心”大包络（15,241 m²）拆分。",
+    "color": "#d9d6c9",
+    "v2_notes": "拆分自旧 bld-zonghe-lab；位置/朝向按卫星屋面校正（旧包络与 OSM 矩形质心一致，但进深只覆盖南半坡）。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-zonghe-lab-3",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -940.0,
+       -539.6
+      ],
+      [
+       -940.0,
+       -512.8
+      ],
+      [
+       -836.0,
+       -512.8
+      ],
+      [
+       -836.0,
+       -539.6
+      ],
+      [
+       -940.0,
+       -539.6
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-zonghe-lab-3",
+    "name": "综合实验中心3号楼",
+    "kind": "academic",
+    "source": "satellite_trace_from_overture",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-zonghe-lab"
+    ],
+    "overture_codes": [
+     "O049"
+    ],
+    "evidence_images": "B1_slabs_pavilions / T20_O064",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -888.0,
+     -526.2
+    ],
+    "area_m2_approx": 2787.2,
+    "height_m": 16,
+    "height_status": "estimated_placeholder",
+    "floors": 4,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [],
+    "description": "综合实验中心第3栋板楼（原 O049，1798.6 m²）。 由旧“综合实验中心”大包络（15,241 m²）拆分。",
+    "color": "#d9d6c9",
+    "v2_notes": "拆分自旧 bld-zonghe-lab；位置/朝向按卫星屋面校正（旧包络与 OSM 矩形质心一致，但进深只覆盖南半坡）。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-zonghe-lab-4",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -940.0,
+       -498.8
+      ],
+      [
+       -940.0,
+       -468.8
+      ],
+      [
+       -836.0,
+       -468.8
+      ],
+      [
+       -836.0,
+       -498.8
+      ],
+      [
+       -940.0,
+       -498.8
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-zonghe-lab-4",
+    "name": "综合实验中心4号楼",
+    "kind": "academic",
+    "source": "satellite_trace_from_overture",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-zonghe-lab"
+    ],
+    "overture_codes": [
+     "O053"
+    ],
+    "evidence_images": "B1_slabs_pavilions / T20_O064",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -888.0,
+     -483.8
+    ],
+    "area_m2_approx": 3120.0,
+    "height_m": 16,
+    "height_status": "estimated_placeholder",
+    "floors": 4,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [],
+    "description": "综合实验中心第4栋板楼（原 O053，1798.7 m²）。 由旧“综合实验中心”大包络（15,241 m²）拆分。",
+    "color": "#d9d6c9",
+    "v2_notes": "拆分自旧 bld-zonghe-lab；位置/朝向按卫星屋面校正（旧包络与 OSM 矩形质心一致，但进深只覆盖南半坡）。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-west5",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -940.0,
+       -457.2
+      ],
+      [
+       -940.0,
+       -424.0
+      ],
+      [
+       -838.0,
+       -424.0
+      ],
+      [
+       -838.0,
+       -457.2
+      ],
+      [
+       -940.0,
+       -457.2
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-west5",
+    "name": "西5栋",
+    "kind": "dorm",
+    "source": "satellite_trace_from_overture",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-west5"
+    ],
+    "overture_codes": [
+     "O058"
+    ],
+    "evidence_images": "B1_slabs_pavilions / T20_O064 / N_O064_sat / B2_canteen4_O064",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -889.0,
+     -440.6
+    ],
+    "area_m2_approx": 3386.4,
+    "height_m": 16,
+    "height_status": "estimated_placeholder",
+    "floors": 5,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": false,
+    "poi_aliases": [],
+    "description": "西侧板楼排最南一栋（约 102×33 m），对应 OSM way/1391414414 / Overture O058(1,797.5 m²)；旧包络东移约 14 m 且过大。",
+    "color": "#d8dfdc",
+    "v2_notes": "旧 R11 包络 5,178 m² 偏东偏大；按卫星屋面（含北坡）描迹。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-west-slab-north",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -939.0,
+       -668.4
+      ],
+      [
+       -939.0,
+       -638.4
+      ],
+      [
+       -836.0,
+       -638.4
+      ],
+      [
+       -836.0,
+       -668.4
+      ],
+      [
+       -939.0,
+       -668.4
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-west-slab-north",
+    "name": "西区板楼（北端，名称待确认）",
+    "kind": "dorm",
+    "source": "satellite_trace_from_overture",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [],
+    "overture_codes": [
+     "O030"
+    ],
+    "evidence_images": "B1_slabs_pavilions / T20_O064",
+    "confidence": "low",
+    "review_status": "requires_manual_review",
+    "pending_confirmation": true,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -887.5,
+     -653.4
+    ],
+    "area_m2_approx": 3090.0,
+    "height_m": 16,
+    "height_status": "estimated_placeholder",
+    "floors": 5,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [],
+    "description": "最北端一栋 100×27 m 板楼，与综合实验中心 4 栋同型；Overture 未指派（原 c75f12bb，1,797.5 m²，OSM 来源）。名称待校方确认。",
+    "color": "#d3dfe1",
+    "v2_notes": "新增（原 O030 / OSM way/1391414409，先前 OSM 校核报告已指出其无对应注册 footprint）。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-west1",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -778.71,
+       -619.38
+      ],
+      [
+       -790.56,
+       -621.0
+      ],
+      [
+       -792.19,
+       -609.14
+      ],
+      [
+       -780.33,
+       -607.52
+      ],
+      [
+       -778.71,
+       -619.38
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-west1",
+    "name": "西1栋",
+    "kind": "dorm",
+    "source": "overture",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-west1"
+    ],
+    "overture_codes": [
+     "O044"
+    ],
+    "evidence_images": "S_westend_sat / M_lakeside_sat / B1_slabs_pavilions",
+    "confidence": "low",
+    "review_status": "requires_manual_review",
+    "pending_confirmation": true,
+    "digitization_method": "overture",
+    "geometry_accuracy": "overture_polygon",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -785.4,
+     -614.3
+    ],
+    "area_m2_approx": 143.3,
+    "height_m": 8,
+    "height_status": "estimated_placeholder",
+    "floors": 2,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": false,
+    "poi_aliases": [],
+    "description": "湖畔红瓦小楼（原 O044，143.3 m²），与手绘西1栋位置吻合约 17 m；体量远小于旧包络（905 m²）。名称与体量关系待确认。",
+    "color": "#d8dfdc",
+    "v2_notes": "旧“西1栋”为 34×30 m 包络，卫星影像该处仅有一栋 143 m² 红瓦小楼。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-west2",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -800.42,
+       -576.37
+      ],
+      [
+       -786.96,
+       -575.65
+      ],
+      [
+       -786.41,
+       -586.12
+      ],
+      [
+       -799.86,
+       -586.83
+      ],
+      [
+       -800.42,
+       -576.37
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-west2",
+    "name": "西2栋",
+    "kind": "dorm",
+    "source": "overture",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-west2"
+    ],
+    "overture_codes": [
+     "O043"
+    ],
+    "evidence_images": "S_westend_sat / M_lakeside_sat / B1_slabs_pavilions",
+    "confidence": "low",
+    "review_status": "requires_manual_review",
+    "pending_confirmation": true,
+    "digitization_method": "overture",
+    "geometry_accuracy": "overture_polygon",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -793.4,
+     -581.2
+    ],
+    "area_m2_approx": 141.2,
+    "height_m": 8,
+    "height_status": "estimated_placeholder",
+    "floors": 2,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": false,
+    "poi_aliases": [],
+    "description": "湖畔红瓦小楼（原 O043，141.2 m²），与手绘西2栋位置吻合约 13 m。名称与体量关系待确认。",
+    "color": "#d8dfdc",
+    "v2_notes": "旧“西2栋”为 34×27 m 包络，卫星影像该处仅有一栋 141 m² 红瓦小楼。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-lakeside-north",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -795.43,
+       -640.93
+      ],
+      [
+       -783.49,
+       -640.17
+      ],
+      [
+       -782.55,
+       -655.11
+      ],
+      [
+       -794.5,
+       -655.86
+      ],
+      [
+       -795.43,
+       -640.93
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-lakeside-north",
+    "name": "湖畔小楼（北，名称待确认）",
+    "kind": "building",
+    "source": "overture",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [],
+    "overture_codes": [
+     "O031"
+    ],
+    "evidence_images": "S_westend_sat / M_lakeside_sat / B1_slabs_pavilions",
+    "confidence": "low",
+    "review_status": "requires_manual_review",
+    "pending_confirmation": true,
+    "digitization_method": "overture",
+    "geometry_accuracy": "overture_polygon",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -789.0,
+     -648.0
+    ],
+    "area_m2_approx": 179.1,
+    "height_m": 8,
+    "height_status": "estimated_placeholder",
+    "floors": 2,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [],
+    "description": "湖畔最北一栋红瓦小楼（原 318f3035 318f... 179.1 m²），无注册名称对应。",
+    "color": "#ddd7c8",
+    "v2_notes": "新增（原未指派 O031，179.1 m²，真实独立小楼）。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-canteen4",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -930.0,
+       -424.0
+      ],
+      [
+       -930.0,
+       -406.0
+      ],
+      [
+       -928.0,
+       -406.0
+      ],
+      [
+       -928.0,
+       -348.0
+      ],
+      [
+       -858.0,
+       -348.0
+      ],
+      [
+       -858.0,
+       -424.0
+      ],
+      [
+       -930.0,
+       -424.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-canteen4",
+    "name": "第四食堂",
+    "kind": "dining",
+    "source": "satellite_trace_from_overture",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-canteen4",
+     "bld-west6"
+    ],
+    "overture_codes": [
+     "O064"
+    ],
+    "evidence_images": "T20_O064 / N_O064_sat / B2_canteen4_O064",
+    "confidence": "low",
+    "review_status": "requires_manual_review",
+    "pending_confirmation": true,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -893.2,
+     -386.2
+    ],
+    "area_m2_approx": 5356.0,
+    "height_m": 9,
+    "height_status": "estimated_placeholder",
+    "floors": 2,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [
+     {
+      "poi_name": "南昌工学院第四食堂",
+      "match_type": "alias",
+      "confidence": "medium",
+      "note": "高德 POI 列表中未检索到同名校园食堂 POI"
+     }
+    ],
+    "description": "西区大型方形食堂/礼堂体量建筑（约 72×79 m，主屋顶+北翼），Overture O064(3,510.6 m²) 只覆盖主屋顶中部；旧“西6栋”与“第四食堂”两个包络重叠于同一栋楼，合并为一栋并暂定名第四食堂（名称待校方确认）。",
+    "color": "#e3d9c7",
+    "v2_notes": "合并旧 bld-west6（西6栋）与 bld-canteen4（第四食堂）；影像上为同一栋建筑（北翼+主厅），南侧旧包络覆盖空地为误画。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-nanshi-gate",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -604.0,
+       -810.0
+      ],
+      [
+       -604.0,
+       -786.0
+      ],
+      [
+       -576.0,
+       -786.0
+      ],
+      [
+       -576.0,
+       -810.0
+      ],
+      [
+       -604.0,
+       -810.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-nanshi-gate",
+    "name": "南应师大门",
+    "kind": "gate",
+    "source": "satellite_trace",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-nanshi-gate"
+    ],
+    "overture_codes": [],
+    "evidence_images": "T5_wenguan_canteen3 / C1_wenguan_canteen3",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -590.0,
+     -798.0
+    ],
+    "area_m2_approx": 672.0,
+    "height_m": 6,
+    "height_status": "estimated_placeholder",
+    "floors": 1,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [],
+    "description": "北侧校门门楼，按卫星影像移至实际白色门架位置（旧包络偏东约 30 m）。",
+    "color": "#d8c7a7",
+    "v2_notes": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-wenguan",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -575.19,
+       -768.06
+      ],
+      [
+       -566.73,
+       -768.02
+      ],
+      [
+       -566.74,
+       -763.79
+      ],
+      [
+       -575.2,
+       -763.83
+      ],
+      [
+       -575.27,
+       -750.07
+      ],
+      [
+       -526.59,
+       -749.87
+      ],
+      [
+       -526.61,
+       -746.69
+      ],
+      [
+       -572.1,
+       -746.89
+      ],
+      [
+       -572.16,
+       -734.19
+      ],
+      [
+       -499.16,
+       -733.88
+      ],
+      [
+       -499.09,
+       -748.69
+      ],
+      [
+       -502.27,
+       -748.71
+      ],
+      [
+       -502.19,
+       -767.75
+      ],
+      [
+       -519.11,
+       -767.82
+      ],
+      [
+       -519.1,
+       -771.0
+      ],
+      [
+       -497.94,
+       -770.91
+      ],
+      [
+       -497.89,
+       -783.6
+      ],
+      [
+       -575.12,
+       -783.93
+      ],
+      [
+       -575.19,
+       -768.06
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-wenguan",
+    "name": "文管实训中心（主楼）",
+    "kind": "academic",
+    "source": "overture",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-wenguan"
+    ],
+    "overture_codes": [
+     "O011"
+    ],
+    "evidence_images": "T5_wenguan_canteen3 / C1_wenguan_canteen3",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "overture",
+    "geometry_accuracy": "overture_polygon",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -536.8,
+     -759.4
+    ],
+    "area_m2_approx": 3446.4,
+    "height_m": 12,
+    "height_status": "estimated_placeholder",
+    "floors": 3,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [],
+    "description": "回字形合院实训楼（Overture b846dadd，3,446.4 m²，白屋顶四翼围合深色中庭）。",
+    "color": "#d9d6c9",
+    "v2_notes": "旧 R04 包络（5,016.7 m²）覆盖主楼东半+东侧橙瓦楼；此处拆为主楼(O011)与东楼(影像描迹)。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-wenguan-east",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -498.0,
+       -799.0
+      ],
+      [
+       -498.0,
+       -739.0
+      ],
+      [
+       -466.0,
+       -739.0
+      ],
+      [
+       -466.0,
+       -799.0
+      ],
+      [
+       -498.0,
+       -799.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-wenguan-east",
+    "name": "文管实训中心（东楼）",
+    "kind": "academic",
+    "source": "satellite_trace",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-wenguan"
+    ],
+    "overture_codes": [],
+    "evidence_images": "T5_wenguan_canteen3 / C1_wenguan_canteen3",
+    "confidence": "low",
+    "review_status": "requires_manual_review",
+    "pending_confirmation": true,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -482.0,
+     -769.0
+    ],
+    "area_m2_approx": 1920.0,
+    "height_m": 12,
+    "height_status": "estimated_placeholder",
+    "floors": 3,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [],
+    "description": "主楼东侧橙瓦高层楼（约 32×60 m），Overture 无对应面；按卫星影像描迹，与主楼的归属关系待确认。",
+    "color": "#d9d6c9",
+    "v2_notes": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-canteen3",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -465.0,
+       -800.0
+      ],
+      [
+       -465.0,
+       -725.0
+      ],
+      [
+       -402.0,
+       -725.0
+      ],
+      [
+       -402.0,
+       -800.0
+      ],
+      [
+       -465.0,
+       -800.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-canteen3",
+    "name": "第三食堂",
+    "kind": "dining",
+    "source": "satellite_trace",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-canteen3"
+    ],
+    "overture_codes": [],
+    "evidence_images": "T5_wenguan_canteen3 / C1_wenguan_canteen3",
+    "confidence": "low",
+    "review_status": "requires_manual_review",
+    "pending_confirmation": true,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -433.5,
+     -762.5
+    ],
+    "area_m2_approx": 4725.0,
+    "height_m": 9,
+    "height_status": "estimated_placeholder",
+    "floors": 2,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [
+     {
+      "poi_name": "工学院第3食堂",
+      "match_type": "alias",
+      "confidence": "high",
+      "note": "图注第三食堂；高德名“工学院第3食堂”"
+     },
+     {
+      "poi_name": "教职工餐厅",
+      "match_type": "alias",
+      "confidence": "high",
+      "note": "高德地址标注为第三食堂三楼教职工餐厅"
+     }
+    ],
+    "description": "第三食堂楼组（约 63×75 m，白屋顶多翼+南侧深色屋顶；高德“工学院第3食堂”“教职工餐厅”“宏越达超市”POI 均在其中）。",
+    "color": "#e3d9c7",
+    "v2_notes": "Overture 未覆盖；旧 R19 包络偏东且与 R04 重叠 851 m²，现按影像收缩/定位于 POI 簇。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-volleyball",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -487.0,
+       -718.0
+      ],
+      [
+       -487.0,
+       -650.0
+      ],
+      [
+       -438.0,
+       -650.0
+      ],
+      [
+       -438.0,
+       -718.0
+      ],
+      [
+       -487.0,
+       -718.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-volleyball",
+    "name": "排球场",
+    "kind": "sports-field",
+    "source": "satellite_trace",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-volleyball"
+    ],
+    "overture_codes": [
+     "O033"
+    ],
+    "evidence_images": "D1_courts / T7_dorm_cluster_west",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "ground_area",
+    "centroid_local_m": [
+     -462.5,
+     -684.0
+    ],
+    "area_m2_approx": 3332.0,
+    "height_m": 0,
+    "height_status": "estimated_placeholder",
+    "floors": null,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": true,
+    "surface": null,
+    "label_visible_in_3d": false,
+    "poi_aliases": [],
+    "description": "室外硬化球场/排球场（Overture O033 为球场误检面，非建筑）。",
+    "color": "#668d70",
+    "v2_notes": "平铺场地，修正到实际球场范围；O033/C019 均判为非建筑。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-tiangonglan",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -448.0,
+       -641.0
+      ],
+      [
+       -448.0,
+       -546.0
+      ],
+      [
+       -302.0,
+       -546.0
+      ],
+      [
+       -302.0,
+       -641.0
+      ],
+      [
+       -448.0,
+       -641.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-tiangonglan",
+    "name": "天工蓝学习中心",
+    "kind": "academic",
+    "source": "satellite_trace",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-tiangonglan"
+    ],
+    "overture_codes": [
+     "O045"
+    ],
+    "evidence_images": "S_tiangonglan_sat / T6_tiangonglan / D2_tiangonglan",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -375.0,
+     -593.5
+    ],
+    "area_m2_approx": 13870.0,
+    "height_m": 15,
+    "height_status": "estimated_placeholder",
+    "floors": 4,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [
+     {
+      "poi_name": "天工蓝学习中心",
+      "match_type": "exact",
+      "confidence": "high",
+      "note": ""
+     }
+    ],
+    "description": "回字形大型教学综合体（约 146×95 m，西侧带内院），按卫星屋面描迹；Overture 仅识别到 O045(143.3 m²) 一小片。",
+    "color": "#d9d6c9",
+    "v2_notes": "旧 R37 包络（15,310.5 m²）偏西南约 35 m，现按影像校正。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-shiji-plaza",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -503.0,
+       -588.0
+      ],
+      [
+       -504.43,
+       -598.87
+      ],
+      [
+       -508.63,
+       -609.0
+      ],
+      [
+       -515.3,
+       -617.7
+      ],
+      [
+       -524.0,
+       -624.37
+      ],
+      [
+       -534.13,
+       -628.57
+      ],
+      [
+       -545.0,
+       -630.0
+      ],
+      [
+       -555.87,
+       -628.57
+      ],
+      [
+       -566.0,
+       -624.37
+      ],
+      [
+       -574.7,
+       -617.7
+      ],
+      [
+       -581.37,
+       -609.0
+      ],
+      [
+       -585.57,
+       -598.87
+      ],
+      [
+       -587.0,
+       -588.0
+      ],
+      [
+       -585.57,
+       -577.13
+      ],
+      [
+       -581.37,
+       -567.0
+      ],
+      [
+       -574.7,
+       -558.3
+      ],
+      [
+       -566.0,
+       -551.63
+      ],
+      [
+       -555.87,
+       -547.43
+      ],
+      [
+       -545.0,
+       -546.0
+      ],
+      [
+       -534.13,
+       -547.43
+      ],
+      [
+       -524.0,
+       -551.63
+      ],
+      [
+       -515.3,
+       -558.3
+      ],
+      [
+       -508.63,
+       -567.0
+      ],
+      [
+       -504.43,
+       -577.13
+      ],
+      [
+       -503.0,
+       -588.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-shiji-plaza",
+    "name": "世纪广场",
+    "kind": "plaza",
+    "source": "satellite_trace",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-shiji-plaza"
+    ],
+    "overture_codes": [],
+    "evidence_images": "D1_courts / G_teach",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "ground_area",
+    "centroid_local_m": [
+     -545.0,
+     -588.0
+    ],
+    "area_m2_approx": 5478.7,
+    "height_m": 0,
+    "height_status": "estimated_placeholder",
+    "floors": null,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": true,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [],
+    "description": "圆形世纪广场（圆心约(−545,−588)，半径 42 m），按影像校正；旧包络偏东南。",
+    "color": "#d9cfb8",
+    "v2_notes": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-b28",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -402.0,
+       -800.4
+      ],
+      [
+       -402.0,
+       -775.2
+      ],
+      [
+       -294.0,
+       -775.2
+      ],
+      [
+       -294.0,
+       -800.4
+      ],
+      [
+       -402.0,
+       -800.4
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-b28",
+    "name": "28栋",
+    "kind": "dorm",
+    "source": "satellite_trace_from_overture",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-b28"
+    ],
+    "overture_codes": [
+     "O005",
+     "O006"
+    ],
+    "evidence_images": "S_dormwest_sat / T7_dorm_cluster_west / S_row28_super",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -348.0,
+     -787.8
+    ],
+    "area_m2_approx": 2721.6,
+    "height_m": 16,
+    "height_status": "estimated_placeholder",
+    "floors": 5,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": false,
+    "poi_aliases": [],
+    "description": "28栋：东西两段并排宿舍板楼（总长约 108 m、进深约 25 m），按卫星屋面描迹；Overture 只覆盖南半坡或碎片。",
+    "color": "#d8dfdc",
+    "v2_notes": "旧包络位置偏南/偏小；影像可见东西两段屋顶，合并为同一栋 footprint（中间约 4 m 缝）。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-b27-art",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -402.0,
+       -762.4
+      ],
+      [
+       -402.0,
+       -736.8
+      ],
+      [
+       -294.0,
+       -736.8
+      ],
+      [
+       -294.0,
+       -762.4
+      ],
+      [
+       -402.0,
+       -762.4
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-b27-art",
+    "name": "27栋 艺术与传媒设计学院",
+    "kind": "academic",
+    "source": "satellite_trace_from_overture",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-b27-art"
+    ],
+    "overture_codes": [
+     "O012"
+    ],
+    "evidence_images": "S_dormwest_sat / T7_dorm_cluster_west / S_row28_super",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -348.0,
+     -749.6
+    ],
+    "area_m2_approx": 2764.8,
+    "height_m": 16,
+    "height_status": "estimated_placeholder",
+    "floors": 4,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [
+     {
+      "poi_name": "南昌工学院艺术与传媒设计学院",
+      "match_type": "alias",
+      "confidence": "high",
+      "note": "图注27栋 艺术与传媒设计学院"
+     }
+    ],
+    "description": "27栋 艺术与传媒设计学院：东西两段并排宿舍板楼（总长约 108 m、进深约 25 m），按卫星屋面描迹；Overture 只覆盖南半坡或碎片。",
+    "color": "#d9d6c9",
+    "v2_notes": "旧包络位置偏南/偏小；影像可见东西两段屋顶，合并为同一栋 footprint（中间约 4 m 缝）。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-b26",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -402.0,
+       -716.8
+      ],
+      [
+       -402.0,
+       -690.8
+      ],
+      [
+       -294.0,
+       -690.8
+      ],
+      [
+       -294.0,
+       -716.8
+      ],
+      [
+       -402.0,
+       -716.8
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-b26",
+    "name": "26栋",
+    "kind": "dorm",
+    "source": "satellite_trace_from_overture",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-b26"
+    ],
+    "overture_codes": [
+     "O022",
+     "O021"
+    ],
+    "evidence_images": "S_dormwest_sat / T7_dorm_cluster_west / S_row28_super",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -348.0,
+     -703.8
+    ],
+    "area_m2_approx": 2808.0,
+    "height_m": 16,
+    "height_status": "estimated_placeholder",
+    "floors": 5,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": false,
+    "poi_aliases": [],
+    "description": "26栋：东西两段并排宿舍板楼（总长约 108 m、进深约 25 m），按卫星屋面描迹；Overture 只覆盖南半坡或碎片。",
+    "color": "#d8dfdc",
+    "v2_notes": "旧包络位置偏南/偏小；影像可见东西两段屋顶，合并为同一栋 footprint（中间约 4 m 缝）。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-b25",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -402.0,
+       -676.8
+      ],
+      [
+       -402.0,
+       -648.0
+      ],
+      [
+       -294.0,
+       -648.0
+      ],
+      [
+       -294.0,
+       -676.8
+      ],
+      [
+       -402.0,
+       -676.8
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-b25",
+    "name": "25栋",
+    "kind": "dorm",
+    "source": "satellite_trace_from_overture",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-b25"
+    ],
+    "overture_codes": [
+     "O034",
+     "O035"
+    ],
+    "evidence_images": "S_dormwest_sat / T7_dorm_cluster_west / S_row28_super",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -348.0,
+     -662.4
+    ],
+    "area_m2_approx": 3110.4,
+    "height_m": 16,
+    "height_status": "estimated_placeholder",
+    "floors": 5,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": false,
+    "poi_aliases": [],
+    "description": "25栋：东西两段并排宿舍板楼（总长约 108 m、进深约 25 m），按卫星屋面描迹；Overture 只覆盖南半坡或碎片。",
+    "color": "#d8dfdc",
+    "v2_notes": "旧包络位置偏南/偏小；影像可见东西两段屋顶，合并为同一栋 footprint（中间约 4 m 缝）。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-b24",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -290.0,
+       -788.0
+      ],
+      [
+       -290.0,
+       -761.0
+      ],
+      [
+       -238.0,
+       -761.0
+      ],
+      [
+       -238.0,
+       -788.0
+      ],
+      [
+       -290.0,
+       -788.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-b24",
+    "name": "24栋",
+    "kind": "dorm",
+    "source": "satellite_trace",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-b24"
+    ],
+    "overture_codes": [],
+    "evidence_images": "S_dormNW_sat / T7_dorm_cluster_west",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -264.0,
+     -774.5
+    ],
+    "area_m2_approx": 1404.0,
+    "height_m": 16,
+    "height_status": "estimated_placeholder",
+    "floors": 5,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": false,
+    "poi_aliases": [],
+    "description": "24栋：南北向排列的宿舍板楼之一（约 52×28 m），按卫星影像描迹。",
+    "color": "#d8dfdc",
+    "v2_notes": "旧包络偏大偏东；高德马克思主义学院 POI(−331.6,−646.4) 距本楼约 40 m，位置待复核。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-b23",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -290.0,
+       -752.0
+      ],
+      [
+       -290.0,
+       -722.0
+      ],
+      [
+       -238.0,
+       -722.0
+      ],
+      [
+       -238.0,
+       -752.0
+      ],
+      [
+       -290.0,
+       -752.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-b23",
+    "name": "23栋 南昌工学院创业之家",
+    "kind": "dorm",
+    "source": "satellite_trace",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-b23"
+    ],
+    "overture_codes": [],
+    "evidence_images": "S_dormNW_sat / T7_dorm_cluster_west",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -264.0,
+     -737.0
+    ],
+    "area_m2_approx": 1560.0,
+    "height_m": 12,
+    "height_status": "estimated_placeholder",
+    "floors": 3,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [],
+    "description": "23栋 南昌工学院创业之家：南北向排列的宿舍板楼之一（约 52×28 m），按卫星影像描迹。",
+    "color": "#d9d6c9",
+    "v2_notes": "旧包络偏大偏东；高德马克思主义学院 POI(−331.6,−646.4) 距本楼约 40 m，位置待复核。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-b22",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -290.0,
+       -711.0
+      ],
+      [
+       -290.0,
+       -679.0
+      ],
+      [
+       -238.0,
+       -679.0
+      ],
+      [
+       -238.0,
+       -711.0
+      ],
+      [
+       -290.0,
+       -711.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-b22",
+    "name": "22栋",
+    "kind": "dorm",
+    "source": "satellite_trace",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-b22"
+    ],
+    "overture_codes": [],
+    "evidence_images": "S_dormNW_sat / T7_dorm_cluster_west",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -264.0,
+     -695.0
+    ],
+    "area_m2_approx": 1664.0,
+    "height_m": 16,
+    "height_status": "estimated_placeholder",
+    "floors": 5,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": false,
+    "poi_aliases": [],
+    "description": "22栋：南北向排列的宿舍板楼之一（约 52×28 m），按卫星影像描迹。",
+    "color": "#d8dfdc",
+    "v2_notes": "旧包络偏大偏东；高德马克思主义学院 POI(−331.6,−646.4) 距本楼约 40 m，位置待复核。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-b21-marx",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -290.0,
+       -672.0
+      ],
+      [
+       -290.0,
+       -641.0
+      ],
+      [
+       -238.0,
+       -641.0
+      ],
+      [
+       -238.0,
+       -672.0
+      ],
+      [
+       -290.0,
+       -672.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-b21-marx",
+    "name": "21栋 马克思主义学院",
+    "kind": "academic",
+    "source": "satellite_trace",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-b21-marx"
+    ],
+    "overture_codes": [],
+    "evidence_images": "S_dormNW_sat / T7_dorm_cluster_west",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -264.0,
+     -656.5
+    ],
+    "area_m2_approx": 1612.0,
+    "height_m": 16,
+    "height_status": "estimated_placeholder",
+    "floors": 4,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [
+     {
+      "poi_name": "南昌工学院马克思主义学院",
+      "match_type": "alias",
+      "confidence": "high",
+      "note": "图注21栋 马克思主义学院"
+     }
+    ],
+    "description": "21栋 马克思主义学院：南北向排列的宿舍板楼之一（约 52×28 m），按卫星影像描迹。",
+    "color": "#d9d6c9",
+    "v2_notes": "旧包络偏大偏东；高德马克思主义学院 POI(−331.6,−646.4) 距本楼约 40 m，位置待复核。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-b20-ai",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -235.0,
+       -795.0
+      ],
+      [
+       -235.0,
+       -758.0
+      ],
+      [
+       -180.0,
+       -758.0
+      ],
+      [
+       -180.0,
+       -795.0
+      ],
+      [
+       -235.0,
+       -795.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-b20-ai",
+    "name": "20栋 信息与人工智能学院",
+    "kind": "academic",
+    "source": "satellite_trace",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-b20-ai"
+    ],
+    "overture_codes": [
+     "O007"
+    ],
+    "evidence_images": "S_dormNW_sat / E2_dorm_east / T8_dorm_cluster_east",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -207.5,
+     -776.5
+    ],
+    "area_m2_approx": 2035.0,
+    "height_m": 16,
+    "height_status": "estimated_placeholder",
+    "floors": 4,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [
+     {
+      "poi_name": "南昌工学院信息与人工智能学院",
+      "match_type": "alias",
+      "confidence": "high",
+      "note": "图注20栋 信息与人工智能学院"
+     }
+    ],
+    "description": "20栋 信息与人工智能学院：北区宿舍板楼（约 55×30 m），按卫星影像描迹。",
+    "color": "#d9d6c9",
+    "v2_notes": "旧包络位置偏移 20–40 m；影像为较暗条带，轮廓为近似描迹。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-b19",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -235.0,
+       -745.0
+      ],
+      [
+       -235.0,
+       -718.0
+      ],
+      [
+       -180.0,
+       -718.0
+      ],
+      [
+       -180.0,
+       -745.0
+      ],
+      [
+       -235.0,
+       -745.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-b19",
+    "name": "19栋",
+    "kind": "dorm",
+    "source": "satellite_trace",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-b19"
+    ],
+    "overture_codes": [
+     "O013"
+    ],
+    "evidence_images": "S_dormNW_sat / E2_dorm_east / T8_dorm_cluster_east",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -207.5,
+     -731.5
+    ],
+    "area_m2_approx": 1485.0,
+    "height_m": 16,
+    "height_status": "estimated_placeholder",
+    "floors": 5,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": false,
+    "poi_aliases": [],
+    "description": "19栋：北区宿舍板楼（约 55×30 m），按卫星影像描迹。",
+    "color": "#d8dfdc",
+    "v2_notes": "旧包络位置偏移 20–40 m；影像为较暗条带，轮廓为近似描迹。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-b17",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -235.0,
+       -706.0
+      ],
+      [
+       -235.0,
+       -674.0
+      ],
+      [
+       -180.0,
+       -674.0
+      ],
+      [
+       -180.0,
+       -706.0
+      ],
+      [
+       -235.0,
+       -706.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-b17",
+    "name": "17栋",
+    "kind": "dorm",
+    "source": "satellite_trace",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-b17"
+    ],
+    "overture_codes": [
+     "O023"
+    ],
+    "evidence_images": "S_dormNW_sat / E2_dorm_east / T8_dorm_cluster_east",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -207.5,
+     -690.0
+    ],
+    "area_m2_approx": 1760.0,
+    "height_m": 16,
+    "height_status": "estimated_placeholder",
+    "floors": 5,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": false,
+    "poi_aliases": [],
+    "description": "17栋：北区宿舍板楼（约 55×30 m），按卫星影像描迹。",
+    "color": "#d8dfdc",
+    "v2_notes": "旧包络位置偏移 20–40 m；影像为较暗条带，轮廓为近似描迹。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-b18-mech",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -235.0,
+       -672.0
+      ],
+      [
+       -235.0,
+       -638.0
+      ],
+      [
+       -180.0,
+       -638.0
+      ],
+      [
+       -180.0,
+       -672.0
+      ],
+      [
+       -235.0,
+       -672.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-b18-mech",
+    "name": "18栋 机械与车辆工程学院",
+    "kind": "academic",
+    "source": "satellite_trace",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-b18-mech"
+    ],
+    "overture_codes": [],
+    "evidence_images": "S_dormNW_sat / E2_dorm_east / T8_dorm_cluster_east",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -207.5,
+     -655.0
+    ],
+    "area_m2_approx": 1870.0,
+    "height_m": 16,
+    "height_status": "estimated_placeholder",
+    "floors": 4,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [
+     {
+      "poi_name": "南昌工学院机械与机器人工程学院",
+      "match_type": "speculative-alias",
+      "confidence": "low",
+      "note": "图注为机械与车辆工程学院；高德名“机械与机器人工程学院”，更名关系待核实"
+     }
+    ],
+    "description": "18栋 机械与车辆工程学院：北区宿舍板楼（约 55×30 m），按卫星影像描迹。",
+    "color": "#d9d6c9",
+    "v2_notes": "旧包络位置偏移 20–40 m；影像为较暗条带，轮廓为近似描迹。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-b15",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -175.0,
+       -737.0
+      ],
+      [
+       -175.0,
+       -712.0
+      ],
+      [
+       -72.0,
+       -712.0
+      ],
+      [
+       -72.0,
+       -737.0
+      ],
+      [
+       -175.0,
+       -737.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-b15",
+    "name": "15栋",
+    "kind": "dorm",
+    "source": "satellite_trace",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-b15"
+    ],
+    "overture_codes": [],
+    "evidence_images": "T8_dorm_cluster_east / S_dorm14_sat",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -123.5,
+     -724.5
+    ],
+    "area_m2_approx": 2575.0,
+    "height_m": 16,
+    "height_status": "estimated_placeholder",
+    "floors": 5,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": false,
+    "poi_aliases": [],
+    "description": "东西向宿舍长楼（约 100×25 m），按卫星影像描迹。",
+    "color": "#d8dfdc",
+    "v2_notes": "旧 R27 包络只覆盖东半且偏南。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-b16-edu",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -175.0,
+       -690.0
+      ],
+      [
+       -175.0,
+       -665.0
+      ],
+      [
+       -72.0,
+       -665.0
+      ],
+      [
+       -72.0,
+       -690.0
+      ],
+      [
+       -175.0,
+       -690.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-b16-edu",
+    "name": "16栋 教育学院",
+    "kind": "academic",
+    "source": "satellite_trace",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-b16-edu"
+    ],
+    "overture_codes": [
+     "O025"
+    ],
+    "evidence_images": "T8_dorm_cluster_east",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -123.5,
+     -677.5
+    ],
+    "area_m2_approx": 2575.0,
+    "height_m": 16,
+    "height_status": "estimated_placeholder",
+    "floors": 4,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [
+     {
+      "poi_name": "南昌工学院教育学院",
+      "match_type": "alias",
+      "confidence": "high",
+      "note": "图注16栋 教育学院"
+     }
+    ],
+    "description": "东西向教学/宿舍长楼（约 100×25 m）；高德教育学院 POI(−101.2,−669.9) 落在楼内。",
+    "color": "#d9d6c9",
+    "v2_notes": "旧 R34 包络只覆盖东半。O025 为其中一段屋顶。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-b6-pending",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -57.0,
+       -728.0
+      ],
+      [
+       -57.0,
+       -711.0
+      ],
+      [
+       -10.0,
+       -711.0
+      ],
+      [
+       -10.0,
+       -728.0
+      ],
+      [
+       -57.0,
+       -728.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-b6-pending",
+    "name": "学生公寓6栋（待确认名称）",
+    "kind": "dorm",
+    "source": "overture",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [],
+    "overture_codes": [
+     "O024"
+    ],
+    "evidence_images": "T8_dorm_cluster_east / E2_dorm_east",
+    "confidence": "low",
+    "review_status": "requires_manual_review",
+    "pending_confirmation": true,
+    "digitization_method": "overture",
+    "geometry_accuracy": "overture_polygon",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -33.5,
+     -719.5
+    ],
+    "area_m2_approx": 799.0,
+    "height_m": 16,
+    "height_status": "estimated_placeholder",
+    "floors": 5,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [],
+    "description": "15栋东侧独立长条楼（原 2b4e2190，620.0 m²）；高德“书亦烧仙草(6栋6号)”地址提示可能为 6 栋，待确认。",
+    "color": "#d3dfe1",
+    "v2_notes": "新增（原未指派 O024，620 m²，真实独立建筑）。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-b7-env",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -58.0,
+       -702.0
+      ],
+      [
+       -58.0,
+       -673.0
+      ],
+      [
+       35.0,
+       -673.0
+      ],
+      [
+       35.0,
+       -702.0
+      ],
+      [
+       -58.0,
+       -702.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-b7-env",
+    "name": "7栋 建筑与环境工程学院",
+    "kind": "academic",
+    "source": "satellite_trace",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-b7-env"
+    ],
+    "overture_codes": [
+     "O025"
+    ],
+    "evidence_images": "T8_dorm_cluster_east / E2_dorm_east",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -11.5,
+     -687.5
+    ],
+    "area_m2_approx": 2697.0,
+    "height_m": 16,
+    "height_status": "estimated_placeholder",
+    "floors": 4,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [
+     {
+      "poi_name": "南昌工学院人居环境学院",
+      "match_type": "speculative-alias",
+      "confidence": "low",
+      "note": "图注为建筑与环境工程学院；高德名“人居环境学院”，更名/对应关系待核实"
+     }
+    ],
+    "description": "东西向长楼（约 90×29 m），按卫星影像描迹；旧包络偏东南；高德人居环境学院 POI(−28.1,−699.5) 落在楼内。",
+    "color": "#d9d6c9",
+    "v2_notes": "O025 覆盖其西段。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-b8",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -40.0,
+       -662.0
+      ],
+      [
+       -40.0,
+       -633.0
+      ],
+      [
+       55.0,
+       -633.0
+      ],
+      [
+       55.0,
+       -662.0
+      ],
+      [
+       -40.0,
+       -662.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-b8",
+    "name": "8栋",
+    "kind": "building",
+    "source": "satellite_trace",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-b8"
+    ],
+    "overture_codes": [
+     "O036"
+    ],
+    "evidence_images": "T8_dorm_cluster_east",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     7.5,
+     -647.5
+    ],
+    "area_m2_approx": 2755.0,
+    "height_m": 16,
+    "height_status": "estimated_placeholder",
+    "floors": 5,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": false,
+    "poi_aliases": [],
+    "description": "东西向长楼（约 95×29 m），按卫星影像描迹；O036 仅为屋顶小碎片。",
+    "color": "#d9d6c9",
+    "v2_notes": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-liya-gym-west",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -144.05,
+       -785.66
+      ],
+      [
+       -150.38,
+       -785.21
+      ],
+      [
+       -149.13,
+       -767.27
+      ],
+      [
+       -139.64,
+       -767.94
+      ],
+      [
+       -139.56,
+       -766.88
+      ],
+      [
+       -150.12,
+       -766.15
+      ],
+      [
+       -149.31,
+       -754.54
+      ],
+      [
+       -102.87,
+       -757.77
+      ],
+      [
+       -104.41,
+       -779.92
+      ],
+      [
+       -119.18,
+       -778.9
+      ],
+      [
+       -118.52,
+       -769.4
+      ],
+      [
+       -128.02,
+       -768.75
+      ],
+      [
+       -128.75,
+       -779.29
+      ],
+      [
+       -143.54,
+       -778.27
+      ],
+      [
+       -144.05,
+       -785.66
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-liya-gym-west",
+    "name": "利亚健身房（西侧院落楼）",
+    "kind": "service",
+    "source": "overture",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-liya-gym"
+    ],
+    "overture_codes": [
+     "O014",
+     "O015"
+    ],
+    "evidence_images": "T8_dorm_cluster_east / E2_dorm_east",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "overture",
+    "geometry_accuracy": "overture_polygon",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -128.0,
+     -767.5
+    ],
+    "area_m2_approx": 991.5,
+    "height_m": 10,
+    "height_status": "estimated_placeholder",
+    "floors": 2,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [],
+    "description": "带内院的方形楼（Overture O014，991.5 m²）；旧“利亚健身房”大包络西半。",
+    "color": "#d9d6c9",
+    "v2_notes": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-liya-gym-east",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -52.14,
+       -751.28
+      ],
+      [
+       1.79,
+       -753.04
+      ],
+      [
+       1.31,
+       -767.84
+      ],
+      [
+       -52.62,
+       -766.09
+      ],
+      [
+       -52.14,
+       -751.28
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-liya-gym-east",
+    "name": "利亚健身房（东侧长楼）",
+    "kind": "service",
+    "source": "overture",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-liya-gym"
+    ],
+    "overture_codes": [
+     "O016"
+    ],
+    "evidence_images": "T8_dorm_cluster_east / E2_dorm_east",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "overture",
+    "geometry_accuracy": "overture_polygon",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -25.4,
+     -759.6
+    ],
+    "area_m2_approx": 799.3,
+    "height_m": 10,
+    "height_status": "estimated_placeholder",
+    "floors": 2,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [],
+    "description": "东西向白屋顶长楼（Overture O016，799.3 m²）；旧“利亚健身房”大包络东半。",
+    "color": "#d9d6c9",
+    "v2_notes": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-north-gate",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -154.32,
+       -830.83
+      ],
+      [
+       -152.8,
+       -796.07
+      ],
+      [
+       -85.27,
+       -797.24
+      ],
+      [
+       -85.68,
+       -832.03
+      ],
+      [
+       -154.32,
+       -830.83
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-north-gate",
+    "name": "北门",
+    "kind": "gate",
+    "source": "v1_kept",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-north-gate"
+    ],
+    "overture_codes": [],
+    "evidence_images": "T8_dorm_cluster_east / region-r1c3",
+    "confidence": "low",
+    "review_status": "requires_manual_review",
+    "pending_confirmation": true,
+    "digitization_method": "v1_kept",
+    "geometry_accuracy": "v1_handdrawn_envelope",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -119.5,
+     -814.1
+    ],
+    "area_m2_approx": 2369.0,
+    "height_m": 8,
+    "height_status": "estimated_placeholder",
+    "floors": 1,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [],
+    "description": "北侧校门（手绘图低置信包络，卫星影像为道路/人行横道，门体细节不清；保留原包络待确认）。",
+    "color": "#d8c7a7",
+    "v2_notes": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-canteen5",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       52.0,
+       -780.0
+      ],
+      [
+       52.0,
+       -723.0
+      ],
+      [
+       148.0,
+       -723.0
+      ],
+      [
+       148.0,
+       -780.0
+      ],
+      [
+       52.0,
+       -780.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-canteen5",
+    "name": "第五食堂",
+    "kind": "dining",
+    "source": "satellite_trace",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-canteen5"
+    ],
+    "overture_codes": [],
+    "evidence_images": "S_canteen5_sat / S_canteen5_sat2 / T3a_canteen5",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     100.0,
+     -751.5
+    ],
+    "area_m2_approx": 5472.0,
+    "height_m": 10,
+    "height_status": "estimated_placeholder",
+    "floors": 2,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [
+     {
+      "poi_name": "南昌工学院第五食堂(上饶大街店)",
+      "match_type": "alias",
+      "confidence": "high",
+      "note": "图注第五食堂"
+     }
+    ],
+    "description": "第五食堂/美食广场大平屋顶餐厅（约 96×57 m，屋顶有设备/圆罐/蓝色楼梯间）；高德第五食堂、美食广场、肯德基 POI 均位于其内。",
+    "color": "#e3d9c7",
+    "v2_notes": "旧 R39 包络偏北 50–80 m（盖到北侧道路与树带）；按影像移至实际大屋顶。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-tianyuan",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       42.0,
+       -706.0
+      ],
+      [
+       42.0,
+       -687.0
+      ],
+      [
+       100.0,
+       -687.0
+      ],
+      [
+       100.0,
+       -667.0
+      ],
+      [
+       142.0,
+       -667.0
+      ],
+      [
+       142.0,
+       -706.0
+      ],
+      [
+       42.0,
+       -706.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-tianyuan",
+    "name": "田园餐厅",
+    "kind": "dining",
+    "source": "satellite_trace_from_overture",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-canteen-complex"
+    ],
+    "overture_codes": [
+     "O039"
+    ],
+    "evidence_images": "S_canteen5_sat2 / S_canteen123_sat / T3a_canteen5",
+    "confidence": "low",
+    "review_status": "requires_manual_review",
+    "pending_confirmation": true,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     100.9,
+     -690.5
+    ],
+    "area_m2_approx": 2740.0,
+    "height_m": 10,
+    "height_status": "estimated_placeholder",
+    "floors": 2,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [
+     {
+      "poi_name": "南昌工学院第一食堂",
+      "match_type": "alias",
+      "confidence": "high",
+      "note": "同一餐饮组团；按手绘图标注重叠归并"
+     },
+     {
+      "poi_name": "南昌工学院第二食堂",
+      "match_type": "alias",
+      "confidence": "high",
+      "note": "同一餐饮组团"
+     },
+     {
+      "poi_name": "田园餐厅(南昌工学院店)",
+      "match_type": "alias",
+      "confidence": "high",
+      "note": "同一餐饮组团"
+     }
+    ],
+    "description": "田园餐厅所在深色坡屋顶长厅+南侧附楼（约 100×19 m + 42×20 m，L 形）；高德田园餐厅 POI(131.1,−672.2) 落在其南段。",
+    "color": "#e3d9c7",
+    "v2_notes": "拆自旧 bld-canteen-complex 北端；O039(89.5 m²) 为其屋顶碎片。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-canteen1",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       110.06,
+       -604.62
+      ],
+      [
+       99.64,
+       -605.66
+      ],
+      [
+       100.37,
+       -613.11
+      ],
+      [
+       110.79,
+       -612.07
+      ],
+      [
+       111.69,
+       -621.0
+      ],
+      [
+       104.24,
+       -621.74
+      ],
+      [
+       104.54,
+       -624.72
+      ],
+      [
+       113.47,
+       -623.83
+      ],
+      [
+       114.22,
+       -631.27
+      ],
+      [
+       81.46,
+       -634.53
+      ],
+      [
+       76.86,
+       -588.37
+      ],
+      [
+       108.13,
+       -585.27
+      ],
+      [
+       110.06,
+       -604.62
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-canteen1",
+    "name": "第一食堂",
+    "kind": "dining",
+    "source": "overture",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-canteen-complex"
+    ],
+    "overture_codes": [
+     "O047"
+    ],
+    "evidence_images": "S_canteen123_sat / T3b_canteen123",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "overture",
+    "geometry_accuracy": "overture_polygon",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     94.1,
+     -609.7
+    ],
+    "area_m2_approx": 1347.8,
+    "height_m": 10,
+    "height_status": "estimated_placeholder",
+    "floors": 2,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [
+     {
+      "poi_name": "南昌工学院第一食堂",
+      "match_type": "alias",
+      "confidence": "high",
+      "note": "同一餐饮组团；按手绘图标注重叠归并"
+     },
+     {
+      "poi_name": "南昌工学院第二食堂",
+      "match_type": "alias",
+      "confidence": "high",
+      "note": "同一餐饮组团"
+     },
+     {
+      "poi_name": "田园餐厅(南昌工学院店)",
+      "match_type": "alias",
+      "confidence": "high",
+      "note": "同一餐饮组团"
+     }
+    ],
+    "description": "第一食堂主楼（Overture O047，1,347.8 m²，浅灰屋顶）；高德第一食堂 POI(98.9,−596.5) 落在楼内。",
+    "color": "#e3d9c7",
+    "v2_notes": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-canteen2",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.0,
+       -660.0
+      ],
+      [
+       115.0,
+       -609.0
+      ],
+      [
+       141.0,
+       -609.0
+      ],
+      [
+       141.0,
+       -660.0
+      ],
+      [
+       115.0,
+       -660.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-canteen2",
+    "name": "第二食堂",
+    "kind": "dining",
+    "source": "satellite_trace",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-canteen-complex"
+    ],
+    "overture_codes": [],
+    "evidence_images": "S_canteen123_sat / T3b_canteen123",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     128.0,
+     -634.5
+    ],
+    "area_m2_approx": 1326.0,
+    "height_m": 10,
+    "height_status": "estimated_placeholder",
+    "floors": 2,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [
+     {
+      "poi_name": "南昌工学院第一食堂",
+      "match_type": "alias",
+      "confidence": "high",
+      "note": "同一餐饮组团；按手绘图标注重叠归并"
+     },
+     {
+      "poi_name": "南昌工学院第二食堂",
+      "match_type": "alias",
+      "confidence": "high",
+      "note": "同一餐饮组团"
+     },
+     {
+      "poi_name": "田园餐厅(南昌工学院店)",
+      "match_type": "alias",
+      "confidence": "high",
+      "note": "同一餐饮组团"
+     }
+    ],
+    "description": "第二食堂大厅（约 29×51 m 浅蓝灰大屋顶建筑，Overture 无对应面）；高德第二食堂 POI(124.8,−657.6) 落在楼内。",
+    "color": "#e3d9c7",
+    "v2_notes": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-canteen1-annex",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       85.39,
+       -651.51
+      ],
+      [
+       79.7,
+       -639.32
+      ],
+      [
+       87.83,
+       -635.51
+      ],
+      [
+       93.52,
+       -647.72
+      ],
+      [
+       85.39,
+       -651.51
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-canteen1-annex",
+    "name": "第一食堂附属楼（待确认）",
+    "kind": "service",
+    "source": "overture",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-canteen-complex"
+    ],
+    "overture_codes": [
+     "O037",
+     "O038"
+    ],
+    "evidence_images": "S_canteen123_sat / T3b_canteen123",
+    "confidence": "low",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "overture",
+    "geometry_accuracy": "overture_polygon",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     86.6,
+     -643.5
+    ],
+    "area_m2_approx": 120.9,
+    "height_m": 8,
+    "height_status": "estimated_placeholder",
+    "floors": 2,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [],
+    "description": "第一食堂北侧蓝顶小方楼（O037 120.9 m² + O038 35.8 m²）。",
+    "color": "#d6d1c5",
+    "v2_notes": "拆自旧 bld-canteen-complex；小型附属楼。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-b1",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       179.0,
+       -773.8
+      ],
+      [
+       179.0,
+       -750.2
+      ],
+      [
+       317.0,
+       -750.2
+      ],
+      [
+       317.0,
+       -773.8
+      ],
+      [
+       179.0,
+       -773.8
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-b1",
+    "name": "1栋",
+    "kind": "dorm",
+    "source": "satellite_trace_from_overture",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-b1"
+    ],
+    "overture_codes": [
+     "O017"
+    ],
+    "evidence_images": "S_dorm14_sat / T3c_dorm1to4 / F2_dorm_1to4",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     248.0,
+     -762.0
+    ],
+    "area_m2_approx": 3256.8,
+    "height_m": 16,
+    "height_status": "estimated_placeholder",
+    "floors": 5,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": false,
+    "poi_aliases": [],
+    "description": "1栋：东西向长宿舍楼（约 138×24 m），按卫星屋面描迹；高德学生公寓2栋/3栋 POI 分别落在第2/3排。",
+    "color": "#d8dfdc",
+    "v2_notes": "旧包络整体偏北约 25–40 m（尤其1栋盖到道路），Overture 指派也随旧包络错位；按卫星屋面校正行位。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-b2",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       179.0,
+       -736.0
+      ],
+      [
+       179.0,
+       -708.4
+      ],
+      [
+       317.0,
+       -708.4
+      ],
+      [
+       317.0,
+       -736.0
+      ],
+      [
+       179.0,
+       -736.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-b2",
+    "name": "2栋",
+    "kind": "dorm",
+    "source": "satellite_trace_from_overture",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-b2"
+    ],
+    "overture_codes": [
+     "O027"
+    ],
+    "evidence_images": "S_dorm14_sat / T3c_dorm1to4 / F2_dorm_1to4",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     248.0,
+     -722.2
+    ],
+    "area_m2_approx": 3808.8,
+    "height_m": 16,
+    "height_status": "estimated_placeholder",
+    "floors": 5,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": false,
+    "poi_aliases": [],
+    "description": "2栋：东西向长宿舍楼（约 138×24 m），按卫星屋面描迹；高德学生公寓2栋/3栋 POI 分别落在第2/3排。",
+    "color": "#d8dfdc",
+    "v2_notes": "旧包络整体偏北约 25–40 m（尤其1栋盖到道路），Overture 指派也随旧包络错位；按卫星屋面校正行位。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-b3",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       179.0,
+       -696.0
+      ],
+      [
+       179.0,
+       -668.8
+      ],
+      [
+       317.0,
+       -668.8
+      ],
+      [
+       317.0,
+       -696.0
+      ],
+      [
+       179.0,
+       -696.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-b3",
+    "name": "3栋",
+    "kind": "dorm",
+    "source": "satellite_trace_from_overture",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-b3"
+    ],
+    "overture_codes": [
+     "O026",
+     "O028"
+    ],
+    "evidence_images": "S_dorm14_sat / T3c_dorm1to4 / F2_dorm_1to4",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     248.0,
+     -682.4
+    ],
+    "area_m2_approx": 3753.6,
+    "height_m": 16,
+    "height_status": "estimated_placeholder",
+    "floors": 5,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": false,
+    "poi_aliases": [],
+    "description": "3栋：东西向长宿舍楼（约 138×24 m），按卫星屋面描迹；高德学生公寓2栋/3栋 POI 分别落在第2/3排。",
+    "color": "#d8dfdc",
+    "v2_notes": "旧包络整体偏北约 25–40 m（尤其1栋盖到道路），Overture 指派也随旧包络错位；按卫星屋面校正行位。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-b4",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       179.0,
+       -656.4
+      ],
+      [
+       179.0,
+       -628.4
+      ],
+      [
+       317.0,
+       -628.4
+      ],
+      [
+       317.0,
+       -656.4
+      ],
+      [
+       179.0,
+       -656.4
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-b4",
+    "name": "4栋",
+    "kind": "dorm",
+    "source": "satellite_trace_from_overture",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-b4"
+    ],
+    "overture_codes": [
+     "O040",
+     "O041"
+    ],
+    "evidence_images": "S_dorm14_sat / T3c_dorm1to4 / F2_dorm_1to4",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     248.0,
+     -642.4
+    ],
+    "area_m2_approx": 3864.0,
+    "height_m": 16,
+    "height_status": "estimated_placeholder",
+    "floors": 5,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": false,
+    "poi_aliases": [],
+    "description": "4栋：东西向长宿舍楼（约 138×24 m），按卫星屋面描迹；高德学生公寓2栋/3栋 POI 分别落在第2/3排。",
+    "color": "#d8dfdc",
+    "v2_notes": "旧包络整体偏北约 25–40 m（尤其1栋盖到道路），Overture 指派也随旧包络错位；按卫星屋面校正行位。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-se-annex-long",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       351.62,
+       -713.46
+      ],
+      [
+       341.06,
+       -713.86
+      ],
+      [
+       339.2,
+       -665.22
+      ],
+      [
+       349.78,
+       -664.82
+      ],
+      [
+       351.62,
+       -713.46
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-se-annex-long",
+    "name": "体育场附属长楼（待确认名称）",
+    "kind": "service",
+    "source": "overture",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [],
+    "overture_codes": [
+     "O029"
+    ],
+    "evidence_images": "S_dorm14_sat / T3c_dorm1to4",
+    "confidence": "low",
+    "review_status": "requires_manual_review",
+    "pending_confirmation": true,
+    "digitization_method": "overture",
+    "geometry_accuracy": "overture_polygon",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     345.4,
+     -689.3
+    ],
+    "area_m2_approx": 514.9,
+    "height_m": 6,
+    "height_status": "estimated_placeholder",
+    "floors": 1,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [],
+    "description": "东北体育场西侧南北向红色长条楼（原 ba9958c0，514.9 m²，约 11×48 m），疑为看台/附属用房。",
+    "color": "#d6d1c5",
+    "v2_notes": "新增（原 O029，先前被指派对旧 bld-b3，但影像上是一栋独立长条附属楼）。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-ne-stadium",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       355.0,
+       -755.0
+      ],
+      [
+       355.0,
+       -585.0
+      ],
+      [
+       465.0,
+       -585.0
+      ],
+      [
+       465.0,
+       -755.0
+      ],
+      [
+       355.0,
+       -755.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-ne-stadium",
+    "name": "东北体育场",
+    "kind": "sports-field",
+    "source": "satellite_trace",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-ne-stadium"
+    ],
+    "overture_codes": [],
+    "evidence_images": "region-r1c4 / F3_duxing_gym / S_dorm14_sat",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "ground_area",
+    "centroid_local_m": [
+     410.0,
+     -670.0
+    ],
+    "area_m2_approx": 18700.0,
+    "height_m": 0,
+    "height_status": "estimated_placeholder",
+    "floors": null,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": true,
+    "surface": "track",
+    "label_visible_in_3d": true,
+    "poi_aliases": [
+     {
+      "poi_name": "南昌工学院东北体育场",
+      "match_type": "alias",
+      "confidence": "high",
+      "note": "图注东北体育场；高德坐标位于校园北侧中部，与图示位置不一致，仅作名称关联"
+     }
+    ],
+    "description": "东北角田径场+足球场（约 110×170 m），按影像校正；高德“赣江体育场”POI 位于其西侧。",
+    "color": "#668d70",
+    "v2_notes": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-teach-1",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -544.0,
+       -491.0
+      ],
+      [
+       -544.0,
+       -466.0
+      ],
+      [
+       -467.0,
+       -466.0
+      ],
+      [
+       -467.0,
+       -491.0
+      ],
+      [
+       -544.0,
+       -491.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-teach-1",
+    "name": "教学楼（北楼）",
+    "kind": "academic",
+    "source": "satellite_trace",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-teach"
+    ],
+    "overture_codes": [
+     "O059"
+    ],
+    "evidence_images": "S_teach_sat / T9_teach / G_teach",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -505.5,
+     -478.5
+    ],
+    "area_m2_approx": 1925.0,
+    "height_m": 15,
+    "height_status": "estimated_placeholder",
+    "floors": 4,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [],
+    "description": "教学楼北排（约 77×25 m，灰白坡屋顶），按卫星屋面描迹。",
+    "color": "#d9d6c9",
+    "v2_notes": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-teach-2",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -543.0,
+       -455.0
+      ],
+      [
+       -543.0,
+       -421.0
+      ],
+      [
+       -466.0,
+       -421.0
+      ],
+      [
+       -466.0,
+       -455.0
+      ],
+      [
+       -543.0,
+       -455.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-teach-2",
+    "name": "教学楼（中楼）",
+    "kind": "academic",
+    "source": "satellite_trace",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-teach"
+    ],
+    "overture_codes": [
+     "O066"
+    ],
+    "evidence_images": "S_teach_sat / T9_teach / G_teach",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -504.5,
+     -438.0
+    ],
+    "area_m2_approx": 2618.0,
+    "height_m": 15,
+    "height_status": "estimated_placeholder",
+    "floors": 4,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [],
+    "description": "教学楼中排（约 77×34 m），按卫星屋面描迹。",
+    "color": "#d9d6c9",
+    "v2_notes": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-teach-3",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -540.0,
+       -405.0
+      ],
+      [
+       -540.0,
+       -366.0
+      ],
+      [
+       -466.0,
+       -366.0
+      ],
+      [
+       -466.0,
+       -405.0
+      ],
+      [
+       -540.0,
+       -405.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-teach-3",
+    "name": "教学楼（南楼）",
+    "kind": "academic",
+    "source": "satellite_trace",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-teach"
+    ],
+    "overture_codes": [
+     "O065",
+     "O071"
+    ],
+    "evidence_images": "S_teach_sat / T9_teach / G_teach",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -503.0,
+     -385.5
+    ],
+    "area_m2_approx": 2886.0,
+    "height_m": 15,
+    "height_status": "estimated_placeholder",
+    "floors": 4,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [],
+    "description": "教学楼南排（约 74×39 m），按卫星屋面描迹。",
+    "color": "#d9d6c9",
+    "v2_notes": "旧 R14 大包络（14,621 m²）实为三排平行教学楼+东侧连廊；拆为 3 栋。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-bowen-plaza",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -446.24,
+       -541.34
+      ],
+      [
+       -445.49,
+       -499.93
+      ],
+      [
+       -367.67,
+       -504.05
+      ],
+      [
+       -368.74,
+       -542.69
+      ],
+      [
+       -446.24,
+       -541.34
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-bowen-plaza",
+    "name": "博文广场",
+    "kind": "plaza",
+    "source": "v1_kept",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-bowen-plaza"
+    ],
+    "overture_codes": [],
+    "evidence_images": "region-r1c2 / G_teach",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "v1_kept",
+    "geometry_accuracy": "v1_handdrawn_envelope",
+    "footprint_scope": "ground_area",
+    "centroid_local_m": [
+     -407.5,
+     -522.0
+    ],
+    "area_m2_approx": 3110.8,
+    "height_m": 0,
+    "height_status": "estimated_placeholder",
+    "floors": null,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": true,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [],
+    "description": "图注“博文广场”。",
+    "color": "#d9cfb8",
+    "v2_notes": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-b9",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -430.0,
+       -500.0
+      ],
+      [
+       -430.0,
+       -474.0
+      ],
+      [
+       -298.0,
+       -474.0
+      ],
+      [
+       -298.0,
+       -500.0
+      ],
+      [
+       -430.0,
+       -500.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-b9",
+    "name": "9栋",
+    "kind": "dorm",
+    "source": "satellite_trace_from_overture",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-b9"
+    ],
+    "overture_codes": [
+     "O061",
+     "O062"
+    ],
+    "evidence_images": "S_row9_super / S_dorm9to14_sat / T10_dorm_9to14",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -364.0,
+     -487.0
+    ],
+    "area_m2_approx": 3432.0,
+    "height_m": 16,
+    "height_status": "estimated_placeholder",
+    "floors": 5,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": false,
+    "poi_aliases": [],
+    "description": "9栋：东西向长宿舍板楼（约 132×25 m，两段屋顶并排），按卫星屋面描迹；Overture 屋面多边形整体偏南 15–28 m 且只覆盖南半坡。",
+    "color": "#d8dfdc",
+    "v2_notes": "旧包络与 Overture 均比影像南偏约 15–25 m；以卫星影像屋面为准逐栋纠正。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-b10",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -430.0,
+       -461.0
+      ],
+      [
+       -430.0,
+       -435.0
+      ],
+      [
+       -298.0,
+       -435.0
+      ],
+      [
+       -298.0,
+       -461.0
+      ],
+      [
+       -430.0,
+       -461.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-b10",
+    "name": "10栋",
+    "kind": "dorm",
+    "source": "satellite_trace_from_overture",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-b10"
+    ],
+    "overture_codes": [
+     "O060",
+     "O068"
+    ],
+    "evidence_images": "S_row9_super / S_dorm9to14_sat / T10_dorm_9to14",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -364.0,
+     -448.0
+    ],
+    "area_m2_approx": 3432.0,
+    "height_m": 16,
+    "height_status": "estimated_placeholder",
+    "floors": 5,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": false,
+    "poi_aliases": [],
+    "description": "10栋：东西向长宿舍板楼（约 132×25 m，两段屋顶并排），按卫星屋面描迹；Overture 屋面多边形整体偏南 15–28 m 且只覆盖南半坡。",
+    "color": "#d8dfdc",
+    "v2_notes": "旧包络与 Overture 均比影像南偏约 15–25 m；以卫星影像屋面为准逐栋纠正。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-b11",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -430.0,
+       -423.0
+      ],
+      [
+       -430.0,
+       -397.0
+      ],
+      [
+       -298.0,
+       -397.0
+      ],
+      [
+       -298.0,
+       -423.0
+      ],
+      [
+       -430.0,
+       -423.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-b11",
+    "name": "11栋",
+    "kind": "dorm",
+    "source": "satellite_trace_from_overture",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-b11"
+    ],
+    "overture_codes": [
+     "O067"
+    ],
+    "evidence_images": "S_row9_super / S_dorm9to14_sat / T10_dorm_9to14",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -364.0,
+     -410.0
+    ],
+    "area_m2_approx": 3432.0,
+    "height_m": 16,
+    "height_status": "estimated_placeholder",
+    "floors": 5,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": false,
+    "poi_aliases": [],
+    "description": "11栋：东西向长宿舍板楼（约 132×25 m，两段屋顶并排），按卫星屋面描迹；Overture 屋面多边形整体偏南 15–28 m 且只覆盖南半坡。",
+    "color": "#d8dfdc",
+    "v2_notes": "旧包络与 Overture 均比影像南偏约 15–25 m；以卫星影像屋面为准逐栋纠正。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-b12",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -430.0,
+       -384.5
+      ],
+      [
+       -430.0,
+       -358.0
+      ],
+      [
+       -298.0,
+       -358.0
+      ],
+      [
+       -298.0,
+       -384.5
+      ],
+      [
+       -430.0,
+       -384.5
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-b12",
+    "name": "12栋",
+    "kind": "dorm",
+    "source": "satellite_trace_from_overture",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-b12"
+    ],
+    "overture_codes": [
+     "O072"
+    ],
+    "evidence_images": "S_row9_super / S_dorm9to14_sat / T10_dorm_9to14",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -364.0,
+     -371.2
+    ],
+    "area_m2_approx": 3498.0,
+    "height_m": 16,
+    "height_status": "estimated_placeholder",
+    "floors": 5,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": false,
+    "poi_aliases": [],
+    "description": "12栋：东西向长宿舍板楼（约 132×25 m，两段屋顶并排），按卫星屋面描迹；Overture 屋面多边形整体偏南 15–28 m 且只覆盖南半坡。",
+    "color": "#d8dfdc",
+    "v2_notes": "旧包络与 Overture 均比影像南偏约 15–25 m；以卫星影像屋面为准逐栋纠正。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-b13-pe",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -430.0,
+       -345.0
+      ],
+      [
+       -430.0,
+       -319.0
+      ],
+      [
+       -298.0,
+       -319.0
+      ],
+      [
+       -298.0,
+       -345.0
+      ],
+      [
+       -430.0,
+       -345.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-b13-pe",
+    "name": "13栋 体育与健康学院",
+    "kind": "academic",
+    "source": "satellite_trace_from_overture",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-b13-pe"
+    ],
+    "overture_codes": [
+     "O078"
+    ],
+    "evidence_images": "S_row9_super / S_dorm9to14_sat / T10_dorm_9to14",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -364.0,
+     -332.0
+    ],
+    "area_m2_approx": 3432.0,
+    "height_m": 16,
+    "height_status": "estimated_placeholder",
+    "floors": 4,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [
+     {
+      "poi_name": "南昌工学院体育与健康学院",
+      "match_type": "alias",
+      "confidence": "high",
+      "note": "图注13栋 体育与健康学院；但高德 POI 坐标落在卓越楼，位置矛盾"
+     }
+    ],
+    "description": "13栋 体育与健康学院：东西向长宿舍板楼（约 132×25 m，两段屋顶并排），按卫星屋面描迹；Overture 屋面多边形整体偏南 15–28 m 且只覆盖南半坡。",
+    "color": "#d9d6c9",
+    "v2_notes": "旧包络与 Overture 均比影像南偏约 15–25 m；以卫星影像屋面为准逐栋纠正。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-b14-em",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -430.0,
+       -305.5
+      ],
+      [
+       -430.0,
+       -278.0
+      ],
+      [
+       -298.0,
+       -278.0
+      ],
+      [
+       -298.0,
+       -305.5
+      ],
+      [
+       -430.0,
+       -305.5
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-b14-em",
+    "name": "14栋 经济与管理学院",
+    "kind": "academic",
+    "source": "satellite_trace_from_overture",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-b14-em"
+    ],
+    "overture_codes": [
+     "O086"
+    ],
+    "evidence_images": "S_row9_super / S_dorm9to14_sat / T10_dorm_9to14",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -364.0,
+     -291.8
+    ],
+    "area_m2_approx": 3630.0,
+    "height_m": 16,
+    "height_status": "estimated_placeholder",
+    "floors": 4,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [
+     {
+      "poi_name": "南昌工学院创意与管理学院",
+      "match_type": "speculative-alias",
+      "confidence": "low",
+      "note": "图注为经济与管理学院；高德名“创意与管理学院”，更名关系待核实"
+     }
+    ],
+    "description": "14栋 经济与管理学院：东西向长宿舍板楼（约 132×25 m，两段屋顶并排），按卫星屋面描迹；Overture 屋面多边形整体偏南 15–28 m 且只覆盖南半坡。",
+    "color": "#d9d6c9",
+    "v2_notes": "旧包络与 Overture 均比影像南偏约 15–25 m；以卫星影像屋面为准逐栋纠正。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-duxing",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       300.0,
+       -560.0
+      ],
+      [
+       298.0,
+       -552.0
+      ],
+      [
+       298.0,
+       -505.0
+      ],
+      [
+       346.0,
+       -505.0
+      ],
+      [
+       352.0,
+       -514.0
+      ],
+      [
+       352.0,
+       -552.0
+      ],
+      [
+       345.0,
+       -560.0
+      ],
+      [
+       300.0,
+       -560.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-duxing",
+    "name": "笃行楼",
+    "kind": "academic",
+    "source": "satellite_trace",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-duxing"
+    ],
+    "overture_codes": [
+     "O052",
+     "O056"
+    ],
+    "evidence_images": "T14_duxing / S_duxing_sat / F3_duxing_gym",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     324.6,
+     -532.4
+    ],
+    "area_m2_approx": 2907.0,
+    "height_m": 24,
+    "height_status": "estimated_placeholder",
+    "floors": 6,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [],
+    "description": "大型深色坡屋顶实训/教学楼（约 52×55 m），按卫星影像描迹；Overture 仅识别 O052(56 m²)+O056(470.2 m²) 碎片。",
+    "color": "#d9d6c9",
+    "v2_notes": "旧 R45 包络（8,311 m²）位于本楼东侧停车场/跑道角，整体偏东约 45 m。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-museum",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       250.0,
+       -500.0
+      ],
+      [
+       250.0,
+       -440.0
+      ],
+      [
+       285.0,
+       -440.0
+      ],
+      [
+       285.0,
+       -500.0
+      ],
+      [
+       250.0,
+       -500.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-museum",
+    "name": "中国工艺美术大师博物馆",
+    "kind": "culture",
+    "source": "satellite_trace",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-museum"
+    ],
+    "overture_codes": [
+     "O055",
+     "O063"
+    ],
+    "evidence_images": "J1_museum_academy / S_museum_sat / T13_museum_academy",
+    "confidence": "low",
+    "review_status": "requires_manual_review",
+    "pending_confirmation": true,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     267.5,
+     -470.0
+    ],
+    "area_m2_approx": 2100.0,
+    "height_m": 16,
+    "height_status": "estimated_placeholder",
+    "floors": 2,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [
+     {
+      "poi_name": "中国工艺美术大师博物馆",
+      "match_type": "exact",
+      "confidence": "high",
+      "note": ""
+     }
+    ],
+    "description": "博物馆楼组（约 46×60 m 灰瓦多进院落，按影像近似描迹）；高德博物馆 POI(274.2,−457.2) 落在楼内；Overture 仅 461 m² 碎片。",
+    "color": "#d8d1c2",
+    "v2_notes": "旧 R48 包络（7,748 m²）覆盖大片空地与红土；按影像收缩至实际建筑群。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-tiangong-academy",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       135.0,
+       -402.0
+      ],
+      [
+       135.0,
+       -335.0
+      ],
+      [
+       208.0,
+       -335.0
+      ],
+      [
+       208.0,
+       -402.0
+      ],
+      [
+       135.0,
+       -402.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-tiangong-academy",
+    "name": "天工书院",
+    "kind": "academic",
+    "source": "satellite_trace",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-tiangong-academy"
+    ],
+    "overture_codes": [
+     "O073",
+     "O074",
+     "O075"
+    ],
+    "evidence_images": "J1_museum_academy / S_museum_sat",
+    "confidence": "low",
+    "review_status": "requires_manual_review",
+    "pending_confirmation": true,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     171.5,
+     -368.5
+    ],
+    "area_m2_approx": 4891.0,
+    "height_m": 10,
+    "height_status": "estimated_placeholder",
+    "floors": 2,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [],
+    "description": "传统院落式小体量建筑群（约 73×67 m，含内院），按影像近似外包矩形描迹；Overture 仅三小块碎片。",
+    "color": "#d9d6c9",
+    "v2_notes": "旧包络（4,535 m²）与影像位置大致一致，但形状为多栋坡屋顶院落，待校方确认是否按建筑群计一栋。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-unnamed-north-academy",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       128.0,
+       -462.0
+      ],
+      [
+       128.0,
+       -410.0
+      ],
+      [
+       245.0,
+       -410.0
+      ],
+      [
+       245.0,
+       -462.0
+      ],
+      [
+       128.0,
+       -462.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-unnamed-north-academy",
+    "name": "未命名建筑（博物馆西南、天工书院北侧，待确认）",
+    "kind": "academic",
+    "source": "satellite_trace",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [],
+    "overture_codes": [],
+    "evidence_images": "J1_museum_academy / S_museum_sat",
+    "confidence": "low",
+    "review_status": "requires_manual_review",
+    "pending_confirmation": true,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     186.5,
+     -436.0
+    ],
+    "area_m2_approx": 6084.0,
+    "height_m": 12,
+    "height_status": "estimated_placeholder",
+    "floors": 3,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [],
+    "description": "长条形多坡屋顶建筑（约 117×52 m，含内院），位于博物馆西南、天工书院北侧；手绘图、Overture、OSM 均无对应，按卫星影像新增，名称与用途待确认。",
+    "color": "#e7dcc6",
+    "v2_notes": "新增（影像可见真实建筑，约 6,000 m²；证据 J1/S_museum_sat）。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-boya-plaza",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       286.65,
+       -476.78
+      ],
+      [
+       285.91,
+       -446.39
+      ],
+      [
+       429.85,
+       -448.9
+      ],
+      [
+       427.82,
+       -479.24
+      ],
+      [
+       286.65,
+       -476.78
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-boya-plaza",
+    "name": "博雅广场",
+    "kind": "plaza",
+    "source": "v1_kept",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-boya-plaza"
+    ],
+    "overture_codes": [],
+    "evidence_images": "region-r2c4 / J2_zhongxin_zhishan",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "v1_kept",
+    "geometry_accuracy": "v1_handdrawn_envelope",
+    "footprint_scope": "ground_area",
+    "centroid_local_m": [
+     357.6,
+     -462.8
+    ],
+    "area_m2_approx": 4329.9,
+    "height_m": 0,
+    "height_status": "estimated_placeholder",
+    "floors": null,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": true,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [
+     {
+      "poi_name": "南昌工学院博雅广场",
+      "match_type": "alias",
+      "confidence": "high",
+      "note": "图注博雅广场"
+     }
+    ],
+    "description": "图注“博雅广场”。",
+    "color": "#d9cfb8",
+    "v2_notes": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-zhongxin",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       331.42,
+       -376.51
+      ],
+      [
+       329.73,
+       -400.78
+      ],
+      [
+       322.34,
+       -400.26
+      ],
+      [
+       323.3,
+       -386.54
+      ],
+      [
+       289.53,
+       -384.19
+      ],
+      [
+       288.21,
+       -403.19
+      ],
+      [
+       279.76,
+       -402.61
+      ],
+      [
+       281.52,
+       -377.27
+      ],
+      [
+       322.68,
+       -380.13
+      ],
+      [
+       322.98,
+       -375.92
+      ],
+      [
+       331.42,
+       -376.51
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-zhongxin",
+    "name": "忠信楼",
+    "kind": "academic",
+    "source": "overture",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-zhongxin"
+    ],
+    "overture_codes": [
+     "O069",
+     "O070"
+    ],
+    "evidence_images": "J2_zhongxin_zhishan / T15_mingde_minzu_mingzhi",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "overture",
+    "geometry_accuracy": "overture_polygon",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     305.1,
+     -386.8
+    ],
+    "area_m2_approx": 614.6,
+    "height_m": 13,
+    "height_status": "estimated_placeholder",
+    "floors": 3,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [],
+    "description": "凹字形合院楼（Overture O069，614.6 m²，约 50×27 m）；高德地下停车场入口位于其东侧广场。",
+    "color": "#d9d6c9",
+    "v2_notes": "旧 R51 包络（7,746 m²）盖住东侧广场与地下停车场，实际楼体在包络西侧；已移正。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-zhishan",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       361.95,
+       -332.16
+      ],
+      [
+       361.93,
+       -339.57
+      ],
+      [
+       377.8,
+       -339.6
+      ],
+      [
+       377.78,
+       -350.18
+      ],
+      [
+       282.56,
+       -350.0
+      ],
+      [
+       282.6,
+       -332.01
+      ],
+      [
+       361.95,
+       -332.16
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-zhishan",
+    "name": "至善楼",
+    "kind": "academic",
+    "source": "overture",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-zhishan"
+    ],
+    "overture_codes": [
+     "O077"
+    ],
+    "evidence_images": "J2_zhongxin_zhishan / T15_mingde_minzu_mingzhi",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "overture",
+    "geometry_accuracy": "overture_polygon",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     327.3,
+     -341.5
+    ],
+    "area_m2_approx": 1595.3,
+    "height_m": 13,
+    "height_status": "estimated_placeholder",
+    "floors": 3,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [],
+    "description": "东西向长楼（Overture O077，1,595.3 m²，约 95×18 m），与卫星影像屋面吻合；旧包络偏大偏东。",
+    "color": "#d9d6c9",
+    "v2_notes": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-mingde",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       230.0,
+       -310.0
+      ],
+      [
+       230.0,
+       -284.0
+      ],
+      [
+       348.0,
+       -284.0
+      ],
+      [
+       348.0,
+       -310.0
+      ],
+      [
+       230.0,
+       -310.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-mingde",
+    "name": "明德楼",
+    "kind": "academic",
+    "source": "satellite_trace",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-mingde"
+    ],
+    "overture_codes": [
+     "O082",
+     "O083",
+     "O084",
+     "O085"
+    ],
+    "evidence_images": "S_east_sat / K1_mingzhi_minzu / T15_mingde_minzu_mingzhi",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     289.0,
+     -297.0
+    ],
+    "area_m2_approx": 3068.0,
+    "height_m": 13,
+    "height_status": "estimated_placeholder",
+    "floors": 3,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [],
+    "description": "东西向长楼（约 118×26 m，局部折线），按卫星屋面描迹；Overture 仅四小块屋顶碎片。",
+    "color": "#d9d6c9",
+    "v2_notes": "旧 R53 包络偏大并南延覆盖空地；按影像收缩。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-mingzhi",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       178.0,
+       -262.0
+      ],
+      [
+       178.0,
+       -240.0
+      ],
+      [
+       292.0,
+       -240.0
+      ],
+      [
+       292.0,
+       -262.0
+      ],
+      [
+       178.0,
+       -262.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-mingzhi",
+    "name": "明志楼",
+    "kind": "academic",
+    "source": "satellite_trace",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-mingzhi"
+    ],
+    "overture_codes": [
+     "O090"
+    ],
+    "evidence_images": "K1_mingzhi_minzu / T15_mingde_minzu_mingzhi",
+    "confidence": "low",
+    "review_status": "requires_manual_review",
+    "pending_confirmation": true,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     235.0,
+     -251.0
+    ],
+    "area_m2_approx": 2508.0,
+    "height_m": 13,
+    "height_status": "estimated_placeholder",
+    "floors": 3,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [],
+    "description": "东西向长楼（约 114×22 m，浅色屋顶），按影像近似描迹；Overture 仅 O090(114.2 m²) 碎片。",
+    "color": "#d9d6c9",
+    "v2_notes": "旧 R54 包络偏南并覆盖红土空地；按影像上移。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-minzu",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       338.5,
+       -249.0
+      ],
+      [
+       337.7,
+       -255.08
+      ],
+      [
+       335.35,
+       -260.75
+      ],
+      [
+       331.62,
+       -265.62
+      ],
+      [
+       326.75,
+       -269.35
+      ],
+      [
+       321.08,
+       -271.7
+      ],
+      [
+       315.0,
+       -272.5
+      ],
+      [
+       308.92,
+       -271.7
+      ],
+      [
+       303.25,
+       -269.35
+      ],
+      [
+       298.38,
+       -265.62
+      ],
+      [
+       294.65,
+       -260.75
+      ],
+      [
+       292.3,
+       -255.08
+      ],
+      [
+       291.5,
+       -249.0
+      ],
+      [
+       292.3,
+       -242.92
+      ],
+      [
+       294.65,
+       -237.25
+      ],
+      [
+       298.38,
+       -232.38
+      ],
+      [
+       303.25,
+       -228.65
+      ],
+      [
+       308.92,
+       -226.3
+      ],
+      [
+       315.0,
+       -225.5
+      ],
+      [
+       321.08,
+       -226.3
+      ],
+      [
+       326.75,
+       -228.65
+      ],
+      [
+       331.62,
+       -232.38
+      ],
+      [
+       335.35,
+       -237.25
+      ],
+      [
+       337.7,
+       -242.92
+      ],
+      [
+       338.5,
+       -249.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-minzu",
+    "name": "民族活动中心",
+    "kind": "culture",
+    "source": "satellite_trace",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-minzu"
+    ],
+    "overture_codes": [
+     "O091"
+    ],
+    "evidence_images": "S_east_sat / K1_mingzhi_minzu",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     315.0,
+     -249.0
+    ],
+    "area_m2_approx": 1715.2,
+    "height_m": 14,
+    "height_status": "estimated_placeholder",
+    "floors": 3,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [
+     {
+      "poi_name": "南昌工学院少数民族活动中心",
+      "match_type": "alias",
+      "confidence": "high",
+      "note": "图注民族活动中心；高德名“少数民族活动中心”"
+     }
+    ],
+    "description": "圆形穹顶建筑（圆心约(315,−249)，直径约 47 m），按影像描迹；高德少数民族活动中心 POI(313.0,−251.5) 位于圆顶内。",
+    "color": "#d8d1c2",
+    "v2_notes": "旧 R55 包络（9,140 m²）覆盖圆楼+东侧广场/场地；按影像收缩到圆形主体，O091 仅其东北角碎片。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-minxing",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       363.82,
+       -190.66
+      ],
+      [
+       412.47,
+       -189.56
+      ],
+      [
+       412.87,
+       -207.54
+      ],
+      [
+       364.22,
+       -208.64
+      ],
+      [
+       363.82,
+       -190.66
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-minxing",
+    "name": "敏行楼",
+    "kind": "academic",
+    "source": "overture",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-minxing"
+    ],
+    "overture_codes": [
+     "O096",
+     "O097"
+    ],
+    "evidence_images": "S_se_sat / K2_minxing_se_south / T16_minxing_se",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "overture",
+    "geometry_accuracy": "overture_polygon",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     388.3,
+     -199.1
+    ],
+    "area_m2_approx": 875.3,
+    "height_m": 12,
+    "height_status": "estimated_placeholder",
+    "floors": 3,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [],
+    "description": "东西向楼（Overture O096，875.3 m²，约 49×19 m）+ 东侧小段 O097。",
+    "color": "#d9d6c9",
+    "v2_notes": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-siqi",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       350.07,
+       -165.37
+      ],
+      [
+       346.92,
+       -147.7
+      ],
+      [
+       376.39,
+       -142.46
+      ],
+      [
+       378.22,
+       -152.77
+      ],
+      [
+       387.06,
+       -151.19
+      ],
+      [
+       386.01,
+       -145.31
+      ],
+      [
+       408.11,
+       -141.38
+      ],
+      [
+       411.26,
+       -159.05
+      ],
+      [
+       395.05,
+       -161.93
+      ],
+      [
+       394.27,
+       -157.51
+      ],
+      [
+       350.07,
+       -165.37
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-siqi",
+    "name": "思齐楼",
+    "kind": "academic",
+    "source": "overture",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-siqi"
+    ],
+    "overture_codes": [
+     "O098"
+    ],
+    "evidence_images": "S_se_sat / K2_minxing_se_south / T16_minxing_se",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "overture",
+    "geometry_accuracy": "overture_polygon",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     378.4,
+     -153.1
+    ],
+    "area_m2_approx": 980.4,
+    "height_m": 12,
+    "height_status": "estimated_placeholder",
+    "floors": 3,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [],
+    "description": "东西向略带角度长楼（Overture O098，980.4 m²，约 64×24 m）；旧包络偏东南盖到路边。",
+    "color": "#d9d6c9",
+    "v2_notes": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-se-complex-1",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       324.87,
+       -119.48
+      ],
+      [
+       324.36,
+       -69.75
+      ],
+      [
+       342.34,
+       -69.57
+      ],
+      [
+       342.85,
+       -119.29
+      ],
+      [
+       324.87,
+       -119.48
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-se-complex-1",
+    "name": "机械加工中心（西侧实训楼）",
+    "kind": "academic",
+    "source": "overture",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-se-complex"
+    ],
+    "overture_codes": [
+     "O102"
+    ],
+    "evidence_images": "S_se_sat / K2_minxing_se_south / T16_minxing_se",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "overture",
+    "geometry_accuracy": "overture_polygon",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     333.6,
+     -94.5
+    ],
+    "area_m2_approx": 894.2,
+    "height_m": 16,
+    "height_status": "estimated_placeholder",
+    "floors": 4,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [
+     {
+      "poi_name": "南昌工学院新能源车辆学院",
+      "match_type": "speculative-alias",
+      "confidence": "low",
+      "note": "高德坐标与该东南组团吻合，但手绘图标注为“机械与车辆工程学院/机械加工中心”，更名关系待核实"
+     },
+     {
+      "poi_name": "南昌工学院综合实训中心",
+      "match_type": "speculative-alias",
+      "confidence": "low",
+      "note": "高德坐标指向该东南组团；手绘图未标注“综合实训中心”字样，对应关系待核实"
+     }
+    ],
+    "description": "南北向窄长实训楼（Overture b8700dec，894.2 m²，约 19×50 m）；旧“东南实训组团”大包络拆分之一。",
+    "color": "#d9d6c9",
+    "v2_notes": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-se-complex-2",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       394.54,
+       -98.77
+      ],
+      [
+       394.45,
+       -94.53
+      ],
+      [
+       344.73,
+       -95.5
+      ],
+      [
+       344.39,
+       -77.52
+      ],
+      [
+       394.1,
+       -76.55
+      ],
+      [
+       393.69,
+       -55.39
+      ],
+      [
+       413.79,
+       -55.0
+      ],
+      [
+       415.1,
+       -122.7
+      ],
+      [
+       347.41,
+       -124.02
+      ],
+      [
+       346.93,
+       -99.69
+      ],
+      [
+       394.54,
+       -98.77
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-se-complex-2",
+    "name": "综合实训中心（东南实训组团主楼）",
+    "kind": "academic",
+    "source": "overture",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-se-complex"
+    ],
+    "overture_codes": [
+     "O103"
+    ],
+    "evidence_images": "S_se_sat / K2_minxing_se_south / T16_minxing_se",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "overture",
+    "geometry_accuracy": "overture_polygon",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     383.9,
+     -95.8
+    ],
+    "area_m2_approx": 3413.8,
+    "height_m": 16,
+    "height_status": "estimated_placeholder",
+    "floors": 4,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [
+     {
+      "poi_name": "南昌工学院新能源车辆学院",
+      "match_type": "speculative-alias",
+      "confidence": "low",
+      "note": "高德坐标与该东南组团吻合，但手绘图标注为“机械与车辆工程学院/机械加工中心”，更名关系待核实"
+     },
+     {
+      "poi_name": "南昌工学院综合实训中心",
+      "match_type": "speculative-alias",
+      "confidence": "low",
+      "note": "高德坐标指向该东南组团；手绘图未标注“综合实训中心”字样，对应关系待核实"
+     }
+    ],
+    "description": "蓝屋顶大跨度实训大厅+灰屋顶翼楼（Overture 3693a5d1，3,413.8 m²）；高德“综合实训中心”“新能源车辆学院”POI 位于其南翼。",
+    "color": "#d9d6c9",
+    "v2_notes": "旧 R58 大包络（10,221 m²）拆为两栋；主要 POI 别名归入本栋。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-se-stadium",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       125.0,
+       -150.0
+      ],
+      [
+       125.0,
+       -50.0
+      ],
+      [
+       322.0,
+       -50.0
+      ],
+      [
+       322.0,
+       -150.0
+      ],
+      [
+       125.0,
+       -150.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-se-stadium",
+    "name": "体育场",
+    "kind": "sports-field",
+    "source": "satellite_trace",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-se-stadium"
+    ],
+    "overture_codes": [],
+    "evidence_images": "K2_minxing_se_south / region-r3c4",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "ground_area",
+    "centroid_local_m": [
+     223.5,
+     -100.0
+    ],
+    "area_m2_approx": 19700.0,
+    "height_m": 0,
+    "height_status": "estimated_placeholder",
+    "floors": null,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": true,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [
+     {
+      "poi_name": "东南体育场",
+      "match_type": "speculative-alias",
+      "confidence": "low",
+      "note": "图注“体育场”位于东南角；高德“东南体育场”坐标位于校园东北侧，与图示不符，仅作低置信名称关联"
+     }
+    ],
+    "description": "室外篮球场群（约 165×98 m，多片绿/红色球场），平铺场地；旧包络偏东南且误标 track 跑道类型。",
+    "color": "#668d70",
+    "v2_notes": "卫星影像显示为篮球场群而非田径场；移除 track 造型。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-east-gate",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       458.05,
+       -501.86
+      ],
+      [
+       453.95,
+       -432.75
+      ],
+      [
+       484.17,
+       -436.04
+      ],
+      [
+       488.62,
+       -503.49
+      ],
+      [
+       458.05,
+       -501.86
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-east-gate",
+    "name": "东门",
+    "kind": "gate",
+    "source": "v1_kept",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-east-gate"
+    ],
+    "overture_codes": [],
+    "evidence_images": "region-r2c4 / F3_duxing_gym",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "v1_kept",
+    "geometry_accuracy": "v1_handdrawn_envelope",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     471.1,
+     -468.6
+    ],
+    "area_m2_approx": 2064.7,
+    "height_m": 8,
+    "height_status": "estimated_placeholder",
+    "floors": 1,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [],
+    "description": "东侧校门（手绘包络，位于东侧道路入口；保留原包络）。",
+    "color": "#d8c7a7",
+    "v2_notes": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-gym-student",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -556.0,
+       -250.0
+      ],
+      [
+       -556.0,
+       -182.0
+      ],
+      [
+       -480.0,
+       -182.0
+      ],
+      [
+       -480.0,
+       -250.0
+      ],
+      [
+       -556.0,
+       -250.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-gym-student",
+    "name": "体育馆（学生活动中心）",
+    "kind": "sports",
+    "source": "satellite_trace",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-gym-student"
+    ],
+    "overture_codes": [
+     "O092"
+    ],
+    "evidence_images": "L_sw_gym_stadium / T17_gym / region-r3c2",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -518.0,
+     -216.0
+    ],
+    "area_m2_approx": 5168.0,
+    "height_m": 16,
+    "height_status": "estimated_placeholder",
+    "floors": 3,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [],
+    "description": "蓝灰屋顶大跨度体育馆（约 76×68 m），按卫星影像描迹；Overture O092(2,059.8 m²) 只覆盖西半屋盖。",
+    "color": "#d7d2c4",
+    "v2_notes": "旧 R15 包络（13,521 m²）偏西偏南并盖到足球场；按影像校正到实际馆体。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-student-service",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -439.0,
+       -250.0
+      ],
+      [
+       -439.0,
+       -207.0
+      ],
+      [
+       -366.0,
+       -207.0
+      ],
+      [
+       -366.0,
+       -250.0
+      ],
+      [
+       -439.0,
+       -250.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-student-service",
+    "name": "学生服务与素质发展中心",
+    "kind": "service",
+    "source": "v1_kept_pending_confirmation",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-student-service"
+    ],
+    "overture_codes": [],
+    "evidence_images": "L_sw_gym_stadium / region-r3c2 / AMap POI",
+    "confidence": "low",
+    "review_status": "requires_manual_review",
+    "pending_confirmation": true,
+    "digitization_method": "v1_kept_pending_confirmation",
+    "geometry_accuracy": "v1_handdrawn_envelope",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -402.5,
+     -228.5
+    ],
+    "area_m2_approx": 3139.0,
+    "height_m": 9,
+    "height_status": "estimated_placeholder",
+    "floors": 2,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [
+     {
+      "poi_name": "南昌工学院学生服务与素质发展中心",
+      "match_type": "alias",
+      "confidence": "high",
+      "note": "图注同名"
+     }
+    ],
+    "description": "图注“学生服务与素质发展中心”；图示标签遮挡，轮廓为低置信粗包络。 【待确认】卫星影像该条带为较早拍摄（显示为施工/裸土，无建筑）；高德 POI 支持大致位置，保留手绘包络，待校方提供现状或新影像后校正。",
+    "color": "#d9d6c9",
+    "v2_notes": "该西南片区 Esri 影像条带较早（施工期），兰蕙楼/学生服务 POI 落在包络内，暂保留原位置，列入待确认。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-lanhui",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -447.0,
+       -207.0
+      ],
+      [
+       -447.0,
+       -136.0
+      ],
+      [
+       -373.0,
+       -136.0
+      ],
+      [
+       -373.0,
+       -207.0
+      ],
+      [
+       -447.0,
+       -207.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-lanhui",
+    "name": "兰蕙楼 29栋",
+    "kind": "dorm",
+    "source": "v1_kept_pending_confirmation",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-lanhui"
+    ],
+    "overture_codes": [],
+    "evidence_images": "L_sw_gym_stadium / region-r3c2 / AMap POI",
+    "confidence": "low",
+    "review_status": "requires_manual_review",
+    "pending_confirmation": true,
+    "digitization_method": "v1_kept_pending_confirmation",
+    "geometry_accuracy": "v1_handdrawn_envelope",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -410.0,
+     -171.5
+    ],
+    "area_m2_approx": 5254.0,
+    "height_m": 22,
+    "height_status": "estimated_placeholder",
+    "floors": 6,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [
+     {
+      "poi_name": "南昌工学院兰蕙楼",
+      "match_type": "alias",
+      "confidence": "high",
+      "note": "图注兰蕙楼29栋"
+     },
+     {
+      "poi_name": "南昌工学院29号楼",
+      "match_type": "speculative-alias",
+      "confidence": "low",
+      "note": "高德“29号楼”坐标位于校园北部，与图注“兰蕙楼29栋”不一致，仅作低置信名称关联"
+     }
+    ],
+    "description": "图注“兰蕙楼 29栋”。 【待确认】卫星影像该条带为较早拍摄（显示为施工/裸土，无建筑）；高德 POI 支持大致位置，保留手绘包络，待校方提供现状或新影像后校正。",
+    "color": "#d8dfdc",
+    "v2_notes": "该西南片区 Esri 影像条带较早（施工期），兰蕙楼/学生服务 POI 落在包络内，暂保留原位置，列入待确认。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-heshun",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -439.0,
+       -136.0
+      ],
+      [
+       -439.0,
+       -99.0
+      ],
+      [
+       -386.0,
+       -99.0
+      ],
+      [
+       -386.0,
+       -136.0
+      ],
+      [
+       -439.0,
+       -136.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-heshun",
+    "name": "和顺楼 30栋",
+    "kind": "dorm",
+    "source": "v1_kept_pending_confirmation",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-heshun"
+    ],
+    "overture_codes": [],
+    "evidence_images": "L_sw_gym_stadium / region-r3c2 / AMap POI",
+    "confidence": "low",
+    "review_status": "requires_manual_review",
+    "pending_confirmation": true,
+    "digitization_method": "v1_kept_pending_confirmation",
+    "geometry_accuracy": "v1_handdrawn_envelope",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -412.5,
+     -117.5
+    ],
+    "area_m2_approx": 1961.0,
+    "height_m": 22,
+    "height_status": "estimated_placeholder",
+    "floors": 6,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": false,
+    "poi_aliases": [],
+    "description": "图注“和顺楼 30栋”。 【待确认】卫星影像该条带为较早拍摄（显示为施工/裸土，无建筑）；高德 POI 支持大致位置，保留手绘包络，待校方提供现状或新影像后校正。",
+    "color": "#d8dfdc",
+    "v2_notes": "该西南片区 Esri 影像条带较早（施工期），兰蕙楼/学生服务 POI 落在包络内，暂保留原位置，列入待确认。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-songzhu",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -443.0,
+       -99.0
+      ],
+      [
+       -443.0,
+       -51.0
+      ],
+      [
+       -390.0,
+       -51.0
+      ],
+      [
+       -390.0,
+       -99.0
+      ],
+      [
+       -443.0,
+       -99.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-songzhu",
+    "name": "松竹楼 31栋",
+    "kind": "dorm",
+    "source": "v1_kept_pending_confirmation",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-songzhu"
+    ],
+    "overture_codes": [],
+    "evidence_images": "L_sw_gym_stadium / region-r3c2 / AMap POI",
+    "confidence": "low",
+    "review_status": "requires_manual_review",
+    "pending_confirmation": true,
+    "digitization_method": "v1_kept_pending_confirmation",
+    "geometry_accuracy": "v1_handdrawn_envelope",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -416.5,
+     -75.0
+    ],
+    "area_m2_approx": 2544.0,
+    "height_m": 22,
+    "height_status": "estimated_placeholder",
+    "floors": 6,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": false,
+    "poi_aliases": [],
+    "description": "图注“松竹楼 31栋”。 【待确认】卫星影像该条带为较早拍摄（显示为施工/裸土，无建筑）；高德 POI 支持大致位置，保留手绘包络，待校方提供现状或新影像后校正。",
+    "color": "#d8dfdc",
+    "v2_notes": "该西南片区 Esri 影像条带较早（施工期），兰蕙楼/学生服务 POI 落在包络内，暂保留原位置，列入待确认。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-stadium",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -300.0,
+       -236.0
+      ],
+      [
+       -300.0,
+       -46.0
+      ],
+      [
+       -222.0,
+       -46.0
+      ],
+      [
+       -222.0,
+       -236.0
+      ],
+      [
+       -300.0,
+       -236.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-stadium",
+    "name": "天工体育馆（天工体育场）",
+    "kind": "sports-field",
+    "source": "satellite_trace",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-stadium"
+    ],
+    "overture_codes": [],
+    "evidence_images": "S_stadium_sat / T18_stadium / L_sw_gym_stadium",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "ground_area",
+    "centroid_local_m": [
+     -261.0,
+     -141.0
+    ],
+    "area_m2_approx": 14820.0,
+    "height_m": 0,
+    "height_status": "estimated_placeholder",
+    "floors": null,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": true,
+    "surface": "track",
+    "label_visible_in_3d": true,
+    "poi_aliases": [
+     {
+      "poi_name": "天工体育场",
+      "match_type": "alias",
+      "confidence": "high",
+      "note": "图注“天工体育馆（新生报到处）”；高德名为“天工体育场”，同一田径场"
+     }
+    ],
+    "description": "400 m 田径场+足球场（约 89×190 m，红色跑道、绿色内场），按影像校正；旧包络偏西北约 66 m。",
+    "color": "#668d70",
+    "v2_notes": "高德“天工体育场”POI(−344,−144.4) 位于场地西侧道路旁，比跑道中心偏西约 85 m（POI 为入口/近似点）。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-stadium-stand",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -210.0,
+       -199.0
+      ],
+      [
+       -210.0,
+       -76.0
+      ],
+      [
+       -200.0,
+       -76.0
+      ],
+      [
+       -200.0,
+       -199.0
+      ],
+      [
+       -210.0,
+       -199.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-stadium-stand",
+    "name": "天工体育场看台",
+    "kind": "sports",
+    "source": "satellite_trace",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [],
+    "overture_codes": [],
+    "evidence_images": "S_stadium_sat / T18_stadium / S_library_sat",
+    "confidence": "low",
+    "review_status": "requires_manual_review",
+    "pending_confirmation": true,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -205.0,
+     -137.5
+    ],
+    "area_m2_approx": 1230.0,
+    "height_m": 8,
+    "height_status": "estimated_placeholder",
+    "floors": 1,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [],
+    "description": "田径场东侧白色膜结构看台雨棚（约 10×123 m），按影像新增。",
+    "color": "#d8d2c1",
+    "v2_notes": "新增（影像可见长条看台顶棚；O101 等碎片不计）。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-library",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -192.0,
+       -204.0
+      ],
+      [
+       -192.0,
+       -112.0
+      ],
+      [
+       -146.0,
+       -112.0
+      ],
+      [
+       -146.0,
+       -204.0
+      ],
+      [
+       -192.0,
+       -204.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-library",
+    "name": "图书馆",
+    "kind": "library",
+    "source": "satellite_trace",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-library"
+    ],
+    "overture_codes": [],
+    "evidence_images": "S_library_sat / T11_library_theatre / I1_library_theatre",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -169.0,
+     -158.0
+    ],
+    "area_m2_approx": 4232.0,
+    "height_m": 96,
+    "height_status": "estimated_placeholder",
+    "floors": 24,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [
+     {
+      "poi_name": "南昌工学院图书馆",
+      "match_type": "alias",
+      "confidence": "high",
+      "note": "图注图书馆"
+     }
+    ],
+    "description": "带中庭的方形图书馆主楼+北侧深色坡屋顶书库（约 46×92 m）；高德图书馆 POI(−152.6,−167.6) 位于其东侧入口。高度/层数仍为展示占位（24层/96 m）。",
+    "color": "#d8dfdc",
+    "v2_notes": "旧 R61 包络（8,520 m²）偏西南且与开物楼、卓越楼重叠；按影像收缩至馆体。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-finance",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -194.0,
+       -109.0
+      ],
+      [
+       -194.0,
+       -74.0
+      ],
+      [
+       -148.0,
+       -74.0
+      ],
+      [
+       -148.0,
+       -109.0
+      ],
+      [
+       -194.0,
+       -109.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-finance",
+    "name": "财务中心",
+    "kind": "service",
+    "source": "satellite_trace",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-finance"
+    ],
+    "overture_codes": [],
+    "evidence_images": "S_library_sat / T11_library_theatre",
+    "confidence": "low",
+    "review_status": "requires_manual_review",
+    "pending_confirmation": true,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -171.0,
+     -91.5
+    ],
+    "area_m2_approx": 1610.0,
+    "height_m": 9,
+    "height_status": "estimated_placeholder",
+    "floors": 2,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [],
+    "description": "图书馆南侧深色坡屋顶楼（约 46×35 m），按影像描迹；位于旧财务中心包络内偏西。",
+    "color": "#d9d6c9",
+    "v2_notes": "旧 R67 包络偏西覆盖看台雨棚；按影像移至馆南楼体。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-theatre",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -132.0,
+       -160.0
+      ],
+      [
+       -132.0,
+       -95.0
+      ],
+      [
+       -68.0,
+       -95.0
+      ],
+      [
+       -68.0,
+       -160.0
+      ],
+      [
+       -132.0,
+       -160.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-theatre",
+    "name": "天工剧院",
+    "kind": "culture",
+    "source": "satellite_trace",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-theatre"
+    ],
+    "overture_codes": [],
+    "evidence_images": "S_library_sat / T11_library_theatre",
+    "confidence": "low",
+    "review_status": "requires_manual_review",
+    "pending_confirmation": true,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -100.0,
+     -127.5
+    ],
+    "area_m2_approx": 4160.0,
+    "height_m": 10,
+    "height_status": "estimated_placeholder",
+    "floors": 2,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [
+     {
+      "poi_name": "南昌工学院天工剧院",
+      "match_type": "alias",
+      "confidence": "high",
+      "note": "图注天工剧院"
+     }
+    ],
+    "description": "图书馆东侧中部大屋顶剧场建筑（约 64×65 m），按影像近似描迹；高德天工剧院 POI(−97.5,−111.9) 落在其内。O106 小条带并入本栋南侧。",
+    "color": "#d8d1c2",
+    "v2_notes": "旧 R66 包络（1,932 m²）偏西且过小；影像建筑体量更大，待校方确认。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-unnamed-east-theatre-north",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -128.0,
+       -210.0
+      ],
+      [
+       -128.0,
+       -162.0
+      ],
+      [
+       -64.0,
+       -162.0
+      ],
+      [
+       -64.0,
+       -210.0
+      ],
+      [
+       -128.0,
+       -210.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-unnamed-east-theatre-north",
+    "name": "未命名建筑（天工剧院北侧，待确认）",
+    "kind": "culture",
+    "source": "satellite_trace",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [],
+    "overture_codes": [],
+    "evidence_images": "S_library_sat / T11_library_theatre",
+    "confidence": "low",
+    "review_status": "requires_manual_review",
+    "pending_confirmation": true,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -96.0,
+     -186.0
+    ],
+    "area_m2_approx": 3072.0,
+    "height_m": 10,
+    "height_status": "estimated_placeholder",
+    "floors": 2,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [],
+    "description": "天工剧院北侧矩形大屋顶建筑（约 64×48 m）；手绘图/Overture 无对应，按影像新增，名称待确认。",
+    "color": "#d8c9b6",
+    "v2_notes": "新增（影像可见真实建筑；证据 S_library_sat）。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-zhuoyue",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -146.0,
+       -92.0
+      ],
+      [
+       -146.0,
+       -62.0
+      ],
+      [
+       -108.0,
+       -62.0
+      ],
+      [
+       -108.0,
+       -92.0
+      ],
+      [
+       -146.0,
+       -92.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-zhuoyue",
+    "name": "卓越楼",
+    "kind": "academic",
+    "source": "satellite_trace",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-zhuoyue"
+    ],
+    "overture_codes": [
+     "O101"
+    ],
+    "evidence_images": "S_library_sat / AMap POI T2卓越楼",
+    "confidence": "low",
+    "review_status": "requires_manual_review",
+    "pending_confirmation": true,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -127.0,
+     -77.0
+    ],
+    "area_m2_approx": 1140.0,
+    "height_m": 18,
+    "height_status": "estimated_placeholder",
+    "floors": 4,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [],
+    "description": "图书馆东南侧楼体（约 42×38 m）；依据高德“T2卓越楼”POI(−140.3,−87.6 / −168.5,−51.5) 与影像屋顶定位，待确认。",
+    "color": "#d9d6c9",
+    "v2_notes": "旧 R65 包络（x −270..−200）盖在体育场东侧看台/跑道上，明显错误；影像无对应标注，按高德 POI 暂定位于图书馆东南侧。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-innovation",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -192.0,
+       -268.0
+      ],
+      [
+       -144.0,
+       -240.0
+      ],
+      [
+       -110.0,
+       -301.0
+      ],
+      [
+       -158.0,
+       -330.0
+      ],
+      [
+       -192.0,
+       -268.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-innovation",
+    "name": "创新楼",
+    "kind": "academic",
+    "source": "satellite_trace",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-innovation"
+    ],
+    "overture_codes": [
+     "O079",
+     "O080",
+     "O081"
+    ],
+    "evidence_images": "S_innovation_sat / T12a_innovation / I2a_zhiyuan_west",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -151.0,
+     -284.8
+    ],
+    "area_m2_approx": 3921.0,
+    "height_m": 16,
+    "height_status": "estimated_placeholder",
+    "floors": 4,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [
+     {
+      "poi_name": "南昌工学院创新楼",
+      "match_type": "alias",
+      "confidence": "high",
+      "note": "图注创新楼"
+     }
+    ],
+    "description": "米色大平屋顶方形主楼（约 71×56 m，带中央采光中庭，顺时针旋转约 25°），按卫星屋面描迹；Overture 仅 318 m² 碎片。",
+    "color": "#d9d6c9",
+    "v2_notes": "旧 R62 包络（13,544 m²）含水景/广场并偏西南；按影像屋面收缩并纠正朝向。高德“创新楼”POI 落在图书馆旁，为已知 POI 坐标错误。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-zhiyuan",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -112.0,
+       -288.0
+      ],
+      [
+       -82.45,
+       -279.24
+      ],
+      [
+       -83.38,
+       -276.88
+      ],
+      [
+       -80.6,
+       -275.77
+      ],
+      [
+       -83.89,
+       -267.42
+      ],
+      [
+       -29.6,
+       -246.02
+      ],
+      [
+       -24.66,
+       -258.56
+      ],
+      [
+       -28.84,
+       -260.2
+      ],
+      [
+       -27.72,
+       -263.03
+      ],
+      [
+       104.0,
+       -224.0
+      ],
+      [
+       112.0,
+       -258.0
+      ],
+      [
+       -108.0,
+       -322.0
+      ],
+      [
+       -112.0,
+       -288.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-zhiyuan",
+    "name": "致远楼",
+    "kind": "academic",
+    "source": "satellite_trace",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-zhiyuan"
+    ],
+    "overture_codes": [
+     "O088",
+     "O089",
+     "O094",
+     "O095",
+     "O087"
+    ],
+    "evidence_images": "S_zhiyuan_sat / I2a_zhiyuan_west / I2b_zhiyuan_east",
+    "confidence": "low",
+    "review_status": "requires_manual_review",
+    "pending_confirmation": true,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -5.5,
+     -271.9
+    ],
+    "area_m2_approx": 8626.9,
+    "height_m": 16,
+    "height_status": "estimated_placeholder",
+    "floors": 4,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [],
+    "description": "东西向折线长楼（主翼约 220×34 m，斜向）+ 东南翼（O095，2,377 m²）；按卫星影像近似描迹。",
+    "color": "#d9d6c9",
+    "v2_notes": "旧 R63 包络（24,198 m²）含南侧大广场/台阶；Overture 仅四段屋顶碎片。轮廓为近似描迹（low confidence），待校方确认。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-south-gate",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       2.0,
+       -56.0
+      ],
+      [
+       2.0,
+       -34.0
+      ],
+      [
+       58.0,
+       -34.0
+      ],
+      [
+       58.0,
+       -56.0
+      ],
+      [
+       2.0,
+       -56.0
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-south-gate",
+    "name": "南门",
+    "kind": "gate",
+    "source": "satellite_trace",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [
+     "bld-south-gate"
+    ],
+    "overture_codes": [
+     "O107"
+    ],
+    "evidence_images": "I3_south_gate / T19_south_edge",
+    "confidence": "medium",
+    "review_status": "imagery_checked_pending_field_verification",
+    "pending_confirmation": false,
+    "digitization_method": "satellite_imagery_visual_trace_v2",
+    "geometry_accuracy": "roof_outline_satellite_trace",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     30.0,
+     -45.0
+    ],
+    "area_m2_approx": 1232.0,
+    "height_m": 8,
+    "height_status": "estimated_placeholder",
+    "floors": 1,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [],
+    "description": "南门门廊雨棚（约 56×22 m），按影像收缩；旧包络 4,407 m² 覆盖整个入口广场。",
+    "color": "#d8c7a7",
+    "v2_notes": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-gym-indoor-sw",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -197.16,
+       -36.76
+      ],
+      [
+       -196.7,
+       -70.62
+      ],
+      [
+       -219.97,
+       -70.93
+      ],
+      [
+       -220.43,
+       -37.08
+      ],
+      [
+       -197.16,
+       -36.76
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-gym-indoor-sw",
+    "name": "室内篮球馆（敏泽体育，待确认）",
+    "kind": "sports",
+    "source": "overture",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [],
+    "overture_codes": [
+     "O105"
+    ],
+    "evidence_images": "T11_library_theatre / I3_south_gate",
+    "confidence": "low",
+    "review_status": "requires_manual_review",
+    "pending_confirmation": true,
+    "digitization_method": "overture",
+    "geometry_accuracy": "overture_polygon",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     -208.6,
+     -53.8
+    ],
+    "area_m2_approx": 788.1,
+    "height_m": 10,
+    "height_status": "estimated_placeholder",
+    "floors": 2,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [],
+    "description": "西南部独立长楼（原 59aeb538，788.1 m²，约 24×34 m）；高德“敏泽体育室内篮球馆”POI(−192.8,−73.9) 位于其东北角外，疑为该馆。",
+    "color": "#d8d2c1",
+    "v2_notes": "新增（原未指派 O105，788 m²，真实独立建筑）。"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "bld-south-strip",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       260.82,
+       -3.89
+      ],
+      [
+       374.02,
+       -3.42
+      ],
+      [
+       374.07,
+       -14.0
+      ],
+      [
+       260.86,
+       -14.48
+      ],
+      [
+       260.82,
+       -3.89
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "bld-south-strip",
+    "name": "南门产教园商业楼（待确认）",
+    "kind": "service",
+    "source": "overture",
+    "inventory_version": "2026-12-20-v2",
+    "v1_registered_ids": [],
+    "overture_codes": [
+     "O110"
+    ],
+    "evidence_images": "T19_south_edge / K2_minxing_se_south",
+    "confidence": "low",
+    "review_status": "requires_manual_review",
+    "pending_confirmation": true,
+    "digitization_method": "overture",
+    "geometry_accuracy": "overture_polygon",
+    "footprint_scope": "roof_outline",
+    "centroid_local_m": [
+     317.4,
+     -8.9
+    ],
+    "area_m2_approx": 1198.0,
+    "height_m": 6,
+    "height_status": "estimated_placeholder",
+    "floors": 2,
+    "floors_status": "estimated_placeholder",
+    "floor_height_basis": "demo_placeholder_not_surveyed",
+    "is_flat": false,
+    "surface": null,
+    "label_visible_in_3d": true,
+    "poi_aliases": [],
+    "description": "南侧校园边界沿街长条商业/配套楼（原 8573a761，1,198 m²，约 113×11 m）；周边有多个“天工产教园A区”商铺 POI。",
+    "color": "#d6d1c5",
+    "v2_notes": "新增（原未指派 O110，1,198 m²，位于校园南缘；是否纳入校园建筑待校方确认）。"
+   }
+  }
+ ]
+}

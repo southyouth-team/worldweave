@@ -1,0 +1,1120 @@
+=== SUMMARY ===
+{
+  "generated_at_utc": "2026-12-19T16:18:48.351Z",
+  "osm_query_timestamp_osm_base": "2026-12-19T16:08:46Z",
+  "osm_attribution": "© OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright)",
+  "osm_raw_elements": 89,
+  "osm_raw_ways_with_geometry": 89,
+  "osm_building_count": 74,
+  "osm_building_counts_by_location_class": {
+    "outside_demo_campus": 44,
+    "demo_campus": 6,
+    "nanchang_medical_college_campus": 24
+  },
+  "osm_building_counts_by_building_tag": {
+    "yes": 8,
+    "house": 42,
+    "school": 24
+  },
+  "osm_school_buildings_total": 24,
+  "osm_school_buildings_named": 23,
+  "osm_school_buildings_in_nanchang_medical_college": 24,
+  "osm_named_school_buildings_with_exact_or_alias_name_match": 3,
+  "osm_buildings_inside_demo_campus": 6,
+  "osm_buildings_inside_demo_campus_named": 0,
+  "osm_buildings_inside_demo_campus_unmatched": 1,
+  "registered_footprints": 78,
+  "registered_total_area_m2_computed": 428754.2,
+  "registered_total_area_m2_property_sum": 428754.1,
+  "nanchang_medical_college_polygon": {
+    "osm_id": "way/1023100301",
+    "name": "南昌医学院（九龙湖校区）",
+    "area_m2": 707694.9,
+    "centroid": [
+      201.76,
+      329.89
+    ],
+    "bbox": {
+      "minx": -419.82,
+      "maxx": 831.27,
+      "miny": 36.55,
+      "maxy": 619.31
+    }
+  },
+  "demo_campus_boundary": {
+    "area_m2": 991283.6,
+    "centroid": [
+      -187.34,
+      -427.47
+    ],
+    "bbox": {
+      "minx": -952.32,
+      "maxx": 461.59,
+      "miny": -800.66,
+      "maxy": 3.32
+    }
+  },
+  "registered_name_matches": 3,
+  "registered_name_matches_inside_demo_campus": 0,
+  "registered_centroids_inside_demo_boundary": 74,
+  "registered_centroids_outside_demo_boundary": [
+    {
+      "id": "bld-north-gate",
+      "name": "北门",
+      "kind": "gate",
+      "centroid_local_m": [
+        -119.52,
+        -814.09
+      ],
+      "dist_outside_boundary_m": 21.78
+    },
+    {
+      "id": "bld-canteen5",
+      "name": "第五食堂",
+      "kind": "dining",
+      "centroid_local_m": [
+        130.19,
+        -804.82
+      ],
+      "dist_outside_boundary_m": 15.97
+    },
+    {
+      "id": "bld-b1",
+      "name": "1栋",
+      "kind": "dorm",
+      "centroid_local_m": [
+        319.29,
+        -790.54
+      ],
+      "dist_outside_boundary_m": 4.3
+    },
+    {
+      "id": "bld-east-gate",
+      "name": "东门",
+      "kind": "gate",
+      "centroid_local_m": [
+        471.14,
+        -468.62
+      ],
+      "dist_outside_boundary_m": 14.52
+    }
+  ],
+  "candidate_file_checks": [
+    {
+      "osm_id": "way/1391414409",
+      "raw_found": true,
+      "iou": 1,
+      "identical": true
+    },
+    {
+      "osm_id": "way/1391414410",
+      "raw_found": true,
+      "iou": 1,
+      "identical": true
+    },
+    {
+      "osm_id": "way/1391414411",
+      "raw_found": true,
+      "iou": 1,
+      "identical": true
+    },
+    {
+      "osm_id": "way/1391414412",
+      "raw_found": true,
+      "iou": 1,
+      "identical": true
+    },
+    {
+      "osm_id": "way/1391414413",
+      "raw_found": true,
+      "iou": 1,
+      "identical": true
+    },
+    {
+      "osm_id": "way/1391414414",
+      "raw_found": true,
+      "iou": 1,
+      "identical": true
+    }
+  ],
+  "water_candidate_checks": [
+    {
+      "osm_id": "way/317070822",
+      "name": null,
+      "raw_area_m2": 12337.1,
+      "candidate_area_m2": 12337.1,
+      "iou_raw_vs_repo_candidate": 1,
+      "clip_expected": true
+    },
+    {
+      "osm_id": "way/1282006508",
+      "name": "望月湖",
+      "raw_area_m2": 44177.5,
+      "candidate_area_m2": 44177.5,
+      "iou_raw_vs_repo_candidate": 1,
+      "clip_expected": true
+    }
+  ]
+}
+
+=== SCHOOL BUILDINGS SUMMARY ===
+{
+  "count": 24,
+  "named_count": 23,
+  "unnamed_count": 1,
+  "all_inside_nanchang_medical_college": true,
+  "inside_demo_campus_boundary": 0,
+  "overlapping_any_registered_footprint": 0,
+  "nearest_registered_centroid_dist_m": {
+    "min": 163.05,
+    "median": 279.77,
+    "max": 508.12
+  },
+  "dist_to_demo_boundary_m": {
+    "min": 91.6,
+    "median": 200.63,
+    "max": 437.66
+  }
+}
+
+=== CAMPUS GROUP ANALYSIS ===
+[
+  {
+    "label": "综合实验中心 vs OSM 4 连排板楼 (1410–1413)",
+    "osm_ids": [
+      "way/1391414410",
+      "way/1391414411",
+      "way/1391414412",
+      "way/1391414413"
+    ],
+    "registered_ids": [
+      "bld-zonghe-lab"
+    ],
+    "registered_names": [
+      "综合实验中心"
+    ],
+    "osm_union_area_m2": 7193,
+    "osm_union_centroid": [
+      -888.64,
+      -548.41
+    ],
+    "registered_union_area_m2": 15241.4,
+    "registered_union_centroid": [
+      -875.09,
+      -557.98
+    ],
+    "delta_osm_minus_registered": [
+      -13.55,
+      9.57
+    ],
+    "centroid_dist_m": 16.58,
+    "intersection_m2": 5498.5,
+    "iou": 0.3247,
+    "overlap_of_osm": 0.7644,
+    "overlap_of_registered": 0.3608,
+    "area_ratio_osm_over_registered": 0.472
+  },
+  {
+    "label": "西5栋 vs OSM 1414",
+    "osm_ids": [
+      "way/1391414414"
+    ],
+    "registered_ids": [
+      "bld-west5"
+    ],
+    "registered_names": [
+      "西5栋"
+    ],
+    "osm_union_area_m2": 1797.5,
+    "osm_union_centroid": [
+      -888.99,
+      -443.57
+    ],
+    "registered_union_area_m2": 5178.2,
+    "registered_union_centroid": [
+      -874.58,
+      -452.47
+    ],
+    "delta_osm_minus_registered": [
+      -14.4,
+      8.9
+    ],
+    "centroid_dist_m": 16.93,
+    "intersection_m2": 1693.2,
+    "iou": 0.3205,
+    "overlap_of_osm": 0.942,
+    "overlap_of_registered": 0.327,
+    "area_ratio_osm_over_registered": 0.347
+  },
+  {
+    "label": "西侧 OSM 6 栋 vs 注册 综合实验中心+西5+西6",
+    "osm_ids": [
+      "way/1391414409",
+      "way/1391414410",
+      "way/1391414411",
+      "way/1391414412",
+      "way/1391414413",
+      "way/1391414414"
+    ],
+    "registered_ids": [
+      "bld-zonghe-lab",
+      "bld-west5",
+      "bld-west6"
+    ],
+    "registered_names": [
+      "综合实验中心",
+      "西5栋",
+      "西6栋"
+    ],
+    "osm_union_area_m2": 10788,
+    "osm_union_centroid": [
+      -888.56,
+      -548.3
+    ],
+    "registered_union_area_m2": 25430.7,
+    "registered_union_centroid": [
+      -875.41,
+      -506.47
+    ],
+    "delta_osm_minus_registered": [
+      -13.14,
+      -41.83
+    ],
+    "centroid_dist_m": 43.84,
+    "intersection_m2": 7201.2,
+    "iou": 0.2482,
+    "overlap_of_osm": 0.6675,
+    "overlap_of_registered": 0.2832,
+    "area_ratio_osm_over_registered": 0.424
+  }
+]
+
+=== BOUNDARY CONTAINMENT ===
+{
+  "inside_count": 74,
+  "total": 78,
+  "outside": [
+    {
+      "id": "bld-north-gate",
+      "name": "北门",
+      "kind": "gate",
+      "centroid_local_m": [
+        -119.52,
+        -814.09
+      ],
+      "dist_outside_boundary_m": 21.78
+    },
+    {
+      "id": "bld-canteen5",
+      "name": "第五食堂",
+      "kind": "dining",
+      "centroid_local_m": [
+        130.19,
+        -804.82
+      ],
+      "dist_outside_boundary_m": 15.97
+    },
+    {
+      "id": "bld-b1",
+      "name": "1栋",
+      "kind": "dorm",
+      "centroid_local_m": [
+        319.29,
+        -790.54
+      ],
+      "dist_outside_boundary_m": 4.3
+    },
+    {
+      "id": "bld-east-gate",
+      "name": "东门",
+      "kind": "gate",
+      "centroid_local_m": [
+        471.14,
+        -468.62
+      ],
+      "dist_outside_boundary_m": 14.52
+    }
+  ]
+}
+
+=== REGISTERED WATER OVERLAPS ===
+[
+  {
+    "registered_id": "bld-innovation",
+    "registered_name": "创新楼",
+    "osm_water_id": "way/1282006508",
+    "osm_water_name": "望月湖",
+    "intersection_m2": 578.4
+  }
+]
+
+=== NAME MATCHES ===
+[
+  {
+    "osm_id": "way/1393575692",
+    "osm_name": "学生活动中心",
+    "location_class": "nanchang_medical_college_campus",
+    "registered_id": "bld-gym-student",
+    "registered_name": "体育馆（学生活动中心）",
+    "relation": [
+      "alias-in-registered-name"
+    ],
+    "centroid_dist_m": 630.58,
+    "iou": 0,
+    "osm_area_m2": 2640.9,
+    "registered_area_m2": 13520.7,
+    "osm_centroid": [
+      -58.48,
+      192.82
+    ],
+    "registered_centroid": [
+      -566.29,
+      -181.03
+    ]
+  },
+  {
+    "osm_id": "way/1393575697",
+    "osm_name": "笃行楼",
+    "location_class": "nanchang_medical_college_campus",
+    "registered_id": "bld-duxing",
+    "registered_name": "笃行楼",
+    "relation": [
+      "exact",
+      "alias-in-registered-name"
+    ],
+    "centroid_dist_m": 872.25,
+    "iou": 0,
+    "osm_area_m2": 4439,
+    "registered_area_m2": 8311.2,
+    "osm_centroid": [
+      377.55,
+      309.6
+    ],
+    "registered_centroid": [
+      367.18,
+      -562.59
+    ]
+  },
+  {
+    "osm_id": "way/1586142715",
+    "osm_name": "学生活动中心",
+    "location_class": "nanchang_medical_college_campus",
+    "registered_id": "bld-gym-student",
+    "registered_name": "体育馆（学生活动中心）",
+    "relation": [
+      "alias-in-registered-name"
+    ],
+    "centroid_dist_m": 499.73,
+    "iou": 0,
+    "osm_area_m2": 2765.3,
+    "registered_area_m2": 13520.7,
+    "osm_centroid": [
+      -164.78,
+      116.5
+    ],
+    "registered_centroid": [
+      -566.29,
+      -181.03
+    ]
+  }
+]
+
+=== CAMPUS OSM BUILDINGS (6 expected) ===
+way/1391414409 (unnamed) centroid -887.8,-652.6 area 1797.5
+  by IoU: bld-admin(行政楼) iou=0 dist=112.04 | bld-intl(国际交流中心) iou=0 dist=155.01 | bld-hospital(校医院) iou=0 dist=254.03
+  by dist: bld-west1(西1栋) dist=93.83 iou=0 | bld-zonghe-lab(综合实验中心) dist=95.43 iou=0 | bld-west2(西2栋) dist=107.56 iou=0
+way/1391414410 (unnamed) centroid -888.4,-611.8 area 1798.1
+  by IoU: bld-zonghe-lab(综合实验中心) iou=0.0947 dist=55.46 | bld-admin(行政楼) iou=0 dist=152.78 | bld-intl(国际交流中心) iou=0 dist=189.81
+  by dist: bld-zonghe-lab(综合实验中心) dist=55.46 iou=0.0947 | bld-west1(西1栋) dist=85.84 iou=0 | bld-west2(西2栋) dist=87.33 iou=0
+way/1391414411 (unnamed) centroid -888.1,-569.8 area 1797.5
+  by IoU: bld-zonghe-lab(综合实验中心) iou=0.1004 dist=17.58 | bld-admin(行政楼) iou=0 dist=194.7 | bld-intl(国际交流中心) iou=0 dist=227.32
+  by dist: bld-zonghe-lab(综合实验中心) dist=17.58 iou=0.1004 | bld-west3(西3栋) dist=80.96 iou=0 | bld-west2(西2栋) dist=82.91 iou=0
+way/1391414412 (unnamed) centroid -888.3,-528.1 area 1798.6
+  by IoU: bld-zonghe-lab(综合实验中心) iou=0.1055 dist=32.68 | bld-admin(行政楼) iou=0 dist=236.45 | bld-intl(国际交流中心) iou=0 dist=266.17
+  by dist: bld-zonghe-lab(综合实验中心) dist=32.68 iou=0.1055 | bld-west5(西5栋) dist=76.85 iou=0 | bld-west4(西4栋) dist=77.27 iou=0
+way/1391414413 (unnamed) centroid -889.8,-483.9 area 1798.7
+  by IoU: bld-zonghe-lab(综合实验中心) iou=0.0521 dist=75.48 | bld-west5(西5栋) iou=0.0014 dist=34.94 | bld-admin(行政楼) iou=0 dist=280.61
+  by dist: bld-west5(西5栋) dist=34.94 iou=0.0014 | bld-zonghe-lab(综合实验中心) dist=75.48 iou=0.0521 | bld-west6(西6栋) dist=79.33 iou=0
+way/1391414414 (unnamed) centroid -889,-443.6 area 1797.5
+  by IoU: bld-west5(西5栋) iou=0.3205 dist=16.93 | bld-admin(行政楼) iou=0 dist=320.95 | bld-intl(国际交流中心) iou=0 dist=346.94
+  by dist: bld-west5(西5栋) dist=16.93 iou=0.3205 | bld-west6(西6栋) dist=39.73 iou=0 | bld-west4(西4栋) dist=99.47 iou=0
+
+=== PAIRS ===
+[
+  {
+    "osm_id": "way/1391414409",
+    "osm_centroid": [
+      -887.7972669363555,
+      -652.5625970613103
+    ],
+    "osm_area": 1797.4794421868864,
+    "osm_rect": {
+      "long_axis_deg": 0.03,
+      "long_side_m": 101.01,
+      "short_side_m": 17.81,
+      "rect_area_m2": 1798.7,
+      "aspect_ratio": 5.67
+    },
+    "matched": false,
+    "best_iou_candidate": {
+      "registered_id": "bld-admin",
+      "registered_name": "行政楼",
+      "dist_m": 112.04,
+      "delta_osm_minus_reg_m": [
+        -5.9,
+        111.89
+      ],
+      "iou": 0,
+      "overlap_of_osm": 0,
+      "overlap_of_reg": 0,
+      "area_ratio_osm_over_reg": 1.364,
+      "intersection_m2": 0
+    },
+    "nearest_by_centroid": {
+      "registered_id": "bld-west1",
+      "registered_name": "西1栋",
+      "dist_m": 93.83,
+      "delta_osm_minus_reg_m": [
+        -85.2,
+        -39.29
+      ],
+      "iou": 0,
+      "overlap_of_osm": 0,
+      "overlap_of_reg": 0,
+      "area_ratio_osm_over_reg": 1.985,
+      "intersection_m2": 0
+    }
+  },
+  {
+    "osm_id": "way/1391414410",
+    "osm_centroid": [
+      -888.422169447397,
+      -611.8097216936493
+    ],
+    "osm_area": 1798.1361506878748,
+    "osm_rect": {
+      "long_axis_deg": 0.02,
+      "long_side_m": 101.01,
+      "short_side_m": 17.81,
+      "rect_area_m2": 1798.8,
+      "aspect_ratio": 5.67
+    },
+    "registered_id": "bld-zonghe-lab",
+    "registered_name": "综合实验中心",
+    "registered_centroid": [
+      -875.0908272385532,
+      -557.9794320754057
+    ],
+    "registered_area": 15241.389622000046,
+    "registered_rect": {
+      "long_axis_deg": -86.58,
+      "long_side_m": 159.85,
+      "short_side_m": 105.01,
+      "rect_area_m2": 16786,
+      "aspect_ratio": 1.52
+    },
+    "selection_rule": "best_iou>0",
+    "dist_m": 55.45651238108363,
+    "delta_osm_minus_reg": [
+      -13.331342208843807,
+      -53.83028961824357
+    ],
+    "iou": 0.09467678303884629,
+    "overlap_of_osm": 0.8195821987259695,
+    "overlap_of_reg": 0.09669199571292314,
+    "area_ratio_osm_over_reg": 0.11797717893730447,
+    "orientation_diff_deg": 86.60000000000002,
+    "osm_orientation_deg": 0.02,
+    "reg_orientation_deg": -86.58
+  },
+  {
+    "osm_id": "way/1391414411",
+    "osm_centroid": [
+      -888.0631114237805,
+      -569.8441145401881
+    ],
+    "osm_area": 1797.4919537600945,
+    "osm_rect": {
+      "long_axis_deg": 0.02,
+      "long_side_m": 101.01,
+      "short_side_m": 17.81,
+      "rect_area_m2": 1798.7,
+      "aspect_ratio": 5.67
+    },
+    "registered_id": "bld-zonghe-lab",
+    "registered_name": "综合实验中心",
+    "registered_centroid": [
+      -875.0908272385532,
+      -557.9794320754057
+    ],
+    "registered_area": 15241.389622000046,
+    "registered_rect": {
+      "long_axis_deg": -86.58,
+      "long_side_m": 159.85,
+      "short_side_m": 105.01,
+      "rect_area_m2": 16786,
+      "aspect_ratio": 1.52
+    },
+    "selection_rule": "best_iou>0",
+    "dist_m": 17.579842063352363,
+    "delta_osm_minus_reg": [
+      -12.972284185227295,
+      -11.86468246478239
+    ],
+    "iou": 0.10040252088793239,
+    "overlap_of_osm": 0.8649025349354137,
+    "overlap_of_reg": 0.10200220490978472,
+    "area_ratio_osm_over_reg": 0.11793491265163387,
+    "orientation_diff_deg": 86.60000000000002,
+    "osm_orientation_deg": 0.02,
+    "reg_orientation_deg": -86.58
+  },
+  {
+    "osm_id": "way/1391414412",
+    "osm_centroid": [
+      -888.3005541179388,
+      -528.0874796971182
+    ],
+    "osm_area": 1798.6174015625147,
+    "osm_rect": {
+      "long_axis_deg": 0.03,
+      "long_side_m": 101.01,
+      "short_side_m": 17.82,
+      "rect_area_m2": 1799.8,
+      "aspect_ratio": 5.67
+    },
+    "registered_id": "bld-zonghe-lab",
+    "registered_name": "综合实验中心",
+    "registered_centroid": [
+      -875.0908272385532,
+      -557.9794320754057
+    ],
+    "registered_area": 15241.389622000046,
+    "registered_rect": {
+      "long_axis_deg": -86.58,
+      "long_side_m": 159.85,
+      "short_side_m": 105.01,
+      "rect_area_m2": 16786,
+      "aspect_ratio": 1.52
+    },
+    "selection_rule": "best_iou>0",
+    "dist_m": 32.680662496555556,
+    "delta_osm_minus_reg": [
+      -13.209726879385585,
+      29.891952378287556
+    ],
+    "iou": 0.10549607292757497,
+    "overlap_of_osm": 0.9040866737642815,
+    "overlap_of_reg": 0.10669014205935795,
+    "area_ratio_osm_over_reg": 0.11800875419957224,
+    "orientation_diff_deg": 86.61000000000001,
+    "osm_orientation_deg": 0.03,
+    "reg_orientation_deg": -86.58
+  },
+  {
+    "osm_id": "way/1391414413",
+    "osm_centroid": [
+      -889.7680486158737,
+      -483.9442397970369
+    ],
+    "osm_area": 1798.7161364083295,
+    "osm_rect": {
+      "long_axis_deg": 0.02,
+      "long_side_m": 101.01,
+      "short_side_m": 17.82,
+      "rect_area_m2": 1799.9,
+      "aspect_ratio": 5.67
+    },
+    "registered_id": "bld-zonghe-lab",
+    "registered_name": "综合实验中心",
+    "registered_centroid": [
+      -875.0908272385532,
+      -557.9794320754057
+    ],
+    "registered_area": 15241.389622000046,
+    "registered_rect": {
+      "long_axis_deg": -86.58,
+      "long_side_m": 159.85,
+      "short_side_m": 105.01,
+      "rect_area_m2": 16786,
+      "aspect_ratio": 1.52
+    },
+    "selection_rule": "best_iou>0",
+    "dist_m": 75.47602614773723,
+    "delta_osm_minus_reg": [
+      -14.677221377320507,
+      74.03519227836881
+    ],
+    "iou": 0.052110161772616966,
+    "overlap_of_osm": 0.4692138914506292,
+    "overlap_of_reg": 0.05537438638540898,
+    "area_ratio_osm_over_reg": 0.11801523227330853,
+    "orientation_diff_deg": 86.60000000000002,
+    "osm_orientation_deg": 0.02,
+    "reg_orientation_deg": -86.58
+  },
+  {
+    "osm_id": "way/1391414414",
+    "osm_centroid": [
+      -888.9861057179936,
+      -443.5727204379136
+    ],
+    "osm_area": 1797.5110651339055,
+    "osm_rect": {
+      "long_axis_deg": 0.02,
+      "long_side_m": 101.01,
+      "short_side_m": 17.81,
+      "rect_area_m2": 1798.7,
+      "aspect_ratio": 5.67
+    },
+    "registered_id": "bld-west5",
+    "registered_name": "西5栋",
+    "registered_centroid": [
+      -874.5844059250242,
+      -452.4711053441733
+    ],
+    "registered_area": 5178.2248454999935,
+    "registered_rect": {
+      "long_axis_deg": -2.33,
+      "long_side_m": 122.46,
+      "short_side_m": 44.09,
+      "rect_area_m2": 5399.4,
+      "aspect_ratio": 2.78
+    },
+    "selection_rule": "best_iou>0",
+    "dist_m": 16.92897548189987,
+    "delta_osm_minus_reg": [
+      -14.401699792969453,
+      8.898384906259707
+    ],
+    "iou": 0.32052997194275296,
+    "overlap_of_osm": 0.9419738375371636,
+    "overlap_of_reg": 0.3269862639338923,
+    "area_ratio_osm_over_reg": 0.34712881706864995,
+    "orientation_diff_deg": 2.3499999999999943,
+    "osm_orientation_deg": 0.02,
+    "reg_orientation_deg": -2.33
+  }
+]
+
+=== PAIR SUMMARY ===
+{
+  "count": 5,
+  "centroid_offset_m": {
+    "median": 32.680662496555556,
+    "mean": 39.62440371412573,
+    "rms": 45.68527563138949,
+    "min": 16.92897548189987,
+    "max": 75.47602614773723
+  },
+  "iou": {
+    "median": 0.10040252088793239,
+    "mean": 0.1346431021139447,
+    "min": 0.052110161772616966,
+    "max": 0.32052997194275296
+  },
+  "area_ratio_osm_over_reg": {
+    "median": 0.11800875419957224,
+    "mean": 0.16381297902609382,
+    "min": 0.11793491265163387,
+    "max": 0.34712881706864995
+  },
+  "orientation_diff_deg": {
+    "median": 86.60000000000002,
+    "mean": 69.75200000000002,
+    "max": 86.61000000000001
+  }
+}
+
+=== FITS ===
+{
+  "note": "Fit maps registered footprint centroid -> OSM building centroid (x=east, y=south, metres). Use matrix to preview a correction to registered/OSM data; do NOT apply without review.",
+  "translation_osm_minus_registered": {
+    "dx_east_m": -13.72,
+    "dy_south_m": 9.43,
+    "magnitude_m": 16.64,
+    "residuals_m": [
+      63.26,
+      21.3,
+      20.47,
+      64.62,
+      0.86
+    ],
+    "rmse_m": 42.55,
+    "mean_m": 34.1,
+    "max_m": 64.62
+  },
+  "similarity_registered_to_osm": {
+    "rotation_deg": 0.465,
+    "scale": 0.9937,
+    "matrix": {
+      "a": 0.99371,
+      "b": -0.00806,
+      "c": 0.00806,
+      "d": 0.99371,
+      "tx": -23.55257,
+      "ty": 13.10501
+    },
+    "residuals_m": [
+      63.39,
+      21.43,
+      20.34,
+      64.49,
+      0
+    ],
+    "rmse_m": 42.54,
+    "mean_m": 33.93,
+    "max_m": 64.49
+  },
+  "affine_registered_to_osm": null
+}
+
+=== WATER ===
+[
+  {
+    "osm_id": "way/317070822",
+    "osm_name": null,
+    "osm_tags": {
+      "natural": "water"
+    },
+    "osm_centroid": [
+      -755.5350439117333,
+      -652.8757273135806
+    ],
+    "osm_area": 12337.148461392528,
+    "candidates": [
+      {
+        "context_id": "west-pond-upper",
+        "context_name": "西湖（北）",
+        "context_centroid": [
+          -749.6682621796709,
+          -633.8888604746016
+        ],
+        "context_area": 23030.394404287304,
+        "dist_m": 19.87,
+        "delta_osm_minus_context": [
+          -5.87,
+          -18.99
+        ],
+        "iou": 0.3439,
+        "overlap_of_osm": 0.7336,
+        "overlap_of_reg": 0.393,
+        "area_ratio_osm_over_context": 0.536
+      },
+      {
+        "context_id": "west-pond-lower",
+        "context_name": "西湖（南）",
+        "context_centroid": [
+          -766.8942547154973,
+          -426.6200088271995
+        ],
+        "context_area": 8506.540473979665,
+        "dist_m": 226.54,
+        "delta_osm_minus_context": [
+          11.36,
+          -226.26
+        ],
+        "iou": 0,
+        "overlap_of_osm": 0,
+        "overlap_of_reg": 0,
+        "area_ratio_osm_over_context": 1.45
+      },
+      {
+        "context_id": "moon-lake-outer",
+        "context_name": "望月湖",
+        "context_centroid": [
+          -145.79699476511811,
+          -441.402440818218
+        ],
+        "context_area": 93842.81909459701,
+        "dist_m": 645.37,
+        "delta_osm_minus_context": [
+          -609.74,
+          -211.47
+        ],
+        "iou": 0,
+        "overlap_of_osm": 0,
+        "overlap_of_reg": 0,
+        "area_ratio_osm_over_context": 0.131
+      }
+    ]
+  },
+  {
+    "osm_id": "way/1282006508",
+    "osm_name": "望月湖",
+    "osm_tags": {
+      "name": "望月湖",
+      "natural": "water",
+      "water": "lake"
+    },
+    "osm_centroid": [
+      -136.03301052875585,
+      -486.314069043881
+    ],
+    "osm_area": 44177.47557354378,
+    "candidates": [
+      {
+        "context_id": "west-pond-upper",
+        "context_name": "西湖（北）",
+        "context_centroid": [
+          -749.6682621796709,
+          -633.8888604746016
+        ],
+        "context_area": 23030.394404287304,
+        "dist_m": 631.13,
+        "delta_osm_minus_context": [
+          613.64,
+          147.57
+        ],
+        "iou": 0,
+        "overlap_of_osm": 0,
+        "overlap_of_reg": 0,
+        "area_ratio_osm_over_context": 1.918
+      },
+      {
+        "context_id": "west-pond-lower",
+        "context_name": "西湖（南）",
+        "context_centroid": [
+          -766.8942547154973,
+          -426.6200088271995
+        ],
+        "context_area": 8506.540473979665,
+        "dist_m": 633.68,
+        "delta_osm_minus_context": [
+          630.86,
+          -59.69
+        ],
+        "iou": 0,
+        "overlap_of_osm": 0,
+        "overlap_of_reg": 0,
+        "area_ratio_osm_over_context": 5.193
+      },
+      {
+        "context_id": "moon-lake-outer",
+        "context_name": "望月湖",
+        "context_centroid": [
+          -145.79699476511811,
+          -441.402440818218
+        ],
+        "context_area": 93842.81909459701,
+        "dist_m": 45.96,
+        "delta_osm_minus_context": [
+          9.76,
+          -44.91
+        ],
+        "iou": 0.3573,
+        "overlap_of_osm": 0.8224,
+        "overlap_of_reg": 0.3872,
+        "area_ratio_osm_over_context": 0.471
+      }
+    ]
+  }
+]
+
+=== SPORTS ===
+[
+  {
+    "osm_id": "way/1391414405",
+    "tags": {
+      "leisure": "pitch",
+      "sport": "soccer"
+    },
+    "centroid": [
+      -492.90074965456523,
+      -155.6912277712646
+    ],
+    "area": 3695.40349224937,
+    "nearest": {
+      "registered_id": "bld-gym-student",
+      "registered_name": "体育馆（学生活动中心）",
+      "registered_kind": "sports",
+      "dist_m": 77.64,
+      "delta_osm_minus_reg": [
+        73.39,
+        25.33
+      ],
+      "iou": 0.1006,
+      "area_ratio_osm_over_reg": 0.273
+    },
+    "best_iou": {
+      "registered_id": "bld-gym-student",
+      "registered_name": "体育馆（学生活动中心）",
+      "registered_kind": "sports",
+      "dist_m": 77.64,
+      "delta_osm_minus_reg": [
+        73.39,
+        25.33
+      ],
+      "iou": 0.1006,
+      "area_ratio_osm_over_reg": 0.273
+    }
+  },
+  {
+    "osm_id": "way/1391414406",
+    "tags": {
+      "leisure": "pitch",
+      "sport": "soccer"
+    },
+    "centroid": [
+      -496.3504962255745,
+      -69.02943129719061
+    ],
+    "area": 7993.854112438803,
+    "nearest": {
+      "registered_id": "bld-gym-student",
+      "registered_name": "体育馆（学生活动中心）",
+      "registered_kind": "sports",
+      "dist_m": 132.04,
+      "delta_osm_minus_reg": [
+        69.94,
+        112
+      ],
+      "iou": 0,
+      "area_ratio_osm_over_reg": 0.591
+    },
+    "best_iou": {
+      "registered_id": "bld-gym-student",
+      "registered_name": "体育馆（学生活动中心）",
+      "registered_kind": "sports",
+      "dist_m": 132.04,
+      "delta_osm_minus_reg": [
+        69.94,
+        112
+      ],
+      "iou": 0,
+      "area_ratio_osm_over_reg": 0.591
+    }
+  },
+  {
+    "osm_id": "way/1391414407",
+    "tags": {
+      "leisure": "pitch",
+      "sport": "soccer"
+    },
+    "centroid": [
+      -506.22294667401377,
+      -321.28031058803936
+    ],
+    "area": 6258.985396098738,
+    "nearest": {
+      "registered_id": "bld-gym-student",
+      "registered_name": "体育馆（学生活动中心）",
+      "registered_kind": "sports",
+      "dist_m": 152.58,
+      "delta_osm_minus_reg": [
+        60.07,
+        -140.25
+      ],
+      "iou": 0,
+      "area_ratio_osm_over_reg": 0.463
+    },
+    "best_iou": {
+      "registered_id": "bld-gym-student",
+      "registered_name": "体育馆（学生活动中心）",
+      "registered_kind": "sports",
+      "dist_m": 152.58,
+      "delta_osm_minus_reg": [
+        60.07,
+        -140.25
+      ],
+      "iou": 0,
+      "area_ratio_osm_over_reg": 0.463
+    }
+  },
+  {
+    "osm_id": "way/1391414408",
+    "tags": {
+      "leisure": "pitch",
+      "sport": "basketball"
+    },
+    "centroid": [
+      -563.3455152394307,
+      -669.64927374399
+    ],
+    "area": 1171.8882346045284,
+    "nearest": {
+      "registered_id": "bld-volleyball",
+      "registered_name": "排球场",
+      "registered_kind": "sports-field",
+      "dist_m": 104.1,
+      "delta_osm_minus_reg": [
+        -104.09,
+        -1.52
+      ],
+      "iou": 0,
+      "area_ratio_osm_over_reg": 0.288
+    },
+    "best_iou": {
+      "registered_id": "bld-volleyball",
+      "registered_name": "排球场",
+      "registered_kind": "sports-field",
+      "dist_m": 104.1,
+      "delta_osm_minus_reg": [
+        -104.09,
+        -1.52
+      ],
+      "iou": 0,
+      "area_ratio_osm_over_reg": 0.288
+    }
+  }
+]
+
+=== CANDIDATES CHECK ===
+{
+  "candidateMatches": [
+    {
+      "osm_id": "way/1391414409",
+      "raw_found": true,
+      "iou": 1,
+      "identical": true
+    },
+    {
+      "osm_id": "way/1391414410",
+      "raw_found": true,
+      "iou": 1,
+      "identical": true
+    },
+    {
+      "osm_id": "way/1391414411",
+      "raw_found": true,
+      "iou": 1,
+      "identical": true
+    },
+    {
+      "osm_id": "way/1391414412",
+      "raw_found": true,
+      "iou": 1,
+      "identical": true
+    },
+    {
+      "osm_id": "way/1391414413",
+      "raw_found": true,
+      "iou": 1,
+      "identical": true
+    },
+    {
+      "osm_id": "way/1391414414",
+      "raw_found": true,
+      "iou": 1,
+      "identical": true
+    }
+  ],
+  "waterCandidateCheck": [
+    {
+      "osm_id": "way/317070822",
+      "name": null,
+      "raw_area_m2": 12337.1,
+      "candidate_area_m2": 12337.1,
+      "iou_raw_vs_repo_candidate": 1,
+      "clip_expected": true
+    },
+    {
+      "osm_id": "way/1282006508",
+      "name": "望月湖",
+      "raw_area_m2": 44177.5,
+      "candidate_area_m2": 44177.5,
+      "iou_raw_vs_repo_candidate": 1,
+      "clip_expected": true
+    }
+  ]
+}

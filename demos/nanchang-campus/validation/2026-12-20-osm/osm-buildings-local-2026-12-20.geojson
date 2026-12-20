@@ -1,0 +1,3761 @@
+{
+ "type": "FeatureCollection",
+ "name": "osm-buildings-campus-local-2026-12-20",
+ "crs_note": "campus-local metres: x=east, y=south; same chain as registered-campus-v1",
+ "attribution": "© OpenStreetMap contributors",
+ "license": "ODbL-1.0",
+ "source": "OpenStreetMap Overpass API export 2026-12-19T16:08:46Z",
+ "query_bbox_wgs84": [
+  115.735,
+  28.598,
+  115.78,
+  28.625
+ ],
+ "features": [
+  {
+   "type": "Feature",
+   "id": "way/873053160",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -2026.454,
+       -1432.603
+      ],
+      [
+       -2040.499,
+       -1456.199
+      ],
+      [
+       -1868.96,
+       -1557.174
+      ],
+      [
+       -1854.925,
+       -1533.578
+      ],
+      [
+       -2026.454,
+       -1432.603
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/873053160",
+    "name": "璜溪",
+    "osm_tags": {
+     "building": "yes",
+     "layer": "3",
+     "light_rail": "yes",
+     "name": "璜溪",
+     "public_transport": "station",
+     "railway": "station",
+     "station": "light_rail"
+    },
+    "location_class": "outside_demo_campus",
+    "centroid_local_m": [
+     -1947.71,
+     -1494.89
+    ],
+    "area_m2": 5465.3,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1148196140",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -925.281,
+       -990.771
+      ],
+      [
+       -846.174,
+       -989.276
+      ],
+      [
+       -848.25,
+       -879.827
+      ],
+      [
+       -927.367,
+       -881.322
+      ],
+      [
+       -925.281,
+       -990.771
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1148196140",
+    "name": "南昌市红谷滩区龙兴街道山图村委会",
+    "osm_tags": {
+     "building": "yes",
+     "name": "南昌市红谷滩区龙兴街道山图村委会",
+     "office": "government"
+    },
+    "location_class": "outside_demo_campus",
+    "centroid_local_m": [
+     -886.77,
+     -935.3
+    ],
+    "area_m2": 8661.9,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414409",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -938.289,
+       -643.679
+      ],
+      [
+       -938.288,
+       -661.486
+      ],
+      [
+       -837.28,
+       -661.435
+      ],
+      [
+       -837.29,
+       -643.65
+      ],
+      [
+       -938.289,
+       -643.679
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414409",
+    "name": null,
+    "osm_tags": {
+     "building": "yes"
+    },
+    "location_class": "demo_campus",
+    "centroid_local_m": [
+     -887.8,
+     -652.56
+    ],
+    "area_m2": 1797.5,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414410",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -938.921,
+       -602.929
+      ],
+      [
+       -938.92,
+       -620.736
+      ],
+      [
+       -837.913,
+       -620.685
+      ],
+      [
+       -837.913,
+       -602.889
+      ],
+      [
+       -938.921,
+       -602.929
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414410",
+    "name": null,
+    "osm_tags": {
+     "building": "yes"
+    },
+    "location_class": "demo_campus",
+    "centroid_local_m": [
+     -888.42,
+     -611.81
+    ],
+    "area_m2": 1798.1,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414411",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -938.56,
+       -560.96
+      ],
+      [
+       -938.549,
+       -578.768
+      ],
+      [
+       -837.551,
+       -578.717
+      ],
+      [
+       -837.551,
+       -560.932
+      ],
+      [
+       -938.56,
+       -560.96
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414411",
+    "name": null,
+    "osm_tags": {
+     "building": "yes"
+    },
+    "location_class": "demo_campus",
+    "centroid_local_m": [
+     -888.06,
+     -569.84
+    ],
+    "area_m2": 1797.5,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414412",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -938.793,
+       -519.198
+      ],
+      [
+       -938.791,
+       -537.016
+      ],
+      [
+       -837.783,
+       -536.966
+      ],
+      [
+       -837.793,
+       -519.169
+      ],
+      [
+       -938.793,
+       -519.198
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414412",
+    "name": null,
+    "osm_tags": {
+     "building": "yes"
+    },
+    "location_class": "demo_campus",
+    "centroid_local_m": [
+     -888.3,
+     -528.09
+    ],
+    "area_m2": 1798.6,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414413",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -940.263,
+       -475.055
+      ],
+      [
+       -940.262,
+       -492.873
+      ],
+      [
+       -839.253,
+       -492.823
+      ],
+      [
+       -839.253,
+       -475.026
+      ],
+      [
+       -940.263,
+       -475.055
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414413",
+    "name": null,
+    "osm_tags": {
+     "building": "yes"
+    },
+    "location_class": "demo_campus",
+    "centroid_local_m": [
+     -889.77,
+     -483.94
+    ],
+    "area_m2": 1798.7,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414414",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -939.483,
+       -434.689
+      ],
+      [
+       -939.473,
+       -452.496
+      ],
+      [
+       -838.473,
+       -452.446
+      ],
+      [
+       -838.474,
+       -434.66
+      ],
+      [
+       -939.483,
+       -434.689
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414414",
+    "name": null,
+    "osm_tags": {
+     "building": "yes"
+    },
+    "location_class": "demo_campus",
+    "centroid_local_m": [
+     -888.99,
+     -443.57
+    ],
+    "area_m2": 1797.5,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414417",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -685.933,
+       -1102.443
+      ],
+      [
+       -621.041,
+       -1102.118
+      ],
+      [
+       -621.12,
+       -1086.173
+      ],
+      [
+       -686.011,
+       -1086.509
+      ],
+      [
+       -685.933,
+       -1102.443
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414417",
+    "name": "#78",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#78"
+    },
+    "location_class": "outside_demo_campus",
+    "centroid_local_m": [
+     -653.52,
+     -1094.31
+    ],
+    "area_m2": 1034.4,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414418",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -610.676,
+       -1101.212
+      ],
+      [
+       -545.785,
+       -1100.888
+      ],
+      [
+       -545.863,
+       -1084.954
+      ],
+      [
+       -610.755,
+       -1085.289
+      ],
+      [
+       -610.676,
+       -1101.212
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414418",
+    "name": "#79",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#79"
+    },
+    "location_class": "outside_demo_campus",
+    "centroid_local_m": [
+     -578.27,
+     -1093.09
+    ],
+    "area_m2": 1033.6,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414419",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -537.089,
+       -1099.312
+      ],
+      [
+       -472.198,
+       -1098.988
+      ],
+      [
+       -472.276,
+       -1083.055
+      ],
+      [
+       -537.168,
+       -1083.389
+      ],
+      [
+       -537.089,
+       -1099.312
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414419",
+    "name": "#80",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#80"
+    },
+    "location_class": "outside_demo_campus",
+    "centroid_local_m": [
+     -504.68,
+     -1091.19
+    ],
+    "area_m2": 1033.6,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414420",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -928.931,
+       -1104.203
+      ],
+      [
+       -864.049,
+       -1103.877
+      ],
+      [
+       -864.128,
+       -1087.932
+      ],
+      [
+       -929.02,
+       -1088.269
+      ],
+      [
+       -928.931,
+       -1104.203
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414420",
+    "name": "#75",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#75"
+    },
+    "location_class": "outside_demo_campus",
+    "centroid_local_m": [
+     -896.53,
+     -1096.07
+    ],
+    "area_m2": 1034.3,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414421",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -857.321,
+       -1103.94
+      ],
+      [
+       -792.429,
+       -1103.614
+      ],
+      [
+       -792.509,
+       -1087.669
+      ],
+      [
+       -857.4,
+       -1088.006
+      ],
+      [
+       -857.321,
+       -1103.94
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414421",
+    "name": "#76",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#76"
+    },
+    "location_class": "outside_demo_campus",
+    "centroid_local_m": [
+     -824.91,
+     -1095.81
+    ],
+    "area_m2": 1034.4,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414422",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -781.647,
+       -1102.493
+      ],
+      [
+       -716.755,
+       -1102.167
+      ],
+      [
+       -716.834,
+       -1086.222
+      ],
+      [
+       -781.726,
+       -1086.559
+      ],
+      [
+       -781.647,
+       -1102.493
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414422",
+    "name": "#77",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#77"
+    },
+    "location_class": "outside_demo_campus",
+    "centroid_local_m": [
+     -749.24,
+     -1094.36
+    ],
+    "area_m2": 1034.4,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414423",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -779.209,
+       -1132.652
+      ],
+      [
+       -714.317,
+       -1132.327
+      ],
+      [
+       -714.396,
+       -1116.382
+      ],
+      [
+       -779.288,
+       -1116.729
+      ],
+      [
+       -779.209,
+       -1132.652
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414423",
+    "name": "#71",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#71"
+    },
+    "location_class": "outside_demo_campus",
+    "centroid_local_m": [
+     -746.8,
+     -1124.52
+    ],
+    "area_m2": 1034,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414424",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -779.738,
+       -1159.596
+      ],
+      [
+       -714.847,
+       -1159.271
+      ],
+      [
+       -714.935,
+       -1143.337
+      ],
+      [
+       -779.827,
+       -1143.673
+      ],
+      [
+       -779.738,
+       -1159.596
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414424",
+    "name": "#65",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#65"
+    },
+    "location_class": "outside_demo_campus",
+    "centroid_local_m": [
+     -747.33,
+     -1151.47
+    ],
+    "area_m2": 1033.6,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414425",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -778.407,
+       -1193.335
+      ],
+      [
+       -713.516,
+       -1193.01
+      ],
+      [
+       -713.604,
+       -1177.076
+      ],
+      [
+       -778.486,
+       -1177.413
+      ],
+      [
+       -778.407,
+       -1193.335
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414425",
+    "name": "#59",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#59"
+    },
+    "location_class": "outside_demo_campus",
+    "centroid_local_m": [
+     -746,
+     -1185.21
+    ],
+    "area_m2": 1033.6,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414426",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -777.276,
+       -1223.841
+      ],
+      [
+       -712.385,
+       -1223.516
+      ],
+      [
+       -712.464,
+       -1207.571
+      ],
+      [
+       -777.355,
+       -1207.907
+      ],
+      [
+       -777.276,
+       -1223.841
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414426",
+    "name": "#53",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#53"
+    },
+    "location_class": "outside_demo_campus",
+    "centroid_local_m": [
+     -744.87,
+     -1215.71
+    ],
+    "area_m2": 1034.4,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414427",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -777.475,
+       -1251.424
+      ],
+      [
+       -712.585,
+       -1251.099
+      ],
+      [
+       -712.664,
+       -1235.165
+      ],
+      [
+       -777.554,
+       -1235.501
+      ],
+      [
+       -777.475,
+       -1251.424
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414427",
+    "name": "#47",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#47"
+    },
+    "location_class": "outside_demo_campus",
+    "centroid_local_m": [
+     -745.07,
+     -1243.3
+    ],
+    "area_m2": 1033.6,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414428",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -609.815,
+       -1248.051
+      ],
+      [
+       -544.924,
+       -1247.727
+      ],
+      [
+       -545.003,
+       -1231.782
+      ],
+      [
+       -609.893,
+       -1232.117
+      ],
+      [
+       -609.815,
+       -1248.051
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414428",
+    "name": "#49",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#49"
+    },
+    "location_class": "outside_demo_campus",
+    "centroid_local_m": [
+     -577.4,
+     -1239.92
+    ],
+    "area_m2": 1034.3,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414429",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -610.481,
+       -1277.755
+      ],
+      [
+       -545.591,
+       -1277.431
+      ],
+      [
+       -545.67,
+       -1261.486
+      ],
+      [
+       -610.56,
+       -1261.833
+      ],
+      [
+       -610.481,
+       -1277.755
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414429",
+    "name": "#43",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#43"
+    },
+    "location_class": "outside_demo_campus",
+    "centroid_local_m": [
+     -578.07,
+     -1269.63
+    ],
+    "area_m2": 1034,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414430",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -929.333,
+       -1253.183
+      ],
+      [
+       -864.442,
+       -1252.857
+      ],
+      [
+       -864.521,
+       -1236.912
+      ],
+      [
+       -929.412,
+       -1237.26
+      ],
+      [
+       -929.333,
+       -1253.183
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414430",
+    "name": "#45",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#45"
+    },
+    "location_class": "outside_demo_campus",
+    "centroid_local_m": [
+     -896.92,
+     -1245.05
+    ],
+    "area_m2": 1034,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414431",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -929.134,
+       -1225.588
+      ],
+      [
+       -864.243,
+       -1225.262
+      ],
+      [
+       -864.322,
+       -1209.328
+      ],
+      [
+       -929.213,
+       -1209.666
+      ],
+      [
+       -929.134,
+       -1225.588
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414431",
+    "name": "#51",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#51"
+    },
+    "location_class": "outside_demo_campus",
+    "centroid_local_m": [
+     -896.72,
+     -1217.46
+    ],
+    "area_m2": 1033.6,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414432",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -931.597,
+       -1161.354
+      ],
+      [
+       -866.706,
+       -1161.028
+      ],
+      [
+       -866.785,
+       -1145.083
+      ],
+      [
+       -931.676,
+       -1145.421
+      ],
+      [
+       -931.597,
+       -1161.354
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414432",
+    "name": "#63",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#63"
+    },
+    "location_class": "outside_demo_campus",
+    "centroid_local_m": [
+     -899.19,
+     -1153.22
+    ],
+    "area_m2": 1034.4,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414433",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -930.265,
+       -1195.094
+      ],
+      [
+       -865.374,
+       -1194.768
+      ],
+      [
+       -865.453,
+       -1178.823
+      ],
+      [
+       -930.344,
+       -1179.171
+      ],
+      [
+       -930.265,
+       -1195.094
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414433",
+    "name": "#57",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#57"
+    },
+    "location_class": "outside_demo_campus",
+    "centroid_local_m": [
+     -897.85,
+     -1186.96
+    ],
+    "area_m2": 1034,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414434",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -931.068,
+       -1134.411
+      ],
+      [
+       -866.177,
+       -1134.085
+      ],
+      [
+       -866.256,
+       -1118.14
+      ],
+      [
+       -931.147,
+       -1118.477
+      ],
+      [
+       -931.068,
+       -1134.411
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414434",
+    "name": "#69",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#69"
+    },
+    "location_class": "outside_demo_campus",
+    "centroid_local_m": [
+     -898.66,
+     -1126.28
+    ],
+    "area_m2": 1034.4,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414435",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -685.476,
+       -1250.627
+      ],
+      [
+       -620.585,
+       -1250.302
+      ],
+      [
+       -620.664,
+       -1234.357
+      ],
+      [
+       -685.555,
+       -1234.704
+      ],
+      [
+       -685.476,
+       -1250.627
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414435",
+    "name": "#48",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#48"
+    },
+    "location_class": "outside_demo_campus",
+    "centroid_local_m": [
+     -653.06,
+     -1242.5
+    ],
+    "area_m2": 1034,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414436",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -685.276,
+       -1223.033
+      ],
+      [
+       -620.385,
+       -1222.708
+      ],
+      [
+       -620.464,
+       -1206.774
+      ],
+      [
+       -685.355,
+       -1207.11
+      ],
+      [
+       -685.276,
+       -1223.033
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414436",
+    "name": "#53A",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#53A"
+    },
+    "location_class": "outside_demo_campus",
+    "centroid_local_m": [
+     -652.87,
+     -1214.91
+    ],
+    "area_m2": 1033.6,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414437",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -687.748,
+       -1158.799
+      ],
+      [
+       -622.857,
+       -1158.474
+      ],
+      [
+       -622.935,
+       -1142.529
+      ],
+      [
+       -687.827,
+       -1142.865
+      ],
+      [
+       -687.748,
+       -1158.799
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414437",
+    "name": "#66",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#66"
+    },
+    "location_class": "outside_demo_campus",
+    "centroid_local_m": [
+     -655.34,
+     -1150.67
+    ],
+    "area_m2": 1034.4,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414438",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -686.417,
+       -1192.538
+      ],
+      [
+       -621.526,
+       -1192.213
+      ],
+      [
+       -621.605,
+       -1176.269
+      ],
+      [
+       -686.496,
+       -1176.615
+      ],
+      [
+       -686.417,
+       -1192.538
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414438",
+    "name": "#60",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#60"
+    },
+    "location_class": "outside_demo_campus",
+    "centroid_local_m": [
+     -654,
+     -1184.41
+    ],
+    "area_m2": 1034,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414439",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -687.209,
+       -1131.855
+      ],
+      [
+       -622.317,
+       -1131.53
+      ],
+      [
+       -622.396,
+       -1115.585
+      ],
+      [
+       -687.287,
+       -1115.921
+      ],
+      [
+       -687.209,
+       -1131.855
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414439",
+    "name": "#72",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#72"
+    },
+    "location_class": "outside_demo_campus",
+    "centroid_local_m": [
+     -654.8,
+     -1123.72
+    ],
+    "area_m2": 1034.4,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414440",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -532.805,
+       -1249.029
+      ],
+      [
+       -467.915,
+       -1248.706
+      ],
+      [
+       -467.993,
+       -1232.761
+      ],
+      [
+       -505.283,
+       -1232.962
+      ],
+      [
+       -532.884,
+       -1233.107
+      ],
+      [
+       -532.805,
+       -1249.029
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414440",
+    "name": "#50",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#50"
+    },
+    "location_class": "outside_demo_campus",
+    "centroid_local_m": [
+     -500.39,
+     -1240.9
+    ],
+    "area_m2": 1033.9,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414441",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -534.241,
+       -1221.131
+      ],
+      [
+       -469.35,
+       -1220.807
+      ],
+      [
+       -469.429,
+       -1204.862
+      ],
+      [
+       -534.32,
+       -1205.208
+      ],
+      [
+       -534.241,
+       -1221.131
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414441",
+    "name": "#56",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#56"
+    },
+    "location_class": "outside_demo_campus",
+    "centroid_local_m": [
+     -501.83,
+     -1213
+    ],
+    "area_m2": 1034,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414442",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -535.066,
+       -1157.201
+      ],
+      [
+       -470.185,
+       -1156.878
+      ],
+      [
+       -470.263,
+       -1140.933
+      ],
+      [
+       -535.155,
+       -1141.267
+      ],
+      [
+       -535.066,
+       -1157.201
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414442",
+    "name": "#68",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#68"
+    },
+    "location_class": "outside_demo_campus",
+    "centroid_local_m": [
+     -502.66,
+     -1149.07
+    ],
+    "area_m2": 1034.3,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414443",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -533.745,
+       -1190.952
+      ],
+      [
+       -468.854,
+       -1190.617
+      ],
+      [
+       -468.933,
+       -1174.672
+      ],
+      [
+       -533.824,
+       -1175.018
+      ],
+      [
+       -533.745,
+       -1190.952
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414443",
+    "name": "#62",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#62"
+    },
+    "location_class": "outside_demo_campus",
+    "centroid_local_m": [
+     -501.34,
+     -1182.81
+    ],
+    "area_m2": 1034.4,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414444",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -534.536,
+       -1130.257
+      ],
+      [
+       -469.645,
+       -1129.934
+      ],
+      [
+       -469.724,
+       -1113.989
+      ],
+      [
+       -534.615,
+       -1114.323
+      ],
+      [
+       -534.536,
+       -1130.257
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414444",
+    "name": "#73A",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#73A"
+    },
+    "location_class": "outside_demo_campus",
+    "centroid_local_m": [
+     -502.13,
+     -1122.13
+    ],
+    "area_m2": 1034.4,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414445",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -533.824,
+       -1276.965
+      ],
+      [
+       -468.933,
+       -1276.63
+      ],
+      [
+       -469.012,
+       -1260.685
+      ],
+      [
+       -533.902,
+       -1261.031
+      ],
+      [
+       -533.824,
+       -1276.965
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414445",
+    "name": "#43A",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#43A"
+    },
+    "location_class": "outside_demo_campus",
+    "centroid_local_m": [
+     -501.41,
+     -1268.83
+    ],
+    "area_m2": 1034.3,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414446",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -927.228,
+       -1282.371
+      ],
+      [
+       -862.337,
+       -1282.045
+      ],
+      [
+       -862.416,
+       -1266.111
+      ],
+      [
+       -927.307,
+       -1266.448
+      ],
+      [
+       -927.228,
+       -1282.371
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414446",
+    "name": "#39",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#39"
+    },
+    "location_class": "outside_demo_campus",
+    "centroid_local_m": [
+     -894.82,
+     -1274.24
+    ],
+    "area_m2": 1033.6,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414447",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -852.17,
+       -1253.027
+      ],
+      [
+       -787.279,
+       -1252.702
+      ],
+      [
+       -787.358,
+       -1236.757
+      ],
+      [
+       -852.249,
+       -1237.093
+      ],
+      [
+       -852.17,
+       -1253.027
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414447",
+    "name": "#46",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#46"
+    },
+    "location_class": "outside_demo_campus",
+    "centroid_local_m": [
+     -819.76,
+     -1244.89
+    ],
+    "area_m2": 1034.3,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414448",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -844.609,
+       -1207.604
+      ],
+      [
+       -844.561,
+       -1223.361
+      ],
+      [
+       -794.677,
+       -1223.203
+      ],
+      [
+       -794.724,
+       -1207.447
+      ],
+      [
+       -844.609,
+       -1207.604
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414448",
+    "name": "#52",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#52"
+    },
+    "location_class": "outside_demo_campus",
+    "centroid_local_m": [
+     -819.64,
+     -1215.4
+    ],
+    "area_m2": 786,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414449",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -852.817,
+       -1264.979
+      ],
+      [
+       -852.769,
+       -1280.725
+      ],
+      [
+       -802.885,
+       -1280.579
+      ],
+      [
+       -802.933,
+       -1264.822
+      ],
+      [
+       -852.817,
+       -1264.979
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414449",
+    "name": "#40",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#40"
+    },
+    "location_class": "outside_demo_campus",
+    "centroid_local_m": [
+     -827.85,
+     -1272.78
+    ],
+    "area_m2": 785.7,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414450",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -786.924,
+       -1264.123
+      ],
+      [
+       -786.877,
+       -1279.88
+      ],
+      [
+       -736.993,
+       -1279.723
+      ],
+      [
+       -737.041,
+       -1263.966
+      ],
+      [
+       -786.924,
+       -1264.123
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414450",
+    "name": "#41",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#41"
+    },
+    "location_class": "outside_demo_campus",
+    "centroid_local_m": [
+     -761.96,
+     -1271.92
+    ],
+    "area_m2": 786,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414451",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -669.158,
+       -1262.723
+      ],
+      [
+       -669.11,
+       -1278.48
+      ],
+      [
+       -619.226,
+       -1278.334
+      ],
+      [
+       -619.274,
+       -1262.566
+      ],
+      [
+       -669.158,
+       -1262.723
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414451",
+    "name": "#42",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#42"
+    },
+    "location_class": "outside_demo_campus",
+    "centroid_local_m": [
+     -644.19,
+     -1270.53
+    ],
+    "area_m2": 786.3,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414452",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -845.881,
+       -1179.537
+      ],
+      [
+       -845.833,
+       -1195.294
+      ],
+      [
+       -795.948,
+       -1195.148
+      ],
+      [
+       -795.996,
+       -1179.38
+      ],
+      [
+       -845.881,
+       -1179.537
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414452",
+    "name": "#58",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#58"
+    },
+    "location_class": "outside_demo_campus",
+    "centroid_local_m": [
+     -820.91,
+     -1187.34
+    ],
+    "area_m2": 786.3,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414453",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -846.982,
+       -1147.225
+      ],
+      [
+       -846.934,
+       -1162.982
+      ],
+      [
+       -797.05,
+       -1162.825
+      ],
+      [
+       -797.098,
+       -1147.068
+      ],
+      [
+       -846.982,
+       -1147.225
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414453",
+    "name": "#63A",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#63A"
+    },
+    "location_class": "outside_demo_campus",
+    "centroid_local_m": [
+     -822.02,
+     -1155.02
+    ],
+    "area_m2": 786,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414454",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -848.465,
+       -1119.515
+      ],
+      [
+       -848.427,
+       -1135.273
+      ],
+      [
+       -798.533,
+       -1135.126
+      ],
+      [
+       -798.581,
+       -1119.358
+      ],
+      [
+       -848.465,
+       -1119.515
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414454",
+    "name": "#70",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#70"
+    },
+    "location_class": "outside_demo_campus",
+    "centroid_local_m": [
+     -823.5,
+     -1127.32
+    ],
+    "area_m2": 786.4,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414455",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -601.912,
+       -1203.433
+      ],
+      [
+       -601.874,
+       -1219.19
+      ],
+      [
+       -551.98,
+       -1219.045
+      ],
+      [
+       -552.028,
+       -1203.277
+      ],
+      [
+       -601.912,
+       -1203.433
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414455",
+    "name": "#55",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#55"
+    },
+    "location_class": "outside_demo_campus",
+    "centroid_local_m": [
+     -576.95,
+     -1211.24
+    ],
+    "area_m2": 786.4,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414456",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -603.193,
+       -1175.378
+      ],
+      [
+       -603.145,
+       -1191.124
+      ],
+      [
+       -553.261,
+       -1190.979
+      ],
+      [
+       -553.309,
+       -1175.222
+      ],
+      [
+       -603.193,
+       -1175.378
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414456",
+    "name": "#61",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#61"
+    },
+    "location_class": "outside_demo_campus",
+    "centroid_local_m": [
+     -578.22,
+     -1183.18
+    ],
+    "area_m2": 785.8,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414457",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -604.486,
+       -1145.206
+      ],
+      [
+       -604.439,
+       -1160.952
+      ],
+      [
+       -554.555,
+       -1160.807
+      ],
+      [
+       -554.602,
+       -1145.05
+      ],
+      [
+       -604.486,
+       -1145.206
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414457",
+    "name": "#67",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#67"
+    },
+    "location_class": "outside_demo_campus",
+    "centroid_local_m": [
+     -579.52,
+     -1153
+    ],
+    "area_m2": 785.8,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414458",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -605.776,
+       -1115.356
+      ],
+      [
+       -605.729,
+       -1131.113
+      ],
+      [
+       -555.844,
+       -1130.957
+      ],
+      [
+       -555.892,
+       -1115.2
+      ],
+      [
+       -605.776,
+       -1115.356
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414458",
+    "name": "#73",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#73"
+    },
+    "location_class": "outside_demo_campus",
+    "centroid_local_m": [
+     -580.81,
+     -1123.16
+    ],
+    "area_m2": 786,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1393575690",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -394.836,
+       270.109
+      ],
+      [
+       -323.383,
+       270.168
+      ],
+      [
+       -323.424,
+       332.289
+      ],
+      [
+       -394.888,
+       332.23
+      ],
+      [
+       -394.836,
+       270.109
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1393575690",
+    "name": "博学楼",
+    "osm_tags": {
+     "building": "school",
+     "name": "博学楼"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "centroid_local_m": [
+     -359.13,
+     301.2
+    ],
+    "area_m2": 4439.1,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1393575691",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -199.486,
+       273.178
+      ],
+      [
+       -128.033,
+       273.235
+      ],
+      [
+       -128.073,
+       335.356
+      ],
+      [
+       -199.537,
+       335.298
+      ],
+      [
+       -199.486,
+       273.178
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1393575691",
+    "name": "慎思楼",
+    "osm_tags": {
+     "building": "school",
+     "name": "慎思楼"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "centroid_local_m": [
+     -163.78,
+     304.27
+    ],
+    "area_m2": 4439,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1393575692",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -86.396,
+       169.218
+      ],
+      [
+       -30.869,
+       168.865
+      ],
+      [
+       -30.572,
+       216.429
+      ],
+      [
+       -86.099,
+       216.77
+      ],
+      [
+       -86.396,
+       169.218
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1393575692",
+    "name": "学生活动中心",
+    "osm_tags": {
+     "building": "school",
+     "name": "学生活动中心"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "centroid_local_m": [
+     -58.48,
+     192.82
+    ],
+    "area_m2": 2640.9,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1393575693",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -17.231,
+       250.974
+      ],
+      [
+       -16.735,
+       311.372
+      ],
+      [
+       -93.78,
+       311.988
+      ],
+      [
+       -94.265,
+       251.58
+      ],
+      [
+       -17.231,
+       250.974
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1393575693",
+    "name": "弘毅楼",
+    "osm_tags": {
+     "building": "school",
+     "name": "弘毅楼"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "centroid_local_m": [
+     -55.5,
+     281.48
+    ],
+    "area_m2": 4653.7,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1393575694",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       73.645,
+       178.441
+      ],
+      [
+       129.173,
+       178.099
+      ],
+      [
+       129.47,
+       225.662
+      ],
+      [
+       73.952,
+       226.004
+      ],
+      [
+       73.645,
+       178.441
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1393575694",
+    "name": "学术报告厅",
+    "osm_tags": {
+     "building": "school",
+     "name": "学术报告厅"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "centroid_local_m": [
+     101.56,
+     202.05
+    ],
+    "area_m2": 2641,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1393575695",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       143.484,
+       255.738
+      ],
+      [
+       143.051,
+       316.147
+      ],
+      [
+       66.019,
+       315.59
+      ],
+      [
+       66.452,
+       255.18
+      ],
+      [
+       143.484,
+       255.738
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1393575695",
+    "name": "自强楼",
+    "osm_tags": {
+     "building": "school",
+     "name": "自强楼"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "centroid_local_m": [
+     104.75,
+     285.66
+    ],
+    "area_m2": 4653.7,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1393575696",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       179.539,
+       283.006
+      ],
+      [
+       250.992,
+       283.061
+      ],
+      [
+       250.954,
+       345.182
+      ],
+      [
+       179.49,
+       345.115
+      ],
+      [
+       179.539,
+       283.006
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1393575696",
+    "name": "明辨楼",
+    "osm_tags": {
+     "building": "school",
+     "name": "明辨楼"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "centroid_local_m": [
+     215.24,
+     314.09
+    ],
+    "area_m2": 4438.6,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1393575697",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       341.846,
+       278.508
+      ],
+      [
+       413.3,
+       278.562
+      ],
+      [
+       413.262,
+       340.683
+      ],
+      [
+       341.798,
+       340.628
+      ],
+      [
+       341.846,
+       278.508
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1393575697",
+    "name": "笃行楼",
+    "osm_tags": {
+     "building": "school",
+     "name": "笃行楼"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "centroid_local_m": [
+     377.55,
+     309.6
+    ],
+    "area_m2": 4439,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1393575698",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -102.244,
+       395.186
+      ],
+      [
+       -22.609,
+       395.616
+      ],
+      [
+       -22.985,
+       465.545
+      ],
+      [
+       -102.63,
+       465.104
+      ],
+      [
+       -102.244,
+       395.186
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1393575698",
+    "name": null,
+    "osm_tags": {
+     "building": "school"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "centroid_local_m": [
+     -62.62,
+     430.36
+    ],
+    "area_m2": 5568.9,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1393575699",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       62.732,
+       402.199
+      ],
+      [
+       142.368,
+       402.617
+      ],
+      [
+       142.003,
+       472.546
+      ],
+      [
+       62.357,
+       472.117
+      ],
+      [
+       62.732,
+       402.199
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1393575699",
+    "name": "综合楼",
+    "osm_tags": {
+     "building": "school",
+     "name": "综合楼"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "centroid_local_m": [
+     102.37,
+     437.37
+    ],
+    "area_m2": 5568.9,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1393575700",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       282.865,
+       397.627
+      ],
+      [
+       422.165,
+       397.798
+      ],
+      [
+       422.083,
+       464.129
+      ],
+      [
+       282.783,
+       463.936
+      ],
+      [
+       282.865,
+       397.627
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1393575700",
+    "name": "培训交流中心",
+    "osm_tags": {
+     "building": "school",
+     "name": "培训交流中心"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "centroid_local_m": [
+     352.48,
+     430.87
+    ],
+    "area_m2": 9238.3,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1393575701",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -394.305,
+       77.746
+      ],
+      [
+       -313.938,
+       79.161
+      ],
+      [
+       -314.336,
+       101.353
+      ],
+      [
+       -394.703,
+       99.927
+      ],
+      [
+       -394.305,
+       77.746
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1393575701",
+    "name": "学1栋",
+    "osm_tags": {
+     "building": "school",
+     "name": "学1栋"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "centroid_local_m": [
+     -354.32,
+     89.55
+    ],
+    "area_m2": 1783.6,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1393575702",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -394.861,
+       131.063
+      ],
+      [
+       -314.495,
+       132.478
+      ],
+      [
+       -314.892,
+       154.669
+      ],
+      [
+       -395.259,
+       153.243
+      ],
+      [
+       -394.861,
+       131.063
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1393575702",
+    "name": "学2栋",
+    "osm_tags": {
+     "building": "school",
+     "name": "学2栋"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "centroid_local_m": [
+     -354.87,
+     142.86
+    ],
+    "area_m2": 1783.6,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1393575703",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -395.234,
+       184.57
+      ],
+      [
+       -314.857,
+       185.985
+      ],
+      [
+       -315.255,
+       208.187
+      ],
+      [
+       -395.632,
+       206.75
+      ],
+      [
+       -395.234,
+       184.57
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1393575703",
+    "name": "学3栋",
+    "osm_tags": {
+     "building": "school",
+     "name": "学3栋"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "centroid_local_m": [
+     -355.24,
+     196.37
+    ],
+    "area_m2": 1784.2,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1393575704",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -293.118,
+       78.991
+      ],
+      [
+       -212.751,
+       80.405
+      ],
+      [
+       -213.149,
+       102.596
+      ],
+      [
+       -293.515,
+       101.171
+      ],
+      [
+       -293.118,
+       78.991
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1393575704",
+    "name": "学4栋",
+    "osm_tags": {
+     "building": "school",
+     "name": "学4栋"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "centroid_local_m": [
+     -253.13,
+     90.79
+    ],
+    "area_m2": 1783.6,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1393575705",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -293.674,
+       132.307
+      ],
+      [
+       -213.307,
+       133.722
+      ],
+      [
+       -213.705,
+       155.913
+      ],
+      [
+       -294.071,
+       154.488
+      ],
+      [
+       -293.674,
+       132.307
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1393575705",
+    "name": "学5栋",
+    "osm_tags": {
+     "building": "school",
+     "name": "学5栋"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "centroid_local_m": [
+     -253.69,
+     144.11
+    ],
+    "area_m2": 1783.6,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1393575706",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -294.046,
+       185.814
+      ],
+      [
+       -213.669,
+       187.229
+      ],
+      [
+       -214.067,
+       209.42
+      ],
+      [
+       -294.444,
+       207.995
+      ],
+      [
+       -294.046,
+       185.814
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1393575706",
+    "name": "学6栋",
+    "osm_tags": {
+     "building": "school",
+     "name": "学6栋"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "centroid_local_m": [
+     -254.05,
+     197.61
+    ],
+    "area_m2": 1783.8,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1393575707",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       343.839,
+       82.637
+      ],
+      [
+       424.216,
+       84.047
+      ],
+      [
+       423.819,
+       106.238
+      ],
+      [
+       343.443,
+       104.817
+      ],
+      [
+       343.839,
+       82.637
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1393575707",
+    "name": "学10栋",
+    "osm_tags": {
+     "building": "school",
+     "name": "学10栋"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "centroid_local_m": [
+     383.83,
+     94.43
+    ],
+    "area_m2": 1783.8,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1393575708",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       343.286,
+       135.953
+      ],
+      [
+       423.663,
+       137.363
+      ],
+      [
+       423.266,
+       159.555
+      ],
+      [
+       342.89,
+       158.134
+      ],
+      [
+       343.286,
+       135.953
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1393575708",
+    "name": "学11栋",
+    "osm_tags": {
+     "building": "school",
+     "name": "学11栋"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "centroid_local_m": [
+     383.28,
+     147.75
+    ],
+    "area_m2": 1783.8,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1393575709",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       342.917,
+       189.46
+      ],
+      [
+       423.294,
+       190.87
+      ],
+      [
+       422.897,
+       213.062
+      ],
+      [
+       342.52,
+       211.641
+      ],
+      [
+       342.917,
+       189.46
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1393575709",
+    "name": "学12栋",
+    "osm_tags": {
+     "building": "school",
+     "name": "学12栋"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "centroid_local_m": [
+     382.91,
+     201.26
+    ],
+    "area_m2": 1783.8,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1393575710",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       228.395,
+       82.369
+      ],
+      [
+       308.771,
+       83.78
+      ],
+      [
+       308.374,
+       105.982
+      ],
+      [
+       227.998,
+       104.561
+      ],
+      [
+       228.395,
+       82.369
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1393575710",
+    "name": "学7栋",
+    "osm_tags": {
+     "building": "school",
+     "name": "学7栋"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "centroid_local_m": [
+     268.39,
+     94.17
+    ],
+    "area_m2": 1784.7,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1393575711",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       227.841,
+       135.686
+      ],
+      [
+       308.218,
+       137.097
+      ],
+      [
+       307.821,
+       159.299
+      ],
+      [
+       227.444,
+       157.877
+      ],
+      [
+       227.841,
+       135.686
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1393575711",
+    "name": "学8栋",
+    "osm_tags": {
+     "building": "school",
+     "name": "学8栋"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "centroid_local_m": [
+     267.83,
+     147.49
+    ],
+    "area_m2": 1784.7,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1393575712",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       227.471,
+       189.193
+      ],
+      [
+       307.848,
+       190.603
+      ],
+      [
+       307.461,
+       212.795
+      ],
+      [
+       227.084,
+       211.373
+      ],
+      [
+       227.471,
+       189.193
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1393575712",
+    "name": "学9栋",
+    "osm_tags": {
+     "building": "school",
+     "name": "学9栋"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "centroid_local_m": [
+     267.47,
+     200.99
+    ],
+    "area_m2": 1783.8,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1586142715",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -197.714,
+       95.61
+      ],
+      [
+       -132.075,
+       95.263
+      ],
+      [
+       -131.849,
+       137.385
+      ],
+      [
+       -197.488,
+       137.743
+      ],
+      [
+       -197.714,
+       95.61
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1586142715",
+    "name": "学生活动中心",
+    "osm_tags": {
+     "building": "school",
+     "name": "学生活动中心"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "centroid_local_m": [
+     -164.78,
+     116.5
+    ],
+    "area_m2": 2765.3,
+    "crs_note": "campus-local metres: x=east, y=south, origin WGS84 115.755E,28.610N; UTM50N relative; NOT EPSG:4326",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  }
+ ]
+}

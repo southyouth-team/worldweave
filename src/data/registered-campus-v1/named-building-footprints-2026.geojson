@@ -1,0 +1,7533 @@
+{
+  "type": "FeatureCollection",
+  "name": "nanchang-campus-named-building-footprints-2026-v1",
+  "schemaVersion": "1.0.0",
+  "createdAt": "2026-12-19T15:00:00Z",
+  "coordinateSystem": "campus-local",
+  "coordinateUnit": "meter",
+  "crsNote": "NOT EPSG:4326. Local UTM50-relative metric frame: origin WGS84(115.755, 28.610), x=east, y=south. Derived from source_pixel_geometry via registration-2026-handdrawn.json. Do not label as WGS84/CRS84.",
+  "sourceBaseMap": {
+    "id": "nanchang-2026-handdrawn",
+    "title": "南昌工学院 2026 级新生报到指南手绘地图",
+    "imageWidthPx": 3000,
+    "imageHeightPx": 2160,
+    "sourceCrs": "IMAGE_PIXEL",
+    "pathInRepo": null,
+    "note": "Reference-only image; not copied into repository."
+  },
+  "registrationFile": "registration-2026-handdrawn.json",
+  "method": "Manual visual digitization of coarse building envelopes in 2026 handdrawn image pixels, transformed to campus-local metres with the least-squares affine registration. Geometry is approximate and not field-verified.",
+  "limitations": [
+    "Footprints are coarse visual envelopes (some include immediate plinth/forecourt) traced from an illustrative handdrawn map; not survey or cadastral geometry.",
+    "No building heights or floor counts are verified; values in properties are placeholders for visualization only.",
+    "Some visual labels are ambiguous or obscured (e.g. 学生服务与素质发展中心, 天工剧院, 开物楼); those footprints are marked low confidence.",
+    "知行楼 and 电子信息楼 have no readable label on either reference map and no same-name AMap POI; they are listed in unlocatedNamedLandmarks instead of fabricated footprints."
+  ],
+  "unlocatedNamedLandmarks": [
+    {
+      "name": "知行楼",
+      "reason": "未在 2026 手绘地图或 2024 主校园地图上读到名称，高德当前 POI 列表中亦无同名 POI；不臆造 footprint。"
+    },
+    {
+      "name": "电子信息楼",
+      "reason": "未在 2026 手绘地图或 2024 主校园地图上读到名称；高德仅有原南应师的“电子信息工程学院”，不是该楼；不臆造 footprint。"
+    }
+  ],
+  "features": [
+    {
+      "type": "Feature",
+      "id": "bld-admin",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -897.944,
+              -783.09
+            ],
+            [
+              -864.537,
+              -785.329
+            ],
+            [
+              -865.742,
+              -746.097
+            ],
+            [
+              -899.213,
+              -743.305
+            ],
+            [
+              -897.944,
+              -783.09
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-admin",
+        "name": "行政楼",
+        "kind": "admin",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 12,
+        "height_status": "estimated_placeholder",
+        "floors": 3,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            252,
+            468
+          ],
+          [
+            312,
+            465
+          ],
+          [
+            318,
+            536
+          ],
+          [
+            258,
+            540
+          ],
+          [
+            252,
+            468
+          ]
+        ],
+        "description": "手绘地图西北角行政楼（图注“行政楼”）。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [],
+        "color": "#e7d9cc",
+        "centroid_pixel": [
+          284.9,
+          502.3
+        ],
+        "centroid_local_m": [
+          -881.898,
+          -764.448
+        ],
+        "area_px2": 4311.0,
+        "area_m2_approx": 1318.0
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-intl",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -861.792,
+              -794.765
+            ],
+            [
+              -758.357,
+              -805.402
+            ],
+            [
+              -727.524,
+              -794.894
+            ],
+            [
+              -732.456,
+              -761.672
+            ],
+            [
+              -780.831,
+              -754.203
+            ],
+            [
+              -866.383,
+              -754.922
+            ],
+            [
+              -861.792,
+              -794.765
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-intl",
+        "name": "国际交流中心",
+        "kind": "service",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 12,
+        "height_status": "estimated_placeholder",
+        "floors": 3,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            315,
+            448
+          ],
+          [
+            500,
+            432
+          ],
+          [
+            558,
+            452
+          ],
+          [
+            556,
+            512
+          ],
+          [
+            470,
+            524
+          ],
+          [
+            315,
+            520
+          ],
+          [
+            315,
+            448
+          ]
+        ],
+        "description": "图注“国际交流中心”，与行政楼相邻的连体建筑。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [],
+        "color": "#d9d6c9",
+        "centroid_pixel": [
+          436.2,
+          480.4
+        ],
+        "centroid_local_m": [
+          -796.767,
+          -778.028
+        ],
+        "area_px2": 19386.0,
+        "area_m2_approx": 5926.9
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-hospital",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -719.26,
+              -785.097
+            ],
+            [
+              -697.844,
+              -803.142
+            ],
+            [
+              -659.539,
+              -799.943
+            ],
+            [
+              -613.121,
+              -795.229
+            ],
+            [
+              -613.517,
+              -758.221
+            ],
+            [
+              -633.018,
+              -742.418
+            ],
+            [
+              -674.41,
+              -742.802
+            ],
+            [
+              -709.715,
+              -757.65
+            ],
+            [
+              -720.854,
+              -771.263
+            ],
+            [
+              -719.26,
+              -785.097
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-hospital",
+        "name": "校医院",
+        "kind": "service",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_parcel_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_parcel_envelope",
+        "height_m": 9,
+        "height_status": "estimated_placeholder",
+        "floors": 2,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            575,
+            470
+          ],
+          [
+            610,
+            438
+          ],
+          [
+            680,
+            445
+          ],
+          [
+            765,
+            455
+          ],
+          [
+            772,
+            522
+          ],
+          [
+            740,
+            550
+          ],
+          [
+            665,
+            548
+          ],
+          [
+            598,
+            520
+          ],
+          [
+            575,
+            495
+          ],
+          [
+            575,
+            470
+          ]
+        ],
+        "description": "图注“校医院”；粗包络含西侧入口前坪，主楼位于包络东半部。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [
+          {
+            "poi_name": "南昌工学院校医院",
+            "match_type": "exact",
+            "confidence": "high",
+            "note": ""
+          }
+        ],
+        "color": "#d9d6c9",
+        "centroid_pixel": [
+          677.2,
+          493.5
+        ],
+        "centroid_local_m": [
+          -664.183,
+          -773.088
+        ],
+        "area_px2": 17313.0,
+        "area_m2_approx": 5293.0
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-wenguan",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -528.615,
+              -809.403
+            ],
+            [
+              -460.523,
+              -810.588
+            ],
+            [
+              -463.148,
+              -739.854
+            ],
+            [
+              -531.878,
+              -733.134
+            ],
+            [
+              -528.615,
+              -809.403
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-wenguan",
+        "name": "文管实训中心",
+        "kind": "academic",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 12,
+        "height_status": "estimated_placeholder",
+        "floors": 3,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            915,
+            432
+          ],
+          [
+            1038,
+            432
+          ],
+          [
+            1048,
+            560
+          ],
+          [
+            925,
+            570
+          ],
+          [
+            915,
+            432
+          ]
+        ],
+        "description": "图注“文管实训中心”。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [],
+        "color": "#d9d6c9",
+        "centroid_pixel": [
+          980.7,
+          498.6
+        ],
+        "centroid_local_m": [
+          -496.469,
+          -773.183
+        ],
+        "area_px2": 16409.0,
+        "area_m2_approx": 5016.7
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-nanshi-gate",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -576.499,
+              -801.389
+            ],
+            [
+              -531.105,
+              -802.18
+            ],
+            [
+              -535.55,
+              -782.774
+            ],
+            [
+              -574.302,
+              -782.099
+            ],
+            [
+              -576.499,
+              -801.389
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-nanshi-gate",
+        "name": "南应师大门",
+        "kind": "gate",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 6,
+        "height_status": "estimated_placeholder",
+        "floors": 1,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            830,
+            445
+          ],
+          [
+            912,
+            445
+          ],
+          [
+            908,
+            480
+          ],
+          [
+            838,
+            480
+          ],
+          [
+            830,
+            445
+          ]
+        ],
+        "description": "图注“南应师大门”（原南昌应用技术师范学院入口）。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [],
+        "color": "#d8c7a7",
+        "centroid_pixel": [
+          872.0,
+          462.0
+        ],
+        "centroid_local_m": [
+          -554.349,
+          -792.365
+        ],
+        "area_px2": 2660.0,
+        "area_m2_approx": 813.2
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-zonghe-lab",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -918.735,
+              -631.41
+            ],
+            [
+              -819.387,
+              -635.349
+            ],
+            [
+              -828.298,
+              -486.084
+            ],
+            [
+              -933.736,
+              -482.039
+            ],
+            [
+              -918.735,
+              -631.41
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-zonghe-lab",
+        "name": "综合实验中心",
+        "kind": "academic",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "low",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 16,
+        "height_status": "estimated_placeholder",
+        "floors": 4,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            246,
+            742
+          ],
+          [
+            425,
+            738
+          ],
+          [
+            440,
+            1008
+          ],
+          [
+            250,
+            1012
+          ],
+          [
+            246,
+            742
+          ]
+        ],
+        "description": "图注“综合实验中心”；大型实训建筑群，粗略包络。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [],
+        "color": "#d9d6c9",
+        "centroid_pixel": [
+          340.3,
+          876.3
+        ],
+        "centroid_local_m": [
+          -875.091,
+          -557.98
+        ],
+        "area_px2": 49853.0,
+        "area_m2_approx": 15241.4
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-west1",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -817.639,
+              -626.543
+            ],
+            [
+              -785.403,
+              -628.209
+            ],
+            [
+              -787.547,
+              -600.007
+            ],
+            [
+              -819.783,
+              -598.341
+            ],
+            [
+              -817.639,
+              -626.543
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-west1",
+        "name": "西1栋",
+        "kind": "dorm",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 16,
+        "height_status": "estimated_placeholder",
+        "floors": 5,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            430,
+            754
+          ],
+          [
+            488,
+            752
+          ],
+          [
+            490,
+            803
+          ],
+          [
+            432,
+            805
+          ],
+          [
+            430,
+            754
+          ]
+        ],
+        "description": "",
+        "label_visible_in_3d": false,
+        "poi_aliases": [],
+        "color": "#d8dfdc",
+        "centroid_pixel": [
+          460.0,
+          778.5
+        ],
+        "centroid_local_m": [
+          -802.593,
+          -613.275
+        ],
+        "area_px2": 2962.0,
+        "area_m2_approx": 905.5
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-west2",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -821.337,
+              -594.448
+            ],
+            [
+              -789.101,
+              -596.114
+            ],
+            [
+              -790.926,
+              -570.678
+            ],
+            [
+              -823.163,
+              -569.012
+            ],
+            [
+              -821.337,
+              -594.448
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-west2",
+        "name": "西2栋",
+        "kind": "dorm",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 16,
+        "height_status": "estimated_placeholder",
+        "floors": 5,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            430,
+            812
+          ],
+          [
+            488,
+            810
+          ],
+          [
+            490,
+            856
+          ],
+          [
+            432,
+            858
+          ],
+          [
+            430,
+            812
+          ]
+        ],
+        "description": "",
+        "label_visible_in_3d": false,
+        "poi_aliases": [],
+        "color": "#d8dfdc",
+        "centroid_pixel": [
+          460.0,
+          834.0
+        ],
+        "centroid_local_m": [
+          -806.132,
+          -582.563
+        ],
+        "area_px2": 2672.0,
+        "area_m2_approx": 816.9
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-west3",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -825.162,
+              -561.246
+            ],
+            [
+              -792.926,
+              -562.912
+            ],
+            [
+              -795.071,
+              -534.709
+            ],
+            [
+              -827.307,
+              -533.043
+            ],
+            [
+              -825.162,
+              -561.246
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-west3",
+        "name": "西3栋",
+        "kind": "dorm",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 16,
+        "height_status": "estimated_placeholder",
+        "floors": 5,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            430,
+            872
+          ],
+          [
+            488,
+            870
+          ],
+          [
+            490,
+            921
+          ],
+          [
+            432,
+            923
+          ],
+          [
+            430,
+            872
+          ]
+        ],
+        "description": "",
+        "label_visible_in_3d": false,
+        "poi_aliases": [],
+        "color": "#d8dfdc",
+        "centroid_pixel": [
+          460.0,
+          896.5
+        ],
+        "centroid_local_m": [
+          -810.117,
+          -547.978
+        ],
+        "area_px2": 2962.0,
+        "area_m2_approx": 905.6
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-west4",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -828.518,
+              -522.529
+            ],
+            [
+              -796.282,
+              -524.195
+            ],
+            [
+              -798.618,
+              -494.333
+            ],
+            [
+              -830.854,
+              -492.667
+            ],
+            [
+              -828.518,
+              -522.529
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-west4",
+        "name": "西4栋",
+        "kind": "dorm",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 16,
+        "height_status": "estimated_placeholder",
+        "floors": 5,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            432,
+            942
+          ],
+          [
+            490,
+            940
+          ],
+          [
+            492,
+            994
+          ],
+          [
+            434,
+            996
+          ],
+          [
+            432,
+            942
+          ]
+        ],
+        "description": "",
+        "label_visible_in_3d": false,
+        "poi_aliases": [],
+        "color": "#d8dfdc",
+        "centroid_pixel": [
+          462.0,
+          968.0
+        ],
+        "centroid_local_m": [
+          -813.568,
+          -508.431
+        ],
+        "area_px2": 3136.0,
+        "area_m2_approx": 958.7
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-west5",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -932.115,
+              -472.127
+            ],
+            [
+              -813.881,
+              -476.947
+            ],
+            [
+              -817.874,
+              -432.697
+            ],
+            [
+              -934.448,
+              -427.906
+            ],
+            [
+              -932.115,
+              -472.127
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-west5",
+        "name": "西5栋",
+        "kind": "dorm",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 16,
+        "height_status": "estimated_placeholder",
+        "floors": 5,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            255,
+            1030
+          ],
+          [
+            468,
+            1025
+          ],
+          [
+            470,
+            1105
+          ],
+          [
+            260,
+            1110
+          ],
+          [
+            255,
+            1030
+          ]
+        ],
+        "description": "",
+        "label_visible_in_3d": false,
+        "poi_aliases": [],
+        "color": "#d8dfdc",
+        "centroid_pixel": [
+          363.2,
+          1067.4
+        ],
+        "centroid_local_m": [
+          -874.585,
+          -452.471
+        ],
+        "area_px2": 16937.5,
+        "area_m2_approx": 5178.2
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-west6",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -931.808,
+              -426.847
+            ],
+            [
+              -818.32,
+              -428.824
+            ],
+            [
+              -822.186,
+              -385.68
+            ],
+            [
+              -934.332,
+              -380.966
+            ],
+            [
+              -931.808,
+              -426.847
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-west6",
+        "name": "西6栋",
+        "kind": "dorm",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 16,
+        "height_status": "estimated_placeholder",
+        "floors": 5,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            265,
+            1112
+          ],
+          [
+            470,
+            1112
+          ],
+          [
+            472,
+            1190
+          ],
+          [
+            270,
+            1195
+          ],
+          [
+            265,
+            1112
+          ]
+        ],
+        "description": "",
+        "label_visible_in_3d": false,
+        "poi_aliases": [],
+        "color": "#d8dfdc",
+        "centroid_pixel": [
+          368.2,
+          1152.2
+        ],
+        "centroid_local_m": [
+          -877.246,
+          -405.613
+        ],
+        "area_px2": 16390.5,
+        "area_m2_approx": 5011.1
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-canteen4",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -935.288,
+              -372.666
+            ],
+            [
+              -851.93,
+              -376.878
+            ],
+            [
+              -855.94,
+              -313.299
+            ],
+            [
+              -931.548,
+              -309.221
+            ],
+            [
+              -935.288,
+              -372.666
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-canteen4",
+        "name": "第四食堂",
+        "kind": "dining",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 9,
+        "height_status": "estimated_placeholder",
+        "floors": 2,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            270,
+            1210
+          ],
+          [
+            420,
+            1205
+          ],
+          [
+            426,
+            1320
+          ],
+          [
+            290,
+            1325
+          ],
+          [
+            270,
+            1210
+          ]
+        ],
+        "description": "图注“第四食堂”。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [
+          {
+            "poi_name": "南昌工学院第四食堂",
+            "match_type": "alias",
+            "confidence": "medium",
+            "note": "高德 POI 列表中未检索到同名校园食堂 POI"
+          }
+        ],
+        "color": "#e3d9c7",
+        "centroid_pixel": [
+          351.3,
+          1264.1
+        ],
+        "centroid_local_m": [
+          -893.704,
+          -343.531
+        ],
+        "area_px2": 16510.0,
+        "area_m2_approx": 5047.6
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-teach",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -617.203,
+              -472.088
+            ],
+            [
+              -472.631,
+              -480.128
+            ],
+            [
+              -476.407,
+              -413.792
+            ],
+            [
+              -536.152,
+              -408.333
+            ],
+            [
+              -546.53,
+              -351.822
+            ],
+            [
+              -628.781,
+              -347.629
+            ],
+            [
+              -617.203,
+              -472.088
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-teach",
+        "name": "教学楼",
+        "kind": "academic",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 15,
+        "height_status": "estimated_placeholder",
+        "floors": 4,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            825,
+            1040
+          ],
+          [
+            1085,
+            1030
+          ],
+          [
+            1092,
+            1150
+          ],
+          [
+            985,
+            1158
+          ],
+          [
+            978,
+            1260
+          ],
+          [
+            830,
+            1265
+          ],
+          [
+            825,
+            1040
+          ]
+        ],
+        "description": "图注“教学楼”，L 形平面粗包络。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [],
+        "color": "#d9d6c9",
+        "centroid_pixel": [
+          940.2,
+          1133.8
+        ],
+        "centroid_local_m": [
+          -559.424,
+          -421.278
+        ],
+        "area_px2": 47823.5,
+        "area_m2_approx": 14620.9
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-gym-student",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -631.736,
+              -226.081
+            ],
+            [
+              -498.554,
+              -231.161
+            ],
+            [
+              -490.235,
+              -159.513
+            ],
+            [
+              -515.567,
+              -131.459
+            ],
+            [
+              -636.72,
+              -134.872
+            ],
+            [
+              -642.054,
+              -184.482
+            ],
+            [
+              -631.736,
+              -226.081
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-gym-student",
+        "name": "体育馆（学生活动中心）",
+        "kind": "sports",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 16,
+        "height_status": "estimated_placeholder",
+        "floors": 3,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            850,
+            1485
+          ],
+          [
+            1090,
+            1480
+          ],
+          [
+            1120,
+            1610
+          ],
+          [
+            1080,
+            1660
+          ],
+          [
+            860,
+            1650
+          ],
+          [
+            840,
+            1560
+          ],
+          [
+            850,
+            1485
+          ]
+        ],
+        "description": "图注“体育馆（学生活动中心）”。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [],
+        "color": "#d7d2c4",
+        "centroid_pixel": [
+          977.9,
+          1568.6
+        ],
+        "centroid_local_m": [
+          -566.289,
+          -181.026
+        ],
+        "area_px2": 44225.0,
+        "area_m2_approx": 13520.7
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-shiji-plaza",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -599.973,
+              -549.704
+            ],
+            [
+              -516.934,
+              -551.15
+            ],
+            [
+              -509.688,
+              -518.141
+            ],
+            [
+              -541.193,
+              -484.457
+            ],
+            [
+              -601.451,
+              -488.93
+            ],
+            [
+              -614.233,
+              -521.843
+            ],
+            [
+              -599.973,
+              -549.704
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-shiji-plaza",
+        "name": "世纪广场",
+        "kind": "plaza",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 0,
+        "height_status": "not_applicable",
+        "floors": null,
+        "floors_status": "not_applicable",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            840,
+            900
+          ],
+          [
+            990,
+            900
+          ],
+          [
+            1010,
+            960
+          ],
+          [
+            960,
+            1020
+          ],
+          [
+            850,
+            1010
+          ],
+          [
+            820,
+            950
+          ],
+          [
+            840,
+            900
+          ]
+        ],
+        "description": "图注“世纪广场”（广场，不拉伸）。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [],
+        "is_flat": true,
+        "color": "#d9cfb8",
+        "centroid_pixel": [
+          914.4,
+          955.2
+        ],
+        "centroid_local_m": [
+          -562.279,
+          -519.889
+        ],
+        "area_px2": 18450.0,
+        "area_m2_approx": 5640.6
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-volleyball",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -472.576,
+              -720.361
+            ],
+            [
+              -433.824,
+              -721.035
+            ],
+            [
+              -445.938,
+              -615.896
+            ],
+            [
+              -484.69,
+              -615.221
+            ],
+            [
+              -472.576,
+              -720.361
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-volleyball",
+        "name": "排球场",
+        "kind": "sports-field",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 0,
+        "height_status": "not_applicable",
+        "floors": null,
+        "floors_status": "not_applicable",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            1035,
+            595
+          ],
+          [
+            1105,
+            595
+          ],
+          [
+            1105,
+            785
+          ],
+          [
+            1035,
+            785
+          ],
+          [
+            1035,
+            595
+          ]
+        ],
+        "description": "图注“排球场”。",
+        "label_visible_in_3d": false,
+        "poi_aliases": [],
+        "is_flat": true,
+        "color": "#668d70",
+        "centroid_pixel": [
+          1070.0,
+          690.0
+        ],
+        "centroid_local_m": [
+          -459.257,
+          -668.128
+        ],
+        "area_px2": 13300.0,
+        "area_m2_approx": 4066.2
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-bowen-plaza",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -446.242,
+              -541.336
+            ],
+            [
+              -368.738,
+              -542.686
+            ],
+            [
+              -367.665,
+              -504.046
+            ],
+            [
+              -445.488,
+              -499.93
+            ],
+            [
+              -446.242,
+              -541.336
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-bowen-plaza",
+        "name": "博文广场",
+        "kind": "plaza",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 0,
+        "height_status": "not_applicable",
+        "floors": null,
+        "floors_status": "not_applicable",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            1120,
+            920
+          ],
+          [
+            1260,
+            920
+          ],
+          [
+            1270,
+            990
+          ],
+          [
+            1130,
+            995
+          ],
+          [
+            1120,
+            920
+          ]
+        ],
+        "description": "图注“博文广场”。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [],
+        "is_flat": true,
+        "color": "#d9cfb8",
+        "centroid_pixel": [
+          1194.2,
+          956.3
+        ],
+        "centroid_local_m": [
+          -407.478,
+          -521.967
+        ],
+        "area_px2": 10175.0,
+        "area_m2_approx": 3110.8
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-canteen3",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -472.423,
+              -803.202
+            ],
+            [
+              -402.435,
+              -801.659
+            ],
+            [
+              -409.359,
+              -717.596
+            ],
+            [
+              -480.091,
+              -717.469
+            ],
+            [
+              -472.423,
+              -803.202
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-canteen3",
+        "name": "第三食堂",
+        "kind": "dining",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 9,
+        "height_status": "estimated_placeholder",
+        "floors": 2,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            1018,
+            445
+          ],
+          [
+            1145,
+            450
+          ],
+          [
+            1150,
+            602
+          ],
+          [
+            1022,
+            600
+          ],
+          [
+            1018,
+            445
+          ]
+        ],
+        "description": "图注“第三食堂”。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [
+          {
+            "poi_name": "工学院第3食堂",
+            "match_type": "alias",
+            "confidence": "high",
+            "note": "图注第三食堂；高德名“工学院第3食堂”"
+          },
+          {
+            "poi_name": "教职工餐厅",
+            "match_type": "alias",
+            "confidence": "high",
+            "note": "高德地址标注为第三食堂三楼教职工餐厅"
+          }
+        ],
+        "color": "#e3d9c7",
+        "centroid_pixel": [
+          1083.5,
+          524.4
+        ],
+        "centroid_local_m": [
+          -441.198,
+          -759.922
+        ],
+        "area_px2": 19555.5,
+        "area_m2_approx": 5978.6
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-b28",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -369.347,
+              -801.131
+            ],
+            [
+              -323.399,
+              -801.931
+            ],
+            [
+              -325.48,
+              -774.282
+            ],
+            [
+              -372.045,
+              -772.919
+            ],
+            [
+              -369.347,
+              -801.131
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-b28",
+        "name": "28栋",
+        "kind": "dorm",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 16,
+        "height_status": "estimated_placeholder",
+        "floors": 5,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            1205,
+            452
+          ],
+          [
+            1288,
+            452
+          ],
+          [
+            1290,
+            502
+          ],
+          [
+            1206,
+            503
+          ],
+          [
+            1205,
+            452
+          ]
+        ],
+        "description": "图注“28栋”。",
+        "label_visible_in_3d": false,
+        "poi_aliases": [],
+        "color": "#d8dfdc",
+        "centroid_pixel": [
+          1247.1,
+          477.3
+        ],
+        "centroid_local_m": [
+          -347.646,
+          -787.535
+        ],
+        "area_px2": 4217.5,
+        "area_m2_approx": 1289.4
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-b26",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -383.682,
+              -724.67
+            ],
+            [
+              -318.911,
+              -725.798
+            ],
+            [
+              -322.864,
+              -691.489
+            ],
+            [
+              -385.974,
+              -690.39
+            ],
+            [
+              -383.682,
+              -724.67
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-b26",
+        "name": "26栋",
+        "kind": "dorm",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 16,
+        "height_status": "estimated_placeholder",
+        "floors": 5,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            1195,
+            590
+          ],
+          [
+            1312,
+            590
+          ],
+          [
+            1312,
+            652
+          ],
+          [
+            1198,
+            652
+          ],
+          [
+            1195,
+            590
+          ]
+        ],
+        "description": "图注“26栋”。",
+        "label_visible_in_3d": false,
+        "poi_aliases": [],
+        "color": "#d8dfdc",
+        "centroid_pixel": [
+          1254.2,
+          620.9
+        ],
+        "centroid_local_m": [
+          -352.851,
+          -708.161
+        ],
+        "area_px2": 7161.0,
+        "area_m2_approx": 2189.3
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-b25",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -387.357,
+              -683.187
+            ],
+            [
+              -323.693,
+              -684.295
+            ],
+            [
+              -327.837,
+              -648.327
+            ],
+            [
+              -389.84,
+              -647.247
+            ],
+            [
+              -387.357,
+              -683.187
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-b25",
+        "name": "25栋",
+        "kind": "dorm",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 16,
+        "height_status": "estimated_placeholder",
+        "floors": 5,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            1197,
+            665
+          ],
+          [
+            1312,
+            665
+          ],
+          [
+            1312,
+            730
+          ],
+          [
+            1200,
+            730
+          ],
+          [
+            1197,
+            665
+          ]
+        ],
+        "description": "图注“25栋”。",
+        "label_visible_in_3d": false,
+        "poi_aliases": [],
+        "color": "#d8dfdc",
+        "centroid_pixel": [
+          1255.2,
+          697.4
+        ],
+        "centroid_local_m": [
+          -357.174,
+          -665.843
+        ],
+        "area_px2": 7377.5,
+        "area_m2_approx": 2255.5
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-b24",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -302.597,
+              -805.055
+            ],
+            [
+              -248.898,
+              -805.99
+            ],
+            [
+              -251.489,
+              -773.914
+            ],
+            [
+              -305.252,
+              -772.425
+            ],
+            [
+              -302.597,
+              -805.055
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-b24",
+        "name": "24栋",
+        "kind": "dorm",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 16,
+        "height_status": "estimated_placeholder",
+        "floors": 5,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            1325,
+            447
+          ],
+          [
+            1422,
+            447
+          ],
+          [
+            1424,
+            505
+          ],
+          [
+            1327,
+            506
+          ],
+          [
+            1325,
+            447
+          ]
+        ],
+        "description": "图注“24栋”。",
+        "label_visible_in_3d": false,
+        "poi_aliases": [],
+        "color": "#d8dfdc",
+        "centroid_pixel": [
+          1374.4,
+          476.3
+        ],
+        "centroid_local_m": [
+          -277.136,
+          -789.343
+        ],
+        "area_px2": 5675.5,
+        "area_m2_approx": 1735.2
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-b22",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -311.714,
+              -725.923
+            ],
+            [
+              -249.158,
+              -727.012
+            ],
+            [
+              -253.302,
+              -691.044
+            ],
+            [
+              -314.198,
+              -689.983
+            ],
+            [
+              -311.714,
+              -725.923
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-b22",
+        "name": "22栋",
+        "kind": "dorm",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 16,
+        "height_status": "estimated_placeholder",
+        "floors": 5,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            1325,
+            590
+          ],
+          [
+            1438,
+            590
+          ],
+          [
+            1438,
+            655
+          ],
+          [
+            1328,
+            655
+          ],
+          [
+            1325,
+            590
+          ]
+        ],
+        "description": "图注“22栋”。",
+        "label_visible_in_3d": false,
+        "poi_aliases": [],
+        "color": "#d8dfdc",
+        "centroid_pixel": [
+          1382.2,
+          622.4
+        ],
+        "centroid_local_m": [
+          -282.086,
+          -708.571
+        ],
+        "area_px2": 7247.5,
+        "area_m2_approx": 2215.7
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-b19",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -229.62,
+              -767.115
+            ],
+            [
+              -165.957,
+              -768.224
+            ],
+            [
+              -170.229,
+              -731.148
+            ],
+            [
+              -232.785,
+              -730.059
+            ],
+            [
+              -229.62,
+              -767.115
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-b19",
+        "name": "19栋",
+        "kind": "dorm",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 16,
+        "height_status": "estimated_placeholder",
+        "floors": 5,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            1465,
+            518
+          ],
+          [
+            1580,
+            518
+          ],
+          [
+            1580,
+            585
+          ],
+          [
+            1467,
+            585
+          ],
+          [
+            1465,
+            518
+          ]
+        ],
+        "description": "图注“19栋”。",
+        "label_visible_in_3d": false,
+        "poi_aliases": [],
+        "color": "#d8dfdc",
+        "centroid_pixel": [
+          1523.0,
+          551.4
+        ],
+        "centroid_local_m": [
+          -199.642,
+          -749.191
+        ],
+        "area_px2": 7638.0,
+        "area_m2_approx": 2335.1
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-b17",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -234.211,
+              -727.273
+            ],
+            [
+              -167.779,
+              -728.43
+            ],
+            [
+              -172.115,
+              -690.801
+            ],
+            [
+              -237.439,
+              -689.663
+            ],
+            [
+              -234.211,
+              -727.273
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-b17",
+        "name": "17栋",
+        "kind": "dorm",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 16,
+        "height_status": "estimated_placeholder",
+        "floors": 5,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            1465,
+            590
+          ],
+          [
+            1585,
+            590
+          ],
+          [
+            1585,
+            658
+          ],
+          [
+            1467,
+            658
+          ],
+          [
+            1465,
+            590
+          ]
+        ],
+        "description": "图注“17栋”。",
+        "label_visible_in_3d": false,
+        "poi_aliases": [],
+        "color": "#d8dfdc",
+        "centroid_pixel": [
+          1525.5,
+          623.9
+        ],
+        "centroid_local_m": [
+          -202.881,
+          -709.094
+        ],
+        "area_px2": 8092.0,
+        "area_m2_approx": 2474.0
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-b15",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -127.216,
+              -720.852
+            ],
+            [
+              -41.409,
+              -722.346
+            ],
+            [
+              -43.574,
+              -689.173
+            ],
+            [
+              -130.126,
+              -686.009
+            ],
+            [
+              -127.216,
+              -720.852
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-b15",
+        "name": "15栋",
+        "kind": "dorm",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 16,
+        "height_status": "estimated_placeholder",
+        "floors": 5,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            1660,
+            605
+          ],
+          [
+            1815,
+            605
+          ],
+          [
+            1818,
+            665
+          ],
+          [
+            1662,
+            668
+          ],
+          [
+            1660,
+            605
+          ]
+        ],
+        "description": "图注“15栋”。",
+        "label_visible_in_3d": false,
+        "poi_aliases": [],
+        "color": "#d8dfdc",
+        "centroid_pixel": [
+          1738.1,
+          635.8
+        ],
+        "centroid_local_m": [
+          -85.932,
+          -704.565
+        ],
+        "area_px2": 9567.0,
+        "area_m2_approx": 2924.9
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-b8",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -34.096,
+              -675.532
+            ],
+            [
+              54.48,
+              -677.074
+            ],
+            [
+              51.506,
+              -641.678
+            ],
+            [
+              -37.133,
+              -639.582
+            ],
+            [
+              -34.096,
+              -675.532
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-b8",
+        "name": "8栋",
+        "kind": "building",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 16,
+        "height_status": "estimated_placeholder",
+        "floors": 5,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            1838,
+            690
+          ],
+          [
+            1998,
+            690
+          ],
+          [
+            2000,
+            754
+          ],
+          [
+            1840,
+            755
+          ],
+          [
+            1838,
+            690
+          ]
+        ],
+        "description": "图注“8栋”。",
+        "label_visible_in_3d": false,
+        "poi_aliases": [],
+        "color": "#d9d6c9",
+        "centroid_pixel": [
+          1918.8,
+          722.3
+        ],
+        "centroid_local_m": [
+          8.575,
+          -658.464
+        ],
+        "area_px2": 10321.0,
+        "area_m2_approx": 3155.4
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-b27-art",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -377.816,
+              -775.58
+            ],
+            [
+              -314.28,
+              -775.582
+            ],
+            [
+              -319.253,
+              -732.419
+            ],
+            [
+              -381.256,
+              -731.339
+            ],
+            [
+              -377.816,
+              -775.58
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-b27-art",
+        "name": "27栋 艺术与传媒设计学院",
+        "kind": "academic",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 16,
+        "height_status": "estimated_placeholder",
+        "floors": 4,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            1195,
+            498
+          ],
+          [
+            1310,
+            500
+          ],
+          [
+            1310,
+            578
+          ],
+          [
+            1198,
+            578
+          ],
+          [
+            1195,
+            498
+          ]
+        ],
+        "description": "图注“27栋 艺术与传媒设计学院”。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [
+          {
+            "poi_name": "南昌工学院艺术与传媒设计学院",
+            "match_type": "alias",
+            "confidence": "high",
+            "note": "图注27栋 艺术与传媒设计学院"
+          }
+        ],
+        "color": "#d9d6c9",
+        "centroid_pixel": [
+          1253.0,
+          538.3
+        ],
+        "centroid_local_m": [
+          -348.273,
+          -753.824
+        ],
+        "area_px2": 8965.0,
+        "area_m2_approx": 2740.9
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-b23",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -306.869,
+              -767.979
+            ],
+            [
+              -244.376,
+              -768.515
+            ],
+            [
+              -248.648,
+              -731.439
+            ],
+            [
+              -310.097,
+              -730.369
+            ],
+            [
+              -306.869,
+              -767.979
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-b23",
+        "name": "23栋 南昌工学院创业之家",
+        "kind": "academic",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 12,
+        "height_status": "estimated_placeholder",
+        "floors": 3,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            1325,
+            514
+          ],
+          [
+            1438,
+            515
+          ],
+          [
+            1438,
+            582
+          ],
+          [
+            1327,
+            582
+          ],
+          [
+            1325,
+            514
+          ]
+        ],
+        "description": "图注“23栋 南昌工学院创业之家”。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [],
+        "color": "#d9d6c9",
+        "centroid_pixel": [
+          1381.9,
+          548.1
+        ],
+        "centroid_local_m": [
+          -277.568,
+          -749.63
+        ],
+        "area_px2": 7559.5,
+        "area_m2_approx": 2311.2
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-b21-marx",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -334.765,
+              -684.103
+            ],
+            [
+              -250.618,
+              -685.568
+            ],
+            [
+              -256.165,
+              -637.425
+            ],
+            [
+              -338.651,
+              -635.989
+            ],
+            [
+              -334.765,
+              -684.103
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-b21-marx",
+        "name": "21栋 马克思主义学院",
+        "kind": "academic",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_parcel_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_parcel_envelope",
+        "height_m": 16,
+        "height_status": "estimated_placeholder",
+        "floors": 4,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            1292,
+            665
+          ],
+          [
+            1444,
+            665
+          ],
+          [
+            1444,
+            752
+          ],
+          [
+            1295,
+            752
+          ],
+          [
+            1292,
+            665
+          ]
+        ],
+        "description": "图注“21栋 马克思主义学院”。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [
+          {
+            "poi_name": "南昌工学院马克思主义学院",
+            "match_type": "alias",
+            "confidence": "high",
+            "note": "图注21栋 马克思主义学院"
+          }
+        ],
+        "color": "#d9d6c9",
+        "centroid_pixel": [
+          1368.7,
+          708.4
+        ],
+        "centroid_local_m": [
+          -295.042,
+          -660.851
+        ],
+        "area_px2": 13093.5,
+        "area_m2_approx": 4003.1
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-b20-ai",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -254.434,
+              -805.893
+            ],
+            [
+              -161.43,
+              -807.513
+            ],
+            [
+              -165.957,
+              -768.224
+            ],
+            [
+              -257.854,
+              -766.624
+            ],
+            [
+              -254.434,
+              -805.893
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-b20-ai",
+        "name": "20栋 信息与人工智能学院",
+        "kind": "academic",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_parcel_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_parcel_envelope",
+        "height_m": 16,
+        "height_status": "estimated_placeholder",
+        "floors": 4,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            1412,
+            447
+          ],
+          [
+            1580,
+            447
+          ],
+          [
+            1580,
+            518
+          ],
+          [
+            1414,
+            518
+          ],
+          [
+            1412,
+            447
+          ]
+        ],
+        "description": "图注“20栋 信息与人工智能学院”。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [
+          {
+            "poi_name": "南昌工学院信息与人工智能学院",
+            "match_type": "alias",
+            "confidence": "high",
+            "note": "图注20栋 信息与人工智能学院"
+          }
+        ],
+        "color": "#d9d6c9",
+        "centroid_pixel": [
+          1496.5,
+          482.4
+        ],
+        "centroid_local_m": [
+          -209.915,
+          -787.103
+        ],
+        "area_px2": 11857.0,
+        "area_m2_approx": 3625.0
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-b18-mech",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -238.993,
+              -685.77
+            ],
+            [
+              -170.901,
+              -686.956
+            ],
+            [
+              -176.448,
+              -638.813
+            ],
+            [
+              -243.433,
+              -637.647
+            ],
+            [
+              -238.993,
+              -685.77
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-b18-mech",
+        "name": "18栋 机械与车辆工程学院",
+        "kind": "academic",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_parcel_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_parcel_envelope",
+        "height_m": 16,
+        "height_status": "estimated_placeholder",
+        "floors": 4,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            1465,
+            665
+          ],
+          [
+            1588,
+            665
+          ],
+          [
+            1588,
+            752
+          ],
+          [
+            1467,
+            752
+          ],
+          [
+            1465,
+            665
+          ]
+        ],
+        "description": "图注“18栋 机械与车辆工程学院”；高德“机械与机器人工程学院”仅作低置信名称关联。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [
+          {
+            "poi_name": "南昌工学院机械与机器人工程学院",
+            "match_type": "speculative-alias",
+            "confidence": "low",
+            "note": "图注为机械与车辆工程学院；高德名“机械与机器人工程学院”，更名关系待核实"
+          }
+        ],
+        "color": "#d9d6c9",
+        "centroid_pixel": [
+          1527.0,
+          708.4
+        ],
+        "centroid_local_m": [
+          -207.437,
+          -662.362
+        ],
+        "area_px2": 10614.0,
+        "area_m2_approx": 3245.0
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-b16-edu",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -132.595,
+              -683.757
+            ],
+            [
+              -37.377,
+              -685.415
+            ],
+            [
+              -39.967,
+              -653.339
+            ],
+            [
+              -135.313,
+              -650.575
+            ],
+            [
+              -132.595,
+              -683.757
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-b16-edu",
+        "name": "16栋 教育学院",
+        "kind": "academic",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 16,
+        "height_status": "estimated_placeholder",
+        "floors": 4,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            1658,
+            672
+          ],
+          [
+            1830,
+            672
+          ],
+          [
+            1832,
+            730
+          ],
+          [
+            1660,
+            732
+          ],
+          [
+            1658,
+            672
+          ]
+        ],
+        "description": "图注“16栋 教育学院”。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [
+          {
+            "poi_name": "南昌工学院教育学院",
+            "match_type": "alias",
+            "confidence": "high",
+            "note": "图注16栋 教育学院"
+          }
+        ],
+        "color": "#d9d6c9",
+        "centroid_pixel": [
+          1744.5,
+          701.5
+        ],
+        "centroid_local_m": [
+          -86.582,
+          -668.264
+        ],
+        "area_px2": 10150.0,
+        "area_m2_approx": 3103.1
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-b7-env",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -32.954,
+              -714.21
+            ],
+            [
+              55.621,
+              -715.752
+            ],
+            [
+              52.946,
+              -678.152
+            ],
+            [
+              -35.629,
+              -676.61
+            ],
+            [
+              -32.954,
+              -714.21
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-b7-env",
+        "name": "7栋 建筑与环境工程学院",
+        "kind": "academic",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 16,
+        "height_status": "estimated_placeholder",
+        "floors": 4,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            1832,
+            620
+          ],
+          [
+            1992,
+            620
+          ],
+          [
+            1995,
+            688
+          ],
+          [
+            1835,
+            688
+          ],
+          [
+            1832,
+            620
+          ]
+        ],
+        "description": "图注“7栋 建筑与环境工程学院”；高德“人居环境学院”仅作低置信名称关联。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [
+          {
+            "poi_name": "南昌工学院人居环境学院",
+            "match_type": "speculative-alias",
+            "confidence": "low",
+            "note": "图注为建筑与环境工程学院；高德名“人居环境学院”，更名/对应关系待核实"
+          }
+        ],
+        "color": "#d9d6c9",
+        "centroid_pixel": [
+          1913.5,
+          654.0
+        ],
+        "centroid_local_m": [
+          9.996,
+          -696.181
+        ],
+        "area_px2": 10880.0,
+        "area_m2_approx": 3326.3
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-liya-gym",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -123.188,
+              -803.761
+            ],
+            [
+              -20.773,
+              -805.544
+            ],
+            [
+              -24.381,
+              -750.256
+            ],
+            [
+              -126.988,
+              -746.812
+            ],
+            [
+              -123.188,
+              -803.761
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-liya-gym",
+        "name": "利亚健身房",
+        "kind": "service",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 10,
+        "height_status": "estimated_placeholder",
+        "floors": 2,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            1650,
+            455
+          ],
+          [
+            1835,
+            455
+          ],
+          [
+            1840,
+            555
+          ],
+          [
+            1655,
+            558
+          ],
+          [
+            1650,
+            455
+          ]
+        ],
+        "description": "图注“利亚健身房”。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [],
+        "color": "#d9d6c9",
+        "centroid_pixel": [
+          1744.5,
+          505.8
+        ],
+        "centroid_local_m": [
+          -74.085,
+          -776.583
+        ],
+        "area_px2": 18785.0,
+        "area_m2_approx": 5743.1
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-tiangonglan",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -457.587,
+              -625.081
+            ],
+            [
+              -391.625,
+              -631.753
+            ],
+            [
+              -326.683,
+              -629.57
+            ],
+            [
+              -330.926,
+              -554.389
+            ],
+            [
+              -355.637,
+              -512.54
+            ],
+            [
+              -461.139,
+              -507.941
+            ],
+            [
+              -466.432,
+              -567.493
+            ],
+            [
+              -457.587,
+              -625.081
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-tiangonglan",
+        "name": "天工蓝学习中心",
+        "kind": "academic",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 15,
+        "height_status": "estimated_placeholder",
+        "floors": 4,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            1082,
+            768
+          ],
+          [
+            1200,
+            758
+          ],
+          [
+            1318,
+            764
+          ],
+          [
+            1326,
+            900
+          ],
+          [
+            1290,
+            975
+          ],
+          [
+            1100,
+            980
+          ],
+          [
+            1078,
+            872
+          ],
+          [
+            1082,
+            768
+          ]
+        ],
+        "description": "图注“天工蓝学习中心”；大型教学建筑。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [
+          {
+            "poi_name": "天工蓝学习中心",
+            "match_type": "exact",
+            "confidence": "high",
+            "note": ""
+          }
+        ],
+        "color": "#d9d6c9",
+        "centroid_pixel": [
+          1200.7,
+          866.8
+        ],
+        "centroid_local_m": [
+          -398.163,
+          -571.575
+        ],
+        "area_px2": 50079.0,
+        "area_m2_approx": 15310.5
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-north-gate",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -154.323,
+              -830.831
+            ],
+            [
+              -85.678,
+              -832.027
+            ],
+            [
+              -85.266,
+              -797.242
+            ],
+            [
+              -152.804,
+              -796.066
+            ],
+            [
+              -154.323,
+              -830.831
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-north-gate",
+        "name": "北门",
+        "kind": "gate",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "low",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 8,
+        "height_status": "estimated_placeholder",
+        "floors": 1,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            1588,
+            405
+          ],
+          [
+            1712,
+            405
+          ],
+          [
+            1720,
+            468
+          ],
+          [
+            1598,
+            468
+          ],
+          [
+            1588,
+            405
+          ]
+        ],
+        "description": "图注“北门”（上饶大街侧）；粗包络。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [],
+        "color": "#d8c7a7",
+        "centroid_pixel": [
+          1654.5,
+          436.4
+        ],
+        "centroid_local_m": [
+          -119.519,
+          -814.088
+        ],
+        "area_px2": 7749.0,
+        "area_m2_approx": 2369.0
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-canteen5",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              72.074,
+              -844.162
+            ],
+            [
+              143.059,
+              -860.861
+            ],
+            [
+              190.969,
+              -845.128
+            ],
+            [
+              202.477,
+              -801.148
+            ],
+            [
+              169.569,
+              -755.29
+            ],
+            [
+              105.013,
+              -746.434
+            ],
+            [
+              55.136,
+              -793.06
+            ],
+            [
+              72.074,
+              -844.162
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-canteen5",
+        "name": "第五食堂",
+        "kind": "dining",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 10,
+        "height_status": "estimated_placeholder",
+        "floors": 2,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            1995,
+            388
+          ],
+          [
+            2120,
+            360
+          ],
+          [
+            2210,
+            390
+          ],
+          [
+            2240,
+            470
+          ],
+          [
+            2190,
+            552
+          ],
+          [
+            2075,
+            566
+          ],
+          [
+            1975,
+            480
+          ],
+          [
+            1995,
+            388
+          ]
+        ],
+        "description": "图注“第五食堂”。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [
+          {
+            "poi_name": "南昌工学院第五食堂(上饶大街店)",
+            "match_type": "alias",
+            "confidence": "high",
+            "note": "图注第五食堂"
+          }
+        ],
+        "color": "#e3d9c7",
+        "centroid_pixel": [
+          2108.4,
+          461.1
+        ],
+        "centroid_local_m": [
+          130.19,
+          -804.824
+        ],
+        "area_px2": 40055.0,
+        "area_m2_approx": 12245.9
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-canteen-complex",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              88.266,
+              -696.992
+            ],
+            [
+              110.384,
+              -721.124
+            ],
+            [
+              160.972,
+              -728.632
+            ],
+            [
+              203.857,
+              -717.229
+            ],
+            [
+              233.224,
+              -693.993
+            ],
+            [
+              232.955,
+              -658.092
+            ],
+            [
+              213.226,
+              -616.329
+            ],
+            [
+              178.249,
+              -590.869
+            ],
+            [
+              122.379,
+              -585.478
+            ],
+            [
+              90.438,
+              -595.967
+            ],
+            [
+              81.572,
+              -638.888
+            ],
+            [
+              88.266,
+              -696.992
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-canteen-complex",
+        "name": "第一食堂·第二食堂·田园餐厅",
+        "kind": "dining",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_parcel_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_parcel_envelope",
+        "height_m": 10,
+        "height_status": "estimated_placeholder",
+        "floors": 2,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            2055,
+            655
+          ],
+          [
+            2090,
+            612
+          ],
+          [
+            2180,
+            600
+          ],
+          [
+            2260,
+            622
+          ],
+          [
+            2318,
+            665
+          ],
+          [
+            2325,
+            730
+          ],
+          [
+            2298,
+            805
+          ],
+          [
+            2240,
+            850
+          ],
+          [
+            2140,
+            858
+          ],
+          [
+            2080,
+            838
+          ],
+          [
+            2055,
+            760
+          ],
+          [
+            2055,
+            655
+          ]
+        ],
+        "description": "手绘地图上的弧形餐饮组团，图注含“第二食堂”“田园餐厅”“第一食堂”；粗包络含南侧台阶/前坪。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [
+          {
+            "poi_name": "南昌工学院第一食堂",
+            "match_type": "alias",
+            "confidence": "high",
+            "note": "同一餐饮组团；按手绘图标注重叠归并"
+          },
+          {
+            "poi_name": "南昌工学院第二食堂",
+            "match_type": "alias",
+            "confidence": "high",
+            "note": "同一餐饮组团"
+          },
+          {
+            "poi_name": "田园餐厅(南昌工学院店)",
+            "match_type": "alias",
+            "confidence": "high",
+            "note": "同一餐饮组团"
+          }
+        ],
+        "color": "#e3d9c7",
+        "centroid_pixel": [
+          2182.4,
+          728.4
+        ],
+        "centroid_local_m": [
+          154.143,
+          -657.618
+        ],
+        "area_px2": 57174.5,
+        "area_m2_approx": 17479.7
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-b1",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              246.637,
+              -800.812
+            ],
+            [
+              314.152,
+              -811.376
+            ],
+            [
+              391.209,
+              -808.852
+            ],
+            [
+              390.279,
+              -776.805
+            ],
+            [
+              315.034,
+              -771.077
+            ],
+            [
+              246.026,
+              -771.532
+            ],
+            [
+              246.637,
+              -800.812
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-b1",
+        "name": "1栋",
+        "kind": "dorm",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 16,
+        "height_status": "estimated_placeholder",
+        "floors": 5,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            2320,
+            472
+          ],
+          [
+            2440,
+            455
+          ],
+          [
+            2580,
+            462
+          ],
+          [
+            2585,
+            520
+          ],
+          [
+            2450,
+            528
+          ],
+          [
+            2325,
+            525
+          ],
+          [
+            2320,
+            472
+          ]
+        ],
+        "description": "图注“1栋”。",
+        "label_visible_in_3d": false,
+        "poi_aliases": [],
+        "color": "#d8dfdc",
+        "centroid_pixel": [
+          2453.7,
+          492.9
+        ],
+        "centroid_local_m": [
+          319.295,
+          -790.543
+        ],
+        "area_px2": 16780.0,
+        "area_m2_approx": 5130.0
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-b2",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              234.316,
+              -765.806
+            ],
+            [
+              304.472,
+              -775.311
+            ],
+            [
+              389.642,
+              -771.272
+            ],
+            [
+              386.074,
+              -725.925
+            ],
+            [
+              303.505,
+              -718.964
+            ],
+            [
+              227.085,
+              -727.022
+            ],
+            [
+              234.316,
+              -765.806
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-b2",
+        "name": "2栋",
+        "kind": "dorm",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 16,
+        "height_status": "estimated_placeholder",
+        "floors": 5,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            2305,
+            535
+          ],
+          [
+            2430,
+            520
+          ],
+          [
+            2585,
+            530
+          ],
+          [
+            2588,
+            612
+          ],
+          [
+            2440,
+            622
+          ],
+          [
+            2300,
+            605
+          ],
+          [
+            2305,
+            535
+          ]
+        ],
+        "description": "图注“2栋”。",
+        "label_visible_in_3d": false,
+        "poi_aliases": [],
+        "color": "#d8dfdc",
+        "centroid_pixel": [
+          2447.2,
+          571.0
+        ],
+        "centroid_local_m": [
+          310.752,
+          -747.269
+        ],
+        "area_px2": 25330.5,
+        "area_m2_approx": 7744.2
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-b3",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              220.083,
+              -714.198
+            ],
+            [
+              292.879,
+              -722.645
+            ],
+            [
+              372.704,
+              -720.169
+            ],
+            [
+              369.711,
+              -679.802
+            ],
+            [
+              289.973,
+              -673.443
+            ],
+            [
+              213.362,
+              -679.841
+            ],
+            [
+              220.083,
+              -714.198
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-b3",
+        "name": "3栋",
+        "kind": "dorm",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 16,
+        "height_status": "estimated_placeholder",
+        "floors": 5,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            2290,
+            628
+          ],
+          [
+            2420,
+            615
+          ],
+          [
+            2565,
+            622
+          ],
+          [
+            2568,
+            695
+          ],
+          [
+            2425,
+            704
+          ],
+          [
+            2285,
+            690
+          ],
+          [
+            2290,
+            628
+          ]
+        ],
+        "description": "图注“3栋”。",
+        "label_visible_in_3d": false,
+        "poi_aliases": [],
+        "color": "#d8dfdc",
+        "centroid_pixel": [
+          2430.1,
+          659.3
+        ],
+        "centroid_local_m": [
+          295.625,
+          -698.217
+        ],
+        "area_px2": 21860.5,
+        "area_m2_approx": 6683.4
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-b4",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              209.956,
+              -674.259
+            ],
+            [
+              279.921,
+              -682.105
+            ],
+            [
+              359.81,
+              -680.182
+            ],
+            [
+              358.497,
+              -644.815
+            ],
+            [
+              277.461,
+              -636.777
+            ],
+            [
+              203.681,
+              -643.776
+            ],
+            [
+              209.956,
+              -674.259
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-b4",
+        "name": "4栋",
+        "kind": "dorm",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 16,
+        "height_status": "estimated_placeholder",
+        "floors": 5,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            2280,
+            700
+          ],
+          [
+            2405,
+            688
+          ],
+          [
+            2550,
+            694
+          ],
+          [
+            2555,
+            758
+          ],
+          [
+            2410,
+            770
+          ],
+          [
+            2275,
+            755
+          ],
+          [
+            2280,
+            700
+          ]
+        ],
+        "description": "图注“4栋”。",
+        "label_visible_in_3d": false,
+        "poi_aliases": [],
+        "color": "#d8dfdc",
+        "centroid_pixel": [
+          2417.6,
+          728.1
+        ],
+        "centroid_local_m": [
+          284.31,
+          -660.021
+        ],
+        "area_px2": 19505.0,
+        "area_m2_approx": 5963.2
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-duxing",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              341.979,
+              -621.333
+            ],
+            [
+              400.744,
+              -627.878
+            ],
+            [
+              403.913,
+              -545.095
+            ],
+            [
+              393.596,
+              -503.496
+            ],
+            [
+              333.616,
+              -500.795
+            ],
+            [
+              327.685,
+              -554.813
+            ],
+            [
+              341.979,
+              -621.333
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-duxing",
+        "name": "笃行楼",
+        "kind": "academic",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 24,
+        "height_status": "estimated_placeholder",
+        "floors": 6,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            2530,
+            800
+          ],
+          [
+            2635,
+            790
+          ],
+          [
+            2658,
+            940
+          ],
+          [
+            2648,
+            1015
+          ],
+          [
+            2540,
+            1018
+          ],
+          [
+            2518,
+            920
+          ],
+          [
+            2530,
+            800
+          ]
+        ],
+        "description": "图注“笃行楼”（高层塔楼）；高德无同名 POI。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [],
+        "color": "#d9d6c9",
+        "centroid_pixel": [
+          2587.9,
+          907.2
+        ],
+        "centroid_local_m": [
+          367.183,
+          -562.589
+        ],
+        "area_px2": 27185.0,
+        "area_m2_approx": 8311.2
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-ne-stadium",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              446.494,
+              -761.217
+            ],
+            [
+              483.461,
+              -746.397
+            ],
+            [
+              499.907,
+              -706.921
+            ],
+            [
+              497.188,
+              -673.738
+            ],
+            [
+              471.857,
+              -645.684
+            ],
+            [
+              427.059,
+              -640.486
+            ],
+            [
+              390.73,
+              -660.839
+            ],
+            [
+              381.672,
+              -702.101
+            ],
+            [
+              399.656,
+              -738.311
+            ],
+            [
+              446.494,
+              -761.217
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-ne-stadium",
+        "name": "东北体育场",
+        "kind": "sports-field",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 0,
+        "height_status": "not_applicable",
+        "floors": null,
+        "floors_status": "not_applicable",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            2690,
+            550
+          ],
+          [
+            2760,
+            578
+          ],
+          [
+            2798,
+            650
+          ],
+          [
+            2800,
+            710
+          ],
+          [
+            2760,
+            760
+          ],
+          [
+            2680,
+            768
+          ],
+          [
+            2610,
+            730
+          ],
+          [
+            2585,
+            655
+          ],
+          [
+            2610,
+            590
+          ],
+          [
+            2690,
+            550
+          ]
+        ],
+        "description": "图注“东北体育场”；平坦田径场。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [
+          {
+            "poi_name": "南昌工学院东北体育场",
+            "match_type": "alias",
+            "confidence": "high",
+            "note": "图注东北体育场；高德坐标位于校园北侧中部，与图示位置不一致，仅作名称关联"
+          }
+        ],
+        "is_flat": true,
+        "surface": "track",
+        "color": "#668d70",
+        "centroid_pixel": [
+          2695.4,
+          663.6
+        ],
+        "centroid_local_m": [
+          442.247,
+          -698.422
+        ],
+        "area_px2": 34928.0,
+        "area_m2_approx": 10678.5
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-east-gate",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              458.048,
+              -501.857
+            ],
+            [
+              488.623,
+              -503.494
+            ],
+            [
+              484.166,
+              -436.041
+            ],
+            [
+              453.953,
+              -432.754
+            ],
+            [
+              458.048,
+              -501.857
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-east-gate",
+        "name": "东门",
+        "kind": "gate",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 8,
+        "height_status": "estimated_placeholder",
+        "floors": 1,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            2765,
+            1020
+          ],
+          [
+            2820,
+            1018
+          ],
+          [
+            2826,
+            1140
+          ],
+          [
+            2772,
+            1145
+          ],
+          [
+            2765,
+            1020
+          ]
+        ],
+        "description": "图注“东门”（狮子山大道侧）。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [],
+        "color": "#d8c7a7",
+        "centroid_pixel": [
+          2795.6,
+          1080.6
+        ],
+        "centroid_local_m": [
+          471.14,
+          -468.619
+        ],
+        "area_px2": 6753.5,
+        "area_m2_approx": 2064.7
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-museum",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              211.355,
+              -504.189
+            ],
+            [
+              279.532,
+              -510.898
+            ],
+            [
+              297.572,
+              -485.256
+            ],
+            [
+              295.323,
+              -446.559
+            ],
+            [
+              265.797,
+              -415.671
+            ],
+            [
+              210.31,
+              -413.6
+            ],
+            [
+              200.591,
+              -458.716
+            ],
+            [
+              211.355,
+              -504.189
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-museum",
+        "name": "中国工艺美术大师博物馆",
+        "kind": "culture",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 16,
+        "height_status": "estimated_placeholder",
+        "floors": 2,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            2318,
+            1008
+          ],
+          [
+            2440,
+            998
+          ],
+          [
+            2478,
+            1045
+          ],
+          [
+            2482,
+            1115
+          ],
+          [
+            2435,
+            1170
+          ],
+          [
+            2335,
+            1172
+          ],
+          [
+            2308,
+            1090
+          ],
+          [
+            2318,
+            1008
+          ]
+        ],
+        "description": "图注“中国工艺美术大师博物馆”。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [
+          {
+            "poi_name": "中国工艺美术大师博物馆",
+            "match_type": "exact",
+            "confidence": "high",
+            "note": ""
+          }
+        ],
+        "color": "#d8d1c2",
+        "centroid_pixel": [
+          2393.5,
+          1084.6
+        ],
+        "centroid_local_m": [
+          248.258,
+          -462.555
+        ],
+        "area_px2": 25341.5,
+        "area_m2_approx": 7747.6
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-tiangong-academy",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              133.152,
+              -391.271
+            ],
+            [
+              208.206,
+              -395.339
+            ],
+            [
+              205.068,
+              -334.536
+            ],
+            [
+              130.567,
+              -330.478
+            ],
+            [
+              133.152,
+              -391.271
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-tiangong-academy",
+        "name": "天工书院",
+        "kind": "academic",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 10,
+        "height_status": "estimated_placeholder",
+        "floors": 2,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            2200,
+            1210
+          ],
+          [
+            2335,
+            1205
+          ],
+          [
+            2342,
+            1315
+          ],
+          [
+            2208,
+            1320
+          ],
+          [
+            2200,
+            1210
+          ]
+        ],
+        "description": "图注“天工书院”。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [],
+        "color": "#d9d6c9",
+        "centroid_pixel": [
+          2271.2,
+          1262.4
+        ],
+        "centroid_local_m": [
+          169.248,
+          -362.944
+        ],
+        "area_px2": 14832.5,
+        "area_m2_approx": 4534.7
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-boya-plaza",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              286.65,
+              -476.782
+            ],
+            [
+              427.817,
+              -479.241
+            ],
+            [
+              429.847,
+              -448.902
+            ],
+            [
+              285.912,
+              -446.395
+            ],
+            [
+              286.65,
+              -476.782
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-boya-plaza",
+        "name": "博雅广场",
+        "kind": "plaza",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 0,
+        "height_status": "not_applicable",
+        "floors": null,
+        "floors_status": "not_applicable",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            2460,
+            1060
+          ],
+          [
+            2715,
+            1060
+          ],
+          [
+            2725,
+            1115
+          ],
+          [
+            2465,
+            1115
+          ],
+          [
+            2460,
+            1060
+          ]
+        ],
+        "description": "图注“博雅广场”。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [
+          {
+            "poi_name": "南昌工学院博雅广场",
+            "match_type": "alias",
+            "confidence": "high",
+            "note": "图注博雅广场"
+          }
+        ],
+        "is_flat": true,
+        "color": "#d9cfb8",
+        "centroid_pixel": [
+          2591.3,
+          1087.6
+        ],
+        "centroid_local_m": [
+          357.558,
+          -462.781
+        ],
+        "area_px2": 14162.5,
+        "area_m2_approx": 4329.9
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-zhongxin",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              304.65,
+              -441.199
+            ],
+            [
+              424.119,
+              -447.145
+            ],
+            [
+              422.196,
+              -382.498
+            ],
+            [
+              301.619,
+              -376.532
+            ],
+            [
+              304.65,
+              -441.199
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-zhongxin",
+        "name": "忠信楼",
+        "kind": "academic",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 13,
+        "height_status": "estimated_placeholder",
+        "floors": 3,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            2500,
+            1125
+          ],
+          [
+            2715,
+            1118
+          ],
+          [
+            2725,
+            1235
+          ],
+          [
+            2508,
+            1242
+          ],
+          [
+            2500,
+            1125
+          ]
+        ],
+        "description": "图注“忠信楼”。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [],
+        "color": "#d9d6c9",
+        "centroid_pixel": [
+          2612.0,
+          1180.1
+        ],
+        "centroid_local_m": [
+          363.15,
+          -411.794
+        ],
+        "area_px2": 25335.0,
+        "area_m2_approx": 7745.6
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-zhishan",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              276.348,
+              -363.39
+            ],
+            [
+              420.729,
+              -369.77
+            ],
+            [
+              419.057,
+              -321.695
+            ],
+            [
+              274.676,
+              -315.315
+            ],
+            [
+              276.348,
+              -363.39
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-zhishan",
+        "name": "至善楼",
+        "kind": "academic",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 13,
+        "height_status": "estimated_placeholder",
+        "floors": 3,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            2465,
+            1265
+          ],
+          [
+            2725,
+            1258
+          ],
+          [
+            2732,
+            1345
+          ],
+          [
+            2472,
+            1352
+          ],
+          [
+            2465,
+            1265
+          ]
+        ],
+        "description": "图注“至善楼”。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [],
+        "color": "#d9d6c9",
+        "centroid_pixel": [
+          2598.5,
+          1305.0
+        ],
+        "centroid_local_m": [
+          347.703,
+          -342.543
+        ],
+        "area_px2": 22669.0,
+        "area_m2_approx": 6930.4
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-mingde",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              231.858,
+              -312.913
+            ],
+            [
+              356.736,
+              -317.849
+            ],
+            [
+              355.426,
+              -268.123
+            ],
+            [
+              229.995,
+              -263.177
+            ],
+            [
+              231.858,
+              -312.913
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-mingde",
+        "name": "明德楼",
+        "kind": "academic",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 13,
+        "height_status": "estimated_placeholder",
+        "floors": 3,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            2395,
+            1355
+          ],
+          [
+            2620,
+            1350
+          ],
+          [
+            2628,
+            1440
+          ],
+          [
+            2402,
+            1445
+          ],
+          [
+            2395,
+            1355
+          ]
+        ],
+        "description": "图注“明德楼”。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [],
+        "color": "#d9d6c9",
+        "centroid_pixel": [
+          2511.3,
+          1397.5
+        ],
+        "centroid_local_m": [
+          293.506,
+          -290.497
+        ],
+        "area_px2": 20332.5,
+        "area_m2_approx": 6216.2
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-mingzhi",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              170.76,
+              -262.146
+            ],
+            [
+              301.174,
+              -267.178
+            ],
+            [
+              299.737,
+              -216.345
+            ],
+            [
+              168.706,
+              -210.75
+            ],
+            [
+              170.76,
+              -262.146
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-mingzhi",
+        "name": "明志楼",
+        "kind": "academic",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 13,
+        "height_status": "estimated_placeholder",
+        "floors": 3,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            2295,
+            1445
+          ],
+          [
+            2530,
+            1440
+          ],
+          [
+            2538,
+            1532
+          ],
+          [
+            2302,
+            1538
+          ],
+          [
+            2295,
+            1445
+          ]
+        ],
+        "description": "图注“明志楼”。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [],
+        "color": "#d9d6c9",
+        "centroid_pixel": [
+          2416.0,
+          1488.8
+        ],
+        "centroid_local_m": [
+          234.979,
+          -239.081
+        ],
+        "area_px2": 21825.0,
+        "area_m2_approx": 6672.5
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-minzu",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              305.116,
+              -253.44
+            ],
+            [
+              322.144,
+              -281.349
+            ],
+            [
+              365.385,
+              -297.013
+            ],
+            [
+              408.589,
+              -288.377
+            ],
+            [
+              422.16,
+              -252.717
+            ],
+            [
+              411.372,
+              -216.633
+            ],
+            [
+              370.389,
+              -196.59
+            ],
+            [
+              321.522,
+              -204.023
+            ],
+            [
+              301.928,
+              -225.772
+            ],
+            [
+              305.116,
+              -253.44
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-minzu",
+        "name": "民族活动中心",
+        "kind": "culture",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_parcel_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_parcel_envelope",
+        "height_m": 14,
+        "height_status": "estimated_placeholder",
+        "floors": 3,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            2540,
+            1465
+          ],
+          [
+            2565,
+            1415
+          ],
+          [
+            2640,
+            1388
+          ],
+          [
+            2720,
+            1405
+          ],
+          [
+            2752,
+            1470
+          ],
+          [
+            2740,
+            1535
+          ],
+          [
+            2670,
+            1570
+          ],
+          [
+            2580,
+            1555
+          ],
+          [
+            2540,
+            1515
+          ],
+          [
+            2540,
+            1465
+          ]
+        ],
+        "description": "图注“民族活动中心”；粗包络含圆形大厅基座与西侧前坪。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [
+          {
+            "poi_name": "南昌工学院少数民族活动中心",
+            "match_type": "alias",
+            "confidence": "high",
+            "note": "图注民族活动中心；高德名“少数民族活动中心”"
+          }
+        ],
+        "color": "#d8d1c2",
+        "centroid_pixel": [
+          2645.4,
+          1479.8
+        ],
+        "centroid_local_m": [
+          362.528,
+          -246.292
+        ],
+        "area_px2": 29897.5,
+        "area_m2_approx": 9140.4
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-minxing",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              380.096,
+              -208.909
+            ],
+            [
+              452.254,
+              -211.822
+            ],
+            [
+              450.878,
+              -175.901
+            ],
+            [
+              378.592,
+              -171.881
+            ],
+            [
+              380.096,
+              -208.909
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-minxing",
+        "name": "敏行楼",
+        "kind": "academic",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 12,
+        "height_status": "estimated_placeholder",
+        "floors": 3,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            2685,
+            1548
+          ],
+          [
+            2815,
+            1545
+          ],
+          [
+            2820,
+            1610
+          ],
+          [
+            2690,
+            1615
+          ],
+          [
+            2685,
+            1548
+          ]
+        ],
+        "description": "图注“敏行楼”。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [],
+        "color": "#d9d6c9",
+        "centroid_pixel": [
+          2752.2,
+          1579.5
+        ],
+        "centroid_local_m": [
+          415.273,
+          -192.116
+        ],
+        "area_px2": 8600.0,
+        "area_m2_approx": 2629.3
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-siqi",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              361.028,
+              -163.292
+            ],
+            [
+              447.154,
+              -167.553
+            ],
+            [
+              446.374,
+              -127.224
+            ],
+            [
+              360.866,
+              -123.526
+            ],
+            [
+              361.028,
+              -163.292
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-siqi",
+        "name": "思齐楼",
+        "kind": "academic",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 12,
+        "height_status": "estimated_placeholder",
+        "floors": 3,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            2660,
+            1630
+          ],
+          [
+            2815,
+            1625
+          ],
+          [
+            2822,
+            1698
+          ],
+          [
+            2668,
+            1702
+          ],
+          [
+            2660,
+            1630
+          ]
+        ],
+        "description": "图注“思齐楼”。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [],
+        "color": "#d9d6c9",
+        "centroid_pixel": [
+          2741.4,
+          1663.7
+        ],
+        "centroid_local_m": [
+          403.951,
+          -145.427
+        ],
+        "area_px2": 11235.0,
+        "area_m2_approx": 3434.9
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-se-complex",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              323.667,
+              -126.744
+            ],
+            [
+              440.56,
+              -134.302
+            ],
+            [
+              448.444,
+              -106.827
+            ],
+            [
+              435.425,
+              -51.375
+            ],
+            [
+              325.494,
+              -46.699
+            ],
+            [
+              309.944,
+              -79.564
+            ],
+            [
+              323.667,
+              -126.744
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-se-complex",
+        "name": "机械加工中心／机械与车辆工程学院（东南实训组团）",
+        "kind": "academic",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_parcel_envelope",
+        "confidence": "low",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_parcel_envelope",
+        "height_m": 16,
+        "height_status": "estimated_placeholder",
+        "floors": 4,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            2600,
+            1695
+          ],
+          [
+            2810,
+            1685
+          ],
+          [
+            2830,
+            1735
+          ],
+          [
+            2818,
+            1835
+          ],
+          [
+            2620,
+            1840
+          ],
+          [
+            2585,
+            1780
+          ],
+          [
+            2600,
+            1695
+          ]
+        ],
+        "description": "图注“机械加工中心”“机械与车辆工程学院”；高德“新能源车辆学院”“综合实训中心”坐标落在同一组团，按低置信别名关联。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [
+          {
+            "poi_name": "南昌工学院新能源车辆学院",
+            "match_type": "speculative-alias",
+            "confidence": "low",
+            "note": "高德坐标与该东南组团吻合，但手绘图标注为“机械与车辆工程学院/机械加工中心”，更名关系待核实"
+          },
+          {
+            "poi_name": "南昌工学院综合实训中心",
+            "match_type": "speculative-alias",
+            "confidence": "low",
+            "note": "高德坐标指向该东南组团；手绘图未标注“综合实训中心”字样，对应关系待核实"
+          }
+        ],
+        "color": "#d9d6c9",
+        "centroid_pixel": [
+          2710.2,
+          1763.0
+        ],
+        "centroid_local_m": [
+          380.329,
+          -90.153
+        ],
+        "area_px2": 33432.5,
+        "area_m2_approx": 10221.1
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-se-stadium",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              215.296,
+              -97.244
+            ],
+            [
+              301.104,
+              -98.739
+            ],
+            [
+              312.075,
+              -74.078
+            ],
+            [
+              302.713,
+              -40.78
+            ],
+            [
+              207.495,
+              -39.122
+            ],
+            [
+              215.296,
+              -97.244
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-se-stadium",
+        "name": "体育场",
+        "kind": "sports-field",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 0,
+        "height_status": "not_applicable",
+        "floors": null,
+        "floors_status": "not_applicable",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            2410,
+            1745
+          ],
+          [
+            2565,
+            1745
+          ],
+          [
+            2590,
+            1790
+          ],
+          [
+            2580,
+            1850
+          ],
+          [
+            2408,
+            1850
+          ],
+          [
+            2410,
+            1745
+          ]
+        ],
+        "description": "图注“体育场”（东南角田径场）。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [
+          {
+            "poi_name": "东南体育场",
+            "match_type": "speculative-alias",
+            "confidence": "low",
+            "note": "图注“体育场”位于东南角；高德“东南体育场”坐标位于校园东北侧，与图示不符，仅作低置信名称关联"
+          }
+        ],
+        "is_flat": true,
+        "surface": "track",
+        "color": "#668d70",
+        "centroid_pixel": [
+          2495.5,
+          1798.2
+        ],
+        "centroid_local_m": [
+          259.241,
+          -68.615
+        ],
+        "area_px2": 18142.5,
+        "area_m2_approx": 5546.6
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-south-gate",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -54.701,
+              -55.542
+            ],
+            [
+              -18.298,
+              -83.788
+            ],
+            [
+              4.611,
+              -90.814
+            ],
+            [
+              33.146,
+              -74.743
+            ],
+            [
+              41.735,
+              -38.996
+            ],
+            [
+              8.16,
+              -25.71
+            ],
+            [
+              -41.281,
+              -28.162
+            ],
+            [
+              -54.701,
+              -55.542
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-south-gate",
+        "name": "南门",
+        "kind": "gate",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 8,
+        "height_status": "estimated_placeholder",
+        "floors": 1,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            1930,
+            1812
+          ],
+          [
+            1990,
+            1762
+          ],
+          [
+            2030,
+            1750
+          ],
+          [
+            2085,
+            1780
+          ],
+          [
+            2108,
+            1845
+          ],
+          [
+            2050,
+            1868
+          ],
+          [
+            1960,
+            1862
+          ],
+          [
+            1930,
+            1812
+          ]
+        ],
+        "description": "图注“南门”（德兴街侧）。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [],
+        "color": "#d8c7a7",
+        "centroid_pixel": [
+          2021.1,
+          1815.0
+        ],
+        "centroid_local_m": [
+          -4.466,
+          -54.772
+        ],
+        "area_px2": 14414.5,
+        "area_m2_approx": 4406.9
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-library",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -218.603,
+              -224.991
+            ],
+            [
+              -162.136,
+              -225.975
+            ],
+            [
+              -146.652,
+              -206.915
+            ],
+            [
+              -149.388,
+              -154.403
+            ],
+            [
+              -168.754,
+              -110.99
+            ],
+            [
+              -225.221,
+              -110.007
+            ],
+            [
+              -231.79,
+              -158.491
+            ],
+            [
+              -225.263,
+              -205.546
+            ],
+            [
+              -218.603,
+              -224.991
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-library",
+        "name": "图书馆",
+        "kind": "library",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 96,
+        "height_status": "estimated_from_reported_floors",
+        "floors": 24,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            1598,
+            1500
+          ],
+          [
+            1700,
+            1500
+          ],
+          [
+            1732,
+            1535
+          ],
+          [
+            1738,
+            1630
+          ],
+          [
+            1712,
+            1708
+          ],
+          [
+            1610,
+            1708
+          ],
+          [
+            1588,
+            1620
+          ],
+          [
+            1590,
+            1535
+          ],
+          [
+            1598,
+            1500
+          ]
+        ],
+        "description": "图注“图书馆”；学校公开资料：新馆 24 层、总面积约 4.5 万平方米；高度按层高 4 m 估算。粗包络含东侧裙房。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [
+          {
+            "poi_name": "南昌工学院图书馆",
+            "match_type": "alias",
+            "confidence": "high",
+            "note": "图注图书馆"
+          }
+        ],
+        "height_basis": "reported_24_floors_estimated_4m_per_floor",
+        "color": "#d8dfdc",
+        "centroid_pixel": [
+          1661.2,
+          1602.3
+        ],
+        "centroid_local_m": [
+          -190.113,
+          -169.012
+        ],
+        "area_px2": 27868.0,
+        "area_m2_approx": 8520.0
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-innovation",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -211.337,
+              -302.434
+            ],
+            [
+              -150.341,
+              -328.347
+            ],
+            [
+              -88.807,
+              -334.942
+            ],
+            [
+              -77.518,
+              -313.048
+            ],
+            [
+              -103.487,
+              -279.46
+            ],
+            [
+              -87.618,
+              -249.363
+            ],
+            [
+              -95.487,
+              -205.045
+            ],
+            [
+              -142.861,
+              -201.459
+            ],
+            [
+              -215.901,
+              -238.845
+            ],
+            [
+              -211.337,
+              -302.434
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-innovation",
+        "name": "创新楼",
+        "kind": "academic",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 16,
+        "height_status": "estimated_placeholder",
+        "floors": 4,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            1595,
+            1360
+          ],
+          [
+            1700,
+            1315
+          ],
+          [
+            1810,
+            1305
+          ],
+          [
+            1835,
+            1345
+          ],
+          [
+            1795,
+            1405
+          ],
+          [
+            1830,
+            1460
+          ],
+          [
+            1825,
+            1540
+          ],
+          [
+            1740,
+            1545
+          ],
+          [
+            1600,
+            1475
+          ],
+          [
+            1595,
+            1360
+          ]
+        ],
+        "description": "图注“创新楼”。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [
+          {
+            "poi_name": "南昌工学院创新楼",
+            "match_type": "alias",
+            "confidence": "high",
+            "note": "图注创新楼"
+          }
+        ],
+        "color": "#d9d6c9",
+        "centroid_pixel": [
+          1720.9,
+          1423.3
+        ],
+        "centroid_local_m": [
+          -145.676,
+          -268.618
+        ],
+        "area_px2": 44300.0,
+        "area_m2_approx": 13543.6
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-zhiyuan",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -97.85,
+              -304.41
+            ],
+            [
+              42.78,
+              -326.188
+            ],
+            [
+              77.388,
+              -290.894
+            ],
+            [
+              90.17,
+              -257.981
+            ],
+            [
+              169.384,
+              -226.225
+            ],
+            [
+              193.238,
+              -193.505
+            ],
+            [
+              179.297,
+              -168.411
+            ],
+            [
+              124.256,
+              -170.214
+            ],
+            [
+              61.65,
+              -202.259
+            ],
+            [
+              1.393,
+              -206.732
+            ],
+            [
+              -66.749,
+              -238.681
+            ],
+            [
+              -107.849,
+              -265.578
+            ],
+            [
+              -97.85,
+              -304.41
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-zhiyuan",
+        "name": "致远楼",
+        "kind": "academic",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 16,
+        "height_status": "estimated_placeholder",
+        "floors": 4,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            1800,
+            1360
+          ],
+          [
+            2050,
+            1325
+          ],
+          [
+            2120,
+            1390
+          ],
+          [
+            2150,
+            1450
+          ],
+          [
+            2300,
+            1510
+          ],
+          [
+            2350,
+            1570
+          ],
+          [
+            2330,
+            1615
+          ],
+          [
+            2230,
+            1610
+          ],
+          [
+            2110,
+            1550
+          ],
+          [
+            2000,
+            1540
+          ],
+          [
+            1870,
+            1480
+          ],
+          [
+            1790,
+            1430
+          ],
+          [
+            1800,
+            1360
+          ]
+        ],
+        "description": "图注“致远楼”；长条形折线教学楼粗包络。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [],
+        "color": "#d9d6c9",
+        "centroid_pixel": [
+          2056.4,
+          1465.3
+        ],
+        "centroid_local_m": [
+          37.362,
+          -248.601
+        ],
+        "area_px2": 79150.0,
+        "area_m2_approx": 24198.2
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-kaiwu",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -184.969,
+              -162.068
+            ],
+            [
+              -144.237,
+              -165.538
+            ],
+            [
+              -141.252,
+              -143.5
+            ],
+            [
+              -147.335,
+              -114.677
+            ],
+            [
+              -186.278,
+              -112.342
+            ],
+            [
+              -192.032,
+              -134.332
+            ],
+            [
+              -184.969,
+              -162.068
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-kaiwu",
+        "name": "开物楼",
+        "kind": "academic",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "low",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 12,
+        "height_status": "estimated_placeholder",
+        "floors": 3,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            1672,
+            1615
+          ],
+          [
+            1745,
+            1610
+          ],
+          [
+            1755,
+            1650
+          ],
+          [
+            1750,
+            1702
+          ],
+          [
+            1680,
+            1705
+          ],
+          [
+            1665,
+            1665
+          ],
+          [
+            1672,
+            1615
+          ]
+        ],
+        "description": "图注“开物楼”；与图书馆裙房相邻。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [],
+        "color": "#d9d6c9",
+        "centroid_pixel": [
+          1711.0,
+          1657.8
+        ],
+        "centroid_local_m": [
+          -166.131,
+          -138.78
+        ],
+        "area_px2": 7407.5,
+        "area_m2_approx": 2264.7
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-zhuoyue",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -259.956,
+              -144.194
+            ],
+            [
+              -209.176,
+              -153.362
+            ],
+            [
+              -200.336,
+              -134.187
+            ],
+            [
+              -205.118,
+              -92.685
+            ],
+            [
+              -223.957,
+              -73.028
+            ],
+            [
+              -265.158,
+              -75.071
+            ],
+            [
+              -270.106,
+              -113.643
+            ],
+            [
+              -259.956,
+              -144.194
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-zhuoyue",
+        "name": "卓越楼",
+        "kind": "academic",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 18,
+        "height_status": "estimated_placeholder",
+        "floors": 4,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            1540,
+            1645
+          ],
+          [
+            1630,
+            1630
+          ],
+          [
+            1650,
+            1665
+          ],
+          [
+            1650,
+            1740
+          ],
+          [
+            1620,
+            1775
+          ],
+          [
+            1545,
+            1770
+          ],
+          [
+            1528,
+            1700
+          ],
+          [
+            1540,
+            1645
+          ]
+        ],
+        "description": "图注“卓越楼”；高德“体育与健康学院”地址指向 T2 卓越楼 8 层，但手绘图将该学院标注在 13 栋，数据源存在矛盾。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [],
+        "color": "#d9d6c9",
+        "centroid_pixel": [
+          1591.5,
+          1703.5
+        ],
+        "centroid_local_m": [
+          -235.181,
+          -112.346
+        ],
+        "area_px2": 14762.5,
+        "area_m2_approx": 4513.3
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-theatre",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -150.193,
+              -137.822
+            ],
+            [
+              -110.016,
+              -141.283
+            ],
+            [
+              -94.489,
+              -117.806
+            ],
+            [
+              -103.853,
+              -98.866
+            ],
+            [
+              -149.845,
+              -102.483
+            ],
+            [
+              -150.193,
+              -137.822
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-theatre",
+        "name": "天工剧院",
+        "kind": "culture",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "low",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 10,
+        "height_status": "estimated_placeholder",
+        "floors": 2,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            1740,
+            1660
+          ],
+          [
+            1812,
+            1655
+          ],
+          [
+            1845,
+            1698
+          ],
+          [
+            1832,
+            1732
+          ],
+          [
+            1748,
+            1724
+          ],
+          [
+            1740,
+            1660
+          ]
+        ],
+        "description": "图注“天工剧院”；图示建筑边界较粗略。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [
+          {
+            "poi_name": "南昌工学院天工剧院",
+            "match_type": "alias",
+            "confidence": "high",
+            "note": "图注天工剧院"
+          }
+        ],
+        "color": "#d8d1c2",
+        "centroid_pixel": [
+          1790.4,
+          1693.7
+        ],
+        "centroid_local_m": [
+          -124.465,
+          -119.666
+        ],
+        "area_px2": 6318.5,
+        "area_m2_approx": 1931.7
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-finance",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -228.754,
+              -103.318
+            ],
+            [
+              -168.754,
+              -110.99
+            ],
+            [
+              -164.554,
+              -85.107
+            ],
+            [
+              -223.766,
+              -74.688
+            ],
+            [
+              -228.754,
+              -103.318
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-finance",
+        "name": "财务中心",
+        "kind": "service",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "low",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 9,
+        "height_status": "estimated_placeholder",
+        "floors": 2,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            1605,
+            1720
+          ],
+          [
+            1712,
+            1708
+          ],
+          [
+            1725,
+            1755
+          ],
+          [
+            1620,
+            1772
+          ],
+          [
+            1605,
+            1720
+          ]
+        ],
+        "description": "图注“财务中心”。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [],
+        "color": "#d9d6c9",
+        "centroid_pixel": [
+          1664.6,
+          1738.9
+        ],
+        "centroid_local_m": [
+          -196.969,
+          -93.461
+        ],
+        "area_px2": 5450.0,
+        "area_m2_approx": 1666.2
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-student-service",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -438.641,
+              -247.668
+            ],
+            [
+              -366.546,
+              -250.028
+            ],
+            [
+              -369.859,
+              -206.894
+            ],
+            [
+              -435.629,
+              -201.883
+            ],
+            [
+              -438.641,
+              -247.668
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-student-service",
+        "name": "学生服务与素质发展中心",
+        "kind": "service",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "low",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 9,
+        "height_status": "estimated_placeholder",
+        "floors": 2,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            1195,
+            1452
+          ],
+          [
+            1325,
+            1450
+          ],
+          [
+            1328,
+            1528
+          ],
+          [
+            1210,
+            1535
+          ],
+          [
+            1195,
+            1452
+          ]
+        ],
+        "description": "图注“学生服务与素质发展中心”；图示标签遮挡，轮廓为低置信粗包络。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [
+          {
+            "poi_name": "南昌工学院学生服务与素质发展中心",
+            "match_type": "alias",
+            "confidence": "high",
+            "note": "图注同名"
+          }
+        ],
+        "color": "#d9d6c9",
+        "centroid_pixel": [
+          1263.7,
+          1490.7
+        ],
+        "centroid_local_m": [
+          -403.054,
+          -226.938
+        ],
+        "area_px2": 10022.5,
+        "area_m2_approx": 3064.1
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-lanhui",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -443.614,
+              -204.505
+            ],
+            [
+              -373.18,
+              -206.836
+            ],
+            [
+              -375.556,
+              -167.033
+            ],
+            [
+              -387.729,
+              -138.103
+            ],
+            [
+              -437.681,
+              -136.129
+            ],
+            [
+              -446.568,
+              -174.08
+            ],
+            [
+              -443.614,
+              -204.505
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-lanhui",
+        "name": "兰蕙楼 29栋",
+        "kind": "dorm",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 22,
+        "height_status": "estimated_placeholder",
+        "floors": 6,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            1195,
+            1530
+          ],
+          [
+            1322,
+            1528
+          ],
+          [
+            1326,
+            1600
+          ],
+          [
+            1310,
+            1652
+          ],
+          [
+            1220,
+            1654
+          ],
+          [
+            1196,
+            1585
+          ],
+          [
+            1195,
+            1530
+          ]
+        ],
+        "description": "图注“兰蕙楼 29栋”。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [
+          {
+            "poi_name": "南昌工学院兰蕙楼",
+            "match_type": "alias",
+            "confidence": "high",
+            "note": "图注兰蕙楼29栋"
+          },
+          {
+            "poi_name": "南昌工学院29号楼",
+            "match_type": "speculative-alias",
+            "confidence": "low",
+            "note": "高德“29号楼”坐标位于校园北部，与图注“兰蕙楼29栋”不一致，仅作低置信名称关联"
+          }
+        ],
+        "color": "#d8dfdc",
+        "centroid_pixel": [
+          1261.7,
+          1587.8
+        ],
+        "centroid_local_m": [
+          -410.362,
+          -173.141
+        ],
+        "area_px2": 14772.5,
+        "area_m2_approx": 4516.4
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-heshun",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -433.382,
+              -149.458
+            ],
+            [
+              -386.199,
+              -151.384
+            ],
+            [
+              -388.022,
+              -111.59
+            ],
+            [
+              -397.601,
+              -100.378
+            ],
+            [
+              -432.051,
+              -98.674
+            ],
+            [
+              -439.019,
+              -124.508
+            ],
+            [
+              -433.382,
+              -149.458
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-heshun",
+        "name": "和顺楼 30栋",
+        "kind": "dorm",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 22,
+        "height_status": "estimated_placeholder",
+        "floors": 6,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            1225,
+            1630
+          ],
+          [
+            1310,
+            1628
+          ],
+          [
+            1315,
+            1700
+          ],
+          [
+            1300,
+            1720
+          ],
+          [
+            1238,
+            1722
+          ],
+          [
+            1220,
+            1675
+          ],
+          [
+            1225,
+            1630
+          ]
+        ],
+        "description": "图注“和顺楼 30栋”。",
+        "label_visible_in_3d": false,
+        "poi_aliases": [],
+        "color": "#d8dfdc",
+        "centroid_pixel": [
+          1268.5,
+          1673.6
+        ],
+        "centroid_local_m": [
+          -412.083,
+          -125.773
+        ],
+        "area_px2": 7877.5,
+        "area_m2_approx": 2408.3
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-songzhu",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -436.034,
+              -102.47
+            ],
+            [
+              -390.448,
+              -104.921
+            ],
+            [
+              -391.781,
+              -64.583
+            ],
+            [
+              -403.02,
+              -53.342
+            ],
+            [
+              -436.427,
+              -51.103
+            ],
+            [
+              -443.332,
+              -77.491
+            ],
+            [
+              -436.034,
+              -102.47
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-songzhu",
+        "name": "松竹楼 31栋",
+        "kind": "dorm",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 22,
+        "height_status": "estimated_placeholder",
+        "floors": 6,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            1230,
+            1715
+          ],
+          [
+            1312,
+            1712
+          ],
+          [
+            1318,
+            1785
+          ],
+          [
+            1300,
+            1805
+          ],
+          [
+            1240,
+            1808
+          ],
+          [
+            1222,
+            1760
+          ],
+          [
+            1230,
+            1715
+          ]
+        ],
+        "description": "图注“松竹楼 31栋”。",
+        "label_visible_in_3d": false,
+        "poi_aliases": [],
+        "color": "#d8dfdc",
+        "centroid_pixel": [
+          1271.0,
+          1758.7
+        ],
+        "centroid_local_m": [
+          -416.1,
+          -78.662
+        ],
+        "area_px2": 7914.0,
+        "area_m2_approx": 2419.5
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-stadium",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -315.113,
+              -192.937
+            ],
+            [
+              -285.941,
+              -182.4
+            ],
+            [
+              -271.816,
+              -146.749
+            ],
+            [
+              -273.428,
+              -113.585
+            ],
+            [
+              -295.287,
+              -77.308
+            ],
+            [
+              -329.117,
+              -61.808
+            ],
+            [
+              -358.95,
+              -76.199
+            ],
+            [
+              -371.414,
+              -111.879
+            ],
+            [
+              -364.821,
+              -145.129
+            ],
+            [
+              -345.494,
+              -178.601
+            ],
+            [
+              -315.113,
+              -192.937
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-stadium",
+        "name": "天工体育馆（天工体育场）",
+        "kind": "sports-field",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_parcel_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_parcel_envelope",
+        "height_m": 0,
+        "height_status": "not_applicable",
+        "floors": null,
+        "floors_status": "not_applicable",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            1430,
+            1555
+          ],
+          [
+            1485,
+            1575
+          ],
+          [
+            1518,
+            1640
+          ],
+          [
+            1522,
+            1700
+          ],
+          [
+            1490,
+            1765
+          ],
+          [
+            1432,
+            1792
+          ],
+          [
+            1375,
+            1765
+          ],
+          [
+            1345,
+            1700
+          ],
+          [
+            1350,
+            1640
+          ],
+          [
+            1378,
+            1580
+          ],
+          [
+            1430,
+            1555
+          ]
+        ],
+        "description": "图注“天工体育馆（新生报到处）”，绘制为椭圆田径场；高德“天工体育场”按同一场地匹配。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [
+          {
+            "poi_name": "天工体育场",
+            "match_type": "alias",
+            "confidence": "high",
+            "note": "图注“天工体育馆（新生报到处）”；高德名为“天工体育场”，同一田径场"
+          }
+        ],
+        "is_flat": true,
+        "surface": "track",
+        "color": "#668d70",
+        "centroid_pixel": [
+          1433.4,
+          1673.4
+        ],
+        "centroid_local_m": [
+          -320.776,
+          -127.424
+        ],
+        "area_px2": 31200.0,
+        "area_m2_approx": 9538.7
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-b9",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -414.631,
+              -480.034
+            ],
+            [
+              -295.48,
+              -483.213
+            ],
+            [
+              -297.517,
+              -451.147
+            ],
+            [
+              -416.242,
+              -446.87
+            ],
+            [
+              -414.631,
+              -480.034
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-b9",
+        "name": "9栋",
+        "kind": "dorm",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 16,
+        "height_status": "estimated_placeholder",
+        "floors": 5,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            1190,
+            1032
+          ],
+          [
+            1405,
+            1030
+          ],
+          [
+            1408,
+            1088
+          ],
+          [
+            1194,
+            1092
+          ],
+          [
+            1190,
+            1032
+          ]
+        ],
+        "description": "图注“9栋”。",
+        "label_visible_in_3d": false,
+        "poi_aliases": [],
+        "color": "#d8dfdc",
+        "centroid_pixel": [
+          1298.6,
+          1060.5
+        ],
+        "centroid_local_m": [
+          -356.305,
+          -465.317
+        ],
+        "area_px2": 12666.0,
+        "area_m2_approx": 3872.4
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-b10",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -418.456,
+              -446.832
+            ],
+            [
+              -297.645,
+              -450.04
+            ],
+            [
+              -300.746,
+              -413.537
+            ],
+            [
+              -420.578,
+              -409.241
+            ],
+            [
+              -418.456,
+              -446.832
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-b10",
+        "name": "10栋",
+        "kind": "dorm",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 16,
+        "height_status": "estimated_placeholder",
+        "floors": 5,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            1190,
+            1092
+          ],
+          [
+            1408,
+            1090
+          ],
+          [
+            1410,
+            1156
+          ],
+          [
+            1194,
+            1160
+          ],
+          [
+            1190,
+            1092
+          ]
+        ],
+        "description": "图注“10栋”。",
+        "label_visible_in_3d": false,
+        "poi_aliases": [],
+        "color": "#d8dfdc",
+        "centroid_pixel": [
+          1300.0,
+          1124.5
+        ],
+        "centroid_local_m": [
+          -359.658,
+          -429.93
+        ],
+        "area_px2": 14548.0,
+        "area_m2_approx": 4447.8
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-b11",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -422.919,
+              -408.096
+            ],
+            [
+              -301.001,
+              -411.324
+            ],
+            [
+              -304.612,
+              -370.394
+            ],
+            [
+              -425.551,
+              -366.079
+            ],
+            [
+              -422.919,
+              -408.096
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-b11",
+        "name": "11栋",
+        "kind": "dorm",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 16,
+        "height_status": "estimated_placeholder",
+        "floors": 5,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            1190,
+            1162
+          ],
+          [
+            1410,
+            1160
+          ],
+          [
+            1412,
+            1234
+          ],
+          [
+            1194,
+            1238
+          ],
+          [
+            1190,
+            1162
+          ]
+        ],
+        "description": "图注“11栋”。",
+        "label_visible_in_3d": false,
+        "poi_aliases": [],
+        "color": "#d8dfdc",
+        "centroid_pixel": [
+          1301.0,
+          1198.5
+        ],
+        "centroid_local_m": [
+          -363.792,
+          -388.995
+        ],
+        "area_px2": 16434.0,
+        "area_m2_approx": 5024.3
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-b12",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -427.765,
+              -366.04
+            ],
+            [
+              -304.739,
+              -369.287
+            ],
+            [
+              -308.35,
+              -328.357
+            ],
+            [
+              -430.269,
+              -325.13
+            ],
+            [
+              -427.765,
+              -366.04
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-b12",
+        "name": "12栋",
+        "kind": "dorm",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 16,
+        "height_status": "estimated_placeholder",
+        "floors": 5,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            1190,
+            1238
+          ],
+          [
+            1412,
+            1236
+          ],
+          [
+            1414,
+            1310
+          ],
+          [
+            1194,
+            1312
+          ],
+          [
+            1190,
+            1238
+          ]
+        ],
+        "description": "图注“12栋”。",
+        "label_visible_in_3d": false,
+        "poi_aliases": [],
+        "color": "#d8dfdc",
+        "centroid_pixel": [
+          1302.5,
+          1273.9
+        ],
+        "centroid_local_m": [
+          -367.781,
+          -347.234
+        ],
+        "area_px2": 16360.0,
+        "area_m2_approx": 5001.7
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-b13-pe",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -427.138,
+              -323.527
+            ],
+            [
+              -307.924,
+              -327.26
+            ],
+            [
+              -309.492,
+              -289.679
+            ],
+            [
+              -429.323,
+              -285.384
+            ],
+            [
+              -427.138,
+              -323.527
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-b13-pe",
+        "name": "13栋 体育与健康学院",
+        "kind": "academic",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 16,
+        "height_status": "estimated_placeholder",
+        "floors": 4,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            1200,
+            1315
+          ],
+          [
+            1415,
+            1312
+          ],
+          [
+            1420,
+            1380
+          ],
+          [
+            1204,
+            1384
+          ],
+          [
+            1200,
+            1315
+          ]
+        ],
+        "description": "图注“13栋 体育与健康学院”。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [
+          {
+            "poi_name": "南昌工学院体育与健康学院",
+            "match_type": "alias",
+            "confidence": "high",
+            "note": "图注13栋 体育与健康学院；但高德 POI 坐标落在卓越楼，位置矛盾"
+          }
+        ],
+        "color": "#d9d6c9",
+        "centroid_pixel": [
+          1309.5,
+          1347.8
+        ],
+        "centroid_local_m": [
+          -368.613,
+          -306.442
+        ],
+        "area_px2": 14777.5,
+        "area_m2_approx": 4517.8
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "bld-b14-em",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -426.639,
+              -279.908
+            ],
+            [
+              -301.953,
+              -283.184
+            ],
+            [
+              -304.413,
+              -237.856
+            ],
+            [
+              -429.781,
+              -233.464
+            ],
+            [
+              -426.639,
+              -279.908
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "id": "bld-b14-em",
+        "name": "14栋 经济与管理学院",
+        "kind": "academic",
+        "source": "2026_handdrawn_map",
+        "sourceBaseMapId": "nanchang-2026-handdrawn",
+        "digitization_method": "manual_visual_trace_affine_v1",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "confidence": "medium",
+        "review_status": "requires_manual_review",
+        "footprint_scope": "coarse_roof_envelope",
+        "height_m": 16,
+        "height_status": "estimated_placeholder",
+        "floors": 4,
+        "floors_status": "estimated_placeholder",
+        "floor_height_basis": "demo_placeholder_not_surveyed",
+        "source_pixel_geometry": [
+          [
+            1210,
+            1394
+          ],
+          [
+            1435,
+            1392
+          ],
+          [
+            1440,
+            1474
+          ],
+          [
+            1214,
+            1478
+          ],
+          [
+            1210,
+            1394
+          ]
+        ],
+        "description": "图注“14栋 经济与管理学院”。",
+        "label_visible_in_3d": true,
+        "poi_aliases": [
+          {
+            "poi_name": "南昌工学院创意与管理学院",
+            "match_type": "speculative-alias",
+            "confidence": "low",
+            "note": "图注为经济与管理学院；高德名“创意与管理学院”，更名关系待核实"
+          }
+        ],
+        "color": "#d9d6c9",
+        "centroid_pixel": [
+          1324.3,
+          1434.5
+        ],
+        "centroid_local_m": [
+          -365.947,
+          -258.576
+        ],
+        "area_px2": 18730.0,
+        "area_m2_approx": 5726.2
+      }
+    }
+  ]
+}

@@ -1,0 +1,136 @@
+{
+ "type": "FeatureCollection",
+ "name": "osm-institutions-campus-local-2026-12-20",
+ "crs_note": "campus-local metres",
+ "attribution": "© OpenStreetMap contributors",
+ "license": "ODbL-1.0",
+ "source": "OpenStreetMap Overpass API export 2026-12-19T16:08:46Z",
+ "query_bbox_wgs84": [
+  115.735,
+  28.598,
+  115.78,
+  28.625
+ ],
+ "features": [
+  {
+   "type": "Feature",
+   "id": "way/317065457",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       1950.483,
+       331.912
+      ],
+      [
+       1944.247,
+       414.789
+      ],
+      [
+       2075.316,
+       485.287
+      ],
+      [
+       2086.97,
+       515.137
+      ],
+      [
+       1943.871,
+       551.791
+      ],
+      [
+       1857.755,
+       554.81
+      ],
+      [
+       1835.525,
+       529.273
+      ],
+      [
+       1878.755,
+       319.531
+      ],
+      [
+       1950.483,
+       331.912
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/317065457",
+    "name": null,
+    "osm_tags": {
+     "amenity": "university",
+     "education": "university"
+    },
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1023100301",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -401.385,
+       36.55
+      ],
+      [
+       814.069,
+       54.12
+      ],
+      [
+       831.267,
+       82.776
+      ],
+      [
+       823.175,
+       557.295
+      ],
+      [
+       779.644,
+       615.387
+      ],
+      [
+       -365.399,
+       619.306
+      ],
+      [
+       -409.539,
+       582.466
+      ],
+      [
+       -419.822,
+       50.996
+      ],
+      [
+       -401.385,
+       36.55
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1023100301",
+    "name": "南昌医学院（九龙湖校区）",
+    "osm_tags": {
+     "amenity": "university",
+     "education": "university",
+     "name": "南昌医学院（九龙湖校区）",
+     "website": "https://www.ncmc.edu.cn/"
+    },
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  }
+ ]
+}

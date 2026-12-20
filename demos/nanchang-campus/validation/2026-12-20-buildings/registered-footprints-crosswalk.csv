@@ -1,0 +1,79 @@
+﻿r_code,v1_id,v1_name,v1_kind,v1_area_m2,v2_ids,v2_count
+R01,bld-admin,行政楼,admin,1318.0,bld-admin,1
+R02,bld-intl,国际交流中心,service,5926.9,bld-intl-1;bld-intl-2;bld-intl-3,3
+R03,bld-hospital,校医院,service,5293.0,bld-hospital,1
+R04,bld-wenguan,文管实训中心,academic,5016.7,bld-wenguan;bld-wenguan-east,2
+R05,bld-nanshi-gate,南应师大门,gate,813.2,bld-nanshi-gate,1
+R06,bld-zonghe-lab,综合实验中心,academic,15241.4,bld-zonghe-lab-1;bld-zonghe-lab-2;bld-zonghe-lab-3;bld-zonghe-lab-4,4
+R07,bld-west1,西1栋,dorm,905.5,bld-west1,1
+R08,bld-west2,西2栋,dorm,816.9,bld-west2,1
+R09,bld-west3,西3栋,dorm,905.6,REMOVED/MERGED,0
+R10,bld-west4,西4栋,dorm,958.7,REMOVED/MERGED,0
+R11,bld-west5,西5栋,dorm,5178.2,bld-west5,1
+R12,bld-west6,西6栋,dorm,5011.1,bld-canteen4,1
+R13,bld-canteen4,第四食堂,dining,5047.6,bld-canteen4,1
+R14,bld-teach,教学楼,academic,14620.9,bld-teach-1;bld-teach-2;bld-teach-3,3
+R15,bld-gym-student,体育馆（学生活动中心）,sports,13520.7,bld-gym-student,1
+R16,bld-shiji-plaza,世纪广场,plaza,5640.6,bld-shiji-plaza,1
+R17,bld-volleyball,排球场,sports-field,4066.2,bld-volleyball,1
+R18,bld-bowen-plaza,博文广场,plaza,3110.8,bld-bowen-plaza,1
+R19,bld-canteen3,第三食堂,dining,5978.6,bld-canteen3,1
+R20,bld-b28,28栋,dorm,1289.4,bld-b28,1
+R21,bld-b26,26栋,dorm,2189.3,bld-b26,1
+R22,bld-b25,25栋,dorm,2255.5,bld-b25,1
+R23,bld-b24,24栋,dorm,1735.2,bld-b24,1
+R24,bld-b22,22栋,dorm,2215.7,bld-b22,1
+R25,bld-b19,19栋,dorm,2335.1,bld-b19,1
+R26,bld-b17,17栋,dorm,2474.0,bld-b17,1
+R27,bld-b15,15栋,dorm,2924.9,bld-b15,1
+R28,bld-b8,8栋,building,3155.4,bld-b8,1
+R29,bld-b27-art,27栋 艺术与传媒设计学院,academic,2740.9,bld-b27-art,1
+R30,bld-b23,23栋 南昌工学院创业之家,academic,2311.2,bld-b23,1
+R31,bld-b21-marx,21栋 马克思主义学院,academic,4003.1,bld-b21-marx,1
+R32,bld-b20-ai,20栋 信息与人工智能学院,academic,3625.0,bld-b20-ai,1
+R33,bld-b18-mech,18栋 机械与车辆工程学院,academic,3245.0,bld-b18-mech,1
+R34,bld-b16-edu,16栋 教育学院,academic,3103.1,bld-b16-edu,1
+R35,bld-b7-env,7栋 建筑与环境工程学院,academic,3326.3,bld-b7-env,1
+R36,bld-liya-gym,利亚健身房,service,5743.1,bld-liya-gym-west;bld-liya-gym-east,2
+R37,bld-tiangonglan,天工蓝学习中心,academic,15310.5,bld-tiangonglan,1
+R38,bld-north-gate,北门,gate,2369.0,bld-north-gate,1
+R39,bld-canteen5,第五食堂,dining,12245.9,bld-canteen5,1
+R40,bld-canteen-complex,第一食堂·第二食堂·田园餐厅,dining,17479.7,bld-tianyuan;bld-canteen1;bld-canteen2;bld-canteen1-annex,4
+R41,bld-b1,1栋,dorm,5130.0,bld-b1,1
+R42,bld-b2,2栋,dorm,7744.2,bld-b2,1
+R43,bld-b3,3栋,dorm,6683.4,bld-b3,1
+R44,bld-b4,4栋,dorm,5963.2,bld-b4,1
+R45,bld-duxing,笃行楼,academic,8311.2,bld-duxing,1
+R46,bld-ne-stadium,东北体育场,sports-field,10678.5,bld-ne-stadium,1
+R47,bld-east-gate,东门,gate,2064.7,bld-east-gate,1
+R48,bld-museum,中国工艺美术大师博物馆,culture,7747.6,bld-museum,1
+R49,bld-tiangong-academy,天工书院,academic,4534.7,bld-tiangong-academy,1
+R50,bld-boya-plaza,博雅广场,plaza,4329.9,bld-boya-plaza,1
+R51,bld-zhongxin,忠信楼,academic,7745.6,bld-zhongxin,1
+R52,bld-zhishan,至善楼,academic,6930.4,bld-zhishan,1
+R53,bld-mingde,明德楼,academic,6216.2,bld-mingde,1
+R54,bld-mingzhi,明志楼,academic,6672.5,bld-mingzhi,1
+R55,bld-minzu,民族活动中心,culture,9140.4,bld-minzu,1
+R56,bld-minxing,敏行楼,academic,2629.3,bld-minxing,1
+R57,bld-siqi,思齐楼,academic,3434.9,bld-siqi,1
+R58,bld-se-complex,机械加工中心／机械与车辆工程学院（东南实训组团）,academic,10221.1,bld-se-complex-1;bld-se-complex-2,2
+R59,bld-se-stadium,体育场,sports-field,5546.6,bld-se-stadium,1
+R60,bld-south-gate,南门,gate,4406.9,bld-south-gate,1
+R61,bld-library,图书馆,library,8520.0,bld-library,1
+R62,bld-innovation,创新楼,academic,13543.6,bld-innovation,1
+R63,bld-zhiyuan,致远楼,academic,24198.2,bld-zhiyuan,1
+R64,bld-kaiwu,开物楼,academic,2264.7,REMOVED/MERGED,0
+R65,bld-zhuoyue,卓越楼,academic,4513.3,bld-zhuoyue,1
+R66,bld-theatre,天工剧院,culture,1931.7,bld-theatre,1
+R67,bld-finance,财务中心,service,1666.2,bld-finance,1
+R68,bld-student-service,学生服务与素质发展中心,service,3064.1,bld-student-service,1
+R69,bld-lanhui,兰蕙楼 29栋,dorm,4516.4,bld-lanhui,1
+R70,bld-heshun,和顺楼 30栋,dorm,2408.3,bld-heshun,1
+R71,bld-songzhu,松竹楼 31栋,dorm,2419.5,bld-songzhu,1
+R72,bld-stadium,天工体育馆（天工体育场）,sports-field,9538.7,bld-stadium,1
+R73,bld-b9,9栋,dorm,3872.4,bld-b9,1
+R74,bld-b10,10栋,dorm,4447.8,bld-b10,1
+R75,bld-b11,11栋,dorm,5024.3,bld-b11,1
+R76,bld-b12,12栋,dorm,5001.7,bld-b12,1
+R77,bld-b13-pe,13栋 体育与健康学院,academic,4517.8,bld-b13-pe,1
+R78,bld-b14-em,14栋 经济与管理学院,academic,5726.2,bld-b14-em,1

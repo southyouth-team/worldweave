@@ -1,0 +1,31 @@
+{
+  "schemaVersion": "1.0.0",
+  "kind": "scene-base-map-transform",
+  "createdAt": "2026-12-19T15:00:00Z",
+  "note": "Display-only transform from campus-local metric to Three.js scene coordinates. Persisted separately from registration.",
+  "campusLocalFrame": {
+    "originWgs84": [
+      115.755,
+      28.61
+    ],
+    "axes": {
+      "x": "east",
+      "y": "south"
+    },
+    "unit": "metre"
+  },
+  "scene": {
+    "unitsPerMeter": 0.13,
+    "centerWgs84": [
+      115.75272138,
+      28.61380399
+    ],
+    "centerLocalMeters": [
+      -218.4,
+      -423.8
+    ],
+    "convention": "sceneX = (localX - centerX) * unitsPerMeter; sceneZ = (localY - centerY) * unitsPerMeter; Y is height (up). X=east, Z=south (campus-local x right, y down mapped directly to X/Z); screen north is -Z with the default aerial camera.",
+    "verticalExaggeration": 3.0,
+    "verticalExaggerationNote": "Display-only massing exaggeration for readability; planar positions unaffected. Building heights remain estimated placeholders."
+  }
+}

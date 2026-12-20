@@ -1,0 +1,79 @@
+﻿v1_id,v1_name,v1_kind,v1_area_m2,v1_centroid_x,v1_centroid_y,action,v2_ids,reason
+bld-admin,行政楼,admin,1318.0,-881.9,-764.4,moved_reshaped,bld-admin,质心移动 14.6 m，面积 1318→1320 m²（1.00×）；按影像/Overture 逐栋校正。
+bld-intl,国际交流中心,service,5926.9,-796.8,-778.0,split,bld-intl-1;bld-intl-2;bld-intl-3,大包络/合并体拆为 3 栋真实单体建筑。
+bld-hospital,校医院,service,5293.0,-664.2,-773.1,moved_reshaped,bld-hospital,质心移动 49.5 m，面积 5293→1392 m²（0.26×）；按影像/Overture 逐栋校正。
+bld-wenguan,文管实训中心,academic,5016.7,-496.5,-773.2,split,bld-wenguan;bld-wenguan-east,大包络/合并体拆为 2 栋真实单体建筑。
+bld-nanshi-gate,南应师大门,gate,813.2,-554.3,-792.4,moved_reshaped,bld-nanshi-gate,质心移动 36.1 m，面积 813→672 m²（0.83×）；按影像/Overture 逐栋校正。
+bld-zonghe-lab,综合实验中心,academic,15241.4,-875.1,-558.0,split,bld-zonghe-lab-1;bld-zonghe-lab-2;bld-zonghe-lab-3;bld-zonghe-lab-4,大包络/合并体拆为 4 栋真实单体建筑。
+bld-west1,西1栋,dorm,905.5,-802.6,-613.3,moved_reshaped,bld-west1,质心移动 17.2 m，面积 906→143 m²（0.16×）；按影像/Overture 逐栋校正。
+bld-west2,西2栋,dorm,816.9,-806.1,-582.6,moved_reshaped,bld-west2,质心移动 12.8 m，面积 817→141 m²（0.17×）；按影像/Overture 逐栋校正。
+bld-west3,西3栋,dorm,905.6,-810.1,-548.0,removed_pending,,卫星影像该处为绿地/树林与小路，未见建筑；手绘包络与影像不符，移出渲染并列入待确认。
+bld-west4,西4栋,dorm,958.7,-813.6,-508.4,removed_pending,,卫星影像该处为绿地/树林与小路，未见建筑；手绘包络与影像不符，移出渲染并列入待确认。
+bld-west5,西5栋,dorm,5178.2,-874.6,-452.5,moved_reshaped,bld-west5,质心移动 18.7 m，面积 5178→3386 m²（0.65×）；按影像/Overture 逐栋校正。
+bld-west6,西6栋,dorm,5011.1,-877.2,-405.6,moved_reshaped,bld-canteen4,质心移动 25.2 m，面积 5011→5356 m²（1.07×）；按影像/Overture 逐栋校正。
+bld-canteen4,第四食堂,dining,5047.6,-893.7,-343.5,moved_reshaped,bld-canteen4,质心移动 42.7 m，面积 5048→5356 m²（1.06×）；按影像/Overture 逐栋校正。
+bld-teach,教学楼,academic,14620.9,-559.4,-421.3,split,bld-teach-1;bld-teach-2;bld-teach-3,大包络/合并体拆为 3 栋真实单体建筑。
+bld-gym-student,体育馆（学生活动中心）,sports,13520.7,-566.3,-181.0,moved_reshaped,bld-gym-student,质心移动 59.6 m，面积 13521→5168 m²（0.38×）；按影像/Overture 逐栋校正。
+bld-shiji-plaza,世纪广场,plaza,5640.6,-562.3,-519.9,moved_reshaped,bld-shiji-plaza,质心移动 70.3 m，面积 5641→5479 m²（0.97×）；按影像/Overture 逐栋校正。
+bld-volleyball,排球场,sports-field,4066.2,-459.3,-668.1,moved_reshaped,bld-volleyball,质心移动 16.2 m，面积 4066→3332 m²（0.82×）；按影像/Overture 逐栋校正。
+bld-bowen-plaza,博文广场,plaza,3110.8,-407.5,-522.0,kept,bld-bowen-plaza,保留旧包络（低置信/非建筑要素维持原样）。
+bld-canteen3,第三食堂,dining,5978.6,-441.2,-759.9,moved_reshaped,bld-canteen3,质心移动 8.1 m，面积 5979→4725 m²（0.79×）；按影像/Overture 逐栋校正。
+bld-b28,28栋,dorm,1289.4,-347.6,-787.5,moved_reshaped,bld-b28,质心移动 0.4 m，面积 1289→2722 m²（2.11×）；按影像/Overture 逐栋校正。
+bld-b26,26栋,dorm,2189.3,-352.9,-708.2,moved_reshaped,bld-b26,质心移动 6.5 m，面积 2189→2808 m²（1.28×）；按影像/Overture 逐栋校正。
+bld-b25,25栋,dorm,2255.5,-357.2,-665.8,moved_reshaped,bld-b25,质心移动 9.8 m，面积 2255→3110 m²（1.38×）；按影像/Overture 逐栋校正。
+bld-b24,24栋,dorm,1735.2,-277.1,-789.3,moved_reshaped,bld-b24,质心移动 19.8 m，面积 1735→1404 m²（0.81×）；按影像/Overture 逐栋校正。
+bld-b22,22栋,dorm,2215.7,-282.1,-708.6,moved_reshaped,bld-b22,质心移动 22.6 m，面积 2216→1664 m²（0.75×）；按影像/Overture 逐栋校正。
+bld-b19,19栋,dorm,2335.1,-199.6,-749.2,moved_reshaped,bld-b19,质心移动 19.4 m，面积 2335→1485 m²（0.64×）；按影像/Overture 逐栋校正。
+bld-b17,17栋,dorm,2474.0,-202.9,-709.1,moved_reshaped,bld-b17,质心移动 19.6 m，面积 2474→1760 m²（0.71×）；按影像/Overture 逐栋校正。
+bld-b15,15栋,dorm,2924.9,-85.9,-704.6,moved_reshaped,bld-b15,质心移动 42.5 m，面积 2925→2575 m²（0.88×）；按影像/Overture 逐栋校正。
+bld-b8,8栋,building,3155.4,8.6,-658.5,moved_reshaped,bld-b8,质心移动 11.0 m，面积 3155→2755 m²（0.87×）；按影像/Overture 逐栋校正。
+bld-b27-art,27栋 艺术与传媒设计学院,academic,2740.9,-348.3,-753.8,moved_reshaped,bld-b27-art,质心移动 4.2 m，面积 2741→2765 m²（1.01×）；按影像/Overture 逐栋校正。
+bld-b23,23栋 南昌工学院创业之家,academic,2311.2,-277.6,-749.6,moved_reshaped,bld-b23,质心移动 18.5 m，面积 2311→1560 m²（0.67×）；按影像/Overture 逐栋校正。
+bld-b21-marx,21栋 马克思主义学院,academic,4003.1,-295.0,-660.9,moved_reshaped,bld-b21-marx,质心移动 31.3 m，面积 4003→1612 m²（0.40×）；按影像/Overture 逐栋校正。
+bld-b20-ai,20栋 信息与人工智能学院,academic,3625.0,-209.9,-787.1,moved_reshaped,bld-b20-ai,质心移动 10.9 m，面积 3625→2035 m²（0.56×）；按影像/Overture 逐栋校正。
+bld-b18-mech,18栋 机械与车辆工程学院,academic,3245.0,-207.4,-662.4,moved_reshaped,bld-b18-mech,质心移动 7.4 m，面积 3245→1870 m²（0.58×）；按影像/Overture 逐栋校正。
+bld-b16-edu,16栋 教育学院,academic,3103.1,-86.6,-668.3,moved_reshaped,bld-b16-edu,质心移动 38.1 m，面积 3103→2575 m²（0.83×）；按影像/Overture 逐栋校正。
+bld-b7-env,7栋 建筑与环境工程学院,academic,3326.3,10.0,-696.2,moved_reshaped,bld-b7-env,质心移动 23.2 m，面积 3326→2697 m²（0.81×）；按影像/Overture 逐栋校正。
+bld-liya-gym,利亚健身房,service,5743.1,-74.1,-776.6,split,bld-liya-gym-west;bld-liya-gym-east,大包络/合并体拆为 2 栋真实单体建筑。
+bld-tiangonglan,天工蓝学习中心,academic,15310.5,-398.2,-571.6,moved_reshaped,bld-tiangonglan,质心移动 31.9 m，面积 15310→13870 m²（0.91×）；按影像/Overture 逐栋校正。
+bld-north-gate,北门,gate,2369.0,-119.5,-814.1,kept,bld-north-gate,保留旧包络（低置信/非建筑要素维持原样）。
+bld-canteen5,第五食堂,dining,12245.9,130.2,-804.8,moved_reshaped,bld-canteen5,质心移动 61.3 m，面积 12246→5472 m²（0.45×）；按影像/Overture 逐栋校正。
+bld-canteen-complex,第一食堂·第二食堂·田园餐厅,dining,17479.7,154.1,-657.6,split,bld-tianyuan;bld-canteen1;bld-canteen2;bld-canteen1-annex,大包络/合并体拆为 4 栋真实单体建筑。
+bld-b1,1栋,dorm,5130.0,319.3,-790.5,moved_reshaped,bld-b1,质心移动 76.8 m，面积 5130→3257 m²（0.63×）；按影像/Overture 逐栋校正。
+bld-b2,2栋,dorm,7744.2,310.8,-747.3,moved_reshaped,bld-b2,质心移动 67.6 m，面积 7744→3809 m²（0.49×）；按影像/Overture 逐栋校正。
+bld-b3,3栋,dorm,6683.4,295.6,-698.2,moved_reshaped,bld-b3,质心移动 50.2 m，面积 6683→3754 m²（0.56×）；按影像/Overture 逐栋校正。
+bld-b4,4栋,dorm,5963.2,284.3,-660.0,moved_reshaped,bld-b4,质心移动 40.4 m，面积 5963→3864 m²（0.65×）；按影像/Overture 逐栋校正。
+bld-duxing,笃行楼,academic,8311.2,367.2,-562.6,moved_reshaped,bld-duxing,质心移动 52.2 m，面积 8311→2907 m²（0.35×）；按影像/Overture 逐栋校正。
+bld-ne-stadium,东北体育场,sports-field,10678.5,442.2,-698.4,moved_reshaped,bld-ne-stadium,质心移动 43.0 m，面积 10679→18700 m²（1.75×）；按影像/Overture 逐栋校正。
+bld-east-gate,东门,gate,2064.7,471.1,-468.6,kept,bld-east-gate,保留旧包络（低置信/非建筑要素维持原样）。
+bld-museum,中国工艺美术大师博物馆,culture,7747.6,248.3,-462.6,moved_reshaped,bld-museum,质心移动 20.6 m，面积 7748→2100 m²（0.27×）；按影像/Overture 逐栋校正。
+bld-tiangong-academy,天工书院,academic,4534.7,169.2,-362.9,moved_reshaped,bld-tiangong-academy,质心移动 6.0 m，面积 4535→4891 m²（1.08×）；按影像/Overture 逐栋校正。
+bld-boya-plaza,博雅广场,plaza,4329.9,357.6,-462.8,kept,bld-boya-plaza,保留旧包络（低置信/非建筑要素维持原样）。
+bld-zhongxin,忠信楼,academic,7745.6,363.1,-411.8,moved_reshaped,bld-zhongxin,质心移动 63.2 m，面积 7746→615 m²（0.08×）；按影像/Overture 逐栋校正。
+bld-zhishan,至善楼,academic,6930.4,347.7,-342.5,moved_reshaped,bld-zhishan,质心移动 20.5 m，面积 6930→1595 m²（0.23×）；按影像/Overture 逐栋校正。
+bld-mingde,明德楼,academic,6216.2,293.5,-290.5,moved_reshaped,bld-mingde,质心移动 7.9 m，面积 6216→3068 m²（0.49×）；按影像/Overture 逐栋校正。
+bld-mingzhi,明志楼,academic,6672.5,235.0,-239.1,moved_reshaped,bld-mingzhi,质心移动 11.9 m，面积 6673→2508 m²（0.38×）；按影像/Overture 逐栋校正。
+bld-minzu,民族活动中心,culture,9140.4,362.5,-246.3,moved_reshaped,bld-minzu,质心移动 47.6 m，面积 9140→1715 m²（0.19×）；按影像/Overture 逐栋校正。
+bld-minxing,敏行楼,academic,2629.3,415.3,-192.1,moved_reshaped,bld-minxing,质心移动 27.8 m，面积 2629→875 m²（0.33×）；按影像/Overture 逐栋校正。
+bld-siqi,思齐楼,academic,3434.9,404.0,-145.4,moved_reshaped,bld-siqi,质心移动 26.7 m，面积 3435→980 m²（0.29×）；按影像/Overture 逐栋校正。
+bld-se-complex,机械加工中心／机械与车辆工程学院（东南实训组团）,academic,10221.1,380.3,-90.2,split,bld-se-complex-1;bld-se-complex-2,大包络/合并体拆为 2 栋真实单体建筑。
+bld-se-stadium,体育场,sports-field,5546.6,259.2,-68.6,moved_reshaped,bld-se-stadium,质心移动 47.6 m，面积 5547→19700 m²（3.55×）；按影像/Overture 逐栋校正。
+bld-south-gate,南门,gate,4406.9,-4.5,-54.8,moved_reshaped,bld-south-gate,质心移动 35.8 m，面积 4407→1232 m²（0.28×）；按影像/Overture 逐栋校正。
+bld-library,图书馆,library,8520.0,-190.1,-169.0,moved_reshaped,bld-library,质心移动 23.8 m，面积 8520→4232 m²（0.50×）；按影像/Overture 逐栋校正。
+bld-innovation,创新楼,academic,13543.6,-145.7,-268.6,moved_reshaped,bld-innovation,质心移动 17.1 m，面积 13544→3921 m²（0.29×）；按影像/Overture 逐栋校正。
+bld-zhiyuan,致远楼,academic,24198.2,37.4,-248.6,moved_reshaped,bld-zhiyuan,质心移动 48.8 m，面积 24198→8627 m²（0.36×）；按影像/Overture 逐栋校正。
+bld-kaiwu,开物楼,academic,2264.7,-166.1,-138.8,removed_pending,,"低置信包络与图书馆重叠 71%（1,611.5 m²），影像无法确认独立“开物楼”楼体；移出渲染并列入待确认，不臆造。"
+bld-zhuoyue,卓越楼,academic,4513.3,-235.2,-112.3,moved_reshaped,bld-zhuoyue,质心移动 113.8 m，面积 4513→1140 m²（0.25×）；按影像/Overture 逐栋校正。
+bld-theatre,天工剧院,culture,1931.7,-124.5,-119.7,moved_reshaped,bld-theatre,质心移动 25.7 m，面积 1932→4160 m²（2.15×）；按影像/Overture 逐栋校正。
+bld-finance,财务中心,service,1666.2,-197.0,-93.5,moved_reshaped,bld-finance,质心移动 26.0 m，面积 1666→1610 m²（0.97×）；按影像/Overture 逐栋校正。
+bld-student-service,学生服务与素质发展中心,service,3064.1,-403.1,-226.9,kept,bld-student-service,保留旧包络（西南施工期影像无建筑，AMap POI 支持位置，待确认）。
+bld-lanhui,兰蕙楼 29栋,dorm,4516.4,-410.4,-173.1,kept,bld-lanhui,保留旧包络（西南施工期影像无建筑，AMap POI 支持位置，待确认）。
+bld-heshun,和顺楼 30栋,dorm,2408.3,-412.1,-125.8,kept,bld-heshun,保留旧包络（西南施工期影像无建筑，AMap POI 支持位置，待确认）。
+bld-songzhu,松竹楼 31栋,dorm,2419.5,-416.1,-78.7,kept,bld-songzhu,保留旧包络（西南施工期影像无建筑，AMap POI 支持位置，待确认）。
+bld-stadium,天工体育馆（天工体育场）,sports-field,9538.7,-320.8,-127.4,moved_reshaped,bld-stadium,质心移动 61.3 m，面积 9539→14820 m²（1.55×）；按影像/Overture 逐栋校正。
+bld-b9,9栋,dorm,3872.4,-356.3,-465.3,moved_reshaped,bld-b9,质心移动 23.0 m，面积 3872→3432 m²（0.89×）；按影像/Overture 逐栋校正。
+bld-b10,10栋,dorm,4447.8,-359.7,-429.9,moved_reshaped,bld-b10,质心移动 18.6 m，面积 4448→3432 m²（0.77×）；按影像/Overture 逐栋校正。
+bld-b11,11栋,dorm,5024.3,-363.8,-389.0,moved_reshaped,bld-b11,质心移动 21.0 m，面积 5024→3432 m²（0.68×）；按影像/Overture 逐栋校正。
+bld-b12,12栋,dorm,5001.7,-367.8,-347.2,moved_reshaped,bld-b12,质心移动 24.3 m，面积 5002→3498 m²（0.70×）；按影像/Overture 逐栋校正。
+bld-b13-pe,13栋 体育与健康学院,academic,4517.8,-368.6,-306.4,moved_reshaped,bld-b13-pe,质心移动 26.0 m，面积 4518→3432 m²（0.76×）；按影像/Overture 逐栋校正。
+bld-b14-em,14栋 经济与管理学院,academic,5726.2,-365.9,-258.6,moved_reshaped,bld-b14-em,质心移动 33.2 m，面积 5726→3630 m²（0.63×）；按影像/Overture 逐栋校正。

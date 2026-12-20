@@ -1,0 +1,29 @@
+﻿file,description
+01-v2-overview-satellite.jpg,v2 96 要素整体叠加在 Esri World Imagery z19 拼接影像上（彩色轮廓按 kind；虚线为平面场地）
+02-v1-vs-v2-overview.jpg,v1 注册包络（红虚线）与 v2 footprint（绿实线）对比总览
+03-quad-NW.jpg,西北片区 v2 叠加（行政/国际交流/校医院/综合实验中心 4 栋/西5/西区板楼/西1-2/湖畔小楼/28-25 栋/世纪广场/天工蓝/教学楼）
+04-quad-NE.jpg,东北片区 v2 叠加（第五食堂/田园餐厅/第一二食堂/1-4 栋/东北体育场/笃行楼/博物馆/利亚/7-8 栋/15-16 栋）
+05-quad-SW.jpg,西南片区 v2 叠加（第四食堂/体育馆/天工体育场/看台/兰蕙楼等施工期待确认包络/10-14 栋）
+06-quad-SE.jpg,东南片区 v2 叠加（图书馆/财务/剧院/卓越/创新/致远/教学楼/明德·明志·民族·敏行·思齐/机械加工/体育场/南门）
+10-evidence-west-slabs-pavilions.jpg,西侧 6 栋板楼 + 湖畔 3 栋红瓦小楼与 综合实验中心/西5/西1-2 旧包络对照
+11-evidence-canteen5-hall.jpg,第五食堂/美食广场大平屋顶及南侧田园餐厅长厅（影像）
+12-evidence-canteen123.jpg,第一食堂(O047)/第二食堂(浅灰大厅)/第一食堂附属楼(蓝顶小楼)（影像）
+13-evidence-dorm-rows-9-14.jpg,9–14 栋六排宿舍屋面（影像，约 25–26 m 进深；Overture/旧包络偏南）
+14-evidence-dorm-cluster-nw.jpg,28/27/26/25 栋（左列 4 排）与 24/23/22/21 栋（右列）宿舍群（影像）
+15-evidence-dorm-1-4.jpg,1–4 栋四排宿舍及东侧附属长楼（影像）
+16-evidence-library-theatre.jpg,图书馆/开物楼/天工剧院/财务中心/卓越楼旧包络与影像建筑对应（含 O104/O105 等小面）
+17-evidence-teaching.jpg,教学楼三排屋盖（北/中/南）影像
+18-evidence-mingde-minzu.jpg,明德楼长楼、民族活动中心圆形穹顶、敏行楼等（影像）
+19-evidence-se-complex.jpg,敏行楼、思齐楼、机械加工中心两栋（O102/O103）及体育场篮球场群（影像）
+20-evidence-stadium-track.jpg,天工体育场田径场实际位置（x −299…−210）与旧包络偏西北对照（影像）
+21-evidence-tiangonglan.jpg,天工蓝学习中心大屋面轮廓（影像）
+22-evidence-innovation.jpg,创新楼旋转方形主楼屋面（影像）
+23-evidence-zhiyuan.jpg,致远楼折线长楼与东南翼（影像）
+24-evidence-museum-academy.jpg,博物馆、天工书院、未命名北侧长楼及红土空地（影像）
+25-evidence-wenguan-canteen3.jpg,文管实训中心合院+东侧橙瓦楼、第三食堂、南应师大门（带 v1/Overture 标注）
+26-evidence-canteen4-O064.jpg,第四食堂（原 O064）主屋顶+北翼与旧西6/第四食堂包络（带标注）
+27-evidence-admin-intl.jpg,行政楼与 O010/O002/O003 国际交流中心三栋（带标注）
+28-evidence-duxing.jpg,笃行楼实际楼体（深色坡屋顶大屋盖）与旧 R45 包络错位（带标注）
+29-demo-v2-overview.png,Demo 运行截图：v2 数据加载后的默认鸟瞰（校园地标 78、高德 POI 449）
+30-demo-v2-landmark-zonghe.png,Demo 运行截图：点选“综合实验中心2号楼”信息卡（V2 RECONCILED FOOTPRINT）
+31-demo-v2-landmark-canteen5.png,Demo 运行截图：点选“第五食堂”信息卡，高德第五食堂/美食广场 POI 落在屋顶

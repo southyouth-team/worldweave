@@ -1,0 +1,35 @@
+﻿type,id,name,kind,area_m2,centroid_x,centroid_y,why,evidence
+v2_footprint,bld-intl-3,国际交流中心3号楼（北侧长楼）,service,571.2,-801.3,-798.0,国际交流中心北侧沿路蓝色长屋顶附属楼（Overture O003，571.2 m²），性质待确认。,T1_admin_intl / S_intl_sat
+v2_footprint,bld-west-slab-north,西区板楼（北端，名称待确认）,dorm,3090.0,-887.5,-653.4,新增（原 O030 / OSM way/1391414409，先前 OSM 校核报告已指出其无对应注册 footprint）。,B1_slabs_pavilions / T20_O064
+v2_footprint,bld-west1,西1栋,dorm,143.3,-785.4,-614.3,旧“西1栋”为 34×30 m 包络，卫星影像该处仅有一栋 143 m² 红瓦小楼。,S_westend_sat / M_lakeside_sat / B1_slabs_pavilions
+v2_footprint,bld-west2,西2栋,dorm,141.2,-793.4,-581.2,旧“西2栋”为 34×27 m 包络，卫星影像该处仅有一栋 141 m² 红瓦小楼。,S_westend_sat / M_lakeside_sat / B1_slabs_pavilions
+v2_footprint,bld-lakeside-north,湖畔小楼（北，名称待确认）,building,179.1,-789.0,-648.0,新增（原未指派 O031，179.1 m²，真实独立小楼）。,S_westend_sat / M_lakeside_sat / B1_slabs_pavilions
+v2_footprint,bld-canteen4,第四食堂,dining,5356.0,-893.2,-386.2,合并旧 bld-west6（西6栋）与 bld-canteen4（第四食堂）；影像上为同一栋建筑（北翼+主厅），南侧旧包络覆盖空地为误画。,T20_O064 / N_O064_sat / B2_canteen4_O064
+v2_footprint,bld-wenguan-east,文管实训中心（东楼）,academic,1920.0,-482.0,-769.0,主楼东侧橙瓦高层楼（约 32×60 m），Overture 无对应面；按卫星影像描迹，与主楼的归属关系待确认。,T5_wenguan_canteen3 / C1_wenguan_canteen3
+v2_footprint,bld-canteen3,第三食堂,dining,4725.0,-433.5,-762.5,Overture 未覆盖；旧 R19 包络偏东且与 R04 重叠 851 m²，现按影像收缩/定位于 POI 簇。,T5_wenguan_canteen3 / C1_wenguan_canteen3
+v2_footprint,bld-b6-pending,学生公寓6栋（待确认名称）,dorm,799.0,-33.5,-719.5,新增（原未指派 O024，620 m²，真实独立建筑）。,T8_dorm_cluster_east / E2_dorm_east
+v2_footprint,bld-north-gate,北门,gate,2369.0,-119.5,-814.1,北侧校门（手绘图低置信包络，卫星影像为道路/人行横道，门体细节不清；保留原包络待确认）。,T8_dorm_cluster_east / region-r1c3
+v2_footprint,bld-tianyuan,田园餐厅,dining,2740.0,100.9,-690.5,拆自旧 bld-canteen-complex 北端；O039(89.5 m²) 为其屋顶碎片。,S_canteen5_sat2 / S_canteen123_sat / T3a_canteen5
+v2_footprint,bld-se-annex-long,体育场附属长楼（待确认名称）,service,514.9,345.4,-689.3,新增（原 O029，先前被指派对旧 bld-b3，但影像上是一栋独立长条附属楼）。,S_dorm14_sat / T3c_dorm1to4
+v2_footprint,bld-museum,中国工艺美术大师博物馆,culture,2100.0,267.5,-470.0,"旧 R48 包络（7,748 m²）覆盖大片空地与红土；按影像收缩至实际建筑群。",J1_museum_academy / S_museum_sat / T13_museum_academy
+v2_footprint,bld-tiangong-academy,天工书院,academic,4891.0,171.5,-368.5,"旧包络（4,535 m²）与影像位置大致一致，但形状为多栋坡屋顶院落，待校方确认是否按建筑群计一栋。",J1_museum_academy / S_museum_sat
+v2_footprint,bld-unnamed-north-academy,未命名建筑（博物馆西南、天工书院北侧，待确认）,academic,6084.0,186.5,-436.0,"新增（影像可见真实建筑，约 6,000 m²；证据 J1/S_museum_sat）。",J1_museum_academy / S_museum_sat
+v2_footprint,bld-mingzhi,明志楼,academic,2508.0,235.0,-251.0,旧 R54 包络偏南并覆盖红土空地；按影像上移。,K1_mingzhi_minzu / T15_mingde_minzu_mingzhi
+v2_footprint,bld-student-service,学生服务与素质发展中心,service,3139.0,-402.5,-228.5,该西南片区 Esri 影像条带较早（施工期），兰蕙楼/学生服务 POI 落在包络内，暂保留原位置，列入待确认。,L_sw_gym_stadium / region-r3c2 / AMap POI
+v2_footprint,bld-lanhui,兰蕙楼 29栋,dorm,5254.0,-410.0,-171.5,该西南片区 Esri 影像条带较早（施工期），兰蕙楼/学生服务 POI 落在包络内，暂保留原位置，列入待确认。,L_sw_gym_stadium / region-r3c2 / AMap POI
+v2_footprint,bld-heshun,和顺楼 30栋,dorm,1961.0,-412.5,-117.5,该西南片区 Esri 影像条带较早（施工期），兰蕙楼/学生服务 POI 落在包络内，暂保留原位置，列入待确认。,L_sw_gym_stadium / region-r3c2 / AMap POI
+v2_footprint,bld-songzhu,松竹楼 31栋,dorm,2544.0,-416.5,-75.0,该西南片区 Esri 影像条带较早（施工期），兰蕙楼/学生服务 POI 落在包络内，暂保留原位置，列入待确认。,L_sw_gym_stadium / region-r3c2 / AMap POI
+v2_footprint,bld-stadium-stand,天工体育场看台,sports,1230.0,-205.0,-137.5,新增（影像可见长条看台顶棚；O101 等碎片不计）。,S_stadium_sat / T18_stadium / S_library_sat
+v2_footprint,bld-finance,财务中心,service,1610.0,-171.0,-91.5,旧 R67 包络偏西覆盖看台雨棚；按影像移至馆南楼体。,S_library_sat / T11_library_theatre
+v2_footprint,bld-theatre,天工剧院,culture,4160.0,-100.0,-127.5,"旧 R66 包络（1,932 m²）偏西且过小；影像建筑体量更大，待校方确认。",S_library_sat / T11_library_theatre
+v2_footprint,bld-unnamed-east-theatre-north,未命名建筑（天工剧院北侧，待确认）,culture,3072.0,-96.0,-186.0,新增（影像可见真实建筑；证据 S_library_sat）。,S_library_sat / T11_library_theatre
+v2_footprint,bld-zhuoyue,卓越楼,academic,1140.0,-127.0,-77.0,旧 R65 包络（x −270..−200）盖在体育场东侧看台/跑道上，明显错误；影像无对应标注，按高德 POI 暂定位于图书馆东南侧。,S_library_sat / AMap POI T2卓越楼
+v2_footprint,bld-zhiyuan,致远楼,academic,8626.9,-5.5,-271.9,"旧 R63 包络（24,198 m²）含南侧大广场/台阶；Overture 仅四段屋顶碎片。轮廓为近似描迹（low confidence），待校方确认。",S_zhiyuan_sat / I2a_zhiyuan_west / I2b_zhiyuan_east
+v2_footprint,bld-gym-indoor-sw,室内篮球馆（敏泽体育，待确认）,sports,788.1,-208.6,-53.8,新增（原未指派 O105，788 m²，真实独立建筑）。,T11_library_theatre / I3_south_gate
+v2_footprint,bld-south-strip,南门产教园商业楼（待确认）,service,1198.0,317.4,-8.9,"新增（原未指派 O110，1,198 m²，位于校园南缘；是否纳入校园建筑待校方确认）。",T19_south_edge / K2_minxing_se_south
+removed_v1,bld-kaiwu,开物楼,academic,,,,低置信包络与图书馆重叠 71%，影像无法确认独立楼体；移出渲染，待校方指认位置。,S_library_sat / T11_library_theatre
+removed_v1,bld-west3,西3栋,dorm,,,,影像该处为绿地/小路，无建筑；移出渲染，待确认。,S_westend_sat / M_lakeside_sat
+removed_v1,bld-west4,西4栋,dorm,,,,影像该处为树林/小路，无建筑；移出渲染，待确认。,S_westend_sat / M_lakeside_sat
+unlocated,,知行楼,,,,,两张参考图均读不到名称、高德无同名 POI；不臆造 footprint（沿用 v1 记录）。,—
+unlocated,,电子信息楼,,,,,两张参考图均读不到名称；不臆造 footprint（沿用 v1 记录）。,—
+overture_small,O057,博雅广场内小亭/构筑物,,206.0,377.1,-482.6,影像可见小体量屋顶（206 m²），性质不明；未纳入渲染。,J2_zhongxin_zhishan / T15_mingde_minzu_mingzhi

@@ -1,0 +1,146 @@
+{
+  "started_at": "2026-12-19T16:51:36.694487+00:00",
+  "latest_run_at": "2026-12-19T16:52:32.739040+00:00",
+  "release": "2026-12-16.0",
+  "bbox_wgs84": [
+    115.735,
+    28.598,
+    115.78,
+    28.625
+  ],
+  "source": "Overture Maps Foundation, buildings theme / base theme water",
+  "access_method": "STAC index + parallel HTTP range GETs on Azure mirror (see fetch_overture_extract.py)",
+  "license": "ODbL 1.0 (https://opendatacommons.org/licenses/odbl/) - (c) Overture Maps Foundation contributors",
+  "files": [
+    {
+      "collection": "building",
+      "file_id": "00480",
+      "file_size_bytes": 482635486,
+      "url_used": "https://overturemapswestus2.blob.core.windows.net/release/2026-12-16.0/theme=buildings/type=building/part-00480-dc903425-1063-5948-9a6b-042b4cd912da-c000.zstd.parquet",
+      "aws_url": "https://overturemaps-us-west-2.s3.us-west-2.amazonaws.com/release/2026-12-16.0/theme=buildings/type=building/part-00480-dc903425-1063-5948-9a6b-042b4cd912da-c000.zstd.parquet",
+      "azure_url": "https://overturemapswestus2.blob.core.windows.net/release/2026-12-16.0/theme=buildings/type=building/part-00480-dc903425-1063-5948-9a6b-042b4cd912da-c000.zstd.parquet",
+      "stac_bbox": {
+        "xmin": 115.55912780761719,
+        "ymin": 24.505290985107422,
+        "xmax": 118.51924133300781,
+        "ymax": 29.031414031982422
+      },
+      "row_groups_total": 128,
+      "row_groups_selected": [
+        40,
+        41
+      ],
+      "row_group_spans": [
+        {
+          "row_group": 40,
+          "start": 148411598,
+          "end": 152341072,
+          "bbox": [
+            115.55912780761719,
+            28.53961181640625,
+            115.7715072631836,
+            28.728830337524414
+          ]
+        },
+        {
+          "row_group": 41,
+          "start": 152341186,
+          "end": 156278686,
+          "bbox": [
+            115.76892852783203,
+            28.53944206237793,
+            115.87609100341797,
+            28.729106903076172
+          ]
+        }
+      ],
+      "bytes_fetched": 7866974,
+      "footer_bytes": 694227,
+      "features_in_bbox": 1398,
+      "raw_geojson": "overture-building-raw-wgs84.geojson"
+    },
+    {
+      "collection": "building_part",
+      "file_id": "00000",
+      "file_size_bytes": 653098304,
+      "url_used": "https://overturemapswestus2.blob.core.windows.net/release/2026-12-16.0/theme=buildings/type=building_part/part-00000-f3818fbb-3d5a-5060-a3e4-71da1309fcdb-c000.zstd.parquet",
+      "aws_url": "https://overturemaps-us-west-2.s3.us-west-2.amazonaws.com/release/2026-12-16.0/theme=buildings/type=building_part/part-00000-f3818fbb-3d5a-5060-a3e4-71da1309fcdb-c000.zstd.parquet",
+      "azure_url": "https://overturemapswestus2.blob.core.windows.net/release/2026-12-16.0/theme=buildings/type=building_part/part-00000-f3818fbb-3d5a-5060-a3e4-71da1309fcdb-c000.zstd.parquet",
+      "stac_bbox": {
+        "xmin": -179.12486267089844,
+        "ymin": -71.67339324951172,
+        "xmax": 177.45278930664062,
+        "ymax": 78.94337463378906
+      },
+      "row_groups_total": 256,
+      "row_groups_selected": [
+        164
+      ],
+      "row_group_spans": [
+        {
+          "row_group": 164,
+          "start": 407359319,
+          "end": 409919880,
+          "bbox": [
+            5.307496070861816,
+            25.06216049194336,
+            118.79041290283203,
+            32.00259017944336
+          ]
+        }
+      ],
+      "bytes_fetched": 2560561,
+      "footer_bytes": 1546615,
+      "features_in_bbox": 0,
+      "raw_geojson": "overture-building_part-raw-wgs84.geojson"
+    },
+    {
+      "collection": "water",
+      "file_id": "00027",
+      "file_size_bytes": 984781319,
+      "url_used": "https://overturemapswestus2.blob.core.windows.net/release/2026-12-16.0/theme=base/type=water/part-00027-bc78d343-6e9d-56b2-af11-3dc62bbc527c-c000.zstd.parquet",
+      "aws_url": "https://overturemaps-us-west-2.s3.us-west-2.amazonaws.com/release/2026-12-16.0/theme=base/type=water/part-00027-bc78d343-6e9d-56b2-af11-3dc62bbc527c-c000.zstd.parquet",
+      "azure_url": "https://overturemapswestus2.blob.core.windows.net/release/2026-12-16.0/theme=base/type=water/part-00027-bc78d343-6e9d-56b2-af11-3dc62bbc527c-c000.zstd.parquet",
+      "stac_bbox": {
+        "xmin": 103.12641906738281,
+        "ymin": 14.99949836730957,
+        "xmax": 180.0,
+        "ymax": 41.27988052368164
+      },
+      "row_groups_total": 128,
+      "row_groups_selected": [
+        26,
+        37
+      ],
+      "row_group_spans": [
+        {
+          "row_group": 26,
+          "start": 245987112,
+          "end": 254444961,
+          "bbox": [
+            115.13016510009766,
+            25.97287940979004,
+            116.66859436035156,
+            29.132356643676758
+          ]
+        },
+        {
+          "row_group": 37,
+          "start": 343117131,
+          "end": 357304375,
+          "bbox": [
+            114.59857177734375,
+            28.39403533935547,
+            118.3519287109375,
+            30.944808959960938
+          ]
+        }
+      ],
+      "bytes_fetched": 22645093,
+      "footer_bytes": 584334,
+      "features_in_bbox": 10,
+      "raw_geojson": "overture-water-raw-wgs84.geojson"
+    }
+  ],
+  "finished_at": "2026-12-19T16:53:26.044967+00:00"
+}

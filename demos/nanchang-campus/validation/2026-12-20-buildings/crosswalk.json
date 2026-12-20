@@ -1,0 +1,4260 @@
+{
+ "registered": [
+  {
+   "code": "R01",
+   "id": "bld-admin",
+   "name": "行政楼",
+   "kind": "admin",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 1318.0,
+   "centroid": [
+    -881.9,
+    -764.4
+   ],
+   "assigned_overture": [
+    "O001",
+    "O009"
+   ]
+  },
+  {
+   "code": "R02",
+   "id": "bld-intl",
+   "name": "国际交流中心",
+   "kind": "service",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 5926.9,
+   "centroid": [
+    -796.8,
+    -778.0
+   ],
+   "assigned_overture": [
+    "O002",
+    "O003",
+    "O010"
+   ]
+  },
+  {
+   "code": "R03",
+   "id": "bld-hospital",
+   "name": "校医院",
+   "kind": "service",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 5293.0,
+   "centroid": [
+    -664.2,
+    -773.1
+   ],
+   "assigned_overture": [
+    "O004"
+   ]
+  },
+  {
+   "code": "R04",
+   "id": "bld-wenguan",
+   "name": "文管实训中心",
+   "kind": "academic",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 5016.7,
+   "centroid": [
+    -496.5,
+    -773.2
+   ],
+   "assigned_overture": []
+  },
+  {
+   "code": "R05",
+   "id": "bld-nanshi-gate",
+   "name": "南应师大门",
+   "kind": "gate",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 813.2,
+   "centroid": [
+    -554.3,
+    -792.4
+   ],
+   "assigned_overture": []
+  },
+  {
+   "code": "R06",
+   "id": "bld-zonghe-lab",
+   "name": "综合实验中心",
+   "kind": "academic",
+   "confidence": "low",
+   "is_flat": false,
+   "area_m2": 15241.4,
+   "centroid": [
+    -875.1,
+    -558.0
+   ],
+   "assigned_overture": [
+    "O042",
+    "O049",
+    "O050",
+    "O053"
+   ]
+  },
+  {
+   "code": "R07",
+   "id": "bld-west1",
+   "name": "西1栋",
+   "kind": "dorm",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 905.5,
+   "centroid": [
+    -802.6,
+    -613.3
+   ],
+   "assigned_overture": []
+  },
+  {
+   "code": "R08",
+   "id": "bld-west2",
+   "name": "西2栋",
+   "kind": "dorm",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 816.9,
+   "centroid": [
+    -806.1,
+    -582.6
+   ],
+   "assigned_overture": [
+    "O043"
+   ]
+  },
+  {
+   "code": "R09",
+   "id": "bld-west3",
+   "name": "西3栋",
+   "kind": "dorm",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 905.6,
+   "centroid": [
+    -810.1,
+    -548.0
+   ],
+   "assigned_overture": []
+  },
+  {
+   "code": "R10",
+   "id": "bld-west4",
+   "name": "西4栋",
+   "kind": "dorm",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 958.7,
+   "centroid": [
+    -813.6,
+    -508.4
+   ],
+   "assigned_overture": []
+  },
+  {
+   "code": "R11",
+   "id": "bld-west5",
+   "name": "西5栋",
+   "kind": "dorm",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 5178.2,
+   "centroid": [
+    -874.6,
+    -452.5
+   ],
+   "assigned_overture": [
+    "O058"
+   ]
+  },
+  {
+   "code": "R12",
+   "id": "bld-west6",
+   "name": "西6栋",
+   "kind": "dorm",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 5011.1,
+   "centroid": [
+    -877.2,
+    -405.6
+   ],
+   "assigned_overture": []
+  },
+  {
+   "code": "R13",
+   "id": "bld-canteen4",
+   "name": "第四食堂",
+   "kind": "dining",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 5047.6,
+   "centroid": [
+    -893.7,
+    -343.5
+   ],
+   "assigned_overture": []
+  },
+  {
+   "code": "R14",
+   "id": "bld-teach",
+   "name": "教学楼",
+   "kind": "academic",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 14620.9,
+   "centroid": [
+    -559.4,
+    -421.3
+   ],
+   "assigned_overture": [
+    "O059",
+    "O066"
+   ]
+  },
+  {
+   "code": "R15",
+   "id": "bld-gym-student",
+   "name": "体育馆（学生活动中心）",
+   "kind": "sports",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 13520.7,
+   "centroid": [
+    -566.3,
+    -181.0
+   ],
+   "assigned_overture": [
+    "O092"
+   ]
+  },
+  {
+   "code": "R16",
+   "id": "bld-shiji-plaza",
+   "name": "世纪广场",
+   "kind": "plaza",
+   "confidence": "medium",
+   "is_flat": true,
+   "area_m2": 5640.6,
+   "centroid": [
+    -562.3,
+    -519.9
+   ],
+   "assigned_overture": []
+  },
+  {
+   "code": "R17",
+   "id": "bld-volleyball",
+   "name": "排球场",
+   "kind": "sports-field",
+   "confidence": "medium",
+   "is_flat": true,
+   "area_m2": 4066.2,
+   "centroid": [
+    -459.3,
+    -668.1
+   ],
+   "assigned_overture": [
+    "O033"
+   ]
+  },
+  {
+   "code": "R18",
+   "id": "bld-bowen-plaza",
+   "name": "博文广场",
+   "kind": "plaza",
+   "confidence": "medium",
+   "is_flat": true,
+   "area_m2": 3110.8,
+   "centroid": [
+    -407.5,
+    -522.0
+   ],
+   "assigned_overture": []
+  },
+  {
+   "code": "R19",
+   "id": "bld-canteen3",
+   "name": "第三食堂",
+   "kind": "dining",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 5978.6,
+   "centroid": [
+    -441.2,
+    -759.9
+   ],
+   "assigned_overture": []
+  },
+  {
+   "code": "R20",
+   "id": "bld-b28",
+   "name": "28栋",
+   "kind": "dorm",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 1289.4,
+   "centroid": [
+    -347.6,
+    -787.5
+   ],
+   "assigned_overture": []
+  },
+  {
+   "code": "R21",
+   "id": "bld-b26",
+   "name": "26栋",
+   "kind": "dorm",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 2189.3,
+   "centroid": [
+    -352.9,
+    -708.2
+   ],
+   "assigned_overture": []
+  },
+  {
+   "code": "R22",
+   "id": "bld-b25",
+   "name": "25栋",
+   "kind": "dorm",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 2255.5,
+   "centroid": [
+    -357.2,
+    -665.8
+   ],
+   "assigned_overture": [
+    "O034"
+   ]
+  },
+  {
+   "code": "R23",
+   "id": "bld-b24",
+   "name": "24栋",
+   "kind": "dorm",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 1735.2,
+   "centroid": [
+    -277.1,
+    -789.3
+   ],
+   "assigned_overture": []
+  },
+  {
+   "code": "R24",
+   "id": "bld-b22",
+   "name": "22栋",
+   "kind": "dorm",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 2215.7,
+   "centroid": [
+    -282.1,
+    -708.6
+   ],
+   "assigned_overture": []
+  },
+  {
+   "code": "R25",
+   "id": "bld-b19",
+   "name": "19栋",
+   "kind": "dorm",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 2335.1,
+   "centroid": [
+    -199.6,
+    -749.2
+   ],
+   "assigned_overture": [
+    "O013"
+   ]
+  },
+  {
+   "code": "R26",
+   "id": "bld-b17",
+   "name": "17栋",
+   "kind": "dorm",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 2474.0,
+   "centroid": [
+    -202.9,
+    -709.1
+   ],
+   "assigned_overture": [
+    "O023"
+   ]
+  },
+  {
+   "code": "R27",
+   "id": "bld-b15",
+   "name": "15栋",
+   "kind": "dorm",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 2924.9,
+   "centroid": [
+    -85.9,
+    -704.6
+   ],
+   "assigned_overture": []
+  },
+  {
+   "code": "R28",
+   "id": "bld-b8",
+   "name": "8栋",
+   "kind": "building",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 3155.4,
+   "centroid": [
+    8.6,
+    -658.5
+   ],
+   "assigned_overture": [
+    "O036"
+   ]
+  },
+  {
+   "code": "R29",
+   "id": "bld-b27-art",
+   "name": "27栋 艺术与传媒设计学院",
+   "kind": "academic",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 2740.9,
+   "centroid": [
+    -348.3,
+    -753.8
+   ],
+   "assigned_overture": []
+  },
+  {
+   "code": "R30",
+   "id": "bld-b23",
+   "name": "23栋 南昌工学院创业之家",
+   "kind": "academic",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 2311.2,
+   "centroid": [
+    -277.6,
+    -749.6
+   ],
+   "assigned_overture": []
+  },
+  {
+   "code": "R31",
+   "id": "bld-b21-marx",
+   "name": "21栋 马克思主义学院",
+   "kind": "academic",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 4003.1,
+   "centroid": [
+    -295.0,
+    -660.9
+   ],
+   "assigned_overture": [
+    "O035"
+   ]
+  },
+  {
+   "code": "R32",
+   "id": "bld-b20-ai",
+   "name": "20栋 信息与人工智能学院",
+   "kind": "academic",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 3625.0,
+   "centroid": [
+    -209.9,
+    -787.1
+   ],
+   "assigned_overture": [
+    "O007"
+   ]
+  },
+  {
+   "code": "R33",
+   "id": "bld-b18-mech",
+   "name": "18栋 机械与车辆工程学院",
+   "kind": "academic",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 3245.0,
+   "centroid": [
+    -207.4,
+    -662.4
+   ],
+   "assigned_overture": []
+  },
+  {
+   "code": "R34",
+   "id": "bld-b16-edu",
+   "name": "16栋 教育学院",
+   "kind": "academic",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 3103.1,
+   "centroid": [
+    -86.6,
+    -668.3
+   ],
+   "assigned_overture": []
+  },
+  {
+   "code": "R35",
+   "id": "bld-b7-env",
+   "name": "7栋 建筑与环境工程学院",
+   "kind": "academic",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 3326.3,
+   "centroid": [
+    10.0,
+    -696.2
+   ],
+   "assigned_overture": [
+    "O025"
+   ]
+  },
+  {
+   "code": "R36",
+   "id": "bld-liya-gym",
+   "name": "利亚健身房",
+   "kind": "service",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 5743.1,
+   "centroid": [
+    -74.1,
+    -776.6
+   ],
+   "assigned_overture": [
+    "O015",
+    "O016"
+   ]
+  },
+  {
+   "code": "R37",
+   "id": "bld-tiangonglan",
+   "name": "天工蓝学习中心",
+   "kind": "academic",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 15310.5,
+   "centroid": [
+    -398.2,
+    -571.6
+   ],
+   "assigned_overture": [
+    "O045"
+   ]
+  },
+  {
+   "code": "R38",
+   "id": "bld-north-gate",
+   "name": "北门",
+   "kind": "gate",
+   "confidence": "low",
+   "is_flat": false,
+   "area_m2": 2369.0,
+   "centroid": [
+    -119.5,
+    -814.1
+   ],
+   "assigned_overture": []
+  },
+  {
+   "code": "R39",
+   "id": "bld-canteen5",
+   "name": "第五食堂",
+   "kind": "dining",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 12245.9,
+   "centroid": [
+    130.2,
+    -804.8
+   ],
+   "assigned_overture": []
+  },
+  {
+   "code": "R40",
+   "id": "bld-canteen-complex",
+   "name": "第一食堂·第二食堂·田园餐厅",
+   "kind": "dining",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 17479.7,
+   "centroid": [
+    154.1,
+    -657.6
+   ],
+   "assigned_overture": [
+    "O026",
+    "O037",
+    "O038",
+    "O039",
+    "O040",
+    "O047"
+   ]
+  },
+  {
+   "code": "R41",
+   "id": "bld-b1",
+   "name": "1栋",
+   "kind": "dorm",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 5130.0,
+   "centroid": [
+    319.3,
+    -790.5
+   ],
+   "assigned_overture": []
+  },
+  {
+   "code": "R42",
+   "id": "bld-b2",
+   "name": "2栋",
+   "kind": "dorm",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 7744.2,
+   "centroid": [
+    310.8,
+    -747.3
+   ],
+   "assigned_overture": [
+    "O017",
+    "O018"
+   ]
+  },
+  {
+   "code": "R43",
+   "id": "bld-b3",
+   "name": "3栋",
+   "kind": "dorm",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 6683.4,
+   "centroid": [
+    295.6,
+    -698.2
+   ],
+   "assigned_overture": [
+    "O029"
+   ]
+  },
+  {
+   "code": "R44",
+   "id": "bld-b4",
+   "name": "4栋",
+   "kind": "dorm",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 5963.2,
+   "centroid": [
+    284.3,
+    -660.0
+   ],
+   "assigned_overture": [
+    "O028",
+    "O041"
+   ]
+  },
+  {
+   "code": "R45",
+   "id": "bld-duxing",
+   "name": "笃行楼",
+   "kind": "academic",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 8311.2,
+   "centroid": [
+    367.2,
+    -562.6
+   ],
+   "assigned_overture": []
+  },
+  {
+   "code": "R46",
+   "id": "bld-ne-stadium",
+   "name": "东北体育场",
+   "kind": "sports-field",
+   "confidence": "medium",
+   "is_flat": true,
+   "area_m2": 10678.5,
+   "centroid": [
+    442.2,
+    -698.4
+   ],
+   "assigned_overture": []
+  },
+  {
+   "code": "R47",
+   "id": "bld-east-gate",
+   "name": "东门",
+   "kind": "gate",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 2064.7,
+   "centroid": [
+    471.1,
+    -468.6
+   ],
+   "assigned_overture": []
+  },
+  {
+   "code": "R48",
+   "id": "bld-museum",
+   "name": "中国工艺美术大师博物馆",
+   "kind": "culture",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 7747.6,
+   "centroid": [
+    248.3,
+    -462.6
+   ],
+   "assigned_overture": [
+    "O055",
+    "O063"
+   ]
+  },
+  {
+   "code": "R49",
+   "id": "bld-tiangong-academy",
+   "name": "天工书院",
+   "kind": "academic",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 4534.7,
+   "centroid": [
+    169.2,
+    -362.9
+   ],
+   "assigned_overture": [
+    "O073",
+    "O074",
+    "O075"
+   ]
+  },
+  {
+   "code": "R50",
+   "id": "bld-boya-plaza",
+   "name": "博雅广场",
+   "kind": "plaza",
+   "confidence": "medium",
+   "is_flat": true,
+   "area_m2": 4329.9,
+   "centroid": [
+    357.6,
+    -462.8
+   ],
+   "assigned_overture": []
+  },
+  {
+   "code": "R51",
+   "id": "bld-zhongxin",
+   "name": "忠信楼",
+   "kind": "academic",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 7745.6,
+   "centroid": [
+    363.1,
+    -411.8
+   ],
+   "assigned_overture": [
+    "O069",
+    "O070"
+   ]
+  },
+  {
+   "code": "R52",
+   "id": "bld-zhishan",
+   "name": "至善楼",
+   "kind": "academic",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 6930.4,
+   "centroid": [
+    347.7,
+    -342.5
+   ],
+   "assigned_overture": [
+    "O077"
+   ]
+  },
+  {
+   "code": "R53",
+   "id": "bld-mingde",
+   "name": "明德楼",
+   "kind": "academic",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 6216.2,
+   "centroid": [
+    293.5,
+    -290.5
+   ],
+   "assigned_overture": [
+    "O082",
+    "O083",
+    "O084",
+    "O085"
+   ]
+  },
+  {
+   "code": "R54",
+   "id": "bld-mingzhi",
+   "name": "明志楼",
+   "kind": "academic",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 6672.5,
+   "centroid": [
+    235.0,
+    -239.1
+   ],
+   "assigned_overture": [
+    "O090"
+   ]
+  },
+  {
+   "code": "R55",
+   "id": "bld-minzu",
+   "name": "民族活动中心",
+   "kind": "culture",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 9140.4,
+   "centroid": [
+    362.5,
+    -246.3
+   ],
+   "assigned_overture": [
+    "O091"
+   ]
+  },
+  {
+   "code": "R56",
+   "id": "bld-minxing",
+   "name": "敏行楼",
+   "kind": "academic",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 2629.3,
+   "centroid": [
+    415.3,
+    -192.1
+   ],
+   "assigned_overture": [
+    "O096",
+    "O097"
+   ]
+  },
+  {
+   "code": "R57",
+   "id": "bld-siqi",
+   "name": "思齐楼",
+   "kind": "academic",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 3434.9,
+   "centroid": [
+    404.0,
+    -145.4
+   ],
+   "assigned_overture": [
+    "O098"
+   ]
+  },
+  {
+   "code": "R58",
+   "id": "bld-se-complex",
+   "name": "机械加工中心／机械与车辆工程学院（东南实训组团）",
+   "kind": "academic",
+   "confidence": "low",
+   "is_flat": false,
+   "area_m2": 10221.1,
+   "centroid": [
+    380.3,
+    -90.2
+   ],
+   "assigned_overture": [
+    "O102",
+    "O103"
+   ]
+  },
+  {
+   "code": "R59",
+   "id": "bld-se-stadium",
+   "name": "体育场",
+   "kind": "sports-field",
+   "confidence": "medium",
+   "is_flat": true,
+   "area_m2": 5546.6,
+   "centroid": [
+    259.2,
+    -68.6
+   ],
+   "assigned_overture": []
+  },
+  {
+   "code": "R60",
+   "id": "bld-south-gate",
+   "name": "南门",
+   "kind": "gate",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 4406.9,
+   "centroid": [
+    -4.5,
+    -54.8
+   ],
+   "assigned_overture": [
+    "O107"
+   ]
+  },
+  {
+   "code": "R61",
+   "id": "bld-library",
+   "name": "图书馆",
+   "kind": "library",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 8520.0,
+   "centroid": [
+    -190.1,
+    -169.0
+   ],
+   "assigned_overture": []
+  },
+  {
+   "code": "R62",
+   "id": "bld-innovation",
+   "name": "创新楼",
+   "kind": "academic",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 13543.6,
+   "centroid": [
+    -145.7,
+    -268.6
+   ],
+   "assigned_overture": [
+    "O079",
+    "O080",
+    "O081"
+   ]
+  },
+  {
+   "code": "R63",
+   "id": "bld-zhiyuan",
+   "name": "致远楼",
+   "kind": "academic",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 24198.2,
+   "centroid": [
+    37.4,
+    -248.6
+   ],
+   "assigned_overture": [
+    "O088",
+    "O089",
+    "O094",
+    "O095"
+   ]
+  },
+  {
+   "code": "R64",
+   "id": "bld-kaiwu",
+   "name": "开物楼",
+   "kind": "academic",
+   "confidence": "low",
+   "is_flat": false,
+   "area_m2": 2264.7,
+   "centroid": [
+    -166.1,
+    -138.8
+   ],
+   "assigned_overture": []
+  },
+  {
+   "code": "R65",
+   "id": "bld-zhuoyue",
+   "name": "卓越楼",
+   "kind": "academic",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 4513.3,
+   "centroid": [
+    -235.2,
+    -112.3
+   ],
+   "assigned_overture": [
+    "O101"
+   ]
+  },
+  {
+   "code": "R66",
+   "id": "bld-theatre",
+   "name": "天工剧院",
+   "kind": "culture",
+   "confidence": "low",
+   "is_flat": false,
+   "area_m2": 1931.7,
+   "centroid": [
+    -124.5,
+    -119.7
+   ],
+   "assigned_overture": []
+  },
+  {
+   "code": "R67",
+   "id": "bld-finance",
+   "name": "财务中心",
+   "kind": "service",
+   "confidence": "low",
+   "is_flat": false,
+   "area_m2": 1666.2,
+   "centroid": [
+    -197.0,
+    -93.5
+   ],
+   "assigned_overture": []
+  },
+  {
+   "code": "R68",
+   "id": "bld-student-service",
+   "name": "学生服务与素质发展中心",
+   "kind": "service",
+   "confidence": "low",
+   "is_flat": false,
+   "area_m2": 3064.1,
+   "centroid": [
+    -403.1,
+    -226.9
+   ],
+   "assigned_overture": []
+  },
+  {
+   "code": "R69",
+   "id": "bld-lanhui",
+   "name": "兰蕙楼 29栋",
+   "kind": "dorm",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 4516.4,
+   "centroid": [
+    -410.4,
+    -173.1
+   ],
+   "assigned_overture": [
+    "O093"
+   ]
+  },
+  {
+   "code": "R70",
+   "id": "bld-heshun",
+   "name": "和顺楼 30栋",
+   "kind": "dorm",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 2408.3,
+   "centroid": [
+    -412.1,
+    -125.8
+   ],
+   "assigned_overture": [
+    "O099",
+    "O100"
+   ]
+  },
+  {
+   "code": "R71",
+   "id": "bld-songzhu",
+   "name": "松竹楼 31栋",
+   "kind": "dorm",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 2419.5,
+   "centroid": [
+    -416.1,
+    -78.7
+   ],
+   "assigned_overture": []
+  },
+  {
+   "code": "R72",
+   "id": "bld-stadium",
+   "name": "天工体育馆（天工体育场）",
+   "kind": "sports-field",
+   "confidence": "medium",
+   "is_flat": true,
+   "area_m2": 9538.7,
+   "centroid": [
+    -320.8,
+    -127.4
+   ],
+   "assigned_overture": []
+  },
+  {
+   "code": "R73",
+   "id": "bld-b9",
+   "name": "9栋",
+   "kind": "dorm",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 3872.4,
+   "centroid": [
+    -356.3,
+    -465.3
+   ],
+   "assigned_overture": [
+    "O061",
+    "O062"
+   ]
+  },
+  {
+   "code": "R74",
+   "id": "bld-b10",
+   "name": "10栋",
+   "kind": "dorm",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 4447.8,
+   "centroid": [
+    -359.7,
+    -429.9
+   ],
+   "assigned_overture": [
+    "O060",
+    "O068"
+   ]
+  },
+  {
+   "code": "R75",
+   "id": "bld-b11",
+   "name": "11栋",
+   "kind": "dorm",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 5024.3,
+   "centroid": [
+    -363.8,
+    -389.0
+   ],
+   "assigned_overture": [
+    "O067"
+   ]
+  },
+  {
+   "code": "R76",
+   "id": "bld-b12",
+   "name": "12栋",
+   "kind": "dorm",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 5001.7,
+   "centroid": [
+    -367.8,
+    -347.2
+   ],
+   "assigned_overture": [
+    "O072"
+   ]
+  },
+  {
+   "code": "R77",
+   "id": "bld-b13-pe",
+   "name": "13栋 体育与健康学院",
+   "kind": "academic",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 4517.8,
+   "centroid": [
+    -368.6,
+    -306.4
+   ],
+   "assigned_overture": [
+    "O078"
+   ]
+  },
+  {
+   "code": "R78",
+   "id": "bld-b14-em",
+   "name": "14栋 经济与管理学院",
+   "kind": "academic",
+   "confidence": "medium",
+   "is_flat": false,
+   "area_m2": 5726.2,
+   "centroid": [
+    -365.9,
+    -258.6
+   ],
+   "assigned_overture": [
+    "O086"
+   ]
+  }
+ ],
+ "overture": [
+  {
+   "id": "8ad9fa8b-e8a9-40c2-a652-a9d93d2a625b",
+   "short": "8ad9fa8b",
+   "area_m2": 26.9,
+   "centroid": [
+    -884.3,
+    -783.3
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-admin",
+   "assigned_name": "行政楼",
+   "nearest": "bld-admin",
+   "nearest_name": "行政楼",
+   "code": "O001",
+   "overlaps_reg": [
+    {
+     "code": "R01",
+     "m2": 16.3,
+     "frac_overture": 0.606,
+     "frac_reg": 0.012
+    }
+   ]
+  },
+  {
+   "id": "54710238-be38-4710-ab21-477454df5d16",
+   "short": "54710238",
+   "area_m2": 967.2,
+   "centroid": [
+    -807.4,
+    -778.5
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-intl",
+   "assigned_name": "国际交流中心",
+   "nearest": "bld-intl",
+   "nearest_name": "国际交流中心",
+   "code": "O002",
+   "overlaps_reg": [
+    {
+     "code": "R02",
+     "m2": 967.2,
+     "frac_overture": 1.0,
+     "frac_reg": 0.163
+    }
+   ]
+  },
+  {
+   "id": "9f7b70a5-a3a8-4a70-961c-ab55fc08da3f",
+   "short": "9f7b70a5",
+   "area_m2": 571.2,
+   "centroid": [
+    -801.3,
+    -798.0
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-intl",
+   "assigned_name": "国际交流中心",
+   "nearest": "bld-intl",
+   "nearest_name": "国际交流中心",
+   "code": "O003",
+   "overlaps_reg": [
+    {
+     "code": "R02",
+     "m2": 472.3,
+     "frac_overture": 0.827,
+     "frac_reg": 0.08
+    }
+   ]
+  },
+  {
+   "id": "cca5eb5f-2b65-45df-bb35-4b5f297f3dc5",
+   "short": "cca5eb5f",
+   "area_m2": 671.8,
+   "centroid": [
+    -708.5,
+    -775.7
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-hospital",
+   "assigned_name": "校医院",
+   "nearest": "bld-hospital",
+   "nearest_name": "校医院",
+   "code": "O004",
+   "overlaps_reg": [
+    {
+     "code": "R03",
+     "m2": 515.7,
+     "frac_overture": 0.768,
+     "frac_reg": 0.097
+    }
+   ]
+  },
+  {
+   "id": "e7cc6988-d9bb-48a4-a404-4557cbffd333",
+   "short": "e7cc6988",
+   "area_m2": 752.5,
+   "centroid": [
+    -373.3,
+    -782.9
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "",
+   "assigned_name": "",
+   "nearest": "bld-b28",
+   "nearest_name": "28栋",
+   "code": "O005",
+   "overlaps_reg": [
+    {
+     "code": "R20",
+     "m2": 343.2,
+     "frac_overture": 0.456,
+     "frac_reg": 0.266
+    },
+    {
+     "code": "R29",
+     "m2": 1.2,
+     "frac_overture": 0.002,
+     "frac_reg": 0.0
+    }
+   ]
+  },
+  {
+   "id": "64347b78-e97b-4993-9230-c43977faf20b",
+   "short": "64347b78",
+   "area_m2": 752.1,
+   "centroid": [
+    -319.0,
+    -782.7
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "",
+   "assigned_name": "",
+   "nearest": "bld-b28",
+   "nearest_name": "28栋",
+   "code": "O006",
+   "overlaps_reg": [
+    {
+     "code": "R20",
+     "m2": 290.0,
+     "frac_overture": 0.386,
+     "frac_reg": 0.225
+    },
+    {
+     "code": "R23",
+     "m2": 159.8,
+     "frac_overture": 0.212,
+     "frac_reg": 0.092
+    },
+    {
+     "code": "R29",
+     "m2": 5.8,
+     "frac_overture": 0.008,
+     "frac_reg": 0.002
+    }
+   ]
+  },
+  {
+   "id": "608c68ea-54ad-46ec-9d09-9b73242a5f85",
+   "short": "608c68ea",
+   "area_m2": 550.8,
+   "centroid": [
+    -235.8,
+    -782.0
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-b20-ai",
+   "assigned_name": "20栋 信息与人工智能学院",
+   "nearest": "bld-b20-ai",
+   "nearest_name": "20栋 信息与人工智能学院",
+   "code": "O007",
+   "overlaps_reg": [
+    {
+     "code": "R23",
+     "m2": 85.2,
+     "frac_overture": 0.155,
+     "frac_reg": 0.049
+    },
+    {
+     "code": "R32",
+     "m2": 537.6,
+     "frac_overture": 0.976,
+     "frac_reg": 0.148
+    }
+   ]
+  },
+  {
+   "id": "7ffb1546-9930-4b69-8059-ac1f41693493",
+   "short": "7ffb1546",
+   "area_m2": 323.6,
+   "centroid": [
+    -902.0,
+    -767.2
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "",
+   "assigned_name": "",
+   "nearest": "bld-admin",
+   "nearest_name": "行政楼",
+   "code": "O008",
+   "overlaps_reg": [
+    {
+     "code": "R01",
+     "m2": 97.1,
+     "frac_overture": 0.3,
+     "frac_reg": 0.074
+    }
+   ]
+  },
+  {
+   "id": "64af6747-d283-45fd-9cd1-326b89eca2b7",
+   "short": "64af6747",
+   "area_m2": 53.7,
+   "centroid": [
+    -879.5,
+    -759.9
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-admin",
+   "assigned_name": "行政楼",
+   "nearest": "bld-admin",
+   "nearest_name": "行政楼",
+   "code": "O009",
+   "overlaps_reg": [
+    {
+     "code": "R01",
+     "m2": 53.7,
+     "frac_overture": 0.999,
+     "frac_reg": 0.041
+    }
+   ]
+  },
+  {
+   "id": "1952d8ed-0a6e-4f22-a662-7ebc939adcbe",
+   "short": "1952d8ed",
+   "area_m2": 698.5,
+   "centroid": [
+    -855.7,
+    -766.7
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-intl",
+   "assigned_name": "国际交流中心",
+   "nearest": "bld-admin",
+   "nearest_name": "行政楼",
+   "code": "O010",
+   "overlaps_reg": [
+    {
+     "code": "R01",
+     "m2": 110.4,
+     "frac_overture": 0.158,
+     "frac_reg": 0.084
+    },
+    {
+     "code": "R02",
+     "m2": 567.0,
+     "frac_overture": 0.812,
+     "frac_reg": 0.096
+    }
+   ]
+  },
+  {
+   "id": "b846dadd-7288-4b7d-b648-d5c1b1aa73f7",
+   "short": "b846dadd",
+   "area_m2": 3446.4,
+   "centroid": [
+    -536.8,
+    -759.4
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "",
+   "assigned_name": "",
+   "nearest": "bld-nanshi-gate",
+   "nearest_name": "南应师大门",
+   "code": "O011",
+   "overlaps_reg": [
+    {
+     "code": "R04",
+     "m2": 1422.5,
+     "frac_overture": 0.413,
+     "frac_reg": 0.284
+    },
+    {
+     "code": "R05",
+     "m2": 54.8,
+     "frac_overture": 0.016,
+     "frac_reg": 0.067
+    }
+   ]
+  },
+  {
+   "id": "a019e59f-3e74-4e8b-af1c-ab63278ecdad",
+   "short": "a019e59f",
+   "area_m2": 331.6,
+   "centroid": [
+    -314.8,
+    -746.3
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "",
+   "assigned_name": "",
+   "nearest": "bld-b27-art",
+   "nearest_name": "27栋 艺术与传媒设计学院",
+   "code": "O012",
+   "overlaps_reg": [
+    {
+     "code": "R29",
+     "m2": 129.8,
+     "frac_overture": 0.391,
+     "frac_reg": 0.047
+    },
+    {
+     "code": "R30",
+     "m2": 162.1,
+     "frac_overture": 0.489,
+     "frac_reg": 0.07
+    }
+   ]
+  },
+  {
+   "id": "3da55af5-9ab8-47f8-995d-74c9723ba928",
+   "short": "3da55af5",
+   "area_m2": 1074.5,
+   "centroid": [
+    -225.7,
+    -741.8
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-b19",
+   "assigned_name": "19栋",
+   "nearest": "bld-b19",
+   "nearest_name": "19栋",
+   "code": "O013",
+   "overlaps_reg": [
+    {
+     "code": "R25",
+     "m2": 640.6,
+     "frac_overture": 0.596,
+     "frac_reg": 0.274
+    },
+    {
+     "code": "R30",
+     "m2": 169.1,
+     "frac_overture": 0.157,
+     "frac_reg": 0.073
+    }
+   ]
+  },
+  {
+   "id": "06a81279-936c-4cec-8682-a28aefe6b114",
+   "short": "06a81279",
+   "area_m2": 991.5,
+   "centroid": [
+    -128.0,
+    -767.5
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "",
+   "assigned_name": "",
+   "nearest": "bld-north-gate",
+   "nearest_name": "北门",
+   "code": "O014",
+   "overlaps_reg": [
+    {
+     "code": "R36",
+     "m2": 428.9,
+     "frac_overture": 0.433,
+     "frac_reg": 0.075
+    }
+   ]
+  },
+  {
+   "id": "3431336b-9464-418d-b026-3bce895a1d23",
+   "short": "3431336b",
+   "area_m2": 11.2,
+   "centroid": [
+    -83.9,
+    -763.4
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-liya-gym",
+   "assigned_name": "利亚健身房",
+   "nearest": "bld-liya-gym",
+   "nearest_name": "利亚健身房",
+   "code": "O015",
+   "overlaps_reg": [
+    {
+     "code": "R36",
+     "m2": 11.2,
+     "frac_overture": 1.0,
+     "frac_reg": 0.002
+    }
+   ]
+  },
+  {
+   "id": "e3a80cb5-6676-4089-a0fc-8dbe9176c49b",
+   "short": "e3a80cb5",
+   "area_m2": 799.3,
+   "centroid": [
+    -25.4,
+    -759.6
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-liya-gym",
+   "assigned_name": "利亚健身房",
+   "nearest": "bld-liya-gym",
+   "nearest_name": "利亚健身房",
+   "code": "O016",
+   "overlaps_reg": [
+    {
+     "code": "R36",
+     "m2": 424.1,
+     "frac_overture": 0.531,
+     "frac_reg": 0.074
+    }
+   ]
+  },
+  {
+   "id": "6423caa1-b924-45b8-b1cc-9e3bf5276ebc",
+   "short": "6423caa1",
+   "area_m2": 1854.5,
+   "centroid": [
+    247.8,
+    -757.3
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-b2",
+   "assigned_name": "2栋",
+   "nearest": "bld-b2",
+   "nearest_name": "2栋",
+   "code": "O017",
+   "overlaps_reg": [
+    {
+     "code": "R42",
+     "m2": 1107.0,
+     "frac_overture": 0.597,
+     "frac_reg": 0.143
+    }
+   ]
+  },
+  {
+   "id": "f0fd21b2-dff0-4b02-8d52-aaa8356c87c7",
+   "short": "f0fd21b2",
+   "area_m2": 107.5,
+   "centroid": [
+    349.2,
+    -757.5
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-b2",
+   "assigned_name": "2栋",
+   "nearest": "bld-b2",
+   "nearest_name": "2栋",
+   "code": "O018",
+   "overlaps_reg": [
+    {
+     "code": "R42",
+     "m2": 107.5,
+     "frac_overture": 1.0,
+     "frac_reg": 0.014
+    }
+   ]
+  },
+  {
+   "id": "9ef2c8d2-92d0-406b-a08a-ea6bc85c4c6c",
+   "short": "9ef2c8d2",
+   "area_m2": 2054.2,
+   "centroid": [
+    -534.3,
+    -681.3
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "",
+   "assigned_name": "",
+   "nearest": "bld-volleyball",
+   "nearest_name": "排球场",
+   "code": "O019",
+   "overlaps_reg": []
+  },
+  {
+   "id": "9302a874-d576-4c98-8726-32a443d17d53",
+   "short": "9302a874",
+   "area_m2": 98.5,
+   "centroid": [
+    -480.7,
+    -696.3
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "",
+   "assigned_name": "",
+   "nearest": "bld-volleyball",
+   "nearest_name": "排球场",
+   "code": "O020",
+   "overlaps_reg": []
+  },
+  {
+   "id": "4ff5cef6-fe2c-43f7-9362-066539cf71c2",
+   "short": "4ff5cef6",
+   "area_m2": 49.2,
+   "centroid": [
+    -418.0,
+    -711.2
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "",
+   "assigned_name": "",
+   "nearest": "bld-canteen3",
+   "nearest_name": "第三食堂",
+   "code": "O021",
+   "overlaps_reg": []
+  },
+  {
+   "id": "bdaa9263-302f-4f3b-967b-18671e62077b",
+   "short": "bdaa9263",
+   "area_m2": 165.7,
+   "centroid": [
+    -387.9,
+    -710.7
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "",
+   "assigned_name": "",
+   "nearest": "bld-b26",
+   "nearest_name": "26栋",
+   "code": "O022",
+   "overlaps_reg": [
+    {
+     "code": "R21",
+     "m2": 68.9,
+     "frac_overture": 0.416,
+     "frac_reg": 0.031
+    }
+   ]
+  },
+  {
+   "id": "32105ca9-934f-4e2a-b733-ae6a3ebf88ef",
+   "short": "32105ca9",
+   "area_m2": 987.6,
+   "centroid": [
+    -225.8,
+    -703.8
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-b17",
+   "assigned_name": "17栋",
+   "nearest": "bld-b17",
+   "nearest_name": "17栋",
+   "code": "O023",
+   "overlaps_reg": [
+    {
+     "code": "R24",
+     "m2": 107.1,
+     "frac_overture": 0.108,
+     "frac_reg": 0.048
+    },
+    {
+     "code": "R26",
+     "m2": 649.0,
+     "frac_overture": 0.657,
+     "frac_reg": 0.262
+    }
+   ]
+  },
+  {
+   "id": "2b4e2190-9acc-447f-989e-8502c72e139c",
+   "short": "2b4e2190",
+   "area_m2": 620.0,
+   "centroid": [
+    -35.1,
+    -719.6
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "",
+   "assigned_name": "",
+   "nearest": "bld-b7-env",
+   "nearest_name": "7栋 建筑与环境工程学院",
+   "code": "O024",
+   "overlaps_reg": [
+    {
+     "code": "R27",
+     "m2": 151.7,
+     "frac_overture": 0.245,
+     "frac_reg": 0.052
+    },
+    {
+     "code": "R35",
+     "m2": 24.3,
+     "frac_overture": 0.039,
+     "frac_reg": 0.007
+    }
+   ]
+  },
+  {
+   "id": "419701f2-e7fb-4181-8b61-6a51170b1636",
+   "short": "419701f2",
+   "area_m2": 711.8,
+   "centroid": [
+    -23.2,
+    -681.0
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-b7-env",
+   "assigned_name": "7栋 建筑与环境工程学院",
+   "nearest": "bld-b7-env",
+   "nearest_name": "7栋 建筑与环境工程学院",
+   "code": "O025",
+   "overlaps_reg": [
+    {
+     "code": "R28",
+     "m2": 46.2,
+     "frac_overture": 0.065,
+     "frac_reg": 0.015
+    },
+    {
+     "code": "R34",
+     "m2": 143.6,
+     "frac_overture": 0.202,
+     "frac_reg": 0.046
+    },
+    {
+     "code": "R35",
+     "m2": 416.9,
+     "frac_overture": 0.586,
+     "frac_reg": 0.125
+    }
+   ]
+  },
+  {
+   "id": "d7420768-8902-4ace-b366-b75aff3e53d6",
+   "short": "d7420768",
+   "area_m2": 456.8,
+   "centroid": [
+    195.8,
+    -680.2
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-canteen-complex",
+   "assigned_name": "第一食堂·第二食堂·田园餐厅",
+   "nearest": "bld-canteen-complex",
+   "nearest_name": "第一食堂·第二食堂·田园餐厅",
+   "code": "O026",
+   "overlaps_reg": [
+    {
+     "code": "R40",
+     "m2": 456.8,
+     "frac_overture": 1.0,
+     "frac_reg": 0.026
+    },
+    {
+     "code": "R44",
+     "m2": 3.1,
+     "frac_overture": 0.007,
+     "frac_reg": 0.001
+    }
+   ]
+  },
+  {
+   "id": "3233f2b0-077e-4482-a48a-ff386c196016",
+   "short": "3233f2b0",
+   "area_m2": 1579.5,
+   "centroid": [
+    245.6,
+    -718.3
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "",
+   "assigned_name": "",
+   "nearest": "bld-b3",
+   "nearest_name": "3栋",
+   "code": "O027",
+   "overlaps_reg": [
+    {
+     "code": "R40",
+     "m2": 148.9,
+     "frac_overture": 0.094,
+     "frac_reg": 0.009
+    },
+    {
+     "code": "R42",
+     "m2": 68.8,
+     "frac_overture": 0.044,
+     "frac_reg": 0.009
+    },
+    {
+     "code": "R43",
+     "m2": 708.4,
+     "frac_overture": 0.448,
+     "frac_reg": 0.106
+    }
+   ]
+  },
+  {
+   "id": "4422ce92-0f20-400c-bb3d-a2715ddd09fb",
+   "short": "4422ce92",
+   "area_m2": 1459.2,
+   "centroid": [
+    271.6,
+    -676.6
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-b4",
+   "assigned_name": "4栋",
+   "nearest": "bld-b4",
+   "nearest_name": "4栋",
+   "code": "O028",
+   "overlaps_reg": [
+    {
+     "code": "R40",
+     "m2": 142.5,
+     "frac_overture": 0.098,
+     "frac_reg": 0.008
+    },
+    {
+     "code": "R43",
+     "m2": 857.3,
+     "frac_overture": 0.587,
+     "frac_reg": 0.128
+    },
+    {
+     "code": "R44",
+     "m2": 982.9,
+     "frac_overture": 0.674,
+     "frac_reg": 0.165
+    }
+   ]
+  },
+  {
+   "id": "ba9958c0-e22e-4ebe-893a-a6f2b3eaa02b",
+   "short": "ba9958c0",
+   "area_m2": 514.9,
+   "centroid": [
+    345.4,
+    -689.3
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-b3",
+   "assigned_name": "3栋",
+   "nearest": "bld-b3",
+   "nearest_name": "3栋",
+   "code": "O029",
+   "overlaps_reg": [
+    {
+     "code": "R43",
+     "m2": 379.2,
+     "frac_overture": 0.737,
+     "frac_reg": 0.057
+    },
+    {
+     "code": "R44",
+     "m2": 164.3,
+     "frac_overture": 0.319,
+     "frac_reg": 0.028
+    }
+   ]
+  },
+  {
+   "id": "c75f12bb-5f65-4e86-b59e-7746fa83f73e",
+   "short": "c75f12bb",
+   "area_m2": 1797.5,
+   "centroid": [
+    -887.8,
+    -652.6
+   ],
+   "source": "planet",
+   "assigned": "",
+   "assigned_name": "",
+   "nearest": "bld-west1",
+   "nearest_name": "西1栋",
+   "code": "O030",
+   "overlaps_reg": []
+  },
+  {
+   "id": "318f3035-ec58-4cab-8356-a0b020d9d728",
+   "short": "318f3035",
+   "area_m2": 179.1,
+   "centroid": [
+    -789.0,
+    -648.0
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "",
+   "assigned_name": "",
+   "nearest": "bld-west1",
+   "nearest_name": "西1栋",
+   "code": "O031",
+   "overlaps_reg": []
+  },
+  {
+   "id": "7bb1b5cd-8dc0-4c52-acb7-e0cdc9056b89",
+   "short": "7bb1b5cd",
+   "area_m2": 17.9,
+   "centroid": [
+    -518.5,
+    -649.8
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "",
+   "assigned_name": "",
+   "nearest": "bld-volleyball",
+   "nearest_name": "排球场",
+   "code": "O032",
+   "overlaps_reg": []
+  },
+  {
+   "id": "c344c247-f900-42f7-ae8d-3fb54afd777e",
+   "short": "c344c247",
+   "area_m2": 1164.3,
+   "centroid": [
+    -463.0,
+    -674.0
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-volleyball",
+   "assigned_name": "排球场",
+   "nearest": "bld-volleyball",
+   "nearest_name": "排球场",
+   "code": "O033",
+   "overlaps_reg": [
+    {
+     "code": "R17",
+     "m2": 1064.1,
+     "frac_overture": 0.914,
+     "frac_reg": 0.262
+    }
+   ]
+  },
+  {
+   "id": "ff131880-45b0-4384-9bd2-ba8963115195",
+   "short": "ff131880",
+   "area_m2": 774.7,
+   "centroid": [
+    -377.7,
+    -658.6
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-b25",
+   "assigned_name": "25栋",
+   "nearest": "bld-b25",
+   "nearest_name": "25栋",
+   "code": "O034",
+   "overlaps_reg": [
+    {
+     "code": "R22",
+     "m2": 546.6,
+     "frac_overture": 0.706,
+     "frac_reg": 0.242
+    }
+   ]
+  },
+  {
+   "id": "1d72d858-6b12-4e5f-a50d-4385d98f3396",
+   "short": "1d72d858",
+   "area_m2": 331.3,
+   "centroid": [
+    -314.4,
+    -659.0
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-b21-marx",
+   "assigned_name": "21栋 马克思主义学院",
+   "nearest": "bld-b21-marx",
+   "nearest_name": "21栋 马克思主义学院",
+   "code": "O035",
+   "overlaps_reg": [
+    {
+     "code": "R22",
+     "m2": 26.5,
+     "frac_overture": 0.08,
+     "frac_reg": 0.012
+    },
+    {
+     "code": "R31",
+     "m2": 331.3,
+     "frac_overture": 1.0,
+     "frac_reg": 0.083
+    }
+   ]
+  },
+  {
+   "id": "bc877ecb-2372-4f0a-9b81-01432c385e84",
+   "short": "bc877ecb",
+   "area_m2": 80.6,
+   "centroid": [
+    -11.5,
+    -640.7
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-b8",
+   "assigned_name": "8栋",
+   "nearest": "bld-b8",
+   "nearest_name": "8栋",
+   "code": "O036",
+   "overlaps_reg": [
+    {
+     "code": "R28",
+     "m2": 47.2,
+     "frac_overture": 0.586,
+     "frac_reg": 0.015
+    }
+   ]
+  },
+  {
+   "id": "66b18fe0-6670-4584-8a94-017c43997023",
+   "short": "66b18fe0",
+   "area_m2": 120.9,
+   "centroid": [
+    86.6,
+    -643.5
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-canteen-complex",
+   "assigned_name": "第一食堂·第二食堂·田园餐厅",
+   "nearest": "bld-canteen-complex",
+   "nearest_name": "第一食堂·第二食堂·田园餐厅",
+   "code": "O037",
+   "overlaps_reg": [
+    {
+     "code": "R40",
+     "m2": 114.8,
+     "frac_overture": 0.949,
+     "frac_reg": 0.007
+    }
+   ]
+  },
+  {
+   "id": "f2bfe530-c790-4f0b-be92-895dd7c3e00c",
+   "short": "f2bfe530",
+   "area_m2": 35.8,
+   "centroid": [
+    102.6,
+    -638.6
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-canteen-complex",
+   "assigned_name": "第一食堂·第二食堂·田园餐厅",
+   "nearest": "bld-canteen-complex",
+   "nearest_name": "第一食堂·第二食堂·田园餐厅",
+   "code": "O038",
+   "overlaps_reg": [
+    {
+     "code": "R40",
+     "m2": 35.8,
+     "frac_overture": 0.999,
+     "frac_reg": 0.002
+    }
+   ]
+  },
+  {
+   "id": "e61fa55a-6ece-473f-8166-cbe72049443a",
+   "short": "e61fa55a",
+   "area_m2": 89.5,
+   "centroid": [
+    124.5,
+    -673.9
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-canteen-complex",
+   "assigned_name": "第一食堂·第二食堂·田园餐厅",
+   "nearest": "bld-canteen-complex",
+   "nearest_name": "第一食堂·第二食堂·田园餐厅",
+   "code": "O039",
+   "overlaps_reg": [
+    {
+     "code": "R40",
+     "m2": 89.5,
+     "frac_overture": 1.0,
+     "frac_reg": 0.005
+    }
+   ]
+  },
+  {
+   "id": "f171bfad-fb64-4085-8d30-c13e5a6aeaf2",
+   "short": "f171bfad",
+   "area_m2": 423.0,
+   "centroid": [
+    216.9,
+    -643.6
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-canteen-complex",
+   "assigned_name": "第一食堂·第二食堂·田园餐厅",
+   "nearest": "bld-canteen-complex",
+   "nearest_name": "第一食堂·第二食堂·田园餐厅",
+   "code": "O040",
+   "overlaps_reg": [
+    {
+     "code": "R40",
+     "m2": 280.4,
+     "frac_overture": 0.663,
+     "frac_reg": 0.016
+    },
+    {
+     "code": "R44",
+     "m2": 231.5,
+     "frac_overture": 0.547,
+     "frac_reg": 0.039
+    }
+   ]
+  },
+  {
+   "id": "c004ed46-4c47-4064-b0fb-e697be4dba64",
+   "short": "c004ed46",
+   "area_m2": 694.2,
+   "centroid": [
+    280.2,
+    -637.9
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-b4",
+   "assigned_name": "4栋",
+   "nearest": "bld-b4",
+   "nearest_name": "4栋",
+   "code": "O041",
+   "overlaps_reg": [
+    {
+     "code": "R44",
+     "m2": 318.1,
+     "frac_overture": 0.458,
+     "frac_reg": 0.053
+    }
+   ]
+  },
+  {
+   "id": "82f25092-e8bd-4aa0-ae63-644d72b1d1dc",
+   "short": "82f25092",
+   "area_m2": 1798.1,
+   "centroid": [
+    -888.4,
+    -611.8
+   ],
+   "source": "planet",
+   "assigned": "bld-zonghe-lab",
+   "assigned_name": "综合实验中心",
+   "nearest": "bld-zonghe-lab",
+   "nearest_name": "综合实验中心",
+   "code": "O042",
+   "overlaps_reg": [
+    {
+     "code": "R06",
+     "m2": 1473.7,
+     "frac_overture": 0.82,
+     "frac_reg": 0.097
+    }
+   ]
+  },
+  {
+   "id": "09e6671c-4792-4d9e-9840-133626ca590a",
+   "short": "09e6671c",
+   "area_m2": 141.2,
+   "centroid": [
+    -793.4,
+    -581.2
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-west2",
+   "assigned_name": "西2栋",
+   "nearest": "bld-west2",
+   "nearest_name": "西2栋",
+   "code": "O043",
+   "overlaps_reg": [
+    {
+     "code": "R08",
+     "m2": 104.5,
+     "frac_overture": 0.74,
+     "frac_reg": 0.128
+    }
+   ]
+  },
+  {
+   "id": "deccf5a4-759a-4be9-a716-84a84226d7b9",
+   "short": "deccf5a4",
+   "area_m2": 143.3,
+   "centroid": [
+    -785.4,
+    -614.3
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "",
+   "assigned_name": "",
+   "nearest": "bld-west1",
+   "nearest_name": "西1栋",
+   "code": "O044",
+   "overlaps_reg": [
+    {
+     "code": "R07",
+     "m2": 59.5,
+     "frac_overture": 0.415,
+     "frac_reg": 0.066
+    }
+   ]
+  },
+  {
+   "id": "e90d8d1b-22e6-499d-b787-a5d3b62aac63",
+   "short": "e90d8d1b",
+   "area_m2": 143.3,
+   "centroid": [
+    -422.3,
+    -607.0
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-tiangonglan",
+   "assigned_name": "天工蓝学习中心",
+   "nearest": "bld-tiangonglan",
+   "nearest_name": "天工蓝学习中心",
+   "code": "O045",
+   "overlaps_reg": [
+    {
+     "code": "R37",
+     "m2": 143.3,
+     "frac_overture": 1.0,
+     "frac_reg": 0.009
+    }
+   ]
+  },
+  {
+   "id": "f5f7ece4-24e8-4186-b189-5d679dff6eb0",
+   "short": "f5f7ece4",
+   "area_m2": 20.1,
+   "centroid": [
+    69.1,
+    -598.0
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "",
+   "assigned_name": "",
+   "nearest": "bld-b8",
+   "nearest_name": "8栋",
+   "code": "O046",
+   "overlaps_reg": []
+  },
+  {
+   "id": "d10f6bb5-1fa5-4dc1-8f55-59579215089e",
+   "short": "d10f6bb5",
+   "area_m2": 1347.8,
+   "centroid": [
+    94.1,
+    -609.7
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-canteen-complex",
+   "assigned_name": "第一食堂·第二食堂·田园餐厅",
+   "nearest": "bld-canteen-complex",
+   "nearest_name": "第一食堂·第二食堂·田园餐厅",
+   "code": "O047",
+   "overlaps_reg": [
+    {
+     "code": "R40",
+     "m2": 848.1,
+     "frac_overture": 0.629,
+     "frac_reg": 0.049
+    }
+   ]
+  },
+  {
+   "id": "64bac5de-c468-4eb3-8a34-5ec5f7371b25",
+   "short": "64bac5de",
+   "area_m2": 33.6,
+   "centroid": [
+    308.6,
+    -607.9
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "",
+   "assigned_name": "",
+   "nearest": "bld-b4",
+   "nearest_name": "4栋",
+   "code": "O048",
+   "overlaps_reg": []
+  },
+  {
+   "id": "2f31e35a-5c45-4c45-ae10-9c3a692e2659",
+   "short": "2f31e35a",
+   "area_m2": 1798.6,
+   "centroid": [
+    -888.3,
+    -528.1
+   ],
+   "source": "planet",
+   "assigned": "bld-zonghe-lab",
+   "assigned_name": "综合实验中心",
+   "nearest": "bld-zonghe-lab",
+   "nearest_name": "综合实验中心",
+   "code": "O049",
+   "overlaps_reg": [
+    {
+     "code": "R06",
+     "m2": 1626.1,
+     "frac_overture": 0.904,
+     "frac_reg": 0.107
+    }
+   ]
+  },
+  {
+   "id": "96341e13-43a6-41e8-bdea-8b94fb675cf7",
+   "short": "96341e13",
+   "area_m2": 1797.5,
+   "centroid": [
+    -888.1,
+    -569.8
+   ],
+   "source": "planet",
+   "assigned": "bld-zonghe-lab",
+   "assigned_name": "综合实验中心",
+   "nearest": "bld-zonghe-lab",
+   "nearest_name": "综合实验中心",
+   "code": "O050",
+   "overlaps_reg": [
+    {
+     "code": "R06",
+     "m2": 1554.7,
+     "frac_overture": 0.865,
+     "frac_reg": 0.102
+    }
+   ]
+  },
+  {
+   "id": "03d7d926-9c58-4e96-862a-293d9c35c3d4",
+   "short": "03d7d926",
+   "area_m2": 33.6,
+   "centroid": [
+    83.9,
+    -535.6
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "",
+   "assigned_name": "",
+   "nearest": "bld-canteen-complex",
+   "nearest_name": "第一食堂·第二食堂·田园餐厅",
+   "code": "O051",
+   "overlaps_reg": []
+  },
+  {
+   "id": "dd0cf851-559f-4610-9cc3-9a31350b40f7",
+   "short": "dd0cf851",
+   "area_m2": 56.0,
+   "centroid": [
+    275.2,
+    -531.3
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "",
+   "assigned_name": "",
+   "nearest": "bld-museum",
+   "nearest_name": "中国工艺美术大师博物馆",
+   "code": "O052",
+   "overlaps_reg": []
+  },
+  {
+   "id": "530178dc-49e0-4215-8659-e2dc7564efc7",
+   "short": "530178dc",
+   "area_m2": 1798.7,
+   "centroid": [
+    -889.8,
+    -483.9
+   ],
+   "source": "planet",
+   "assigned": "bld-zonghe-lab",
+   "assigned_name": "综合实验中心",
+   "nearest": "bld-west5",
+   "nearest_name": "西5栋",
+   "code": "O053",
+   "overlaps_reg": [
+    {
+     "code": "R06",
+     "m2": 844.0,
+     "frac_overture": 0.469,
+     "frac_reg": 0.055
+    },
+    {
+     "code": "R11",
+     "m2": 9.6,
+     "frac_overture": 0.005,
+     "frac_reg": 0.002
+    }
+   ]
+  },
+  {
+   "id": "e2ba72a0-35c3-4c9b-b2c8-939ba9b2b48e",
+   "short": "e2ba72a0",
+   "area_m2": 71.7,
+   "centroid": [
+    -453.8,
+    -492.0
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "",
+   "assigned_name": "",
+   "nearest": "bld-bowen-plaza",
+   "nearest_name": "博文广场",
+   "code": "O054",
+   "overlaps_reg": []
+  },
+  {
+   "id": "2d1bde4a-41d8-44eb-9dcc-7b98130c0f65",
+   "short": "2d1bde4a",
+   "area_m2": 179.0,
+   "centroid": [
+    270.4,
+    -475.2
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-museum",
+   "assigned_name": "中国工艺美术大师博物馆",
+   "nearest": "bld-museum",
+   "nearest_name": "中国工艺美术大师博物馆",
+   "code": "O055",
+   "overlaps_reg": [
+    {
+     "code": "R48",
+     "m2": 179.0,
+     "frac_overture": 1.0,
+     "frac_reg": 0.023
+    }
+   ]
+  },
+  {
+   "id": "4e78be08-b2dd-49fb-b32d-6eea848e100f",
+   "short": "4e78be08",
+   "area_m2": 470.2,
+   "centroid": [
+    309.7,
+    -500.7
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "",
+   "assigned_name": "",
+   "nearest": "bld-boya-plaza",
+   "nearest_name": "博雅广场",
+   "code": "O056",
+   "overlaps_reg": []
+  },
+  {
+   "id": "2b6fb2d0-952a-4a20-b46c-5d2e8e6b0f2c",
+   "short": "2b6fb2d0",
+   "area_m2": 206.0,
+   "centroid": [
+    377.1,
+    -482.6
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "",
+   "assigned_name": "",
+   "nearest": "bld-boya-plaza",
+   "nearest_name": "博雅广场",
+   "code": "O057",
+   "overlaps_reg": [
+    {
+     "code": "R50",
+     "m2": 3.7,
+     "frac_overture": 0.018,
+     "frac_reg": 0.001
+    }
+   ]
+  },
+  {
+   "id": "1c383f53-0fe5-43fa-9fb9-7e94210a2735",
+   "short": "1c383f53",
+   "area_m2": 1797.5,
+   "centroid": [
+    -889.0,
+    -443.6
+   ],
+   "source": "planet",
+   "assigned": "bld-west5",
+   "assigned_name": "西5栋",
+   "nearest": "bld-west5",
+   "nearest_name": "西5栋",
+   "code": "O058",
+   "overlaps_reg": [
+    {
+     "code": "R11",
+     "m2": 1693.2,
+     "frac_overture": 0.942,
+     "frac_reg": 0.327
+    }
+   ]
+  },
+  {
+   "id": "2d972104-c229-49b9-b26e-4c01ab2e5609",
+   "short": "2d972104",
+   "area_m2": 1822.8,
+   "centroid": [
+    -502.8,
+    -462.2
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-teach",
+   "assigned_name": "教学楼",
+   "nearest": "bld-teach",
+   "nearest_name": "教学楼",
+   "code": "O059",
+   "overlaps_reg": [
+    {
+     "code": "R14",
+     "m2": 1627.6,
+     "frac_overture": 0.893,
+     "frac_reg": 0.111
+    }
+   ]
+  },
+  {
+   "id": "ca547cf6-a7c1-452d-9bfa-d2899f39d72d",
+   "short": "ca547cf6",
+   "area_m2": 940.3,
+   "centroid": [
+    -396.3,
+    -432.8
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-b10",
+   "assigned_name": "10栋",
+   "nearest": "bld-b10",
+   "nearest_name": "10栋",
+   "code": "O060",
+   "overlaps_reg": [
+    {
+     "code": "R74",
+     "m2": 809.8,
+     "frac_overture": 0.861,
+     "frac_reg": 0.182
+    }
+   ]
+  },
+  {
+   "id": "959e355f-1691-411e-8401-4d9a21a407e6",
+   "short": "959e355f",
+   "area_m2": 924.5,
+   "centroid": [
+    -395.5,
+    -471.9
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-b9",
+   "assigned_name": "9栋",
+   "nearest": "bld-b9",
+   "nearest_name": "9栋",
+   "code": "O061",
+   "overlaps_reg": [
+    {
+     "code": "R73",
+     "m2": 750.3,
+     "frac_overture": 0.812,
+     "frac_reg": 0.194
+    }
+   ]
+  },
+  {
+   "id": "71c5744c-e4e4-4da9-8395-fb03b4deb472",
+   "short": "71c5744c",
+   "area_m2": 924.5,
+   "centroid": [
+    -330.5,
+    -463.0
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-b9",
+   "assigned_name": "9栋",
+   "nearest": "bld-b9",
+   "nearest_name": "9栋",
+   "code": "O062",
+   "overlaps_reg": [
+    {
+     "code": "R73",
+     "m2": 924.5,
+     "frac_overture": 1.0,
+     "frac_reg": 0.239
+    }
+   ]
+  },
+  {
+   "id": "bf510176-7e95-488e-be93-16c38efbad2a",
+   "short": "bf510176",
+   "area_m2": 282.1,
+   "centroid": [
+    269.5,
+    -454.3
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-museum",
+   "assigned_name": "中国工艺美术大师博物馆",
+   "nearest": "bld-museum",
+   "nearest_name": "中国工艺美术大师博物馆",
+   "code": "O063",
+   "overlaps_reg": [
+    {
+     "code": "R48",
+     "m2": 282.1,
+     "frac_overture": 1.0,
+     "frac_reg": 0.036
+    }
+   ]
+  },
+  {
+   "id": "0803b7af-b035-4d70-856f-9bafa1ebe789",
+   "short": "0803b7af",
+   "area_m2": 3510.6,
+   "centroid": [
+    -894.1,
+    -377.5
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "",
+   "assigned_name": "",
+   "nearest": "bld-west6",
+   "nearest_name": "西6栋",
+   "code": "O064",
+   "overlaps_reg": [
+    {
+     "code": "R12",
+     "m2": 1408.1,
+     "frac_overture": 0.401,
+     "frac_reg": 0.281
+    },
+    {
+     "code": "R13",
+     "m2": 1567.4,
+     "frac_overture": 0.446,
+     "frac_reg": 0.311
+    }
+   ]
+  },
+  {
+   "id": "04b6c019-aa74-442a-953c-32dfd5de42cf",
+   "short": "04b6c019",
+   "area_m2": 375.0,
+   "centroid": [
+    -518.5,
+    -375.8
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "",
+   "assigned_name": "",
+   "nearest": "bld-teach",
+   "nearest_name": "教学楼",
+   "code": "O065",
+   "overlaps_reg": []
+  },
+  {
+   "id": "2ecabe81-b411-4c58-a778-184b07029c1f",
+   "short": "2ecabe81",
+   "area_m2": 10.3,
+   "centroid": [
+    -482.8,
+    -420.3
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-teach",
+   "assigned_name": "教学楼",
+   "nearest": "bld-teach",
+   "nearest_name": "教学楼",
+   "code": "O066",
+   "overlaps_reg": [
+    {
+     "code": "R14",
+     "m2": 10.3,
+     "frac_overture": 0.996,
+     "frac_reg": 0.001
+    }
+   ]
+  },
+  {
+   "id": "820b545d-cbdd-40e8-b3b4-035decb5f082",
+   "short": "820b545d",
+   "area_m2": 1864.1,
+   "centroid": [
+    -359.3,
+    -386.8
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-b11",
+   "assigned_name": "11栋",
+   "nearest": "bld-b11",
+   "nearest_name": "11栋",
+   "code": "O067",
+   "overlaps_reg": [
+    {
+     "code": "R75",
+     "m2": 1742.2,
+     "frac_overture": 0.935,
+     "frac_reg": 0.347
+    }
+   ]
+  },
+  {
+   "id": "c1cb8528-c009-49e6-95a6-55038d12600b",
+   "short": "c1cb8528",
+   "area_m2": 858.4,
+   "centroid": [
+    -329.7,
+    -423.2
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-b10",
+   "assigned_name": "10栋",
+   "nearest": "bld-b10",
+   "nearest_name": "10栋",
+   "code": "O068",
+   "overlaps_reg": [
+    {
+     "code": "R74",
+     "m2": 837.5,
+     "frac_overture": 0.976,
+     "frac_reg": 0.188
+    }
+   ]
+  },
+  {
+   "id": "0e3fd642-c9a0-4ed8-97a5-5cb030708ea0",
+   "short": "0e3fd642",
+   "area_m2": 614.6,
+   "centroid": [
+    305.1,
+    -386.8
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-zhongxin",
+   "assigned_name": "忠信楼",
+   "nearest": "bld-zhishan",
+   "nearest_name": "至善楼",
+   "code": "O069",
+   "overlaps_reg": [
+    {
+     "code": "R51",
+     "m2": 309.0,
+     "frac_overture": 0.503,
+     "frac_reg": 0.04
+    }
+   ]
+  },
+  {
+   "id": "6cdad860-d0f9-42f7-93f2-f38f53118a87",
+   "short": "6cdad860",
+   "area_m2": 161.2,
+   "centroid": [
+    376.8,
+    -402.8
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-zhongxin",
+   "assigned_name": "忠信楼",
+   "nearest": "bld-zhongxin",
+   "nearest_name": "忠信楼",
+   "code": "O070",
+   "overlaps_reg": [
+    {
+     "code": "R51",
+     "m2": 161.2,
+     "frac_overture": 1.0,
+     "frac_reg": 0.021
+    }
+   ]
+  },
+  {
+   "id": "68d7bed0-38e5-4f9f-817d-de33705fe193",
+   "short": "68d7bed0",
+   "area_m2": 687.1,
+   "centroid": [
+    -485.5,
+    -366.5
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "",
+   "assigned_name": "",
+   "nearest": "bld-teach",
+   "nearest_name": "教学楼",
+   "code": "O071",
+   "overlaps_reg": []
+  },
+  {
+   "id": "7099d8a2-c501-42ae-9b76-7038746c34e9",
+   "short": "7099d8a2",
+   "area_m2": 1691.6,
+   "centroid": [
+    -360.6,
+    -347.8
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-b12",
+   "assigned_name": "12栋",
+   "nearest": "bld-b12",
+   "nearest_name": "12栋",
+   "code": "O072",
+   "overlaps_reg": [
+    {
+     "code": "R76",
+     "m2": 1639.0,
+     "frac_overture": 0.969,
+     "frac_reg": 0.328
+    }
+   ]
+  },
+  {
+   "id": "7ae4e465-e81f-4167-8156-b7e84efa9a5f",
+   "short": "7ae4e465",
+   "area_m2": 20.2,
+   "centroid": [
+    165.1,
+    -343.9
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-tiangong-academy",
+   "assigned_name": "天工书院",
+   "nearest": "bld-tiangong-academy",
+   "nearest_name": "天工书院",
+   "code": "O073",
+   "overlaps_reg": [
+    {
+     "code": "R49",
+     "m2": 20.2,
+     "frac_overture": 0.999,
+     "frac_reg": 0.004
+    }
+   ]
+  },
+  {
+   "id": "a0db56a3-0dd8-4318-9113-ed462bd0d714",
+   "short": "a0db56a3",
+   "area_m2": 62.7,
+   "centroid": [
+    166.0,
+    -356.5
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-tiangong-academy",
+   "assigned_name": "天工书院",
+   "nearest": "bld-tiangong-academy",
+   "nearest_name": "天工书院",
+   "code": "O074",
+   "overlaps_reg": [
+    {
+     "code": "R49",
+     "m2": 62.7,
+     "frac_overture": 1.0,
+     "frac_reg": 0.014
+    }
+   ]
+  },
+  {
+   "id": "fbb78179-364b-40c4-a566-ffb486c7aa9c",
+   "short": "fbb78179",
+   "area_m2": 107.5,
+   "centroid": [
+    180.0,
+    -354.3
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-tiangong-academy",
+   "assigned_name": "天工书院",
+   "nearest": "bld-tiangong-academy",
+   "nearest_name": "天工书院",
+   "code": "O075",
+   "overlaps_reg": [
+    {
+     "code": "R49",
+     "m2": 107.5,
+     "frac_overture": 1.0,
+     "frac_reg": 0.024
+    }
+   ]
+  },
+  {
+   "id": "318a81b3-d87d-4fe9-91e7-1401e77cd899",
+   "short": "318a81b3",
+   "area_m2": 80.6,
+   "centroid": [
+    228.3,
+    -338.1
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "",
+   "assigned_name": "",
+   "nearest": "bld-tiangong-academy",
+   "nearest_name": "天工书院",
+   "code": "O076",
+   "overlaps_reg": []
+  },
+  {
+   "id": "f696a950-42c0-4d89-8b9a-227069593822",
+   "short": "f696a950",
+   "area_m2": 1595.3,
+   "centroid": [
+    327.3,
+    -341.5
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-zhishan",
+   "assigned_name": "至善楼",
+   "nearest": "bld-zhishan",
+   "nearest_name": "至善楼",
+   "code": "O077",
+   "overlaps_reg": [
+    {
+     "code": "R52",
+     "m2": 1595.3,
+     "frac_overture": 1.0,
+     "frac_reg": 0.23
+    }
+   ]
+  },
+  {
+   "id": "84140d1b-5b55-4f9a-8856-3db7059a4235",
+   "short": "84140d1b",
+   "area_m2": 1885.5,
+   "centroid": [
+    -362.1,
+    -306.3
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-b13-pe",
+   "assigned_name": "13栋 体育与健康学院",
+   "nearest": "bld-b13-pe",
+   "nearest_name": "13栋 体育与健康学院",
+   "code": "O078",
+   "overlaps_reg": [
+    {
+     "code": "R77",
+     "m2": 1768.4,
+     "frac_overture": 0.938,
+     "frac_reg": 0.391
+    }
+   ]
+  },
+  {
+   "id": "4db0934c-83b7-4373-b853-7587e3fbcbff",
+   "short": "4db0934c",
+   "area_m2": 134.3,
+   "centroid": [
+    -135.1,
+    -309.3
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-innovation",
+   "assigned_name": "创新楼",
+   "nearest": "bld-innovation",
+   "nearest_name": "创新楼",
+   "code": "O079",
+   "overlaps_reg": [
+    {
+     "code": "R62",
+     "m2": 134.3,
+     "frac_overture": 1.0,
+     "frac_reg": 0.01
+    }
+   ]
+  },
+  {
+   "id": "3b038aec-c3bf-4bbb-8cc4-d53aa6ac6518",
+   "short": "3b038aec",
+   "area_m2": 26.9,
+   "centroid": [
+    -113.7,
+    -298.9
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-innovation",
+   "assigned_name": "创新楼",
+   "nearest": "bld-innovation",
+   "nearest_name": "创新楼",
+   "code": "O080",
+   "overlaps_reg": [
+    {
+     "code": "R62",
+     "m2": 26.9,
+     "frac_overture": 0.999,
+     "frac_reg": 0.002
+    }
+   ]
+  },
+  {
+   "id": "61e13193-1087-499a-a53b-b6d8e583d40b",
+   "short": "61e13193",
+   "area_m2": 156.7,
+   "centroid": [
+    -97.9,
+    -295.2
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-innovation",
+   "assigned_name": "创新楼",
+   "nearest": "bld-innovation",
+   "nearest_name": "创新楼",
+   "code": "O081",
+   "overlaps_reg": [
+    {
+     "code": "R62",
+     "m2": 135.8,
+     "frac_overture": 0.866,
+     "frac_reg": 0.01
+    },
+    {
+     "code": "R63",
+     "m2": 102.4,
+     "frac_overture": 0.654,
+     "frac_reg": 0.004
+    }
+   ]
+  },
+  {
+   "id": "51033106-ee3c-49d6-bea9-2a6b4e7dc2a6",
+   "short": "51033106",
+   "area_m2": 555.3,
+   "centroid": [
+    268.8,
+    -291.1
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-mingde",
+   "assigned_name": "明德楼",
+   "nearest": "bld-mingde",
+   "nearest_name": "明德楼",
+   "code": "O082",
+   "overlaps_reg": [
+    {
+     "code": "R53",
+     "m2": 555.3,
+     "frac_overture": 1.0,
+     "frac_reg": 0.089
+    }
+   ]
+  },
+  {
+   "id": "29e5ee70-5467-452c-bc78-ecfd9c372af3",
+   "short": "29e5ee70",
+   "area_m2": 71.7,
+   "centroid": [
+    295.9,
+    -291.6
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-mingde",
+   "assigned_name": "明德楼",
+   "nearest": "bld-mingde",
+   "nearest_name": "明德楼",
+   "code": "O083",
+   "overlaps_reg": [
+    {
+     "code": "R53",
+     "m2": 71.7,
+     "frac_overture": 1.0,
+     "frac_reg": 0.012
+    }
+   ]
+  },
+  {
+   "id": "c8f31384-1e94-4d1f-8914-0556157c7311",
+   "short": "c8f31384",
+   "area_m2": 235.0,
+   "centroid": [
+    311.3,
+    -293.2
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-mingde",
+   "assigned_name": "明德楼",
+   "nearest": "bld-mingde",
+   "nearest_name": "明德楼",
+   "code": "O084",
+   "overlaps_reg": [
+    {
+     "code": "R53",
+     "m2": 235.0,
+     "frac_overture": 1.0,
+     "frac_reg": 0.038
+    }
+   ]
+  },
+  {
+   "id": "fc72ff15-b914-4c70-8797-f7102758816a",
+   "short": "fc72ff15",
+   "area_m2": 53.7,
+   "centroid": [
+    343.5,
+    -298.1
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-mingde",
+   "assigned_name": "明德楼",
+   "nearest": "bld-zhishan",
+   "nearest_name": "至善楼",
+   "code": "O085",
+   "overlaps_reg": [
+    {
+     "code": "R53",
+     "m2": 53.7,
+     "frac_overture": 1.001,
+     "frac_reg": 0.009
+    }
+   ]
+  },
+  {
+   "id": "1fb8558c-7943-4e1f-b4c9-921e43f5dc1d",
+   "short": "1fb8558c",
+   "area_m2": 1523.2,
+   "centroid": [
+    -368.2,
+    -270.3
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-b14-em",
+   "assigned_name": "14栋 经济与管理学院",
+   "nearest": "bld-b14-em",
+   "nearest_name": "14栋 经济与管理学院",
+   "code": "O086",
+   "overlaps_reg": [
+    {
+     "code": "R78",
+     "m2": 1457.6,
+     "frac_overture": 0.957,
+     "frac_reg": 0.255
+    }
+   ]
+  },
+  {
+   "id": "cc4ced5b-26de-42b7-bd45-0fa1f43b3abf",
+   "short": "cc4ced5b",
+   "area_m2": 407.6,
+   "centroid": [
+    -85.3,
+    -250.0
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "",
+   "assigned_name": "",
+   "nearest": "bld-innovation",
+   "nearest_name": "创新楼",
+   "code": "O087",
+   "overlaps_reg": [
+    {
+     "code": "R62",
+     "m2": 108.3,
+     "frac_overture": 0.266,
+     "frac_reg": 0.008
+    },
+    {
+     "code": "R63",
+     "m2": 190.0,
+     "frac_overture": 0.466,
+     "frac_reg": 0.008
+    }
+   ]
+  },
+  {
+   "id": "1e23f977-84b0-4221-89ea-e17112bf7b11",
+   "short": "1e23f977",
+   "area_m2": 1480.1,
+   "centroid": [
+    -54.0,
+    -269.2
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-zhiyuan",
+   "assigned_name": "致远楼",
+   "nearest": "bld-innovation",
+   "nearest_name": "创新楼",
+   "code": "O088",
+   "overlaps_reg": [
+    {
+     "code": "R63",
+     "m2": 1480.1,
+     "frac_overture": 1.0,
+     "frac_reg": 0.061
+    }
+   ]
+  },
+  {
+   "id": "7de77fe3-3461-46a7-801a-fbcf8d45b23c",
+   "short": "7de77fe3",
+   "area_m2": 409.7,
+   "centroid": [
+    4.0,
+    -254.4
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-zhiyuan",
+   "assigned_name": "致远楼",
+   "nearest": "bld-zhiyuan",
+   "nearest_name": "致远楼",
+   "code": "O089",
+   "overlaps_reg": [
+    {
+     "code": "R63",
+     "m2": 409.7,
+     "frac_overture": 1.0,
+     "frac_reg": 0.017
+    }
+   ]
+  },
+  {
+   "id": "da31b0e5-b702-4f88-bd0a-0146d64de9cd",
+   "short": "da31b0e5",
+   "area_m2": 114.2,
+   "centroid": [
+    252.7,
+    -240.6
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-mingzhi",
+   "assigned_name": "明志楼",
+   "nearest": "bld-mingzhi",
+   "nearest_name": "明志楼",
+   "code": "O090",
+   "overlaps_reg": [
+    {
+     "code": "R54",
+     "m2": 114.2,
+     "frac_overture": 1.0,
+     "frac_reg": 0.017
+    }
+   ]
+  },
+  {
+   "id": "4ab2bb48-755f-43b9-ac3c-08a000f7883b",
+   "short": "4ab2bb48",
+   "area_m2": 305.5,
+   "centroid": [
+    326.4,
+    -255.4
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-minzu",
+   "assigned_name": "民族活动中心",
+   "nearest": "bld-minzu",
+   "nearest_name": "民族活动中心",
+   "code": "O091",
+   "overlaps_reg": [
+    {
+     "code": "R55",
+     "m2": 305.5,
+     "frac_overture": 1.0,
+     "frac_reg": 0.033
+    }
+   ]
+  },
+  {
+   "id": "e2c75fef-83f9-46b8-a71e-a7a704bffe8a",
+   "short": "e2c75fef",
+   "area_m2": 2059.8,
+   "centroid": [
+    -517.5,
+    -206.3
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-gym-student",
+   "assigned_name": "体育馆（学生活动中心）",
+   "nearest": "bld-gym-student",
+   "nearest_name": "体育馆（学生活动中心）",
+   "code": "O092",
+   "overlaps_reg": [
+    {
+     "code": "R15",
+     "m2": 2010.3,
+     "frac_overture": 0.976,
+     "frac_reg": 0.149
+    }
+   ]
+  },
+  {
+   "id": "3dbcd052-c53b-4779-9d46-0b8921e46bd1",
+   "short": "3dbcd052",
+   "area_m2": 151.1,
+   "centroid": [
+    -413.5,
+    -193.0
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-lanhui",
+   "assigned_name": "兰蕙楼 29栋",
+   "nearest": "bld-lanhui",
+   "nearest_name": "兰蕙楼 29栋",
+   "code": "O093",
+   "overlaps_reg": [
+    {
+     "code": "R69",
+     "m2": 151.1,
+     "frac_overture": 1.0,
+     "frac_reg": 0.033
+    }
+   ]
+  },
+  {
+   "id": "e113e510-a9b2-40b9-93a3-d5b7abd2c4af",
+   "short": "e113e510",
+   "area_m2": 26.9,
+   "centroid": [
+    101.0,
+    -221.4
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-zhiyuan",
+   "assigned_name": "致远楼",
+   "nearest": "bld-zhiyuan",
+   "nearest_name": "致远楼",
+   "code": "O094",
+   "overlaps_reg": [
+    {
+     "code": "R63",
+     "m2": 26.9,
+     "frac_overture": 1.0,
+     "frac_reg": 0.001
+    }
+   ]
+  },
+  {
+   "id": "0b76a019-7537-4b94-9c64-85c3afdcbdaf",
+   "short": "0b76a019",
+   "area_m2": 2377.3,
+   "centroid": [
+    140.2,
+    -193.7
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-zhiyuan",
+   "assigned_name": "致远楼",
+   "nearest": "bld-mingzhi",
+   "nearest_name": "明志楼",
+   "code": "O095",
+   "overlaps_reg": [
+    {
+     "code": "R63",
+     "m2": 2324.3,
+     "frac_overture": 0.978,
+     "frac_reg": 0.096
+    }
+   ]
+  },
+  {
+   "id": "d6de8bfb-0d04-4351-ab96-39860980a225",
+   "short": "d6de8bfb",
+   "area_m2": 875.3,
+   "centroid": [
+    388.3,
+    -199.1
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-minxing",
+   "assigned_name": "敏行楼",
+   "nearest": "bld-minxing",
+   "nearest_name": "敏行楼",
+   "code": "O096",
+   "overlaps_reg": [
+    {
+     "code": "R55",
+     "m2": 211.0,
+     "frac_overture": 0.241,
+     "frac_reg": 0.023
+    },
+    {
+     "code": "R56",
+     "m2": 593.1,
+     "frac_overture": 0.678,
+     "frac_reg": 0.226
+    }
+   ]
+  },
+  {
+   "id": "365144c5-e7fb-45d9-8f9e-f48c6878d15c",
+   "short": "365144c5",
+   "area_m2": 47.0,
+   "centroid": [
+    425.9,
+    -205.2
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-minxing",
+   "assigned_name": "敏行楼",
+   "nearest": "bld-minxing",
+   "nearest_name": "敏行楼",
+   "code": "O097",
+   "overlaps_reg": [
+    {
+     "code": "R56",
+     "m2": 47.0,
+     "frac_overture": 1.0,
+     "frac_reg": 0.018
+    }
+   ]
+  },
+  {
+   "id": "ba5a3186-89b6-46ef-9474-ff6463d5554f",
+   "short": "ba5a3186",
+   "area_m2": 980.4,
+   "centroid": [
+    378.4,
+    -153.1
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-siqi",
+   "assigned_name": "思齐楼",
+   "nearest": "bld-siqi",
+   "nearest_name": "思齐楼",
+   "code": "O098",
+   "overlaps_reg": [
+    {
+     "code": "R57",
+     "m2": 752.6,
+     "frac_overture": 0.768,
+     "frac_reg": 0.219
+    }
+   ]
+  },
+  {
+   "id": "34dba613-aa31-4c49-8186-422b78529c1f",
+   "short": "34dba613",
+   "area_m2": 134.4,
+   "centroid": [
+    -414.4,
+    -104.0
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-heshun",
+   "assigned_name": "和顺楼 30栋",
+   "nearest": "bld-heshun",
+   "nearest_name": "和顺楼 30栋",
+   "code": "O099",
+   "overlaps_reg": [
+    {
+     "code": "R70",
+     "m2": 103.7,
+     "frac_overture": 0.772,
+     "frac_reg": 0.043
+    },
+    {
+     "code": "R71",
+     "m2": 57.5,
+     "frac_overture": 0.428,
+     "frac_reg": 0.024
+    }
+   ]
+  },
+  {
+   "id": "5f848cbf-fc47-432c-ac41-b1b87d68135d",
+   "short": "5f848cbf",
+   "area_m2": 33.6,
+   "centroid": [
+    -414.3,
+    -119.7
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-heshun",
+   "assigned_name": "和顺楼 30栋",
+   "nearest": "bld-heshun",
+   "nearest_name": "和顺楼 30栋",
+   "code": "O100",
+   "overlaps_reg": [
+    {
+     "code": "R70",
+     "m2": 33.6,
+     "frac_overture": 0.999,
+     "frac_reg": 0.014
+    }
+   ]
+  },
+  {
+   "id": "eb4abbd8-9992-4dd3-ba47-5d7a2f0c25db",
+   "short": "eb4abbd8",
+   "area_m2": 49.3,
+   "centroid": [
+    -229.9,
+    -85.4
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-zhuoyue",
+   "assigned_name": "卓越楼",
+   "nearest": "bld-zhuoyue",
+   "nearest_name": "卓越楼",
+   "code": "O101",
+   "overlaps_reg": [
+    {
+     "code": "R65",
+     "m2": 49.3,
+     "frac_overture": 0.999,
+     "frac_reg": 0.011
+    },
+    {
+     "code": "R67",
+     "m2": 6.7,
+     "frac_overture": 0.136,
+     "frac_reg": 0.004
+    }
+   ]
+  },
+  {
+   "id": "b8700dec-53c5-483f-be6f-8cd95c6e4d8e",
+   "short": "b8700dec",
+   "area_m2": 894.2,
+   "centroid": [
+    333.6,
+    -94.5
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-se-complex",
+   "assigned_name": "机械加工中心／机械与车辆工程学院（东南实训组团）",
+   "nearest": "bld-se-complex",
+   "nearest_name": "机械加工中心／机械与车辆工程学院（东南实训组团）",
+   "code": "O102",
+   "overlaps_reg": [
+    {
+     "code": "R58",
+     "m2": 894.2,
+     "frac_overture": 1.0,
+     "frac_reg": 0.087
+    }
+   ]
+  },
+  {
+   "id": "3693a5d1-bac5-48d5-828a-ff7ba2bcb6fe",
+   "short": "3693a5d1",
+   "area_m2": 3413.8,
+   "centroid": [
+    383.9,
+    -95.8
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-se-complex",
+   "assigned_name": "机械加工中心／机械与车辆工程学院（东南实训组团）",
+   "nearest": "bld-se-complex",
+   "nearest_name": "机械加工中心／机械与车辆工程学院（东南实训组团）",
+   "code": "O103",
+   "overlaps_reg": [
+    {
+     "code": "R58",
+     "m2": 3413.8,
+     "frac_overture": 1.0,
+     "frac_reg": 0.334
+    }
+   ]
+  },
+  {
+   "id": "7a258d1c-5344-443f-91f5-ddeab6076e01",
+   "short": "7a258d1c",
+   "area_m2": 172.4,
+   "centroid": [
+    -231.3,
+    -62.0
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "",
+   "assigned_name": "",
+   "nearest": "bld-finance",
+   "nearest_name": "财务中心",
+   "code": "O104",
+   "overlaps_reg": []
+  },
+  {
+   "id": "59aeb538-d13e-469f-b29f-87e7d37f2e31",
+   "short": "59aeb538",
+   "area_m2": 788.1,
+   "centroid": [
+    -208.6,
+    -53.8
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "",
+   "assigned_name": "",
+   "nearest": "bld-finance",
+   "nearest_name": "财务中心",
+   "code": "O105",
+   "overlaps_reg": []
+  },
+  {
+   "id": "1f8823ae-9d21-4130-96e2-e6c337ab5f9c",
+   "short": "1f8823ae",
+   "area_m2": 215.1,
+   "centroid": [
+    -146.5,
+    -40.6
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "",
+   "assigned_name": "",
+   "nearest": "bld-finance",
+   "nearest_name": "财务中心",
+   "code": "O106",
+   "overlaps_reg": []
+  },
+  {
+   "id": "4a519a90-4a2d-45b9-b023-297b0175b4b3",
+   "short": "4a519a90",
+   "area_m2": 22.4,
+   "centroid": [
+    37.6,
+    -39.1
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "bld-south-gate",
+   "assigned_name": "南门",
+   "nearest": "bld-south-gate",
+   "nearest_name": "南门",
+   "code": "O107",
+   "overlaps_reg": [
+    {
+     "code": "R60",
+     "m2": 18.3,
+     "frac_overture": 0.817,
+     "frac_reg": 0.004
+    }
+   ]
+  },
+  {
+   "id": "1e14006b-60e6-41e3-912f-c716acd90b77",
+   "short": "1e14006b",
+   "area_m2": 143.2,
+   "centroid": [
+    -146.3,
+    -10.2
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "",
+   "assigned_name": "",
+   "nearest": "bld-finance",
+   "nearest_name": "财务中心",
+   "code": "O108",
+   "overlaps_reg": []
+  },
+  {
+   "id": "a01c63ff-003c-4a37-b7b4-9c841e810e54",
+   "short": "a01c63ff",
+   "area_m2": 168.0,
+   "centroid": [
+    74.1,
+    -10.9
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "",
+   "assigned_name": "",
+   "nearest": "bld-south-gate",
+   "nearest_name": "南门",
+   "code": "O109",
+   "overlaps_reg": []
+  },
+  {
+   "id": "8573a761-6594-4acd-9dc5-1149567a9bad",
+   "short": "8573a761",
+   "area_m2": 1198.0,
+   "centroid": [
+    317.4,
+    -8.9
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "",
+   "assigned_name": "",
+   "nearest": "bld-se-stadium",
+   "nearest_name": "体育场",
+   "code": "O110",
+   "overlaps_reg": []
+  },
+  {
+   "id": "1c94592f-7f0f-43a5-8167-6e3f28ebbf3f",
+   "short": "1c94592f",
+   "area_m2": 67.2,
+   "centroid": [
+    344.4,
+    -23.3
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "",
+   "assigned_name": "",
+   "nearest": "bld-se-complex",
+   "nearest_name": "机械加工中心／机械与车辆工程学院（东南实训组团）",
+   "code": "O111",
+   "overlaps_reg": []
+  },
+  {
+   "id": "c4df5101-b95d-4969-a887-64eaf713e765",
+   "short": "c4df5101",
+   "area_m2": 80.6,
+   "centroid": [
+    392.7,
+    -22.9
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "",
+   "assigned_name": "",
+   "nearest": "bld-se-complex",
+   "nearest_name": "机械加工中心／机械与车辆工程学院（东南实训组团）",
+   "code": "O112",
+   "overlaps_reg": []
+  },
+  {
+   "id": "49e7f746-522d-48db-9b54-62fe92c41bcc",
+   "short": "49e7f746",
+   "area_m2": 13.4,
+   "centroid": [
+    399.1,
+    -9.2
+   ],
+   "source": "east_asian_buildings",
+   "assigned": "",
+   "assigned_name": "",
+   "nearest": "bld-se-complex",
+   "nearest_name": "机械加工中心／机械与车辆工程学院（东南实训组团）",
+   "code": "O113",
+   "overlaps_reg": []
+  }
+ ],
+ "osm": [
+  {
+   "id": "way/1391414409",
+   "area_m2": 1797.5,
+   "centroid": [
+    -887.8,
+    -652.6
+   ]
+  },
+  {
+   "id": "way/1391414410",
+   "area_m2": 1798.1,
+   "centroid": [
+    -888.4,
+    -611.8
+   ]
+  },
+  {
+   "id": "way/1391414411",
+   "area_m2": 1797.5,
+   "centroid": [
+    -888.1,
+    -569.8
+   ]
+  },
+  {
+   "id": "way/1391414412",
+   "area_m2": 1798.6,
+   "centroid": [
+    -888.3,
+    -528.1
+   ]
+  },
+  {
+   "id": "way/1391414413",
+   "area_m2": 1798.7,
+   "centroid": [
+    -889.8,
+    -483.9
+   ]
+  },
+  {
+   "id": "way/1391414414",
+   "area_m2": 1797.5,
+   "centroid": [
+    -889.0,
+    -443.6
+   ]
+  }
+ ],
+ "registered_overlaps": [
+  {
+   "a": "R18",
+   "a_id": "bld-bowen-plaza",
+   "a_name": "博文广场",
+   "a_kind": "plaza",
+   "b": "R37",
+   "b_id": "bld-tiangonglan",
+   "b_name": "天工蓝学习中心",
+   "b_kind": "academic",
+   "overlap_m2": 2462.6,
+   "frac_of_smaller": 0.792
+  },
+  {
+   "a": "R61",
+   "a_id": "bld-library",
+   "a_name": "图书馆",
+   "a_kind": "library",
+   "b": "R64",
+   "b_id": "bld-kaiwu",
+   "b_name": "开物楼",
+   "b_kind": "academic",
+   "overlap_m2": 1611.5,
+   "frac_of_smaller": 0.712
+  },
+  {
+   "a": "R61",
+   "a_id": "bld-library",
+   "a_name": "图书馆",
+   "a_kind": "library",
+   "b": "R65",
+   "b_id": "bld-zhuoyue",
+   "b_name": "卓越楼",
+   "b_kind": "academic",
+   "overlap_m2": 1041.2,
+   "frac_of_smaller": 0.231
+  },
+  {
+   "a": "R68",
+   "a_id": "bld-student-service",
+   "a_name": "学生服务与素质发展中心",
+   "a_kind": "service",
+   "b": "R78",
+   "b_id": "bld-b14-em",
+   "b_name": "14栋 经济与管理学院",
+   "b_kind": "academic",
+   "overlap_m2": 896.9,
+   "frac_of_smaller": 0.293
+  },
+  {
+   "a": "R04",
+   "a_id": "bld-wenguan",
+   "a_name": "文管实训中心",
+   "a_kind": "academic",
+   "b": "R19",
+   "b_id": "bld-canteen3",
+   "b_name": "第三食堂",
+   "b_kind": "dining",
+   "overlap_m2": 851.0,
+   "frac_of_smaller": 0.17
+  },
+  {
+   "a": "R40",
+   "a_id": "bld-canteen-complex",
+   "a_name": "第一食堂·第二食堂·田园餐厅",
+   "a_kind": "dining",
+   "b": "R44",
+   "b_id": "bld-b4",
+   "b_name": "4栋",
+   "b_kind": "dorm",
+   "overlap_m2": 802.3,
+   "frac_of_smaller": 0.135
+  },
+  {
+   "a": "R53",
+   "a_id": "bld-mingde",
+   "a_name": "明德楼",
+   "a_kind": "academic",
+   "b": "R55",
+   "b_id": "bld-minzu",
+   "b_name": "民族活动中心",
+   "b_kind": "culture",
+   "overlap_m2": 737.2,
+   "frac_of_smaller": 0.119
+  },
+  {
+   "a": "R69",
+   "a_id": "bld-lanhui",
+   "a_name": "兰蕙楼 29栋",
+   "a_kind": "dorm",
+   "b": "R70",
+   "b_id": "bld-heshun",
+   "b_name": "和顺楼 30栋",
+   "b_kind": "dorm",
+   "overlap_m2": 636.9,
+   "frac_of_smaller": 0.264
+  },
+  {
+   "a": "R43",
+   "a_id": "bld-b3",
+   "a_name": "3栋",
+   "a_kind": "dorm",
+   "b": "R44",
+   "b_id": "bld-b4",
+   "b_name": "4栋",
+   "b_kind": "dorm",
+   "overlap_m2": 572.8,
+   "frac_of_smaller": 0.096
+  },
+  {
+   "a": "R57",
+   "a_id": "bld-siqi",
+   "a_name": "思齐楼",
+   "a_kind": "academic",
+   "b": "R58",
+   "b_id": "bld-se-complex",
+   "b_name": "机械加工中心／机械与车辆工程学院（东南实训组团）",
+   "b_kind": "academic",
+   "overlap_m2": 523.7,
+   "frac_of_smaller": 0.152
+  },
+  {
+   "a": "R65",
+   "a_id": "bld-zhuoyue",
+   "a_name": "卓越楼",
+   "a_kind": "academic",
+   "b": "R67",
+   "b_id": "bld-finance",
+   "b_name": "财务中心",
+   "b_kind": "service",
+   "overlap_m2": 496.5,
+   "frac_of_smaller": 0.298
+  },
+  {
+   "a": "R40",
+   "a_id": "bld-canteen-complex",
+   "a_name": "第一食堂·第二食堂·田园餐厅",
+   "a_kind": "dining",
+   "b": "R43",
+   "b_id": "bld-b3",
+   "b_name": "3栋",
+   "b_kind": "dorm",
+   "overlap_m2": 377.1,
+   "frac_of_smaller": 0.056
+  },
+  {
+   "a": "R22",
+   "a_id": "bld-b25",
+   "a_name": "25栋",
+   "a_kind": "dorm",
+   "b": "R31",
+   "b_id": "bld-b21-marx",
+   "b_name": "21栋 马克思主义学院",
+   "b_kind": "academic",
+   "overlap_m2": 375.2,
+   "frac_of_smaller": 0.166
+  },
+  {
+   "a": "R62",
+   "a_id": "bld-innovation",
+   "a_name": "创新楼",
+   "a_kind": "academic",
+   "b": "R63",
+   "b_id": "bld-zhiyuan",
+   "b_name": "致远楼",
+   "b_kind": "academic",
+   "overlap_m2": 351.3,
+   "frac_of_smaller": 0.026
+  },
+  {
+   "a": "R61",
+   "a_id": "bld-library",
+   "a_name": "图书馆",
+   "a_kind": "library",
+   "b": "R62",
+   "b_id": "bld-innovation",
+   "b_name": "创新楼",
+   "b_kind": "academic",
+   "overlap_m2": 343.1,
+   "frac_of_smaller": 0.04
+  },
+  {
+   "a": "R48",
+   "a_id": "bld-museum",
+   "a_name": "中国工艺美术大师博物馆",
+   "a_kind": "culture",
+   "b": "R50",
+   "b_id": "bld-boya-plaza",
+   "b_name": "博雅广场",
+   "b_kind": "plaza",
+   "overlap_m2": 301.5,
+   "frac_of_smaller": 0.07
+  },
+  {
+   "a": "R36",
+   "a_id": "bld-liya-gym",
+   "a_name": "利亚健身房",
+   "a_kind": "service",
+   "b": "R38",
+   "b_id": "bld-north-gate",
+   "b_name": "北门",
+   "b_kind": "gate",
+   "overlap_m2": 273.7,
+   "frac_of_smaller": 0.116
+  },
+  {
+   "a": "R23",
+   "a_id": "bld-b24",
+   "a_name": "24栋",
+   "a_kind": "dorm",
+   "b": "R32",
+   "b_id": "bld-b20-ai",
+   "b_name": "20栋 信息与人工智能学院",
+   "b_kind": "academic",
+   "overlap_m2": 180.7,
+   "frac_of_smaller": 0.104
+  },
+  {
+   "a": "R41",
+   "a_id": "bld-b1",
+   "a_name": "1栋",
+   "a_kind": "dorm",
+   "b": "R42",
+   "b_id": "bld-b2",
+   "b_name": "2栋",
+   "b_kind": "dorm",
+   "overlap_m2": 159.1,
+   "frac_of_smaller": 0.031
+  },
+  {
+   "a": "R70",
+   "a_id": "bld-heshun",
+   "a_name": "和顺楼 30栋",
+   "a_kind": "dorm",
+   "b": "R71",
+   "b_id": "bld-songzhu",
+   "b_name": "松竹楼 31栋",
+   "b_kind": "dorm",
+   "overlap_m2": 150.6,
+   "frac_of_smaller": 0.063
+  },
+  {
+   "a": "R17",
+   "a_id": "bld-volleyball",
+   "a_name": "排球场",
+   "a_kind": "sports-field",
+   "b": "R37",
+   "b_id": "bld-tiangonglan",
+   "b_name": "天工蓝学习中心",
+   "b_kind": "academic",
+   "overlap_m2": 128.1,
+   "frac_of_smaller": 0.032
+  },
+  {
+   "a": "R17",
+   "a_id": "bld-volleyball",
+   "a_name": "排球场",
+   "a_kind": "sports-field",
+   "b": "R19",
+   "b_id": "bld-canteen3",
+   "b_name": "第三食堂",
+   "b_kind": "dining",
+   "overlap_m2": 123.0,
+   "frac_of_smaller": 0.03
+  },
+  {
+   "a": "R64",
+   "a_id": "bld-kaiwu",
+   "a_name": "开物楼",
+   "a_kind": "academic",
+   "b": "R66",
+   "b_id": "bld-theatre",
+   "b_name": "天工剧院",
+   "b_kind": "culture",
+   "overlap_m2": 122.9,
+   "frac_of_smaller": 0.064
+  },
+  {
+   "a": "R68",
+   "a_id": "bld-student-service",
+   "a_name": "学生服务与素质发展中心",
+   "a_kind": "service",
+   "b": "R69",
+   "b_id": "bld-lanhui",
+   "b_name": "兰蕙楼 29栋",
+   "b_kind": "dorm",
+   "overlap_m2": 96.5,
+   "frac_of_smaller": 0.031
+  },
+  {
+   "a": "R42",
+   "a_id": "bld-b2",
+   "a_name": "2栋",
+   "a_kind": "dorm",
+   "b": "R43",
+   "b_id": "bld-b3",
+   "b_name": "3栋",
+   "b_kind": "dorm",
+   "overlap_m2": 94.9,
+   "frac_of_smaller": 0.014
+  },
+  {
+   "a": "R20",
+   "a_id": "bld-b28",
+   "a_name": "28栋",
+   "a_kind": "dorm",
+   "b": "R29",
+   "b_id": "bld-b27-art",
+   "b_name": "27栋 艺术与传媒设计学院",
+   "b_kind": "academic",
+   "overlap_m2": 91.9,
+   "frac_of_smaller": 0.071
+  },
+  {
+   "a": "R54",
+   "a_id": "bld-mingzhi",
+   "a_name": "明志楼",
+   "a_kind": "academic",
+   "b": "R63",
+   "b_id": "bld-zhiyuan",
+   "b_name": "致远楼",
+   "b_kind": "academic",
+   "overlap_m2": 90.0,
+   "frac_of_smaller": 0.013
+  },
+  {
+   "a": "R53",
+   "a_id": "bld-mingde",
+   "a_name": "明德楼",
+   "a_kind": "academic",
+   "b": "R54",
+   "b_id": "bld-mingzhi",
+   "b_name": "明志楼",
+   "b_kind": "academic",
+   "overlap_m2": 87.1,
+   "frac_of_smaller": 0.014
+  },
+  {
+   "a": "R06",
+   "a_id": "bld-zonghe-lab",
+   "a_name": "综合实验中心",
+   "a_kind": "academic",
+   "b": "R10",
+   "b_id": "bld-west4",
+   "b_name": "西4栋",
+   "b_kind": "dorm",
+   "overlap_m2": 79.7,
+   "frac_of_smaller": 0.083
+  },
+  {
+   "a": "R55",
+   "a_id": "bld-minzu",
+   "a_name": "民族活动中心",
+   "a_kind": "culture",
+   "b": "R56",
+   "b_id": "bld-minxing",
+   "b_name": "敏行楼",
+   "b_kind": "academic",
+   "overlap_m2": 65.1,
+   "frac_of_smaller": 0.025
+  },
+  {
+   "a": "R06",
+   "a_id": "bld-zonghe-lab",
+   "a_name": "综合实验中心",
+   "a_kind": "academic",
+   "b": "R09",
+   "b_id": "bld-west3",
+   "b_name": "西3栋",
+   "b_kind": "dorm",
+   "overlap_m2": 44.6,
+   "frac_of_smaller": 0.049
+  },
+  {
+   "a": "R30",
+   "a_id": "bld-b23",
+   "a_name": "23栋 南昌工学院创业之家",
+   "a_kind": "academic",
+   "b": "R32",
+   "b_id": "bld-b20-ai",
+   "b_name": "20栋 信息与人工智能学院",
+   "b_kind": "academic",
+   "overlap_m2": 22.8,
+   "frac_of_smaller": 0.01
+  },
+  {
+   "a": "R01",
+   "a_id": "bld-admin",
+   "a_name": "行政楼",
+   "a_kind": "admin",
+   "b": "R02",
+   "b_id": "bld-intl",
+   "b_name": "国际交流中心",
+   "b_kind": "service",
+   "overlap_m2": 4.9,
+   "frac_of_smaller": 0.004
+  }
+ ],
+ "boundary_area_m2": 991283.6
+}

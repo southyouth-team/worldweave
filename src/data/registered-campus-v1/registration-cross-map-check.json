@@ -1,0 +1,223 @@
+{
+  "schemaVersion": "1.0.0",
+  "kind": "registration-cross-map-check",
+  "createdAt": "2026-12-19T15:00:00Z",
+  "method": "Same-name landmark traced on both reference images; each image pixel is converted to campus-local metric with its own affine registration, then local positions are differenced (2026 minus 2024).",
+  "commonPoints": [
+    {
+      "id": "library",
+      "name": "图书馆",
+      "pixel2026": [
+        1665,
+        1580
+      ],
+      "pixel2024": [
+        655,
+        668
+      ],
+      "local2026_m": [
+        -186.61,
+        -181.37
+      ],
+      "local2024_m": [
+        -153.38,
+        -154.54
+      ],
+      "difference2026Minus2024_m": {
+        "dx": -33.23,
+        "dy": -26.83,
+        "euclidean": 42.71
+      },
+      "role": "control"
+    },
+    {
+      "id": "stadium",
+      "name": "天工体育场",
+      "pixel2026": [
+        1432,
+        1665
+      ],
+      "pixel2024": [
+        525,
+        670
+      ],
+      "local2026_m": [
+        -321.02,
+        -132.09
+      ],
+      "local2024_m": [
+        -343.49,
+        -151.39
+      ],
+      "difference2026Minus2024_m": {
+        "dx": 22.47,
+        "dy": 19.3,
+        "euclidean": 29.62
+      },
+      "role": "control"
+    },
+    {
+      "id": "hospital",
+      "name": "校医院",
+      "pixel2026": [
+        710,
+        497
+      ],
+      "pixel2024": [
+        220,
+        248
+      ],
+      "local2026_m": [
+        -646.25,
+        -771.46
+      ],
+      "local2024_m": [
+        -698.06,
+        -773.07
+      ],
+      "difference2026Minus2024_m": {
+        "dx": 51.82,
+        "dy": 1.61,
+        "euclidean": 51.84
+      },
+      "role": "control"
+    },
+    {
+      "id": "minority",
+      "name": "民族活动中心",
+      "pixel2026": [
+        2665,
+        1478
+      ],
+      "pixel2024": [
+        970,
+        600
+      ],
+      "local2026_m": [
+        373.49,
+        -247.45
+      ],
+      "local2024_m": [
+        320.8,
+        -255.3
+      ],
+      "difference2026Minus2024_m": {
+        "dx": 52.69,
+        "dy": 7.85,
+        "euclidean": 53.27
+      },
+      "role": "control"
+    },
+    {
+      "id": "tiangonglan",
+      "name": "天工蓝学习中心",
+      "pixel2026": [
+        1205,
+        870
+      ],
+      "pixel2024": [
+        487,
+        390
+      ],
+      "local2026_m": [
+        -396.0,
+        -569.82
+      ],
+      "local2024_m": [
+        -338.92,
+        -564.14
+      ],
+      "difference2026Minus2024_m": {
+        "dx": -57.07,
+        "dy": -5.68,
+        "euclidean": 57.36
+      },
+      "role": "control"
+    },
+    {
+      "id": "lanhui",
+      "name": "兰蕙楼 29栋",
+      "pixel2026": [
+        1258,
+        1568
+      ],
+      "pixel2024": [
+        495,
+        640
+      ],
+      "local2026_m": [
+        -411.16,
+        -184.08
+      ],
+      "local2024_m": [
+        -380.83,
+        -195.57
+      ],
+      "difference2026Minus2024_m": {
+        "dx": -30.33,
+        "dy": 11.48,
+        "euclidean": 32.43
+      },
+      "role": "control"
+    },
+    {
+      "id": "canteen2",
+      "name": "第二食堂",
+      "pixel2026": [
+        2095,
+        735
+      ],
+      "pixel2024": [
+        785,
+        345
+      ],
+      "local2026_m": [
+        105.31,
+        -653.11
+      ],
+      "local2024_m": [
+        105.52,
+        -630.96
+      ],
+      "difference2026Minus2024_m": {
+        "dx": -0.21,
+        "dy": -22.15,
+        "euclidean": 22.15
+      },
+      "role": "held-out / supplementary"
+    },
+    {
+      "id": "theatre",
+      "name": "天工剧院",
+      "pixel2026": [
+        1775,
+        1678
+      ],
+      "pixel2024": [
+        700,
+        665
+      ],
+      "local2026_m": [
+        -131.97,
+        -128.2
+      ],
+      "local2024_m": [
+        -87.08,
+        -159.04
+      ],
+      "difference2026Minus2024_m": {
+        "dx": -44.89,
+        "dy": 30.84,
+        "euclidean": 54.46
+      },
+      "role": "held-out / supplementary"
+    }
+  ],
+  "summary": {
+    "count": 8,
+    "meanDifferenceMeters": 42.98,
+    "rmsDifferenceMeters": 44.76,
+    "maxDifferenceMeters": 57.36,
+    "note": "Differences are dominated by non-affine distortion of the 2026 handdrawn map, manual pixel reading (~5–15 px => 3–8 m per image), and schematic differences between the two maps. This is an inter-map consistency check, not an absolute accuracy measure."
+  }
+}

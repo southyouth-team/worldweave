@@ -1,0 +1,4153 @@
+{
+  "generated_at_utc": "2026-12-19T17:06:01.248807+00:00",
+  "validation_target": "src/data/registered-campus-v1/named-building-footprints-2026.geojson (78 footprints) + map-context-2026.json hand-drawn water",
+  "overture_release": "2026-12-16.0",
+  "overture_attribution": "© Overture Maps Foundation contributors, ODbL 1.0; per-feature sources: east_asian_buildings (CC-BY-4.0, DOI 10.5281/zenodo.8174931, version 2024-11-01) and OpenStreetMap (ODbL 1.0, planet snapshot 2026-11-29T00:00:00Z)",
+  "coordinate_chain": "WGS84 -> UTM 50N (EPSG:32650) -> campus-local metres via demos/nanchang-campus/src/data/coordinates.js wgs84ToLocal; origin WGS84(115.755E, 28.610N), x=east, y=south",
+  "bbox_wgs84": [
+    115.735,
+    28.598,
+    115.78,
+    28.625
+  ],
+  "inputs": {
+    "registered_footprints": "src/data/registered-campus-v1/named-building-footprints-2026.geojson",
+    "boundary_local_copy": "demo-campus-boundary-local-2026-12-20.geojson",
+    "overture_buildings_local": "overture-buildings-local-2026-12-20.geojson",
+    "overture_building_parts_local": "overture-building-parts-local-2026-12-20.geojson",
+    "overture_water_local": "overture-water-local-2026-12-20.geojson",
+    "handdrawn_water_local": "handdrawn-context-water-local-2026-12-20.geojson"
+  },
+  "extract": {
+    "release": "2026-12-16.0",
+    "access_method": "STAC index + parallel HTTP range GETs on Azure mirror (see fetch_overture_extract.py)",
+    "files": [
+      {
+        "collection": "building",
+        "file_id": "00480",
+        "file_size_bytes": 482635486,
+        "url_used": "https://overturemapswestus2.blob.core.windows.net/release/2026-12-16.0/theme=buildings/type=building/part-00480-dc903425-1063-5948-9a6b-042b4cd912da-c000.zstd.parquet",
+        "aws_url": "https://overturemaps-us-west-2.s3.us-west-2.amazonaws.com/release/2026-12-16.0/theme=buildings/type=building/part-00480-dc903425-1063-5948-9a6b-042b4cd912da-c000.zstd.parquet",
+        "azure_url": "https://overturemapswestus2.blob.core.windows.net/release/2026-12-16.0/theme=buildings/type=building/part-00480-dc903425-1063-5948-9a6b-042b4cd912da-c000.zstd.parquet",
+        "stac_bbox": {
+          "xmin": 115.55912780761719,
+          "ymin": 24.505290985107422,
+          "xmax": 118.51924133300781,
+          "ymax": 29.031414031982422
+        },
+        "row_groups_total": 128,
+        "row_groups_selected": [
+          40,
+          41
+        ],
+        "row_group_spans": [
+          {
+            "row_group": 40,
+            "start": 148411598,
+            "end": 152341072,
+            "bbox": [
+              115.55912780761719,
+              28.53961181640625,
+              115.7715072631836,
+              28.728830337524414
+            ]
+          },
+          {
+            "row_group": 41,
+            "start": 152341186,
+            "end": 156278686,
+            "bbox": [
+              115.76892852783203,
+              28.53944206237793,
+              115.87609100341797,
+              28.729106903076172
+            ]
+          }
+        ],
+        "bytes_fetched": 7866974,
+        "footer_bytes": 694227,
+        "features_in_bbox": 1398,
+        "raw_geojson": "overture-building-raw-wgs84.geojson"
+      },
+      {
+        "collection": "building_part",
+        "file_id": "00000",
+        "file_size_bytes": 653098304,
+        "url_used": "https://overturemapswestus2.blob.core.windows.net/release/2026-12-16.0/theme=buildings/type=building_part/part-00000-f3818fbb-3d5a-5060-a3e4-71da1309fcdb-c000.zstd.parquet",
+        "aws_url": "https://overturemaps-us-west-2.s3.us-west-2.amazonaws.com/release/2026-12-16.0/theme=buildings/type=building_part/part-00000-f3818fbb-3d5a-5060-a3e4-71da1309fcdb-c000.zstd.parquet",
+        "azure_url": "https://overturemapswestus2.blob.core.windows.net/release/2026-12-16.0/theme=buildings/type=building_part/part-00000-f3818fbb-3d5a-5060-a3e4-71da1309fcdb-c000.zstd.parquet",
+        "stac_bbox": {
+          "xmin": -179.12486267089844,
+          "ymin": -71.67339324951172,
+          "xmax": 177.45278930664062,
+          "ymax": 78.94337463378906
+        },
+        "row_groups_total": 256,
+        "row_groups_selected": [
+          164
+        ],
+        "row_group_spans": [
+          {
+            "row_group": 164,
+            "start": 407359319,
+            "end": 409919880,
+            "bbox": [
+              5.307496070861816,
+              25.06216049194336,
+              118.79041290283203,
+              32.00259017944336
+            ]
+          }
+        ],
+        "bytes_fetched": 2560561,
+        "footer_bytes": 1546615,
+        "features_in_bbox": 0,
+        "raw_geojson": "overture-building_part-raw-wgs84.geojson"
+      },
+      {
+        "collection": "water",
+        "file_id": "00027",
+        "file_size_bytes": 984781319,
+        "url_used": "https://overturemapswestus2.blob.core.windows.net/release/2026-12-16.0/theme=base/type=water/part-00027-bc78d343-6e9d-56b2-af11-3dc62bbc527c-c000.zstd.parquet",
+        "aws_url": "https://overturemaps-us-west-2.s3.us-west-2.amazonaws.com/release/2026-12-16.0/theme=base/type=water/part-00027-bc78d343-6e9d-56b2-af11-3dc62bbc527c-c000.zstd.parquet",
+        "azure_url": "https://overturemapswestus2.blob.core.windows.net/release/2026-12-16.0/theme=base/type=water/part-00027-bc78d343-6e9d-56b2-af11-3dc62bbc527c-c000.zstd.parquet",
+        "stac_bbox": {
+          "xmin": 103.12641906738281,
+          "ymin": 14.99949836730957,
+          "xmax": 180.0,
+          "ymax": 41.27988052368164
+        },
+        "row_groups_total": 128,
+        "row_groups_selected": [
+          26,
+          37
+        ],
+        "row_group_spans": [
+          {
+            "row_group": 26,
+            "start": 245987112,
+            "end": 254444961,
+            "bbox": [
+              115.13016510009766,
+              25.97287940979004,
+              116.66859436035156,
+              29.132356643676758
+            ]
+          },
+          {
+            "row_group": 37,
+            "start": 343117131,
+            "end": 357304375,
+            "bbox": [
+              114.59857177734375,
+              28.39403533935547,
+              118.3519287109375,
+              30.944808959960938
+            ]
+          }
+        ],
+        "bytes_fetched": 22645093,
+        "footer_bytes": 584334,
+        "features_in_bbox": 10,
+        "raw_geojson": "overture-water-raw-wgs84.geojson"
+      }
+    ]
+  },
+  "boundary": {
+    "area_m2": 991283.6,
+    "bounds_xy": [
+      -952.3,
+      -800.7,
+      461.6,
+      3.3
+    ],
+    "note": "Round 6 merged OSM college-area candidate boundary (way/317074068 + way/317074070); analysis clip only, not an official surveyed boundary"
+  },
+  "registered_summary": {
+    "count": 78,
+    "total_area_m2": 428754.2,
+    "total_area_property_m2": 428754.1,
+    "kinds": {
+      "academic": 26,
+      "admin": 1,
+      "building": 1,
+      "culture": 3,
+      "dining": 4,
+      "dorm": 25,
+      "gate": 4,
+      "library": 1,
+      "plaza": 3,
+      "service": 5,
+      "sports": 1,
+      "sports-field": 4
+    },
+    "building_like_count": 67,
+    "open_gate_sportsfield_count": 11
+  },
+  "overture_extract": {
+    "release": "2026-12-16.0",
+    "bbox_wgs84": [
+      115.735,
+      28.598,
+      115.78,
+      28.625
+    ],
+    "buildings_in_bbox": 1398,
+    "buildings_by_source_bbox": {
+      "east_asian_buildings|CC-BY-4.0|2024-11-01": 1325,
+      "planet|ODbL-1.0|2026-11-29T00:00:00.000Z": 73
+    },
+    "building_parts_in_bbox": 0,
+    "water_in_bbox": 10,
+    "attribute_availability_bbox": {
+      "count": 1398,
+      "with_names": 66,
+      "with_class_subtype": 65,
+      "with_height": 0,
+      "with_min_height": 0,
+      "with_num_floors": 0,
+      "has_parts_true": 0,
+      "with_source_confidence": 0,
+      "names_sample": [
+        "#39",
+        "#40",
+        "#41",
+        "#42",
+        "#43",
+        "#43A",
+        "#45",
+        "#46",
+        "#47",
+        "#48",
+        "#49",
+        "#50",
+        "#51",
+        "#52",
+        "#53",
+        "#53A",
+        "#55",
+        "#56",
+        "#57",
+        "#58",
+        "#59",
+        "#60",
+        "#61",
+        "#62",
+        "#63",
+        "#63A",
+        "#65",
+        "#66",
+        "#67",
+        "#68",
+        "#69",
+        "#70",
+        "#71",
+        "#72",
+        "#73",
+        "#73A",
+        "#75",
+        "#76",
+        "#77",
+        "#78"
+      ]
+    },
+    "attribute_availability_inside_campus": {
+      "count": 113,
+      "with_names": 0,
+      "with_class_subtype": 0,
+      "with_height": 0,
+      "with_min_height": 0,
+      "with_num_floors": 0,
+      "has_parts_true": 0,
+      "with_source_confidence": 0,
+      "names_sample": []
+    }
+  },
+  "coverage": {
+    "overture_buildings_inside_boundary": {
+      "count": 113,
+      "area_sum_m2": 78031.3,
+      "union_area_m2": 78030.9,
+      "count_straddling_boundary_with_centroid_outside": 0,
+      "by_source": {
+        "east_asian_buildings": {
+          "count": 107,
+          "area_m2": 67243.3,
+          "union_area_m2": 67243.0,
+          "dataset": "doi:10.5281/zenodo.8174931",
+          "license": "CC-BY-4.0",
+          "source_version": "2024-11-01"
+        },
+        "planet": {
+          "count": 6,
+          "area_m2": 10788.0,
+          "union_area_m2": 10788.0,
+          "dataset": "OpenStreetMap",
+          "license": "ODbL-1.0",
+          "source_version": "2026-11-29T00:00:00.000Z"
+        }
+      },
+      "area_buckets": [
+        {
+          "min_m2": 0,
+          "max_m2": 100,
+          "count": 29,
+          "area_m2": 1344.6
+        },
+        {
+          "min_m2": 100,
+          "max_m2": 300,
+          "count": 22,
+          "area_m2": 3561.0
+        },
+        {
+          "min_m2": 300,
+          "max_m2": 500,
+          "count": 10,
+          "area_m2": 3834.4
+        },
+        {
+          "min_m2": 500,
+          "max_m2": 1000,
+          "count": 26,
+          "area_m2": 20100.8
+        },
+        {
+          "min_m2": 1000,
+          "max_m2": 2000,
+          "count": 20,
+          "area_m2": 32328.3
+        },
+        {
+          "min_m2": 2000,
+          "max_m2": 5000,
+          "count": 6,
+          "area_m2": 16862.2
+        },
+        {
+          "min_m2": 5000,
+          "max_m2": null,
+          "count": 0,
+          "area_m2": 0.0
+        }
+      ],
+      "area_share_of_boundary": 0.0787,
+      "area_ratio_vs_registered_total": 0.182,
+      "count_ge_300m2": 62,
+      "area_ge_300m2": 73125.6,
+      "count_lt_300m2": 51,
+      "area_lt_300m2": 4905.6
+    },
+    "registered_covered_by_overture": {
+      "any_overlap_gt_1m2": 60,
+      "any_overlap_ids": [
+        "bld-admin",
+        "bld-intl",
+        "bld-hospital",
+        "bld-wenguan",
+        "bld-nanshi-gate",
+        "bld-zonghe-lab",
+        "bld-west1",
+        "bld-west2",
+        "bld-west5",
+        "bld-west6",
+        "bld-canteen4",
+        "bld-teach",
+        "bld-gym-student",
+        "bld-volleyball",
+        "bld-b28",
+        "bld-b26",
+        "bld-b25",
+        "bld-b24",
+        "bld-b22",
+        "bld-b19",
+        "bld-b17",
+        "bld-b15",
+        "bld-b8",
+        "bld-b27-art",
+        "bld-b23",
+        "bld-b21-marx",
+        "bld-b20-ai",
+        "bld-b16-edu",
+        "bld-b7-env",
+        "bld-liya-gym",
+        "bld-tiangonglan",
+        "bld-canteen-complex",
+        "bld-b2",
+        "bld-b3",
+        "bld-b4",
+        "bld-museum",
+        "bld-tiangong-academy",
+        "bld-boya-plaza",
+        "bld-zhongxin",
+        "bld-zhishan",
+        "bld-mingde",
+        "bld-mingzhi",
+        "bld-minzu",
+        "bld-minxing",
+        "bld-siqi",
+        "bld-se-complex",
+        "bld-south-gate",
+        "bld-innovation",
+        "bld-zhiyuan",
+        "bld-zhuoyue",
+        "bld-finance",
+        "bld-lanhui",
+        "bld-heshun",
+        "bld-songzhu",
+        "bld-b9",
+        "bld-b10",
+        "bld-b11",
+        "bld-b12",
+        "bld-b13-pe",
+        "bld-b14-em"
+      ],
+      "overlap_ge_10pct_of_registered_any": 36,
+      "overlap_ge_25pct_of_registered_any": 20,
+      "assigned_group_coverage_ge_10pct": 27,
+      "registered_centroid_inside_overture": 14,
+      "assigned_group": 44,
+      "reliable_pair": 19,
+      "nearest_centroid_lt30m": 35,
+      "nearest_centroid_lt50m": 61,
+      "nearest_centroid_stats": {
+        "n": 78,
+        "min": 2.59,
+        "p25": 19.58,
+        "median": 33.83,
+        "p75": 45.23,
+        "p90": 79.74,
+        "max": 126.83,
+        "mean": 37.51,
+        "rms": 45.47
+      },
+      "total_intersection_area_m2": 57722.1,
+      "share_of_registered_total_area": 0.1346,
+      "by_kind": {
+        "admin": {
+          "total": 1,
+          "any_overlap": 1,
+          "assigned_group": 1,
+          "reliable": 0,
+          "zero_overlap": 0
+        },
+        "service": {
+          "total": 5,
+          "any_overlap": 4,
+          "assigned_group": 3,
+          "reliable": 1,
+          "zero_overlap": 1
+        },
+        "academic": {
+          "total": 26,
+          "any_overlap": 23,
+          "assigned_group": 19,
+          "reliable": 8,
+          "zero_overlap": 3
+        },
+        "gate": {
+          "total": 4,
+          "any_overlap": 2,
+          "assigned_group": 1,
+          "reliable": 0,
+          "zero_overlap": 2
+        },
+        "dorm": {
+          "total": 25,
+          "any_overlap": 22,
+          "assigned_group": 14,
+          "reliable": 10,
+          "zero_overlap": 3
+        },
+        "dining": {
+          "total": 4,
+          "any_overlap": 2,
+          "assigned_group": 1,
+          "reliable": 0,
+          "zero_overlap": 2
+        },
+        "sports": {
+          "total": 1,
+          "any_overlap": 1,
+          "assigned_group": 1,
+          "reliable": 0,
+          "zero_overlap": 0
+        },
+        "plaza": {
+          "total": 3,
+          "any_overlap": 1,
+          "assigned_group": 0,
+          "reliable": 0,
+          "zero_overlap": 2
+        },
+        "sports-field": {
+          "total": 4,
+          "any_overlap": 1,
+          "assigned_group": 1,
+          "reliable": 0,
+          "zero_overlap": 3
+        },
+        "building": {
+          "total": 1,
+          "any_overlap": 1,
+          "assigned_group": 1,
+          "reliable": 0,
+          "zero_overlap": 0
+        },
+        "culture": {
+          "total": 3,
+          "any_overlap": 2,
+          "assigned_group": 2,
+          "reliable": 0,
+          "zero_overlap": 1
+        },
+        "library": {
+          "total": 1,
+          "any_overlap": 0,
+          "assigned_group": 0,
+          "reliable": 0,
+          "zero_overlap": 1
+        }
+      },
+      "zero_overlap": [
+        {
+          "id": "bld-west3",
+          "name": "西3栋",
+          "kind": "dorm",
+          "area_m2": 905.6,
+          "nearest_overture_centroid_dist_m": 37.2,
+          "nearest_overture_id": "09e6671c-4792-4d9e-9840-133626ca590a"
+        },
+        {
+          "id": "bld-west4",
+          "name": "西4栋",
+          "kind": "dorm",
+          "area_m2": 958.7,
+          "nearest_overture_centroid_dist_m": 75.5,
+          "nearest_overture_id": "09e6671c-4792-4d9e-9840-133626ca590a"
+        },
+        {
+          "id": "bld-shiji-plaza",
+          "name": "世纪广场",
+          "kind": "plaza",
+          "area_m2": 5640.6,
+          "nearest_overture_centroid_dist_m": 82.8,
+          "nearest_overture_id": "2d972104-c229-49b9-b26e-4c01ab2e5609"
+        },
+        {
+          "id": "bld-bowen-plaza",
+          "name": "博文广场",
+          "kind": "plaza",
+          "area_m2": 3110.8,
+          "nearest_overture_centroid_dist_m": 51.4,
+          "nearest_overture_id": "959e355f-1691-411e-8401-4d9a21a407e6"
+        },
+        {
+          "id": "bld-canteen3",
+          "name": "第三食堂",
+          "kind": "dining",
+          "area_m2": 5978.6,
+          "nearest_overture_centroid_dist_m": 53.9,
+          "nearest_overture_id": "4ff5cef6-fe2c-43f7-9362-066539cf71c2"
+        },
+        {
+          "id": "bld-b18-mech",
+          "name": "18栋 机械与车辆工程学院",
+          "kind": "academic",
+          "area_m2": 3245.0,
+          "nearest_overture_centroid_dist_m": 45.3,
+          "nearest_overture_id": "32105ca9-934f-4e2a-b733-ae6a3ebf88ef"
+        },
+        {
+          "id": "bld-north-gate",
+          "name": "北门",
+          "kind": "gate",
+          "area_m2": 2369.0,
+          "nearest_overture_centroid_dist_m": 47.3,
+          "nearest_overture_id": "06a81279-936c-4cec-8682-a28aefe6b114"
+        },
+        {
+          "id": "bld-canteen5",
+          "name": "第五食堂",
+          "kind": "dining",
+          "area_m2": 12245.9,
+          "nearest_overture_centroid_dist_m": 126.8,
+          "nearest_overture_id": "6423caa1-b924-45b8-b1cc-9e3bf5276ebc"
+        },
+        {
+          "id": "bld-b1",
+          "name": "1栋",
+          "kind": "dorm",
+          "area_m2": 5130.0,
+          "nearest_overture_centroid_dist_m": 44.6,
+          "nearest_overture_id": "f0fd21b2-dff0-4b02-8d52-aaa8356c87c7"
+        },
+        {
+          "id": "bld-duxing",
+          "name": "笃行楼",
+          "kind": "academic",
+          "area_m2": 8311.2,
+          "nearest_overture_centroid_dist_m": 74.1,
+          "nearest_overture_id": "64bac5de-c468-4eb3-8a34-5ec5f7371b25"
+        },
+        {
+          "id": "bld-ne-stadium",
+          "name": "东北体育场",
+          "kind": "sports-field",
+          "area_m2": 10678.5,
+          "nearest_overture_centroid_dist_m": 97.3,
+          "nearest_overture_id": "ba9958c0-e22e-4ebe-893a-a6f2b3eaa02b"
+        },
+        {
+          "id": "bld-east-gate",
+          "name": "东门",
+          "kind": "gate",
+          "area_m2": 2064.7,
+          "nearest_overture_centroid_dist_m": 95.0,
+          "nearest_overture_id": "2b6fb2d0-952a-4a20-b46c-5d2e8e6b0f2c"
+        },
+        {
+          "id": "bld-se-stadium",
+          "name": "体育场",
+          "kind": "sports-field",
+          "area_m2": 5546.6,
+          "nearest_overture_centroid_dist_m": 78.7,
+          "nearest_overture_id": "b8700dec-53c5-483f-be6f-8cd95c6e4d8e"
+        },
+        {
+          "id": "bld-library",
+          "name": "图书馆",
+          "kind": "library",
+          "area_m2": 8520.0,
+          "nearest_overture_centroid_dist_m": 92.6,
+          "nearest_overture_id": "eb4abbd8-9992-4dd3-ba47-5d7a2f0c25db"
+        },
+        {
+          "id": "bld-kaiwu",
+          "name": "开物楼",
+          "kind": "academic",
+          "area_m2": 2264.7,
+          "nearest_overture_centroid_dist_m": 83.2,
+          "nearest_overture_id": "eb4abbd8-9992-4dd3-ba47-5d7a2f0c25db"
+        },
+        {
+          "id": "bld-theatre",
+          "name": "天工剧院",
+          "kind": "culture",
+          "area_m2": 1931.7,
+          "nearest_overture_centroid_dist_m": 82.0,
+          "nearest_overture_id": "1f8823ae-9d21-4130-96e2-e6c337ab5f9c"
+        },
+        {
+          "id": "bld-student-service",
+          "name": "学生服务与素质发展中心",
+          "kind": "service",
+          "area_m2": 3064.1,
+          "nearest_overture_centroid_dist_m": 35.6,
+          "nearest_overture_id": "3dbcd052-c53b-4779-9d46-0b8921e46bd1"
+        },
+        {
+          "id": "bld-stadium",
+          "name": "天工体育馆（天工体育场）",
+          "kind": "sports-field",
+          "area_m2": 9538.7,
+          "nearest_overture_centroid_dist_m": 93.9,
+          "nearest_overture_id": "5f848cbf-fc47-432c-ac41-b1b87d68135d"
+        }
+      ],
+      "zero_overlap_building_like": [
+        {
+          "id": "bld-west3",
+          "name": "西3栋",
+          "kind": "dorm",
+          "area_m2": 905.6,
+          "nearest_overture_centroid_dist_m": 37.2,
+          "nearest_overture_id": "09e6671c-4792-4d9e-9840-133626ca590a"
+        },
+        {
+          "id": "bld-west4",
+          "name": "西4栋",
+          "kind": "dorm",
+          "area_m2": 958.7,
+          "nearest_overture_centroid_dist_m": 75.5,
+          "nearest_overture_id": "09e6671c-4792-4d9e-9840-133626ca590a"
+        },
+        {
+          "id": "bld-canteen3",
+          "name": "第三食堂",
+          "kind": "dining",
+          "area_m2": 5978.6,
+          "nearest_overture_centroid_dist_m": 53.9,
+          "nearest_overture_id": "4ff5cef6-fe2c-43f7-9362-066539cf71c2"
+        },
+        {
+          "id": "bld-b18-mech",
+          "name": "18栋 机械与车辆工程学院",
+          "kind": "academic",
+          "area_m2": 3245.0,
+          "nearest_overture_centroid_dist_m": 45.3,
+          "nearest_overture_id": "32105ca9-934f-4e2a-b733-ae6a3ebf88ef"
+        },
+        {
+          "id": "bld-canteen5",
+          "name": "第五食堂",
+          "kind": "dining",
+          "area_m2": 12245.9,
+          "nearest_overture_centroid_dist_m": 126.8,
+          "nearest_overture_id": "6423caa1-b924-45b8-b1cc-9e3bf5276ebc"
+        },
+        {
+          "id": "bld-b1",
+          "name": "1栋",
+          "kind": "dorm",
+          "area_m2": 5130.0,
+          "nearest_overture_centroid_dist_m": 44.6,
+          "nearest_overture_id": "f0fd21b2-dff0-4b02-8d52-aaa8356c87c7"
+        },
+        {
+          "id": "bld-duxing",
+          "name": "笃行楼",
+          "kind": "academic",
+          "area_m2": 8311.2,
+          "nearest_overture_centroid_dist_m": 74.1,
+          "nearest_overture_id": "64bac5de-c468-4eb3-8a34-5ec5f7371b25"
+        },
+        {
+          "id": "bld-library",
+          "name": "图书馆",
+          "kind": "library",
+          "area_m2": 8520.0,
+          "nearest_overture_centroid_dist_m": 92.6,
+          "nearest_overture_id": "eb4abbd8-9992-4dd3-ba47-5d7a2f0c25db"
+        },
+        {
+          "id": "bld-kaiwu",
+          "name": "开物楼",
+          "kind": "academic",
+          "area_m2": 2264.7,
+          "nearest_overture_centroid_dist_m": 83.2,
+          "nearest_overture_id": "eb4abbd8-9992-4dd3-ba47-5d7a2f0c25db"
+        },
+        {
+          "id": "bld-theatre",
+          "name": "天工剧院",
+          "kind": "culture",
+          "area_m2": 1931.7,
+          "nearest_overture_centroid_dist_m": 82.0,
+          "nearest_overture_id": "1f8823ae-9d21-4130-96e2-e6c337ab5f9c"
+        },
+        {
+          "id": "bld-student-service",
+          "name": "学生服务与素质发展中心",
+          "kind": "service",
+          "area_m2": 3064.1,
+          "nearest_overture_centroid_dist_m": 35.6,
+          "nearest_overture_id": "3dbcd052-c53b-4779-9d46-0b8921e46bd1"
+        }
+      ],
+      "zero_overlap_open_or_gate": [
+        {
+          "id": "bld-shiji-plaza",
+          "name": "世纪广场",
+          "kind": "plaza",
+          "area_m2": 5640.6,
+          "nearest_overture_centroid_dist_m": 82.8,
+          "nearest_overture_id": "2d972104-c229-49b9-b26e-4c01ab2e5609"
+        },
+        {
+          "id": "bld-bowen-plaza",
+          "name": "博文广场",
+          "kind": "plaza",
+          "area_m2": 3110.8,
+          "nearest_overture_centroid_dist_m": 51.4,
+          "nearest_overture_id": "959e355f-1691-411e-8401-4d9a21a407e6"
+        },
+        {
+          "id": "bld-north-gate",
+          "name": "北门",
+          "kind": "gate",
+          "area_m2": 2369.0,
+          "nearest_overture_centroid_dist_m": 47.3,
+          "nearest_overture_id": "06a81279-936c-4cec-8682-a28aefe6b114"
+        },
+        {
+          "id": "bld-ne-stadium",
+          "name": "东北体育场",
+          "kind": "sports-field",
+          "area_m2": 10678.5,
+          "nearest_overture_centroid_dist_m": 97.3,
+          "nearest_overture_id": "ba9958c0-e22e-4ebe-893a-a6f2b3eaa02b"
+        },
+        {
+          "id": "bld-east-gate",
+          "name": "东门",
+          "kind": "gate",
+          "area_m2": 2064.7,
+          "nearest_overture_centroid_dist_m": 95.0,
+          "nearest_overture_id": "2b6fb2d0-952a-4a20-b46c-5d2e8e6b0f2c"
+        },
+        {
+          "id": "bld-se-stadium",
+          "name": "体育场",
+          "kind": "sports-field",
+          "area_m2": 5546.6,
+          "nearest_overture_centroid_dist_m": 78.7,
+          "nearest_overture_id": "b8700dec-53c5-483f-be6f-8cd95c6e4d8e"
+        },
+        {
+          "id": "bld-stadium",
+          "name": "天工体育馆（天工体育场）",
+          "kind": "sports-field",
+          "area_m2": 9538.7,
+          "nearest_overture_centroid_dist_m": 93.9,
+          "nearest_overture_id": "5f848cbf-fc47-432c-ac41-b1b87d68135d"
+        }
+      ]
+    },
+    "overture_assignment": {
+      "assigned_count": 76,
+      "assigned_area_m2": 55930.7,
+      "unassigned": {
+        "total_unassigned": 37,
+        "unassigned_area_m2": 22100.602622565224,
+        "unassigned_lt300_count": 20,
+        "unassigned_ge300_count": 17,
+        "unassigned_ge300_area_m2": 20085.515822376245,
+        "unassigned_ge300": [
+          {
+            "overture_id": "0803b7af-b035-4d70-856f-9bafa1ebe789",
+            "source": "east_asian_buildings",
+            "area_m2": 3510.6,
+            "centroid": [
+              -894.1,
+              -377.5
+            ],
+            "max_overlap_registered_id": "bld-canteen4",
+            "max_overlap_registered_name": "第四食堂",
+            "max_overlap_m2": 1567.4,
+            "max_overlap_frac": 0.446,
+            "nearest_registered_id": "bld-west6",
+            "nearest_registered_name": "西6栋",
+            "nearest_registered_centroid_dist_m": 32.8
+          },
+          {
+            "overture_id": "b846dadd-7288-4b7d-b648-d5c1b1aa73f7",
+            "source": "east_asian_buildings",
+            "area_m2": 3446.4,
+            "centroid": [
+              -536.8,
+              -759.4
+            ],
+            "max_overlap_registered_id": "bld-wenguan",
+            "max_overlap_registered_name": "文管实训中心",
+            "max_overlap_m2": 1422.5,
+            "max_overlap_frac": 0.413,
+            "nearest_registered_id": "bld-nanshi-gate",
+            "nearest_registered_name": "南应师大门",
+            "nearest_registered_centroid_dist_m": 37.4
+          },
+          {
+            "overture_id": "9ef2c8d2-92d0-406b-a08a-ea6bc85c4c6c",
+            "source": "east_asian_buildings",
+            "area_m2": 2054.2,
+            "centroid": [
+              -534.3,
+              -681.3
+            ],
+            "max_overlap_registered_id": null,
+            "max_overlap_registered_name": null,
+            "max_overlap_m2": 0.0,
+            "max_overlap_frac": 0.0,
+            "nearest_registered_id": "bld-volleyball",
+            "nearest_registered_name": "排球场",
+            "nearest_registered_centroid_dist_m": 76.2
+          },
+          {
+            "overture_id": "c75f12bb-5f65-4e86-b59e-7746fa83f73e",
+            "source": "planet",
+            "area_m2": 1797.5,
+            "centroid": [
+              -887.8,
+              -652.6
+            ],
+            "max_overlap_registered_id": null,
+            "max_overlap_registered_name": null,
+            "max_overlap_m2": 0.0,
+            "max_overlap_frac": 0.0,
+            "nearest_registered_id": "bld-west1",
+            "nearest_registered_name": "西1栋",
+            "nearest_registered_centroid_dist_m": 93.8
+          },
+          {
+            "overture_id": "3233f2b0-077e-4482-a48a-ff386c196016",
+            "source": "east_asian_buildings",
+            "area_m2": 1579.5,
+            "centroid": [
+              245.6,
+              -718.3
+            ],
+            "max_overlap_registered_id": "bld-b3",
+            "max_overlap_registered_name": "3栋",
+            "max_overlap_m2": 708.4,
+            "max_overlap_frac": 0.448,
+            "nearest_registered_id": "bld-b3",
+            "nearest_registered_name": "3栋",
+            "nearest_registered_centroid_dist_m": 53.9
+          },
+          {
+            "overture_id": "8573a761-6594-4acd-9dc5-1149567a9bad",
+            "source": "east_asian_buildings",
+            "area_m2": 1198.0,
+            "centroid": [
+              317.4,
+              -8.9
+            ],
+            "max_overlap_registered_id": null,
+            "max_overlap_registered_name": null,
+            "max_overlap_m2": 0.0,
+            "max_overlap_frac": 0.0,
+            "nearest_registered_id": "bld-se-stadium",
+            "nearest_registered_name": "体育场",
+            "nearest_registered_centroid_dist_m": 83.4
+          },
+          {
+            "overture_id": "06a81279-936c-4cec-8682-a28aefe6b114",
+            "source": "east_asian_buildings",
+            "area_m2": 991.5,
+            "centroid": [
+              -128.0,
+              -767.5
+            ],
+            "max_overlap_registered_id": "bld-liya-gym",
+            "max_overlap_registered_name": "利亚健身房",
+            "max_overlap_m2": 428.9,
+            "max_overlap_frac": 0.433,
+            "nearest_registered_id": "bld-north-gate",
+            "nearest_registered_name": "北门",
+            "nearest_registered_centroid_dist_m": 47.3
+          },
+          {
+            "overture_id": "59aeb538-d13e-469f-b29f-87e7d37f2e31",
+            "source": "east_asian_buildings",
+            "area_m2": 788.1,
+            "centroid": [
+              -208.6,
+              -53.8
+            ],
+            "max_overlap_registered_id": null,
+            "max_overlap_registered_name": null,
+            "max_overlap_m2": 0.0,
+            "max_overlap_frac": 0.0,
+            "nearest_registered_id": "bld-finance",
+            "nearest_registered_name": "财务中心",
+            "nearest_registered_centroid_dist_m": 41.3
+          },
+          {
+            "overture_id": "e7cc6988-d9bb-48a4-a404-4557cbffd333",
+            "source": "east_asian_buildings",
+            "area_m2": 752.5,
+            "centroid": [
+              -373.3,
+              -782.9
+            ],
+            "max_overlap_registered_id": "bld-b28",
+            "max_overlap_registered_name": "28栋",
+            "max_overlap_m2": 343.2,
+            "max_overlap_frac": 0.456,
+            "nearest_registered_id": "bld-b28",
+            "nearest_registered_name": "28栋",
+            "nearest_registered_centroid_dist_m": 26.1
+          },
+          {
+            "overture_id": "64347b78-e97b-4993-9230-c43977faf20b",
+            "source": "east_asian_buildings",
+            "area_m2": 752.1,
+            "centroid": [
+              -319.0,
+              -782.7
+            ],
+            "max_overlap_registered_id": "bld-b28",
+            "max_overlap_registered_name": "28栋",
+            "max_overlap_m2": 290.0,
+            "max_overlap_frac": 0.386,
+            "nearest_registered_id": "bld-b28",
+            "nearest_registered_name": "28栋",
+            "nearest_registered_centroid_dist_m": 29.0
+          },
+          {
+            "overture_id": "68d7bed0-38e5-4f9f-817d-de33705fe193",
+            "source": "east_asian_buildings",
+            "area_m2": 687.1,
+            "centroid": [
+              -485.5,
+              -366.5
+            ],
+            "max_overlap_registered_id": null,
+            "max_overlap_registered_name": null,
+            "max_overlap_m2": 0.0,
+            "max_overlap_frac": 0.0,
+            "nearest_registered_id": "bld-teach",
+            "nearest_registered_name": "教学楼",
+            "nearest_registered_centroid_dist_m": 92.0
+          },
+          {
+            "overture_id": "2b4e2190-9acc-447f-989e-8502c72e139c",
+            "source": "east_asian_buildings",
+            "area_m2": 620.0,
+            "centroid": [
+              -35.1,
+              -719.6
+            ],
+            "max_overlap_registered_id": "bld-b15",
+            "max_overlap_registered_name": "15栋",
+            "max_overlap_m2": 151.7,
+            "max_overlap_frac": 0.245,
+            "nearest_registered_id": "bld-b7-env",
+            "nearest_registered_name": "7栋 建筑与环境工程学院",
+            "nearest_registered_centroid_dist_m": 50.8
+          },
+          {
+            "overture_id": "4e78be08-b2dd-49fb-b32d-6eea848e100f",
+            "source": "east_asian_buildings",
+            "area_m2": 470.2,
+            "centroid": [
+              309.7,
+              -500.7
+            ],
+            "max_overlap_registered_id": null,
+            "max_overlap_registered_name": null,
+            "max_overlap_m2": 0.0,
+            "max_overlap_frac": 0.0,
+            "nearest_registered_id": "bld-boya-plaza",
+            "nearest_registered_name": "博雅广场",
+            "nearest_registered_centroid_dist_m": 61.1
+          },
+          {
+            "overture_id": "cc4ced5b-26de-42b7-bd45-0fa1f43b3abf",
+            "source": "east_asian_buildings",
+            "area_m2": 407.6,
+            "centroid": [
+              -85.3,
+              -250.0
+            ],
+            "max_overlap_registered_id": "bld-zhiyuan",
+            "max_overlap_registered_name": "致远楼",
+            "max_overlap_m2": 190.0,
+            "max_overlap_frac": 0.466,
+            "nearest_registered_id": "bld-innovation",
+            "nearest_registered_name": "创新楼",
+            "nearest_registered_centroid_dist_m": 63.2
+          },
+          {
+            "overture_id": "04b6c019-aa74-442a-953c-32dfd5de42cf",
+            "source": "east_asian_buildings",
+            "area_m2": 375.0,
+            "centroid": [
+              -518.5,
+              -375.8
+            ],
+            "max_overlap_registered_id": null,
+            "max_overlap_registered_name": null,
+            "max_overlap_m2": 0.0,
+            "max_overlap_frac": 0.0,
+            "nearest_registered_id": "bld-teach",
+            "nearest_registered_name": "教学楼",
+            "nearest_registered_centroid_dist_m": 61.2
+          },
+          {
+            "overture_id": "a019e59f-3e74-4e8b-af1c-ab63278ecdad",
+            "source": "east_asian_buildings",
+            "area_m2": 331.6,
+            "centroid": [
+              -314.8,
+              -746.3
+            ],
+            "max_overlap_registered_id": "bld-b23",
+            "max_overlap_registered_name": "23栋 南昌工学院创业之家",
+            "max_overlap_m2": 162.1,
+            "max_overlap_frac": 0.489,
+            "nearest_registered_id": "bld-b27-art",
+            "nearest_registered_name": "27栋 艺术与传媒设计学院",
+            "nearest_registered_centroid_dist_m": 34.3
+          },
+          {
+            "overture_id": "7ffb1546-9930-4b69-8059-ac1f41693493",
+            "source": "east_asian_buildings",
+            "area_m2": 323.6,
+            "centroid": [
+              -902.0,
+              -767.2
+            ],
+            "max_overlap_registered_id": "bld-admin",
+            "max_overlap_registered_name": "行政楼",
+            "max_overlap_m2": 97.1,
+            "max_overlap_frac": 0.3,
+            "nearest_registered_id": "bld-admin",
+            "nearest_registered_name": "行政楼",
+            "nearest_registered_centroid_dist_m": 20.3
+          }
+        ]
+      }
+    },
+    "osm_inside_boundary_comparison": {
+      "label": "OSM buildings inside boundary",
+      "overture_building_count": 6,
+      "overture_area_m2": 10787.935004499988,
+      "registered_with_any_overlap": 2,
+      "registered_with_any_overlap_ids": [
+        "bld-zonghe-lab",
+        "bld-west5"
+      ],
+      "registered_centroid_inside_overture": 0,
+      "nearest_centroid_lt30m": 2,
+      "nearest_centroid_lt50m": 3,
+      "nearest_centroid_median_m": 665.3354152581663,
+      "nearest_centroid": {
+        "n": 78,
+        "min": 16.93,
+        "p25": 499.43,
+        "median": 665.34,
+        "p75": 1038.79,
+        "p90": 1248.45,
+        "max": 1360.36,
+        "mean": 708.78,
+        "rms": 804.39
+      }
+    },
+    "overture_inside_boundary_comparison": {
+      "label": "Overture buildings inside boundary",
+      "overture_building_count": 113,
+      "overture_area_m2": 78031.25332323012,
+      "registered_with_any_overlap": 60,
+      "registered_with_any_overlap_ids": [
+        "bld-admin",
+        "bld-intl",
+        "bld-hospital",
+        "bld-wenguan",
+        "bld-nanshi-gate",
+        "bld-zonghe-lab",
+        "bld-west1",
+        "bld-west2",
+        "bld-west5",
+        "bld-west6",
+        "bld-canteen4",
+        "bld-teach",
+        "bld-gym-student",
+        "bld-volleyball",
+        "bld-b28",
+        "bld-b26",
+        "bld-b25",
+        "bld-b24",
+        "bld-b22",
+        "bld-b19",
+        "bld-b17",
+        "bld-b15",
+        "bld-b8",
+        "bld-b27-art",
+        "bld-b23",
+        "bld-b21-marx",
+        "bld-b20-ai",
+        "bld-b16-edu",
+        "bld-b7-env",
+        "bld-liya-gym",
+        "bld-tiangonglan",
+        "bld-canteen-complex",
+        "bld-b2",
+        "bld-b3",
+        "bld-b4",
+        "bld-museum",
+        "bld-tiangong-academy",
+        "bld-boya-plaza",
+        "bld-zhongxin",
+        "bld-zhishan",
+        "bld-mingde",
+        "bld-mingzhi",
+        "bld-minzu",
+        "bld-minxing",
+        "bld-siqi",
+        "bld-se-complex",
+        "bld-south-gate",
+        "bld-innovation",
+        "bld-zhiyuan",
+        "bld-zhuoyue",
+        "bld-finance",
+        "bld-lanhui",
+        "bld-heshun",
+        "bld-songzhu",
+        "bld-b9",
+        "bld-b10",
+        "bld-b11",
+        "bld-b12",
+        "bld-b13-pe",
+        "bld-b14-em"
+      ],
+      "registered_centroid_inside_overture": 14,
+      "nearest_centroid_lt30m": 35,
+      "nearest_centroid_lt50m": 61,
+      "nearest_centroid_median_m": 33.82830564869464,
+      "nearest_centroid": {
+        "n": 78,
+        "min": 2.59,
+        "p25": 19.58,
+        "median": 33.83,
+        "p75": 45.23,
+        "p90": 79.74,
+        "max": 126.83,
+        "mean": 37.51,
+        "rms": 45.47
+      }
+    }
+  },
+  "matching": {
+    "assignment_rule": "each Overture building inside the boundary is assigned to the registered footprint with the largest intersection area among footprints where intersection > 1 m2 AND (registered polygon contains the Overture centroid OR intersection >= 50% of the Overture building area); otherwise unassigned",
+    "reliable_criteria": {
+      "kind": "building-like (exclude plaza, sports-field, gate)",
+      "group_area_min_m2": 300,
+      "area_ratio_reg_over_group_max": 5,
+      "group_containment_min": 0.5
+    },
+    "assigned_group_stats_all_44": {
+      "n": 44,
+      "centroid_dist": {
+        "n": 44,
+        "min": 3.34,
+        "p25": 11.64,
+        "median": 22.63,
+        "p75": 36.72,
+        "p90": 49.89,
+        "max": 69.81,
+        "mean": 25.72,
+        "rms": 30.55
+      },
+      "iou": {
+        "n": 44,
+        "min": 0.0,
+        "p25": 0.06,
+        "median": 0.15,
+        "p75": 0.24,
+        "p90": 0.33,
+        "max": 0.42,
+        "mean": 0.16,
+        "rms": 0.2
+      },
+      "area_ratio": {
+        "n": 44,
+        "min": 2.09,
+        "p25": 2.87,
+        "median": 6.18,
+        "p75": 14.84,
+        "p90": 41.57,
+        "max": 196.74,
+        "mean": 18.69,
+        "rms": 39.72
+      }
+    },
+    "reliable_stats": {
+      "n": 19,
+      "centroid_dist": {
+        "n": 19,
+        "min": 5.01,
+        "p25": 7.95,
+        "median": 16.93,
+        "p75": 25.15,
+        "p90": 28.94,
+        "max": 58.29,
+        "mean": 18.97,
+        "rms": 22.92
+      },
+      "iou": {
+        "n": 19,
+        "min": 0.12,
+        "p25": 0.22,
+        "median": 0.25,
+        "p75": 0.33,
+        "p90": 0.39,
+        "max": 0.42,
+        "mean": 0.28,
+        "rms": 0.29
+      },
+      "iou_over_ceiling": {
+        "n": 19,
+        "min": 0.5,
+        "p25": 0.6,
+        "median": 0.86,
+        "p75": 0.92,
+        "p90": 0.97,
+        "max": 1.0,
+        "mean": 0.77,
+        "rms": 0.79
+      },
+      "overlap_of_group": {
+        "n": 19,
+        "min": 0.59,
+        "p25": 0.68,
+        "median": 0.9,
+        "p75": 0.94,
+        "p90": 0.98,
+        "max": 1.0,
+        "mean": 0.81,
+        "rms": 0.83
+      },
+      "coverage_of_registered": {
+        "n": 19,
+        "min": 0.13,
+        "p25": 0.24,
+        "median": 0.27,
+        "p75": 0.35,
+        "p90": 0.4,
+        "max": 0.43,
+        "mean": 0.29,
+        "rms": 0.3
+      },
+      "area_ratio_reg_over_group": {
+        "n": 19,
+        "min": 2.09,
+        "p25": 2.43,
+        "median": 2.77,
+        "p75": 3.23,
+        "p90": 4.03,
+        "max": 4.67,
+        "mean": 2.95,
+        "rms": 3.04
+      },
+      "orientation_diff_deg": {
+        "n": 19,
+        "min": 0.26,
+        "p25": 1.68,
+        "median": 3.39,
+        "p75": 6.5,
+        "p90": 7.87,
+        "max": 9.64,
+        "mean": 3.98,
+        "rms": 4.96
+      },
+      "delta_dx": {
+        "n": 19,
+        "min": -57.42,
+        "p25": -24.6,
+        "median": -14.4,
+        "p75": -5.79,
+        "p90": 4.89,
+        "max": 7.13,
+        "mean": -15.57,
+        "rms": 21.8
+      },
+      "delta_dy": {
+        "n": 19,
+        "min": -11.71,
+        "p25": -4.78,
+        "median": 0.13,
+        "p75": 6.24,
+        "p90": 9.03,
+        "max": 15.17,
+        "mean": 0.41,
+        "rms": 7.07
+      }
+    },
+    "reliable_rows": [
+      {
+        "id": "bld-intl",
+        "name": "国际交流中心",
+        "kind": "service",
+        "confidence": "medium",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "registered_area_m2": 5926.857296500003,
+        "registered_centroid": [
+          -796.7666919426061,
+          -778.0279355396202
+        ],
+        "n_overture_overlapping": 3,
+        "overlap_with_any_overture_m2": 2006.477554626838,
+        "overlap_fraction_any": 0.3385398794419644,
+        "n_assigned": 3,
+        "group_area_m2": 2236.9038074075524,
+        "area_ratio_reg_over_group": 2.649580762871025,
+        "group_centroid": [
+          -820.9460953814303,
+          -779.7660951909194
+        ],
+        "delta_overture_minus_reg": [
+          -24.179403438824124,
+          -1.7381596512991564
+        ],
+        "centroid_dist_m": 24.241797574248167,
+        "intersection_m2": 2006.4775546268374,
+        "iou": 0.32587057889533594,
+        "overlap_of_group": 0.8969887520341046,
+        "coverage_of_registered": 0.3385398794419643,
+        "iou_nested_ceiling": 0.37741819914046437,
+        "iou_over_ceiling": 0.8634204170267267,
+        "reg_mar": {
+          "long_axis_deg": -5.871516355386575,
+          "long_side_m": 142.2195739515673,
+          "short_side_m": 48.63135379687062,
+          "aspect_ratio": 2.9244420080429467
+        },
+        "group_mar": {
+          "long_axis_deg": -2.216229118960939,
+          "long_side_m": 114.34351169948071,
+          "short_side_m": 46.191147158704446,
+          "aspect_ratio": 2.475442129779047
+        },
+        "orientation_diff_deg": 3.655287236425636,
+        "group_n": 3,
+        "group_sources": [
+          "east_asian_buildings"
+        ],
+        "group_named": 0,
+        "nearest_overture_centroid_dist_m": 10.65025522305306,
+        "nearest_overture_id": "54710238-be38-4710-ab21-477454df5d16",
+        "registered_centroid_inside_overture": true,
+        "registered_centroid_inside_overture_ids": [
+          "54710238-be38-4710-ab21-477454df5d16"
+        ],
+        "reliable_pair": true,
+        "reliable_exclusion_reasons": [],
+        "overlap_with_osm_inside_m2": 0.0
+      },
+      {
+        "id": "bld-zonghe-lab",
+        "name": "综合实验中心",
+        "kind": "academic",
+        "confidence": "low",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "registered_area_m2": 15241.389622000006,
+        "registered_centroid": [
+          -875.0908272385542,
+          -557.9794320754057
+        ],
+        "n_overture_overlapping": 4,
+        "overlap_with_any_overture_m2": 5498.464349254956,
+        "overlap_fraction_any": 0.36075872906747697,
+        "n_assigned": 4,
+        "group_area_m2": 7192.961642418801,
+        "area_ratio_reg_over_group": 2.118931030038794,
+        "group_centroid": [
+          -888.6385909020273,
+          -548.4129109232932
+        ],
+        "delta_overture_minus_reg": [
+          -13.54776366347312,
+          9.5665211521125
+        ],
+        "centroid_dist_m": 16.584939771827287,
+        "intersection_m2": 5498.464349254956,
+        "iou": 0.32466350163992935,
+        "overlap_of_group": 0.7644228653784353,
+        "coverage_of_registered": 0.36075872906747697,
+        "iou_nested_ceiling": 0.47193607806181953,
+        "iou_over_ceiling": 0.6879395679458972,
+        "reg_mar": {
+          "long_axis_deg": -86.58354311058929,
+          "long_side_m": 159.85194069436062,
+          "short_side_m": 105.00955650440204,
+          "aspect_ratio": 1.5222608876332087
+        },
+        "group_mar": {
+          "long_axis_deg": -89.9712501821787,
+          "long_side_m": 145.6819032533081,
+          "short_side_m": 102.67631332184459,
+          "aspect_ratio": 1.4188462610325723
+        },
+        "orientation_diff_deg": 3.3877070715894035,
+        "group_n": 4,
+        "group_sources": [
+          "planet"
+        ],
+        "group_named": 0,
+        "nearest_overture_centroid_dist_m": 17.57984206336156,
+        "nearest_overture_id": "96341e13-43a6-41e8-bdea-8b94fb675cf7",
+        "registered_centroid_inside_overture": false,
+        "registered_centroid_inside_overture_ids": [],
+        "reliable_pair": true,
+        "reliable_exclusion_reasons": [],
+        "overlap_with_osm_inside_m2": 5498.4587594968925
+      },
+      {
+        "id": "bld-west5",
+        "name": "西5栋",
+        "kind": "dorm",
+        "confidence": "medium",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "registered_area_m2": 5178.2248455,
+        "registered_centroid": [
+          -874.5844059250235,
+          -452.47110534417317
+        ],
+        "n_overture_overlapping": 2,
+        "overlap_with_any_overture_m2": 1702.7783919915857,
+        "overlap_fraction_any": 0.3288343868403746,
+        "n_assigned": 1,
+        "group_area_m2": 1797.5110651339153,
+        "area_ratio_reg_over_group": 2.8807749481721383,
+        "group_centroid": [
+          -888.9861057179925,
+          -443.5727204379127
+        ],
+        "delta_overture_minus_reg": [
+          -14.401699792968998,
+          8.898384906260446
+        ],
+        "centroid_dist_m": 16.928975481899872,
+        "intersection_m2": 1693.2083960397106,
+        "iou": 0.3205299719427546,
+        "overlap_of_group": 0.9419738375371647,
+        "coverage_of_registered": 0.326986263933894,
+        "iou_nested_ceiling": 0.34712881706865145,
+        "iou_over_ceiling": 0.9233747133110058,
+        "reg_mar": {
+          "long_axis_deg": -2.3344623500713624,
+          "long_side_m": 122.46451490379286,
+          "short_side_m": 44.08927034301279,
+          "aspect_ratio": 2.777648937054838
+        },
+        "group_mar": {
+          "long_axis_deg": 0.01615015999101388,
+          "long_side_m": 101.0098016531841,
+          "short_side_m": 17.80733977939674,
+          "aspect_ratio": 5.6723689728239695
+        },
+        "orientation_diff_deg": 2.3506125100623763,
+        "group_n": 1,
+        "group_sources": [
+          "planet"
+        ],
+        "group_named": 0,
+        "nearest_overture_centroid_dist_m": 16.928975481899872,
+        "nearest_overture_id": "1c383f53-0fe5-43fa-9fb9-7e94210a2735",
+        "registered_centroid_inside_overture": false,
+        "registered_centroid_inside_overture_ids": [],
+        "reliable_pair": true,
+        "reliable_exclusion_reasons": [],
+        "overlap_with_osm_inside_m2": 1702.8015661996997
+      },
+      {
+        "id": "bld-b25",
+        "name": "25栋",
+        "kind": "dorm",
+        "confidence": "medium",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "registered_area_m2": 2255.4906900000015,
+        "registered_centroid": [
+          -357.1745844516964,
+          -665.8432052081004
+        ],
+        "n_overture_overlapping": 2,
+        "overlap_with_any_overture_m2": 573.10337276344,
+        "overlap_fraction_any": 0.25409254638219747,
+        "n_assigned": 1,
+        "group_area_m2": 774.6678319409602,
+        "area_ratio_reg_over_group": 2.9115584731959014,
+        "group_centroid": [
+          -377.73522949904196,
+          -658.6251462834794
+        ],
+        "delta_overture_minus_reg": [
+          -20.560645047345588,
+          7.218058924621005
+        ],
+        "centroid_dist_m": 21.790835215802023,
+        "intersection_m2": 546.5709619008238,
+        "iou": 0.22007315976892308,
+        "overlap_of_group": 0.7055552578340178,
+        "coverage_of_registered": 0.24232907026578038,
+        "iou_nested_ceiling": 0.34345866971455324,
+        "iou_over_ceiling": 0.6407558730482034,
+        "reg_mar": {
+          "long_axis_deg": -0.9970676557782667,
+          "long_side_m": 66.78166544700804,
+          "short_side_m": 35.89135095151158,
+          "aspect_ratio": 1.8606617939020624
+        },
+        "group_mar": {
+          "long_axis_deg": 0.41824535446789923,
+          "long_side_m": 63.48911721033355,
+          "short_side_m": 13.758762474686257,
+          "aspect_ratio": 4.614449688127297
+        },
+        "orientation_diff_deg": 1.415313010246166,
+        "group_n": 1,
+        "group_sources": [
+          "east_asian_buildings"
+        ],
+        "group_named": 0,
+        "nearest_overture_centroid_dist_m": 21.790835215802023,
+        "nearest_overture_id": "ff131880-45b0-4384-9bd2-ba8963115195",
+        "registered_centroid_inside_overture": false,
+        "registered_centroid_inside_overture_ids": [],
+        "reliable_pair": true,
+        "reliable_exclusion_reasons": [],
+        "overlap_with_osm_inside_m2": 0.0
+      },
+      {
+        "id": "bld-b19",
+        "name": "19栋",
+        "kind": "dorm",
+        "confidence": "medium",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "registered_area_m2": 2335.1300955000015,
+        "registered_centroid": [
+          -199.64221216501772,
+          -749.1906792769813
+        ],
+        "n_overture_overlapping": 1,
+        "overlap_with_any_overture_m2": 640.6434971031755,
+        "overlap_fraction_any": 0.2743502378465984,
+        "n_assigned": 1,
+        "group_area_m2": 1074.4799726648762,
+        "area_ratio_reg_over_group": 2.173265351524904,
+        "group_centroid": [
+          -225.6624242851743,
+          -741.8150059318045
+        ],
+        "delta_overture_minus_reg": [
+          -26.02021212015657,
+          7.375673345176779
+        ],
+        "centroid_dist_m": 27.045369216793734,
+        "intersection_m2": 640.6434971031756,
+        "iou": 0.23136555847170606,
+        "overlap_of_group": 0.5962358660946289,
+        "coverage_of_registered": 0.27435023784659845,
+        "iou_nested_ceiling": 0.4601370924624253,
+        "iou_over_ceiling": 0.502818751762768,
+        "reg_mar": {
+          "long_axis_deg": -0.9973272274285137,
+          "long_side_m": 67.48216712119118,
+          "short_side_m": 36.99602586262831,
+          "aspect_ratio": 1.824038272969167
+        },
+        "group_mar": {
+          "long_axis_deg": 0.9475119324926027,
+          "long_side_m": 63.48648126150679,
+          "short_side_m": 16.931359560330314,
+          "aspect_ratio": 3.7496387124312083
+        },
+        "orientation_diff_deg": 1.9448391599211163,
+        "group_n": 1,
+        "group_sources": [
+          "east_asian_buildings"
+        ],
+        "group_named": 0,
+        "nearest_overture_centroid_dist_m": 27.045369216793738,
+        "nearest_overture_id": "3da55af5-9ab8-47f8-995d-74c9723ba928",
+        "registered_centroid_inside_overture": true,
+        "registered_centroid_inside_overture_ids": [
+          "3da55af5-9ab8-47f8-995d-74c9723ba928"
+        ],
+        "reliable_pair": true,
+        "reliable_exclusion_reasons": [],
+        "overlap_with_osm_inside_m2": 0.0
+      },
+      {
+        "id": "bld-b17",
+        "name": "17栋",
+        "kind": "dorm",
+        "confidence": "medium",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "registered_area_m2": 2473.957575999997,
+        "registered_centroid": [
+          -202.88074289914715,
+          -709.0944774384452
+        ],
+        "n_overture_overlapping": 1,
+        "overlap_with_any_overture_m2": 649.046496256794,
+        "overlap_fraction_any": 0.26235150616697345,
+        "n_assigned": 1,
+        "group_area_m2": 987.6424618917671,
+        "area_ratio_reg_over_group": 2.504912123017966,
+        "group_centroid": [
+          -225.75442043548648,
+          -703.8323195963555
+        ],
+        "delta_overture_minus_reg": [
+          -22.87367753633933,
+          5.262157842089664
+        ],
+        "centroid_dist_m": 23.471161649809755,
+        "intersection_m2": 649.046496256794,
+        "iou": 0.23076769442742612,
+        "overlap_of_group": 0.6571674682896745,
+        "coverage_of_registered": 0.26235150616697345,
+        "iou_nested_ceiling": 0.3992156015418141,
+        "iou_over_ceiling": 0.5780527953721653,
+        "reg_mar": {
+          "long_axis_deg": -0.9977799172349364,
+          "long_side_m": 70.3245130337536,
+          "short_side_m": 37.54808591079588,
+          "aspect_ratio": 1.8729187208324192
+        },
+        "group_mar": {
+          "long_axis_deg": -0.4598033732354452,
+          "long_side_m": 66.65540050473797,
+          "short_side_m": 14.817222094846127,
+          "aspect_ratio": 4.498508565105649
+        },
+        "orientation_diff_deg": 0.5379765439994912,
+        "group_n": 1,
+        "group_sources": [
+          "east_asian_buildings"
+        ],
+        "group_named": 0,
+        "nearest_overture_centroid_dist_m": 23.471161649809755,
+        "nearest_overture_id": "32105ca9-934f-4e2a-b733-ae6a3ebf88ef",
+        "registered_centroid_inside_overture": true,
+        "registered_centroid_inside_overture_ids": [
+          "32105ca9-934f-4e2a-b733-ae6a3ebf88ef"
+        ],
+        "reliable_pair": true,
+        "reliable_exclusion_reasons": [],
+        "overlap_with_osm_inside_m2": 0.0
+      },
+      {
+        "id": "bld-b7-env",
+        "name": "7栋 建筑与环境工程学院",
+        "kind": "academic",
+        "confidence": "medium",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "registered_area_m2": 3326.295149999997,
+        "registered_centroid": [
+          9.995999999999976,
+          -696.1809999999999
+        ],
+        "n_overture_overlapping": 2,
+        "overlap_with_any_overture_m2": 441.23881204327665,
+        "overlap_fraction_any": 0.1326517317752987,
+        "n_assigned": 1,
+        "group_area_m2": 711.8451321029581,
+        "area_ratio_reg_over_group": 4.67277923243408,
+        "group_centroid": [
+          -23.243016447373535,
+          -681.0141966010086
+        ],
+        "delta_overture_minus_reg": [
+          -33.23901644737351,
+          15.166803398991306
+        ],
+        "centroid_dist_m": 36.535792583881644,
+        "intersection_m2": 416.89282622701063,
+        "iou": 0.11512409226564951,
+        "overlap_of_group": 0.5856510179333685,
+        "coverage_of_registered": 0.125332481763385,
+        "iou_nested_ceiling": 0.21400540240782864,
+        "iou_over_ceiling": 0.537949467491752,
+        "reg_mar": {
+          "long_axis_deg": -0.9973600693142544,
+          "long_side_m": 91.91749434304971,
+          "short_side_m": 37.54774157916496,
+          "aspect_ratio": 2.4480165910711986
+        },
+        "group_mar": {
+          "long_axis_deg": -0.10919939931659428,
+          "long_side_m": 56.078615736750194,
+          "short_side_m": 12.699263377389613,
+          "aspect_ratio": 4.41589516417112
+        },
+        "orientation_diff_deg": 0.8881606699976601,
+        "group_n": 1,
+        "group_sources": [
+          "east_asian_buildings"
+        ],
+        "group_named": 0,
+        "nearest_overture_centroid_dist_m": 36.535792583881644,
+        "nearest_overture_id": "419701f2-e7fb-4181-8b61-6a51170b1636",
+        "registered_centroid_inside_overture": false,
+        "registered_centroid_inside_overture_ids": [],
+        "reliable_pair": true,
+        "reliable_exclusion_reasons": [],
+        "overlap_with_osm_inside_m2": 0.0
+      },
+      {
+        "id": "bld-b2",
+        "name": "2栋",
+        "kind": "dorm",
+        "confidence": "medium",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "registered_area_m2": 7744.214386500001,
+        "registered_centroid": [
+          310.75205063561936,
+          -747.2689047599123
+        ],
+        "n_overture_overlapping": 3,
+        "overlap_with_any_overture_m2": 1283.3247394939367,
+        "overlap_fraction_any": 0.16571399956735128,
+        "n_assigned": 2,
+        "group_area_m2": 1961.9493263064703,
+        "area_ratio_reg_over_group": 3.947204080484136,
+        "group_centroid": [
+          253.32975564621637,
+          -757.2834990807878
+        ],
+        "delta_overture_minus_reg": [
+          -57.422294989402985,
+          -10.014594320875517
+        ],
+        "centroid_dist_m": 58.289038946115134,
+        "intersection_m2": 1214.4805154219018,
+        "iou": 0.14301999817844838,
+        "overlap_of_group": 0.6190172697825282,
+        "coverage_of_registered": 0.15682423739960363,
+        "iou_nested_ceiling": 0.2533438807849396,
+        "iou_over_ceiling": 0.5645291204008052,
+        "reg_mar": {
+          "long_axis_deg": 2.7150922516424316,
+          "long_side_m": 160.27841541569867,
+          "short_side_m": 56.329553032628795,
+          "aspect_ratio": 2.845369913069569
+        },
+        "group_mar": {
+          "long_axis_deg": 2.978102437038956,
+          "long_side_m": 176.39580115884243,
+          "short_side_m": 21.05213665214277,
+          "aspect_ratio": 8.378997537092662
+        },
+        "orientation_diff_deg": 0.2630101853965243,
+        "group_n": 2,
+        "group_sources": [
+          "east_asian_buildings"
+        ],
+        "group_named": 0,
+        "nearest_overture_centroid_dist_m": 39.80963758471768,
+        "nearest_overture_id": "f0fd21b2-dff0-4b02-8d52-aaa8356c87c7",
+        "registered_centroid_inside_overture": true,
+        "registered_centroid_inside_overture_ids": [
+          "6423caa1-b924-45b8-b1cc-9e3bf5276ebc"
+        ],
+        "reliable_pair": true,
+        "reliable_exclusion_reasons": [],
+        "overlap_with_osm_inside_m2": 0.0
+      },
+      {
+        "id": "bld-b4",
+        "name": "4栋",
+        "kind": "dorm",
+        "confidence": "medium",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "registered_area_m2": 5963.206157499999,
+        "registered_centroid": [
+          284.31030072817265,
+          -660.0209055772383
+        ],
+        "n_overture_overlapping": 5,
+        "overlap_with_any_overture_m2": 1699.9444965372477,
+        "overlap_fraction_any": 0.28507223323131403,
+        "n_assigned": 2,
+        "group_area_m2": 2153.4308108735,
+        "area_ratio_reg_over_group": 2.7691654300614066,
+        "group_centroid": [
+          274.35296726303847,
+          -664.170460097488
+        ],
+        "delta_overture_minus_reg": [
+          -9.957333465134184,
+          -4.149554520249694
+        ],
+        "centroid_dist_m": 10.787367262330777,
+        "intersection_m2": 1301.0345862458103,
+        "iou": 0.1908906232055829,
+        "overlap_of_group": 0.6041682786725194,
+        "coverage_of_registered": 0.21817702623101212,
+        "iou_nested_ceiling": 0.3611196316205005,
+        "iou_over_ceiling": 0.5286077147037779,
+        "reg_mar": {
+          "long_axis_deg": 1.3788946126499013,
+          "long_side_m": 155.20771707718717,
+          "short_side_m": 45.37407126022286,
+          "aspect_ratio": 3.420625761948099
+        },
+        "group_mar": {
+          "long_axis_deg": 1.6436202853389545,
+          "long_side_m": 96.27806704335944,
+          "short_side_m": 52.75176747109108,
+          "aspect_ratio": 1.8251154730715244
+        },
+        "orientation_diff_deg": 0.2647256726890532,
+        "group_n": 2,
+        "group_sources": [
+          "east_asian_buildings"
+        ],
+        "group_named": 0,
+        "nearest_overture_centroid_dist_m": 20.933124727803516,
+        "nearest_overture_id": "4422ce92-0f20-400c-bb3d-a2715ddd09fb",
+        "registered_centroid_inside_overture": false,
+        "registered_centroid_inside_overture_ids": [],
+        "reliable_pair": true,
+        "reliable_exclusion_reasons": [],
+        "overlap_with_osm_inside_m2": 0.0
+      },
+      {
+        "id": "bld-zhishan",
+        "name": "至善楼",
+        "kind": "academic",
+        "confidence": "medium",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "registered_area_m2": 6930.449214999998,
+        "registered_centroid": [
+          347.7025,
+          -342.5425000000001
+        ],
+        "n_overture_overlapping": 1,
+        "overlap_with_any_overture_m2": 1595.2563392452153,
+        "overlap_fraction_any": 0.2301807992175318,
+        "n_assigned": 1,
+        "group_area_m2": 1595.2563392452153,
+        "area_ratio_reg_over_group": 4.344411016902207,
+        "group_centroid": [
+          327.26806238576245,
+          -341.48024718408357
+        ],
+        "delta_overture_minus_reg": [
+          -20.434437614237538,
+          1.0622528159165086
+        ],
+        "centroid_dist_m": 20.462028776616666,
+        "intersection_m2": 1595.2563392452153,
+        "iou": 0.23018079921753176,
+        "overlap_of_group": 1.0,
+        "coverage_of_registered": 0.2301807992175318,
+        "iou_nested_ceiling": 0.2301807992175318,
+        "iou_over_ceiling": 0.9999999999999999,
+        "reg_mar": {
+          "long_axis_deg": -2.530176580561772,
+          "long_side_m": 148.31456082982604,
+          "short_side_m": 47.95432076315809,
+          "aspect_ratio": 3.092829977977121
+        },
+        "group_mar": {
+          "long_axis_deg": -0.11203620121602853,
+          "long_side_m": 95.22357402970229,
+          "short_side_m": 17.9888402534791,
+          "aspect_ratio": 5.293480440535111
+        },
+        "orientation_diff_deg": 2.4181403793457434,
+        "group_n": 1,
+        "group_sources": [
+          "east_asian_buildings"
+        ],
+        "group_named": 0,
+        "nearest_overture_centroid_dist_m": 20.462028776616666,
+        "nearest_overture_id": "f696a950-42c0-4d89-8b9a-227069593822",
+        "registered_centroid_inside_overture": true,
+        "registered_centroid_inside_overture_ids": [
+          "f696a950-42c0-4d89-8b9a-227069593822"
+        ],
+        "reliable_pair": true,
+        "reliable_exclusion_reasons": [],
+        "overlap_with_osm_inside_m2": 0.0
+      },
+      {
+        "id": "bld-minxing",
+        "name": "敏行楼",
+        "kind": "academic",
+        "confidence": "medium",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "registered_area_m2": 2629.2695789999993,
+        "registered_centroid": [
+          415.27286726004746,
+          -192.11596033097427
+        ],
+        "n_overture_overlapping": 2,
+        "overlap_with_any_overture_m2": 640.0864149684256,
+        "overlap_fraction_any": 0.24344647657311438,
+        "n_assigned": 2,
+        "group_area_m2": 922.2963997954099,
+        "area_ratio_reg_over_group": 2.850785907418962,
+        "group_centroid": [
+          390.2606029138209,
+          -199.40898195451175
+        ],
+        "delta_overture_minus_reg": [
+          -25.012264346226573,
+          -7.29302162353747
+        ],
+        "centroid_dist_m": 26.053819914302434,
+        "intersection_m2": 640.0864149684256,
+        "iou": 0.21984918696357478,
+        "overlap_of_group": 0.694013784625435,
+        "coverage_of_registered": 0.24344647657311438,
+        "iou_nested_ceiling": 0.350780462818191,
+        "iou_over_ceiling": 0.6267429639532756,
+        "reg_mar": {
+          "long_axis_deg": -2.311760668450802,
+          "long_side_m": 75.21314486020837,
+          "short_side_m": 36.93719758234668,
+          "aspect_ratio": 2.0362439433183974
+        },
+        "group_mar": {
+          "long_axis_deg": 0.23334288815533455,
+          "long_side_m": 65.76336261400111,
+          "short_side_m": 18.886953386799455,
+          "aspect_ratio": 3.48194657270477
+        },
+        "orientation_diff_deg": 2.5451035566061364,
+        "group_n": 2,
+        "group_sources": [
+          "east_asian_buildings"
+        ],
+        "group_named": 0,
+        "nearest_overture_centroid_dist_m": 16.86153903855435,
+        "nearest_overture_id": "365144c5-e7fb-45d9-8f9e-f48c6878d15c",
+        "registered_centroid_inside_overture": false,
+        "registered_centroid_inside_overture_ids": [],
+        "reliable_pair": true,
+        "reliable_exclusion_reasons": [],
+        "overlap_with_osm_inside_m2": 0.0
+      },
+      {
+        "id": "bld-siqi",
+        "name": "思齐楼",
+        "kind": "academic",
+        "confidence": "medium",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "registered_area_m2": 3434.8819630000003,
+        "registered_centroid": [
+          403.95125111920674,
+          -145.42696573905965
+        ],
+        "n_overture_overlapping": 1,
+        "overlap_with_any_overture_m2": 752.5503556726479,
+        "overlap_fraction_any": 0.21909060159242738,
+        "n_assigned": 1,
+        "group_area_m2": 980.401684454027,
+        "area_ratio_reg_over_group": 3.50354555430292,
+        "group_centroid": [
+          378.37417638184695,
+          -153.14770866903865
+        ],
+        "delta_overture_minus_reg": [
+          -25.577074737359794,
+          -7.7207429299789965
+        ],
+        "centroid_dist_m": 26.716972573839822,
+        "intersection_m2": 752.5503556726478,
+        "iou": 0.20546141248156322,
+        "overlap_of_group": 0.767593903198701,
+        "coverage_of_registered": 0.21909060159242735,
+        "iou_nested_ceiling": 0.285425145613374,
+        "iou_over_ceiling": 0.7198434182805792,
+        "reg_mar": {
+          "long_axis_deg": -2.4763512771188516,
+          "long_side_m": 88.10969495483185,
+          "short_side_m": 40.25763688999189,
+          "aspect_ratio": 2.1886454785113343
+        },
+        "group_mar": {
+          "long_axis_deg": 4.369291850641957,
+          "long_side_m": 63.28113527546181,
+          "short_side_m": 20.840009303619492,
+          "aspect_ratio": 3.0365214503273346
+        },
+        "orientation_diff_deg": 6.845643127760809,
+        "group_n": 1,
+        "group_sources": [
+          "east_asian_buildings"
+        ],
+        "group_named": 0,
+        "nearest_overture_centroid_dist_m": 26.716972573839822,
+        "nearest_overture_id": "ba5a3186-89b6-46ef-9474-ff6463d5554f",
+        "registered_centroid_inside_overture": true,
+        "registered_centroid_inside_overture_ids": [
+          "ba5a3186-89b6-46ef-9474-ff6463d5554f"
+        ],
+        "reliable_pair": true,
+        "reliable_exclusion_reasons": [],
+        "overlap_with_osm_inside_m2": 0.0
+      },
+      {
+        "id": "bld-se-complex",
+        "name": "机械加工中心／机械与车辆工程学院（东南实训组团）",
+        "kind": "academic",
+        "confidence": "low",
+        "geometry_accuracy": "coarse_parcel_envelope",
+        "registered_area_m2": 10221.140708000003,
+        "registered_centroid": [
+          380.3284469599638,
+          -90.15263587074416
+        ],
+        "n_overture_overlapping": 2,
+        "overlap_with_any_overture_m2": 4308.040804162198,
+        "overlap_fraction_any": 0.42148336738876213,
+        "n_assigned": 2,
+        "group_area_m2": 4308.040804162198,
+        "area_ratio_reg_over_group": 2.372572863777169,
+        "group_centroid": [
+          373.4536531423703,
+          -95.56494430727035
+        ],
+        "delta_overture_minus_reg": [
+          -6.874793817593513,
+          -5.412308436526189
+        ],
+        "centroid_dist_m": 8.749621285890868,
+        "intersection_m2": 4308.040804162197,
+        "iou": 0.42148336738876213,
+        "overlap_of_group": 0.9999999999999998,
+        "coverage_of_registered": 0.4214833673887621,
+        "iou_nested_ceiling": 0.4214833673887622,
+        "iou_over_ceiling": 0.9999999999999999,
+        "reg_mar": {
+          "long_axis_deg": -2.435652011963839,
+          "long_side_m": 139.53348140699563,
+          "short_side_m": 82.63385820441466,
+          "aspect_ratio": 1.688575172925196
+        },
+        "group_mar": {
+          "long_axis_deg": 1.119507540735185,
+          "long_side_m": 90.15520920478232,
+          "short_side_m": 67.71583908386992,
+          "aspect_ratio": 1.3313755012785113
+        },
+        "orientation_diff_deg": 3.555159552699024,
+        "group_n": 2,
+        "group_sources": [
+          "east_asian_buildings"
+        ],
+        "group_named": 0,
+        "nearest_overture_centroid_dist_m": 6.709346888082841,
+        "nearest_overture_id": "3693a5d1-bac5-48d5-828a-ff7ba2bcb6fe",
+        "registered_centroid_inside_overture": true,
+        "registered_centroid_inside_overture_ids": [
+          "3693a5d1-bac5-48d5-828a-ff7ba2bcb6fe"
+        ],
+        "reliable_pair": true,
+        "reliable_exclusion_reasons": [],
+        "overlap_with_osm_inside_m2": 0.0
+      },
+      {
+        "id": "bld-b9",
+        "name": "9栋",
+        "kind": "dorm",
+        "confidence": "medium",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "registered_area_m2": 3872.3629980000005,
+        "registered_centroid": [
+          -356.30520235494174,
+          -465.3165530118278
+        ],
+        "n_overture_overlapping": 2,
+        "overlap_with_any_overture_m2": 1674.8118225201488,
+        "overlap_fraction_any": 0.43250382864033055,
+        "n_assigned": 2,
+        "group_area_m2": 1848.9469103045951,
+        "area_ratio_reg_over_group": 2.0943613775054626,
+        "group_centroid": [
+          -363.03740295300656,
+          -467.4466694791221
+        ],
+        "delta_overture_minus_reg": [
+          -6.732200598064821,
+          -2.130116467294272
+        ],
+        "centroid_dist_m": 7.061155787604645,
+        "intersection_m2": 1674.811822520149,
+        "iou": 0.41389166311578085,
+        "overlap_of_group": 0.9058193143275493,
+        "coverage_of_registered": 0.4325038286403306,
+        "iou_nested_ceiling": 0.4774725177519617,
+        "iou_over_ceiling": 0.8668387137011937,
+        "reg_mar": {
+          "long_axis_deg": -1.5283135033462258,
+          "long_side_m": 121.68834295594681,
+          "short_side_m": 33.109235594276335,
+          "aspect_ratio": 3.6753594811770083
+        },
+        "group_mar": {
+          "long_axis_deg": 7.871675303434813,
+          "long_side_m": 129.2218973476442,
+          "short_side_m": 20.933446557746166,
+          "aspect_ratio": 6.172987185420129
+        },
+        "orientation_diff_deg": 9.399988806781039,
+        "group_n": 2,
+        "group_sources": [
+          "east_asian_buildings"
+        ],
+        "group_named": 0,
+        "nearest_overture_centroid_dist_m": 25.885865219372878,
+        "nearest_overture_id": "71c5744c-e4e4-4da9-8395-fb03b4deb472",
+        "registered_centroid_inside_overture": true,
+        "registered_centroid_inside_overture_ids": [
+          "71c5744c-e4e4-4da9-8395-fb03b4deb472"
+        ],
+        "reliable_pair": true,
+        "reliable_exclusion_reasons": [],
+        "overlap_with_osm_inside_m2": 0.0
+      },
+      {
+        "id": "bld-b10",
+        "name": "10栋",
+        "kind": "dorm",
+        "confidence": "medium",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "registered_area_m2": 4447.752262500004,
+        "registered_centroid": [
+          -359.65773358974536,
+          -429.9301861767953
+        ],
+        "n_overture_overlapping": 2,
+        "overlap_with_any_overture_m2": 1647.2931886949718,
+        "overlap_fraction_any": 0.37036531971073794,
+        "n_assigned": 2,
+        "group_area_m2": 1798.702380206213,
+        "area_ratio_reg_over_group": 2.472756088747761,
+        "group_centroid": [
+          -364.5038657616254,
+          -428.19734080509306
+        ],
+        "delta_overture_minus_reg": [
+          -4.846132171880015,
+          1.7328453717022398
+        ],
+        "centroid_dist_m": 5.146625118420846,
+        "intersection_m2": 1647.2931886949716,
+        "iou": 0.3581725071335025,
+        "overlap_of_group": 0.9158230993757382,
+        "coverage_of_registered": 0.3703653197107379,
+        "iou_nested_ceiling": 0.40440705193305754,
+        "iou_over_ceiling": 0.8856732478364192,
+        "reg_mar": {
+          "long_axis_deg": -1.521067437360557,
+          "long_side_m": 123.97267210952613,
+          "short_side_m": 37.52142667897462,
+          "aspect_ratio": 3.3040500610547157
+        },
+        "group_mar": {
+          "long_axis_deg": 8.114136262844227,
+          "long_side_m": 131.24849292492942,
+          "short_side_m": 19.948610482504623,
+          "aspect_ratio": 6.579330076149278
+        },
+        "orientation_diff_deg": 9.635203700204784,
+        "group_n": 2,
+        "group_sources": [
+          "east_asian_buildings"
+        ],
+        "group_named": 0,
+        "nearest_overture_centroid_dist_m": 30.71086332747656,
+        "nearest_overture_id": "c1cb8528-c009-49e6-95a6-55038d12600b",
+        "registered_centroid_inside_overture": true,
+        "registered_centroid_inside_overture_ids": [
+          "c1cb8528-c009-49e6-95a6-55038d12600b"
+        ],
+        "reliable_pair": true,
+        "reliable_exclusion_reasons": [],
+        "overlap_with_osm_inside_m2": 0.0
+      },
+      {
+        "id": "bld-b11",
+        "name": "11栋",
+        "kind": "dorm",
+        "confidence": "medium",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "registered_area_m2": 5024.292157499999,
+        "registered_centroid": [
+          -363.7917451079021,
+          -388.99502614151993
+        ],
+        "n_overture_overlapping": 1,
+        "overlap_with_any_overture_m2": 1742.1920480781769,
+        "overlap_fraction_any": 0.3467537303692669,
+        "n_assigned": 1,
+        "group_area_m2": 1864.1006335520735,
+        "area_ratio_reg_over_group": 2.6952901936019034,
+        "group_centroid": [
+          -359.2933833245796,
+          -386.78952670216574
+        ],
+        "delta_overture_minus_reg": [
+          4.49836178332248,
+          2.2054994393541847
+        ],
+        "centroid_dist_m": 5.009938773143622,
+        "intersection_m2": 1742.192048078177,
+        "iou": 0.33853946534378576,
+        "overlap_of_group": 0.9346019290591637,
+        "coverage_of_registered": 0.34675373036926693,
+        "iou_nested_ceiling": 0.37101756329385466,
+        "iou_over_ceiling": 0.9124621010883373,
+        "reg_mar": {
+          "long_axis_deg": -1.5166552623503549,
+          "long_side_m": 125.70389052040942,
+          "short_side_m": 41.93261776987243,
+          "aspect_ratio": 2.9977591957238743
+        },
+        "group_mar": {
+          "long_axis_deg": 4.461781342972813,
+          "long_side_m": 129.08658491797596,
+          "short_side_m": 15.871414052927967,
+          "aspect_ratio": 8.133275616621065
+        },
+        "orientation_diff_deg": 5.978436605323168,
+        "group_n": 1,
+        "group_sources": [
+          "east_asian_buildings"
+        ],
+        "group_named": 0,
+        "nearest_overture_centroid_dist_m": 5.009938773143623,
+        "nearest_overture_id": "820b545d-cbdd-40e8-b3b4-035decb5f082",
+        "registered_centroid_inside_overture": true,
+        "registered_centroid_inside_overture_ids": [
+          "820b545d-cbdd-40e8-b3b4-035decb5f082"
+        ],
+        "reliable_pair": true,
+        "reliable_exclusion_reasons": [],
+        "overlap_with_osm_inside_m2": 0.0
+      },
+      {
+        "id": "bld-b12",
+        "name": "12栋",
+        "kind": "dorm",
+        "confidence": "medium",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "registered_area_m2": 5001.677572499998,
+        "registered_centroid": [
+          -367.78075932446865,
+          -347.2342803301424
+        ],
+        "n_overture_overlapping": 1,
+        "overlap_with_any_overture_m2": 1639.0395193576667,
+        "overlap_fraction_any": 0.3276979564555223,
+        "n_assigned": 1,
+        "group_area_m2": 1691.5878135451158,
+        "area_ratio_reg_over_group": 2.9567945172280585,
+        "group_centroid": [
+          -360.6494155446979,
+          -347.7980388407521
+        ],
+        "delta_overture_minus_reg": [
+          7.131343779770759,
+          -0.5637585106097163
+        ],
+        "centroid_dist_m": 7.15359264730387,
+        "intersection_m2": 1639.0395193576667,
+        "iou": 0.3242909127114056,
+        "overlap_of_group": 0.9689355209545274,
+        "coverage_of_registered": 0.3276979564555223,
+        "iou_nested_ceiling": 0.33820409033275733,
+        "iou_over_ceiling": 0.958861592691967,
+        "reg_mar": {
+          "long_axis_deg": -1.5118447892309064,
+          "long_side_m": 126.65132296297703,
+          "short_side_m": 40.829694350174904,
+          "aspect_ratio": 3.1019414908364236
+        },
+        "group_mar": {
+          "long_axis_deg": 4.6375915604633065,
+          "long_side_m": 123.79539207932675,
+          "short_side_m": 15.873283627392789,
+          "aspect_ratio": 7.798978143733978
+        },
+        "orientation_diff_deg": 6.149436349694213,
+        "group_n": 1,
+        "group_sources": [
+          "east_asian_buildings"
+        ],
+        "group_named": 0,
+        "nearest_overture_centroid_dist_m": 7.15359264730387,
+        "nearest_overture_id": "7099d8a2-c501-42ae-9b76-7038746c34e9",
+        "registered_centroid_inside_overture": true,
+        "registered_centroid_inside_overture_ids": [
+          "7099d8a2-c501-42ae-9b76-7038746c34e9"
+        ],
+        "reliable_pair": true,
+        "reliable_exclusion_reasons": [],
+        "overlap_with_osm_inside_m2": 0.0
+      },
+      {
+        "id": "bld-b13-pe",
+        "name": "13栋 体育与健康学院",
+        "kind": "academic",
+        "confidence": "medium",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "registered_area_m2": 4517.828623999999,
+        "registered_centroid": [
+          -368.61265160801327,
+          -306.442131708357
+        ],
+        "n_overture_overlapping": 1,
+        "overlap_with_any_overture_m2": 1768.3862464244296,
+        "overlap_fraction_any": 0.39142393251268004,
+        "n_assigned": 1,
+        "group_area_m2": 1885.533038519392,
+        "area_ratio_reg_over_group": 2.3960485081436746,
+        "group_centroid": [
+          -362.14864635071024,
+          -306.31118250081573
+        ],
+        "delta_overture_minus_reg": [
+          6.464005257303029,
+          0.1309492075412777
+        ],
+        "centroid_dist_m": 6.465331519836928,
+        "intersection_m2": 1768.3862464244294,
+        "iou": 0.381530879383676,
+        "overlap_of_group": 0.9378707295487372,
+        "coverage_of_registered": 0.39142393251268,
+        "iou_nested_ceiling": 0.41735382092691625,
+        "iou_over_ceiling": 0.9141664943580012,
+        "reg_mar": {
+          "long_axis_deg": -1.7935416896960419,
+          "long_side_m": 122.65016503053077,
+          "short_side_m": 38.05592719911716,
+          "aspect_ratio": 3.222892570421358
+        },
+        "group_mar": {
+          "long_axis_deg": 5.691354561851654,
+          "long_side_m": 127.18739028078208,
+          "short_side_m": 22.446943959640624,
+          "aspect_ratio": 5.666133907112866
+        },
+        "orientation_diff_deg": 7.484896251547696,
+        "group_n": 1,
+        "group_sources": [
+          "east_asian_buildings"
+        ],
+        "group_named": 0,
+        "nearest_overture_centroid_dist_m": 6.465331519836928,
+        "nearest_overture_id": "84140d1b-5b55-4f9a-8856-3db7059a4235",
+        "registered_centroid_inside_overture": true,
+        "registered_centroid_inside_overture_ids": [
+          "84140d1b-5b55-4f9a-8856-3db7059a4235"
+        ],
+        "reliable_pair": true,
+        "reliable_exclusion_reasons": [],
+        "overlap_with_osm_inside_m2": 0.0
+      },
+      {
+        "id": "bld-b14-em",
+        "name": "14栋 经济与管理学院",
+        "kind": "academic",
+        "confidence": "medium",
+        "geometry_accuracy": "coarse_roof_envelope",
+        "registered_area_m2": 5726.249888000004,
+        "registered_centroid": [
+          -365.9467658016413,
+          -258.57655066972075
+        ],
+        "n_overture_overlapping": 1,
+        "overlap_with_any_overture_m2": 1457.623150044745,
+        "overlap_fraction_any": 0.2545510899025481,
+        "n_assigned": 1,
+        "group_area_m2": 1523.2462600300782,
+        "area_ratio_reg_over_group": 3.7592410618404752,
+        "group_centroid": [
+          -368.17270224723137,
+          -270.2908773705341
+        ],
+        "delta_overture_minus_reg": [
+          -2.2259364455900936,
+          -11.71432670081333
+        ],
+        "centroid_dist_m": 11.923935722453153,
+        "intersection_m2": 1457.623150044745,
+        "iou": 0.251666973801354,
+        "overlap_of_group": 0.9569189094979051,
+        "coverage_of_registered": 0.2545510899025481,
+        "iou_nested_ceiling": 0.26601113989492686,
+        "iou_over_ceiling": 0.946076821823181,
+        "reg_mar": {
+          "long_axis_deg": -1.5050430692033387,
+          "long_side_m": 129.08979414849136,
+          "short_side_m": 46.3454531826098,
+          "aspect_ratio": 2.7853820662806617
+        },
+        "group_mar": {
+          "long_axis_deg": 5.338495792184062,
+          "long_side_m": 125.90921668217236,
+          "short_side_m": 13.75348629893109,
+          "aspect_ratio": 9.154712772132395
+        },
+        "orientation_diff_deg": 6.843538861387401,
+        "group_n": 1,
+        "group_sources": [
+          "east_asian_buildings"
+        ],
+        "group_named": 0,
+        "nearest_overture_centroid_dist_m": 11.923935722453153,
+        "nearest_overture_id": "1fb8558c-7943-4e1f-b4c9-921e43f5dc1d",
+        "registered_centroid_inside_overture": false,
+        "registered_centroid_inside_overture_ids": [],
+        "reliable_pair": true,
+        "reliable_exclusion_reasons": [],
+        "overlap_with_osm_inside_m2": 0.0
+      }
+    ]
+  },
+  "fits": {
+    "mapping_direction": "registered centroid -> Overture group centroid; transform describes how registered would move to coincide with Overture",
+    "local_frame": "x=east, y=south (metres); positive dx = east, positive dy = south",
+    "reliable_set": {
+      "criteria": {
+        "kind": "building-like (exclude plaza, sports-field, gate)",
+        "group_area_min_m2": 300,
+        "area_ratio_reg_over_group_max": 5,
+        "group_containment_min": 0.5
+      },
+      "note": "building-like registered footprint with an assigned Overture group (unique majority/containment assignment), group area >= 300 m2, registered/group area ratio <= 5, group containment >= 50%",
+      "n": 19,
+      "member_ids": [
+        "bld-intl",
+        "bld-zonghe-lab",
+        "bld-west5",
+        "bld-b25",
+        "bld-b19",
+        "bld-b17",
+        "bld-b7-env",
+        "bld-b2",
+        "bld-b4",
+        "bld-zhishan",
+        "bld-minxing",
+        "bld-siqi",
+        "bld-se-complex",
+        "bld-b9",
+        "bld-b10",
+        "bld-b11",
+        "bld-b12",
+        "bld-b13-pe",
+        "bld-b14-em"
+      ],
+      "member_names": [
+        "国际交流中心",
+        "综合实验中心",
+        "西5栋",
+        "25栋",
+        "19栋",
+        "17栋",
+        "7栋 建筑与环境工程学院",
+        "2栋",
+        "4栋",
+        "至善楼",
+        "敏行楼",
+        "思齐楼",
+        "机械加工中心／机械与车辆工程学院（东南实训组团）",
+        "9栋",
+        "10栋",
+        "11栋",
+        "12栋",
+        "13栋 体育与健康学院",
+        "14栋 经济与管理学院"
+      ],
+      "raw_offsets": {
+        "mean_dx": -15.569009232188131,
+        "mean_dy": 0.41487174960955625,
+        "median_dx": -14.401699792968998,
+        "median_dy": 0.1309492075412777,
+        "distance_stats": {
+          "n": 19,
+          "min": 5.01,
+          "p25": 7.95,
+          "median": 16.93,
+          "p75": 25.15,
+          "p90": 28.94,
+          "max": 58.29,
+          "mean": 18.97,
+          "rms": 22.92
+        }
+      },
+      "translation": {
+        "dx": -15.569009232188131,
+        "dy": 0.41487174960955625,
+        "magnitude": 15.574535853134865,
+        "residuals_m": [
+          8.875496189338914,
+          9.37219933822273,
+          8.56344596561214,
+          8.437996435730636,
+          12.557085675359989,
+          8.766661935766784,
+          23.018441354112888,
+          43.13318086103184,
+          7.233594686428162,
+          4.908308831549277,
+          12.189613915158143,
+          12.897658755392147,
+          10.466394345574205,
+          9.195985638325867,
+          10.80357102624008,
+          20.147102198515682,
+          22.721437983846176,
+          22.03484375946473,
+          18.03205607905527
+        ],
+        "rmse": 16.813277776538193,
+        "mean_residual": 14.387109209196087,
+        "max_residual": 43.13318086103184
+      },
+      "similarity": {
+        "matrix": {
+          "a": 0.9864031114227829,
+          "b": -0.013562297046317092,
+          "c": 0.013562297046317092,
+          "d": 0.9864031114227829,
+          "tx": -11.544304043996846,
+          "ty": -8.394655768488633
+        },
+        "scale": 0.9864963426823841,
+        "rotation_deg": -0.7877240167615905,
+        "rotation_mapview_note": "local frame x=east,y=south; positive atan2(b,a) = clockwise on north-up map",
+        "tx": -11.544304043996846,
+        "ty": -8.394655768488633,
+        "residuals_m": [
+          19.589923253705738,
+          6.508251635199695,
+          8.642562748939737,
+          5.137234732682683,
+          7.595264557761968,
+          4.646157799765636,
+          18.690811647397528,
+          32.413438983395274,
+          14.430550495300228,
+          9.52730226850383,
+          6.647824532962196,
+          7.7826319345626995,
+          13.046577010697556,
+          7.9607494147977444,
+          7.66200191628096,
+          16.376240340814714,
+          18.47997721797103,
+          17.164330017244406,
+          14.171155048331144
+        ],
+        "rmse": 14.15636856137345,
+        "mean_residual": 12.445946608227091,
+        "max_residual": 32.413438983395274
+      },
+      "affine": {
+        "matrix": {
+          "a": 0.979234471320189,
+          "b": 0.04774567745010367,
+          "c": -0.00609142710977395,
+          "d": 0.9883900325630538,
+          "tx": 3.3582648937818043,
+          "ty": -6.143583812811888
+        },
+        "rank": 3,
+        "singular_values": [
+          2594.2374623732776,
+          1530.2057759515524,
+          1.7920645377345055
+        ],
+        "col_x_scale": 0.9792534173062475,
+        "col_y_scale": 0.9895425742155635,
+        "col_x_angle_deg": -0.35640959661734195,
+        "col_y_angle_deg": 87.2343904596794,
+        "col_angle_between_deg": 87.59080005629674,
+        "residuals_m": [
+          11.746844463893357,
+          9.295060804132461,
+          14.996601129706672,
+          3.4853887559021732,
+          4.2477217997871035,
+          3.923067940248347,
+          13.656898860071221,
+          21.477458213590033,
+          24.42083086536359,
+          5.3513577806253885,
+          10.608592935190826,
+          13.627362108330209,
+          2.807596989650158,
+          5.917578054321837,
+          4.903802607554554,
+          12.265633588931058,
+          12.733662454628863,
+          10.093603548058953,
+          10.834353992230623
+        ],
+        "rmse": 11.842659373914078,
+        "mean_residual": 10.336495625906181,
+        "max_residual": 24.42083086536359
+      }
+    },
+    "reliable_without_gt50m_outlier": {
+      "n": 18,
+      "member_ids": [
+        "bld-intl",
+        "bld-zonghe-lab",
+        "bld-west5",
+        "bld-b25",
+        "bld-b19",
+        "bld-b17",
+        "bld-b7-env",
+        "bld-b4",
+        "bld-zhishan",
+        "bld-minxing",
+        "bld-siqi",
+        "bld-se-complex",
+        "bld-b9",
+        "bld-b10",
+        "bld-b11",
+        "bld-b12",
+        "bld-b13-pe",
+        "bld-b14-em"
+      ],
+      "member_names": [
+        "国际交流中心",
+        "综合实验中心",
+        "西5栋",
+        "25栋",
+        "19栋",
+        "17栋",
+        "7栋 建筑与环境工程学院",
+        "4栋",
+        "至善楼",
+        "敏行楼",
+        "思齐楼",
+        "机械加工中心／机械与车辆工程学院（东南实训组团）",
+        "9栋",
+        "10栋",
+        "11栋",
+        "12栋",
+        "13栋 体育与健康学院",
+        "14栋 经济与管理学院"
+      ],
+      "raw_offsets": {
+        "mean_dx": -13.243826690120638,
+        "mean_dy": 0.9942865313031715,
+        "median_dx": -13.974731728221059,
+        "median_dy": 0.5966010117288931,
+        "distance_stats": {
+          "n": 18,
+          "min": 5.01,
+          "p25": 7.55,
+          "median": 16.76,
+          "p75": 24.05,
+          "p90": 26.82,
+          "max": 36.54,
+          "mean": 16.78,
+          "rms": 19.12
+        }
+      },
+      "translation": {
+        "dx": -13.243826690120638,
+        "dy": 0.9942865313031715,
+        "magnitude": 13.28109751128583,
+        "residuals_m": [
+          11.27178339783028,
+          8.577621119982668,
+          7.988456749792285,
+          9.605788550475657,
+          14.28139076998856,
+          10.53322138976739,
+          24.50852602245706,
+          6.104108328128061,
+          7.19093212858204,
+          14.393595843948805,
+          15.10168023452174,
+          9.03377212537197,
+          7.2224073867642495,
+          8.430109274642898,
+          17.783483588313263,
+          20.434653802542478,
+          19.72673291253504,
+          16.81971330683279
+        ],
+        "rmse": 13.758248182377113,
+        "mean_residual": 12.722665385137624,
+        "max_residual": 24.50852602245706
+      },
+      "similarity": {
+        "matrix": {
+          "a": 0.9899806493835349,
+          "b": -0.010233244738050349,
+          "c": 0.010233244738050349,
+          "d": 0.9899806493835349,
+          "tx": -10.591659073554268,
+          "ty": -5.663050966019057
+        },
+        "scale": 0.9900335375388626,
+        "rotation_deg": -0.592234659486773,
+        "rotation_mapview_note": "local frame x=east,y=south; positive atan2(b,a) = clockwise on north-up map",
+        "tx": -10.591659073554268,
+        "ty": -5.663050966019057,
+        "residuals_m": [
+          18.159913247919402,
+          6.052774238997735,
+          8.015400514016541,
+          7.202235099802336,
+          10.367050349379648,
+          7.270776821431958,
+          20.800562599504353,
+          10.468730509961551,
+          7.42192483537087,
+          8.32291800940107,
+          9.470145448463878,
+          9.049735249842405,
+          6.951194485034915,
+          6.568320785818308,
+          15.427743409127205,
+          17.721505668709185,
+          16.53158293624694,
+          14.40094441590207
+        ],
+        "rmse": 12.030705426023152,
+        "mean_residual": 11.122414368051686,
+        "max_residual": 20.800562599504353
+      },
+      "affine": {
+        "matrix": {
+          "a": 0.984815245740622,
+          "b": 0.03624695310062485,
+          "c": -0.0029031866840926374,
+          "d": 0.9818209267270318,
+          "tx": 0.26392080464100814,
+          "ty": -7.911351540504856
+        },
+        "rank": 3,
+        "singular_values": [
+          2565.4233613586775,
+          1354.703747794423,
+          1.7375682167995348
+        ],
+        "col_x_scale": 0.9848195249567732,
+        "col_y_scale": 0.982489783035023,
+        "col_x_angle_deg": -0.16890463770094719,
+        "col_y_angle_deg": 87.88570947437927,
+        "col_angle_between_deg": 88.0546141120802,
+        "residuals_m": [
+          13.241106877399545,
+          8.381009799156327,
+          13.032156800730794,
+          2.9015100075481812,
+          2.4182629163276195,
+          0.5998069642208441,
+          13.232898761029263,
+          19.484275993136222,
+          4.8085217406307,
+          12.122132731877965,
+          14.492480262832217,
+          2.7358105899098533,
+          5.8025963979044155,
+          5.0732844411865345,
+          12.963749513567999,
+          13.868985372334397,
+          11.793931212925838,
+          9.657525631248115
+        ],
+        "rmse": 10.605406458841234,
+        "mean_residual": 9.256113667442602,
+        "max_residual": 19.484275993136222
+      }
+    },
+    "all_assigned_groups_raw_only": {
+      "n": 44,
+      "member_ids": [
+        "bld-admin",
+        "bld-intl",
+        "bld-hospital",
+        "bld-zonghe-lab",
+        "bld-west2",
+        "bld-west5",
+        "bld-teach",
+        "bld-gym-student",
+        "bld-volleyball",
+        "bld-b25",
+        "bld-b19",
+        "bld-b17",
+        "bld-b8",
+        "bld-b21-marx",
+        "bld-b20-ai",
+        "bld-b7-env",
+        "bld-liya-gym",
+        "bld-tiangonglan",
+        "bld-canteen-complex",
+        "bld-b2",
+        "bld-b3",
+        "bld-b4",
+        "bld-museum",
+        "bld-tiangong-academy",
+        "bld-zhongxin",
+        "bld-zhishan",
+        "bld-mingde",
+        "bld-mingzhi",
+        "bld-minzu",
+        "bld-minxing",
+        "bld-siqi",
+        "bld-se-complex",
+        "bld-south-gate",
+        "bld-innovation",
+        "bld-zhiyuan",
+        "bld-zhuoyue",
+        "bld-lanhui",
+        "bld-heshun",
+        "bld-b9",
+        "bld-b10",
+        "bld-b11",
+        "bld-b12",
+        "bld-b13-pe",
+        "bld-b14-em"
+      ],
+      "raw_offsets": {
+        "distance_stats": {
+          "n": 44,
+          "min": 3.34,
+          "p25": 11.64,
+          "median": 22.63,
+          "p75": 36.72,
+          "p90": 49.89,
+          "max": 69.81,
+          "mean": 25.72,
+          "rms": 30.55
+        },
+        "mean_dx": -4.170204858792812,
+        "mean_dy": 0.48774599590524725,
+        "median_dx": -6.803497207829167,
+        "median_dy": 0.6086516810215699
+      },
+      "warning": "includes tiny EAB sheds/partial structures inside large coarse envelopes; not used for registration bias"
+    },
+    "sensitivity": [
+      {
+        "ratio_max": 3,
+        "containment_min": 0.5,
+        "n": 14,
+        "raw_dist_stats": {
+          "n": 14,
+          "min": 5.01,
+          "p25": 7.08,
+          "median": 13.69,
+          "p75": 23.05,
+          "p90": 25.51,
+          "max": 27.05,
+          "mean": 14.75,
+          "rms": 16.85
+        },
+        "translation_dx": -11.21,
+        "translation_dy": 1.51,
+        "translation_rmse": 12.48,
+        "similarity_scale": 0.99643,
+        "similarity_rotation_deg": -0.763,
+        "similarity_rmse": 10.84
+      },
+      {
+        "ratio_max": 3,
+        "containment_min": 0.6,
+        "n": 13,
+        "raw_dist_stats": {
+          "n": 13,
+          "min": 5.01,
+          "p25": 7.06,
+          "median": 10.79,
+          "p75": 21.79,
+          "p90": 24.09,
+          "max": 26.05,
+          "mean": 13.8,
+          "rms": 15.79
+        },
+        "translation_dx": -10.07,
+        "translation_dy": 1.06,
+        "translation_rmse": 12.12,
+        "similarity_scale": 0.99743,
+        "similarity_rotation_deg": -0.709,
+        "similarity_rmse": 10.63
+      },
+      {
+        "ratio_max": 3,
+        "containment_min": 0.7,
+        "n": 10,
+        "raw_dist_stats": {
+          "n": 10,
+          "min": 5.01,
+          "p25": 6.61,
+          "median": 7.95,
+          "p75": 16.84,
+          "p90": 22.04,
+          "max": 24.24,
+          "mean": 11.91,
+          "rms": 13.77
+        },
+        "translation_dx": -7.3,
+        "translation_dy": 1.99,
+        "translation_rmse": 11.5,
+        "similarity_scale": 1.00685,
+        "similarity_rotation_deg": -0.911,
+        "similarity_rmse": 9.25
+      },
+      {
+        "ratio_max": 4,
+        "containment_min": 0.5,
+        "n": 17,
+        "raw_dist_stats": {
+          "n": 17,
+          "min": 5.01,
+          "p25": 7.15,
+          "median": 16.58,
+          "p75": 24.24,
+          "p90": 26.85,
+          "max": 58.29,
+          "mean": 17.85,
+          "rms": 22.0
+        },
+        "translation_dx": -14.24,
+        "translation_dy": -0.49,
+        "translation_rmse": 16.76,
+        "similarity_scale": 0.98771,
+        "similarity_rotation_deg": -0.874,
+        "similarity_rmse": 13.96
+      },
+      {
+        "ratio_max": 4,
+        "containment_min": 0.6,
+        "n": 16,
+        "raw_dist_stats": {
+          "n": 16,
+          "min": 5.01,
+          "p25": 7.13,
+          "median": 14.25,
+          "p75": 23.66,
+          "p90": 26.39,
+          "max": 58.29,
+          "mean": 17.27,
+          "rms": 21.64
+        },
+        "translation_dx": -13.51,
+        "translation_dy": -0.98,
+        "translation_rmse": 16.88,
+        "similarity_scale": 0.9881,
+        "similarity_rotation_deg": -0.841,
+        "similarity_rmse": 14.21
+      },
+      {
+        "ratio_max": 4,
+        "containment_min": 0.7,
+        "n": 12,
+        "raw_dist_stats": {
+          "n": 12,
+          "min": 5.01,
+          "p25": 6.91,
+          "median": 10.34,
+          "p75": 18.14,
+          "p90": 24.0,
+          "max": 26.72,
+          "mean": 13.15,
+          "rms": 15.14
+        },
+        "translation_dx": -8.4,
+        "translation_dy": 0.04,
+        "translation_rmse": 12.59,
+        "similarity_scale": 0.99651,
+        "similarity_rotation_deg": -0.703,
+        "similarity_rmse": 11.3
+      },
+      {
+        "ratio_max": 5,
+        "containment_min": 0.5,
+        "n": 19,
+        "raw_dist_stats": {
+          "n": 19,
+          "min": 5.01,
+          "p25": 7.95,
+          "median": 16.93,
+          "p75": 25.15,
+          "p90": 28.94,
+          "max": 58.29,
+          "mean": 18.97,
+          "rms": 22.92
+        },
+        "translation_dx": -15.57,
+        "translation_dy": 0.41,
+        "translation_rmse": 16.81,
+        "similarity_scale": 0.9865,
+        "similarity_rotation_deg": -0.788,
+        "similarity_rmse": 14.16
+      },
+      {
+        "ratio_max": 5,
+        "containment_min": 0.6,
+        "n": 17,
+        "raw_dist_stats": {
+          "n": 17,
+          "min": 5.01,
+          "p25": 7.15,
+          "median": 16.58,
+          "p75": 23.47,
+          "p90": 26.32,
+          "max": 58.29,
+          "mean": 17.46,
+          "rms": 21.58
+        },
+        "translation_dx": -13.91,
+        "translation_dy": -0.86,
+        "translation_rmse": 16.47,
+        "similarity_scale": 0.98815,
+        "similarity_rotation_deg": -0.751,
+        "similarity_rmse": 14.04
+      },
+      {
+        "ratio_max": 5,
+        "containment_min": 0.7,
+        "n": 13,
+        "raw_dist_stats": {
+          "n": 13,
+          "min": 5.01,
+          "p25": 7.06,
+          "median": 11.92,
+          "p75": 20.46,
+          "p90": 23.75,
+          "max": 26.72,
+          "mean": 13.71,
+          "rms": 15.62
+        },
+        "translation_dx": -9.33,
+        "translation_dy": 0.12,
+        "translation_rmse": 12.52,
+        "similarity_scale": 0.99426,
+        "similarity_rotation_deg": -0.557,
+        "similarity_rmse": 11.4
+      },
+      {
+        "ratio_max": 6,
+        "containment_min": 0.5,
+        "n": 20,
+        "raw_dist_stats": {
+          "n": 20,
+          "min": 5.01,
+          "p25": 8.35,
+          "median": 18.7,
+          "p75": 26.22,
+          "p90": 32.66,
+          "max": 58.29,
+          "mean": 19.63,
+          "rms": 23.47
+        },
+        "translation_dx": -13.66,
+        "translation_dy": 1.54,
+        "translation_rmse": 19.03,
+        "similarity_scale": 0.98968,
+        "similarity_rotation_deg": -0.817,
+        "similarity_rmse": 17.19
+      },
+      {
+        "ratio_max": 6,
+        "containment_min": 0.6,
+        "n": 18,
+        "raw_dist_stats": {
+          "n": 18,
+          "min": 5.01,
+          "p25": 7.55,
+          "median": 16.76,
+          "p75": 24.05,
+          "p90": 28.37,
+          "max": 58.29,
+          "mean": 18.28,
+          "rms": 22.3
+        },
+        "translation_dx": -11.88,
+        "translation_dy": 0.46,
+        "translation_rmse": 18.87,
+        "similarity_scale": 0.9913,
+        "similarity_rotation_deg": -0.758,
+        "similarity_rmse": 17.28
+      },
+      {
+        "ratio_max": 6,
+        "containment_min": 0.7,
+        "n": 14,
+        "raw_dist_stats": {
+          "n": 14,
+          "min": 5.01,
+          "p25": 7.08,
+          "median": 14.25,
+          "p75": 21.46,
+          "p90": 25.97,
+          "max": 32.23,
+          "mean": 15.03,
+          "rms": 17.34
+        },
+        "translation_dx": -7.04,
+        "translation_dy": 1.75,
+        "translation_rmse": 15.75,
+        "similarity_scale": 0.99915,
+        "similarity_rotation_deg": -0.476,
+        "similarity_rmse": 15.28
+      },
+      {
+        "ratio_max": 7,
+        "containment_min": 0.5,
+        "n": 23,
+        "raw_dist_stats": {
+          "n": 23,
+          "min": 5.01,
+          "p25": 8.1,
+          "median": 20.46,
+          "p75": 26.57,
+          "p90": 35.68,
+          "max": 58.29,
+          "mean": 20.93,
+          "rms": 25.36
+        },
+        "translation_dx": -11.2,
+        "translation_dy": 0.39,
+        "translation_rmse": 22.74,
+        "similarity_scale": 0.9847,
+        "similarity_rotation_deg": -0.878,
+        "similarity_rmse": 20.44
+      },
+      {
+        "ratio_max": 7,
+        "containment_min": 0.6,
+        "n": 21,
+        "raw_dist_stats": {
+          "n": 21,
+          "min": 5.01,
+          "p25": 7.45,
+          "median": 16.93,
+          "p75": 26.05,
+          "p90": 32.23,
+          "max": 58.29,
+          "mean": 19.9,
+          "rms": 24.61
+        },
+        "translation_dx": -9.45,
+        "translation_dy": -0.64,
+        "translation_rmse": 22.72,
+        "similarity_scale": 0.98612,
+        "similarity_rotation_deg": -0.812,
+        "similarity_rmse": 20.69
+      },
+      {
+        "ratio_max": 7,
+        "containment_min": 0.7,
+        "n": 17,
+        "raw_dist_stats": {
+          "n": 17,
+          "min": 5.01,
+          "p25": 7.15,
+          "median": 16.58,
+          "p75": 24.24,
+          "p90": 28.92,
+          "max": 54.91,
+          "mean": 17.6,
+          "rms": 21.66
+        },
+        "translation_dx": -4.89,
+        "translation_dy": 0.16,
+        "translation_rmse": 21.1,
+        "similarity_scale": 0.992,
+        "similarity_rotation_deg": -0.605,
+        "similarity_rmse": 20.23
+      }
+    ]
+  },
+  "water": {
+    "overture_water_in_bbox": 10,
+    "overture_water_intersecting_campus_boundary": 2,
+    "water_features": [
+      {
+        "overture_id": "fa979547-8015-3951-9efe-12296fd69741",
+        "name": null,
+        "class": "water",
+        "subtype": "water",
+        "area_m2": 25007.2,
+        "centroid": [
+          -1125.4,
+          526.77
+        ],
+        "intersects_campus_boundary": false,
+        "intersection_with_boundary_m2": 0.0,
+        "source_resources": [
+          "planet"
+        ],
+        "source_licenses": [
+          "ODbL-1.0"
+        ],
+        "osm_match": {
+          "osm_id": "way/1450656360",
+          "osm_name": null,
+          "iou": 0.999994,
+          "area_ratio": 1.000001,
+          "centroid_dist_m": 0.0
+        },
+        "handdrawn_matches": []
+      },
+      {
+        "overture_id": "27720275-bfb5-322e-b897-ceadcb2acf8d",
+        "name": null,
+        "class": "water",
+        "subtype": "water",
+        "area_m2": 12337.1,
+        "centroid": [
+          -755.54,
+          -652.88
+        ],
+        "intersects_campus_boundary": true,
+        "intersection_with_boundary_m2": 12337.1,
+        "source_resources": [
+          "planet"
+        ],
+        "source_licenses": [
+          "ODbL-1.0"
+        ],
+        "osm_match": {
+          "osm_id": "way/317070822",
+          "osm_name": null,
+          "iou": 0.999989,
+          "area_ratio": 0.999999,
+          "centroid_dist_m": 0.0
+        },
+        "handdrawn_matches": [
+          {
+            "handdrawn_id": "west-pond-upper",
+            "handdrawn_name": "西湖（北）",
+            "handdrawn_area_m2": 23030.4,
+            "handdrawn_centroid": [
+              -749.67,
+              -633.89
+            ],
+            "delta_overture_minus_handdrawn": [
+              -5.87,
+              -18.99
+            ],
+            "centroid_dist_m": 19.87,
+            "iou": 0.3439,
+            "overlap_of_overture": 0.7336,
+            "overlap_of_handdrawn": 0.393,
+            "area_ratio_overture_over_handdrawn": 0.536
+          }
+        ]
+      },
+      {
+        "overture_id": "903bbb39-3eae-3c7d-a7c2-a14af639ddf6",
+        "name": null,
+        "class": "water",
+        "subtype": "water",
+        "area_m2": 4505.6,
+        "centroid": [
+          1691.52,
+          742.75
+        ],
+        "intersects_campus_boundary": false,
+        "intersection_with_boundary_m2": 0.0,
+        "source_resources": [
+          "planet"
+        ],
+        "source_licenses": [
+          "ODbL-1.0"
+        ],
+        "osm_match": {
+          "osm_id": "way/1584539953",
+          "osm_name": null,
+          "iou": 0.999989,
+          "area_ratio": 1.000002,
+          "centroid_dist_m": 0.0
+        },
+        "handdrawn_matches": []
+      },
+      {
+        "overture_id": "16057ab7-3acd-3a0a-bb72-77326e35f328",
+        "name": "望月湖",
+        "class": "lake",
+        "subtype": "lake",
+        "area_m2": 44177.5,
+        "centroid": [
+          -136.03,
+          -486.31
+        ],
+        "intersects_campus_boundary": true,
+        "intersection_with_boundary_m2": 44177.5,
+        "source_resources": [
+          "planet"
+        ],
+        "source_licenses": [
+          "ODbL-1.0"
+        ],
+        "osm_match": {
+          "osm_id": "way/1282006508",
+          "osm_name": "望月湖",
+          "iou": 0.999993,
+          "area_ratio": 1.0,
+          "centroid_dist_m": 0.0
+        },
+        "handdrawn_matches": [
+          {
+            "handdrawn_id": "moon-lake-outer",
+            "handdrawn_name": "望月湖",
+            "handdrawn_area_m2": 93842.8,
+            "handdrawn_centroid": [
+              -145.8,
+              -441.4
+            ],
+            "delta_overture_minus_handdrawn": [
+              9.76,
+              -44.91
+            ],
+            "centroid_dist_m": 45.96,
+            "iou": 0.3573,
+            "overlap_of_overture": 0.8224,
+            "overlap_of_handdrawn": 0.3872,
+            "area_ratio_overture_over_handdrawn": 0.471
+          }
+        ]
+      },
+      {
+        "overture_id": "849ce651-8533-3681-995f-de8d3452f299",
+        "name": null,
+        "class": "water",
+        "subtype": "water",
+        "area_m2": 3682.2,
+        "centroid": [
+          2189.04,
+          -1529.92
+        ],
+        "intersects_campus_boundary": false,
+        "intersection_with_boundary_m2": 0.0,
+        "source_resources": [
+          "planet"
+        ],
+        "source_licenses": [
+          "ODbL-1.0"
+        ],
+        "osm_match": {
+          "osm_id": "way/1584539956",
+          "osm_name": null,
+          "iou": 0.999988,
+          "area_ratio": 0.999995,
+          "centroid_dist_m": 0.0
+        },
+        "handdrawn_matches": []
+      },
+      {
+        "overture_id": "c5d61baa-caa3-32d9-8417-cfb09bdfb731",
+        "name": null,
+        "class": "water",
+        "subtype": "water",
+        "area_m2": 20036.0,
+        "centroid": [
+          2315.38,
+          -144.19
+        ],
+        "intersects_campus_boundary": false,
+        "intersection_with_boundary_m2": 0.0,
+        "source_resources": [
+          "planet"
+        ],
+        "source_licenses": [
+          "ODbL-1.0"
+        ],
+        "osm_match": {
+          "osm_id": "way/259339916",
+          "osm_name": null,
+          "iou": 0.999992,
+          "area_ratio": 0.999996,
+          "centroid_dist_m": 0.0
+        },
+        "handdrawn_matches": []
+      },
+      {
+        "overture_id": "27db64f7-90f1-338f-a501-bc9880243294",
+        "name": null,
+        "class": "water",
+        "subtype": "water",
+        "area_m2": 5721.2,
+        "centroid": [
+          2057.13,
+          386.89
+        ],
+        "intersects_campus_boundary": false,
+        "intersection_with_boundary_m2": 0.0,
+        "source_resources": [
+          "planet"
+        ],
+        "source_licenses": [
+          "ODbL-1.0"
+        ],
+        "osm_match": {
+          "osm_id": "way/259339937",
+          "osm_name": null,
+          "iou": 0.99999,
+          "area_ratio": 0.999995,
+          "centroid_dist_m": 0.0
+        },
+        "handdrawn_matches": []
+      },
+      {
+        "overture_id": "ec457d9f-85ce-351c-af86-2fdbdc7f0346",
+        "name": null,
+        "class": "water",
+        "subtype": "water",
+        "area_m2": 9384.1,
+        "centroid": [
+          1962.09,
+          690.58
+        ],
+        "intersects_campus_boundary": false,
+        "intersection_with_boundary_m2": 0.0,
+        "source_resources": [
+          "planet"
+        ],
+        "source_licenses": [
+          "ODbL-1.0"
+        ],
+        "osm_match": {
+          "osm_id": "way/1584539952",
+          "osm_name": null,
+          "iou": 0.999988,
+          "area_ratio": 0.999998,
+          "centroid_dist_m": 0.0
+        },
+        "handdrawn_matches": []
+      },
+      {
+        "overture_id": "6e0c6757-4a25-346e-a1bf-a4396fac1cb9",
+        "name": null,
+        "class": "water",
+        "subtype": "water",
+        "area_m2": 21948.6,
+        "centroid": [
+          2461.36,
+          1021.45
+        ],
+        "intersects_campus_boundary": false,
+        "intersection_with_boundary_m2": 0.0,
+        "source_resources": [
+          "planet"
+        ],
+        "source_licenses": [
+          "ODbL-1.0"
+        ],
+        "osm_match": {
+          "osm_id": "way/259340014",
+          "osm_name": null,
+          "iou": 0.999993,
+          "area_ratio": 1.0,
+          "centroid_dist_m": 0.0
+        },
+        "handdrawn_matches": []
+      },
+      {
+        "overture_id": "98d16084-86a7-3f24-bb75-310d1ba9efa6",
+        "name": "九龙湖",
+        "class": "lake",
+        "subtype": "lake",
+        "area_m2": 1690757.2,
+        "centroid": [
+          3467.64,
+          2234.48
+        ],
+        "intersects_campus_boundary": false,
+        "intersection_with_boundary_m2": 0.0,
+        "source_resources": [
+          "planet"
+        ],
+        "source_licenses": [
+          "ODbL-1.0"
+        ],
+        "handdrawn_matches": []
+      }
+    ],
+    "registered_overlaps_with_campus_water": [
+      {
+        "overture_water_id": "16057ab7-3acd-3a0a-bb72-77326e35f328",
+        "overture_water_name": "望月湖",
+        "registered_id": "bld-innovation",
+        "registered_name": "创新楼",
+        "intersection_m2": 578.4,
+        "fraction_of_registered": 0.0427
+      }
+    ],
+    "handdrawn_water_without_overture_match": [
+      {
+        "id": "west-pond-lower",
+        "name": "西湖（南）",
+        "area_m2": 8506.5
+      }
+    ],
+    "note": "in this AOI all Overture water features are sourced from OpenStreetMap and are geometrically identical (IoU=1) to the OSM validation pull; numbers match OSM_VALIDATION_2026-12-20.md"
+  },
+  "osm_consistency": {
+    "available": true,
+    "overture_osm_sourced_count": 73,
+    "osm_raw_count": 74,
+    "matched_by_record_id": 73,
+    "identical_iou_gt_0_99": 51,
+    "shifted_iou_le_0_99": 22,
+    "overture_osm_unmatched": [],
+    "osm_raw_missing_from_overture": [
+      {
+        "osm_id": "way/1586142715",
+        "name": "学生活动中心",
+        "area_m2": 2765.3,
+        "centroid": [
+          -164.8,
+          116.5
+        ]
+      }
+    ],
+    "inside_demo_boundary_pairs": [
+      {
+        "overture_id": "96341e13-43a6-41e8-bdea-8b94fb675cf7",
+        "osm_id": "way/1391414411",
+        "name": null,
+        "iou": 0.99998,
+        "area_overture_m2": 1797.5,
+        "area_osm_m2": 1797.5,
+        "delta_overture_minus_osm": [
+          0.0,
+          -0.0
+        ],
+        "centroid_dist_m": 0.0
+      },
+      {
+        "overture_id": "82f25092-e8bd-4aa0-ae63-644d72b1d1dc",
+        "osm_id": "way/1391414410",
+        "name": null,
+        "iou": 0.99997,
+        "area_overture_m2": 1798.1,
+        "area_osm_m2": 1798.1,
+        "delta_overture_minus_osm": [
+          -0.0,
+          0.0
+        ],
+        "centroid_dist_m": 0.0
+      },
+      {
+        "overture_id": "c75f12bb-5f65-4e86-b59e-7746fa83f73e",
+        "osm_id": "way/1391414409",
+        "name": null,
+        "iou": 0.99998,
+        "area_overture_m2": 1797.5,
+        "area_osm_m2": 1797.5,
+        "delta_overture_minus_osm": [
+          -0.0,
+          0.0
+        ],
+        "centroid_dist_m": 0.0
+      },
+      {
+        "overture_id": "1c383f53-0fe5-43fa-9fb9-7e94210a2735",
+        "osm_id": "way/1391414414",
+        "name": null,
+        "iou": 0.99998,
+        "area_overture_m2": 1797.5,
+        "area_osm_m2": 1797.5,
+        "delta_overture_minus_osm": [
+          -0.0,
+          -0.0
+        ],
+        "centroid_dist_m": 0.0
+      },
+      {
+        "overture_id": "530178dc-49e0-4215-8659-e2dc7564efc7",
+        "osm_id": "way/1391414413",
+        "name": null,
+        "iou": 0.99998,
+        "area_overture_m2": 1798.7,
+        "area_osm_m2": 1798.7,
+        "delta_overture_minus_osm": [
+          -0.0,
+          -0.0
+        ],
+        "centroid_dist_m": 0.0
+      },
+      {
+        "overture_id": "2f31e35a-5c45-4c45-ae10-9c3a692e2659",
+        "osm_id": "way/1391414412",
+        "name": null,
+        "iou": 0.99998,
+        "area_overture_m2": 1798.6,
+        "area_osm_m2": 1798.6,
+        "delta_overture_minus_osm": [
+          -0.0,
+          -0.0
+        ],
+        "centroid_dist_m": 0.0
+      }
+    ],
+    "inside_demo_boundary_all_identical": true,
+    "shifted_pairs": [
+      {
+        "overture_id": "554d9821-954a-44c4-b709-3ee4e44ca705",
+        "osm_id": "way/1393575694",
+        "name": "学术报告厅",
+        "iou": 0.0,
+        "area_overture_m2": 2640.9,
+        "area_osm_m2": 2640.9,
+        "delta_overture_minus_osm": [
+          -2.57,
+          -58.56
+        ],
+        "centroid_dist_m": 58.61
+      },
+      {
+        "overture_id": "5c46bfae-3842-42c8-a069-a10b96edb962",
+        "osm_id": "way/1393575692",
+        "name": "学生活动中心",
+        "iou": 0.0,
+        "area_overture_m2": 2640.9,
+        "area_osm_m2": 2640.9,
+        "delta_overture_minus_osm": [
+          17.5,
+          -50.97
+        ],
+        "centroid_dist_m": 53.89
+      },
+      {
+        "overture_id": "fa126c84-935f-46b8-ad1c-dc516ae5a869",
+        "osm_id": "way/1393575696",
+        "name": "明辨楼",
+        "iou": 0.30377,
+        "area_overture_m2": 4438.6,
+        "area_osm_m2": 4438.6,
+        "delta_overture_minus_osm": [
+          -9.78,
+          -28.58
+        ],
+        "centroid_dist_m": 30.21
+      },
+      {
+        "overture_id": "56a08845-e03a-4b08-b0d6-3efeaef6c691",
+        "osm_id": "way/1393575698",
+        "name": null,
+        "iou": 0.3755,
+        "area_overture_m2": 5568.9,
+        "area_osm_m2": 5568.9,
+        "delta_overture_minus_osm": [
+          27.8,
+          -11.19
+        ],
+        "centroid_dist_m": 29.97
+      },
+      {
+        "overture_id": "5c9c5c19-70da-4b7a-97e2-dd4f7f032407",
+        "osm_id": "way/1393575691",
+        "name": "慎思楼",
+        "iou": 0.32267,
+        "area_overture_m2": 4439.0,
+        "area_osm_m2": 4439.0,
+        "delta_overture_minus_osm": [
+          20.3,
+          -19.78
+        ],
+        "centroid_dist_m": 28.34
+      },
+      {
+        "overture_id": "3a7f254a-1d6d-4ca0-bb3b-5c961bac7179",
+        "osm_id": "way/1393575693",
+        "name": "弘毅楼",
+        "iou": 0.34382,
+        "area_overture_m2": 4653.7,
+        "area_osm_m2": 4653.7,
+        "delta_overture_minus_osm": [
+          18.48,
+          -19.78
+        ],
+        "centroid_dist_m": 27.07
+      },
+      {
+        "overture_id": "11c556b1-13e0-4d04-aabc-0e639e99217c",
+        "osm_id": "way/1393575697",
+        "name": "笃行楼",
+        "iou": 0.3712,
+        "area_overture_m2": 4439.0,
+        "area_osm_m2": 4439.1,
+        "delta_overture_minus_osm": [
+          -10.36,
+          -22.78
+        ],
+        "centroid_dist_m": 25.03
+      },
+      {
+        "overture_id": "6ec30836-592f-4b37-97db-9f3d54db671d",
+        "osm_id": "way/1393575695",
+        "name": "自强楼",
+        "iou": 0.42343,
+        "area_overture_m2": 4653.6,
+        "area_osm_m2": 4653.7,
+        "delta_overture_minus_osm": [
+          -3.48,
+          -22.71
+        ],
+        "centroid_dist_m": 22.98
+      },
+      {
+        "overture_id": "8386cb19-d81f-4fe0-aa4d-c71f1de2fc76",
+        "osm_id": "way/1393575690",
+        "name": "博学楼",
+        "iou": 0.43827,
+        "area_overture_m2": 4439.0,
+        "area_osm_m2": 4439.1,
+        "delta_overture_minus_osm": [
+          3.45,
+          -22.35
+        ],
+        "centroid_dist_m": 22.61
+      },
+      {
+        "overture_id": "56f324ff-0afc-44ea-97a2-227005b9a8cc",
+        "osm_id": "way/1393575699",
+        "name": "综合楼",
+        "iou": 0.581,
+        "area_overture_m2": 5568.9,
+        "area_osm_m2": 5568.9,
+        "delta_overture_minus_osm": [
+          -2.26,
+          -16.98
+        ],
+        "centroid_dist_m": 17.13
+      },
+      {
+        "overture_id": "6972c291-d29a-487d-a5c6-7ae1ece271d0",
+        "osm_id": "way/1393575707",
+        "name": "学10栋",
+        "iou": 0.27464,
+        "area_overture_m2": 1783.8,
+        "area_osm_m2": 1783.8,
+        "delta_overture_minus_osm": [
+          -4.14,
+          -12.15
+        ],
+        "centroid_dist_m": 12.84
+      },
+      {
+        "overture_id": "4402a1dd-b645-4257-a6cc-8c3a44451f1e",
+        "osm_id": "way/1393575710",
+        "name": "学7栋",
+        "iou": 0.27485,
+        "area_overture_m2": 1784.7,
+        "area_osm_m2": 1784.7,
+        "delta_overture_minus_osm": [
+          -4.14,
+          -12.15
+        ],
+        "centroid_dist_m": 12.84
+      },
+      {
+        "overture_id": "8c34795a-0f2b-4595-844b-a78269fc4020",
+        "osm_id": "way/1393575711",
+        "name": "学8栋",
+        "iou": 0.27484,
+        "area_overture_m2": 1784.7,
+        "area_osm_m2": 1784.7,
+        "delta_overture_minus_osm": [
+          -4.14,
+          -12.15
+        ],
+        "centroid_dist_m": 12.84
+      },
+      {
+        "overture_id": "4d3f6de3-34c5-4c8e-8594-f8481ebe81d4",
+        "osm_id": "way/1393575712",
+        "name": "学9栋",
+        "iou": 0.27466,
+        "area_overture_m2": 1783.8,
+        "area_osm_m2": 1783.8,
+        "delta_overture_minus_osm": [
+          -4.14,
+          -12.15
+        ],
+        "centroid_dist_m": 12.84
+      },
+      {
+        "overture_id": "3e9492df-8291-4a1e-9580-7a4c29f349be",
+        "osm_id": "way/1393575709",
+        "name": "学12栋",
+        "iou": 0.27464,
+        "area_overture_m2": 1783.8,
+        "area_osm_m2": 1783.8,
+        "delta_overture_minus_osm": [
+          -4.14,
+          -12.15
+        ],
+        "centroid_dist_m": 12.84
+      },
+      {
+        "overture_id": "1c8fe6d5-3267-4520-a5b6-502829305638",
+        "osm_id": "way/1393575708",
+        "name": "学11栋",
+        "iou": 0.27465,
+        "area_overture_m2": 1783.8,
+        "area_osm_m2": 1783.8,
+        "delta_overture_minus_osm": [
+          -4.14,
+          -12.15
+        ],
+        "centroid_dist_m": 12.84
+      },
+      {
+        "overture_id": "fe98893d-b1a0-4154-a2cc-e02925cb6c8a",
+        "osm_id": "way/1393575704",
+        "name": "学4栋",
+        "iou": 0.27463,
+        "area_overture_m2": 1783.6,
+        "area_osm_m2": 1783.5,
+        "delta_overture_minus_osm": [
+          -4.14,
+          -12.15
+        ],
+        "centroid_dist_m": 12.84
+      },
+      {
+        "overture_id": "625d2030-baf7-48ee-9dd2-7c1e1731163a",
+        "osm_id": "way/1393575706",
+        "name": "学6栋",
+        "iou": 0.27464,
+        "area_overture_m2": 1783.8,
+        "area_osm_m2": 1783.8,
+        "delta_overture_minus_osm": [
+          -4.14,
+          -12.15
+        ],
+        "centroid_dist_m": 12.84
+      },
+      {
+        "overture_id": "2033d822-95e4-433e-a69f-e41051a2016a",
+        "osm_id": "way/1393575705",
+        "name": "学5栋",
+        "iou": 0.27464,
+        "area_overture_m2": 1783.6,
+        "area_osm_m2": 1783.6,
+        "delta_overture_minus_osm": [
+          -4.14,
+          -12.15
+        ],
+        "centroid_dist_m": 12.84
+      },
+      {
+        "overture_id": "9ea80b7a-ba1d-4bc4-91e0-26faebc8f2fb",
+        "osm_id": "way/1393575703",
+        "name": "学3栋",
+        "iou": 0.27475,
+        "area_overture_m2": 1784.2,
+        "area_osm_m2": 1784.2,
+        "delta_overture_minus_osm": [
+          -4.14,
+          -12.15
+        ],
+        "centroid_dist_m": 12.84
+      },
+      {
+        "overture_id": "80175db0-e9e9-499e-8b73-af53279dcde3",
+        "osm_id": "way/1393575702",
+        "name": "学2栋",
+        "iou": 0.27464,
+        "area_overture_m2": 1783.6,
+        "area_osm_m2": 1783.5,
+        "delta_overture_minus_osm": [
+          -4.14,
+          -12.15
+        ],
+        "centroid_dist_m": 12.84
+      },
+      {
+        "overture_id": "0c3c679d-8b31-47b8-806b-a6ee429cb51d",
+        "osm_id": "way/1393575701",
+        "name": "学1栋",
+        "iou": 0.27464,
+        "area_overture_m2": 1783.6,
+        "area_osm_m2": 1783.6,
+        "delta_overture_minus_osm": [
+          -4.14,
+          -12.15
+        ],
+        "centroid_dist_m": 12.84
+      }
+    ]
+  },
+  "osm_metadata_checks": {
+    "osm-meta-check-2026-12-20.json": {
+      "osm_base": "2026-12-19T16:55:21Z",
+      "elements": [
+        {
+          "type": "way",
+          "id": 1391414410,
+          "version": 1,
+          "timestamp": "2025-06-01T17:51:58Z",
+          "name": null
+        },
+        {
+          "type": "way",
+          "id": 1391414414,
+          "version": 1,
+          "timestamp": "2025-06-01T17:51:58Z",
+          "name": null
+        },
+        {
+          "type": "way",
+          "id": 1393575692,
+          "version": 2,
+          "timestamp": "2026-03-22T16:38:11Z",
+          "name": "学生活动中心"
+        },
+        {
+          "type": "way",
+          "id": 1393575694,
+          "version": 2,
+          "timestamp": "2026-03-22T16:38:11Z",
+          "name": "学术报告厅"
+        },
+        {
+          "type": "way",
+          "id": 1393575697,
+          "version": 2,
+          "timestamp": "2026-03-22T16:38:11Z",
+          "name": "笃行楼"
+        },
+        {
+          "type": "way",
+          "id": 1393575699,
+          "version": 2,
+          "timestamp": "2026-03-22T16:38:11Z",
+          "name": "综合楼"
+        },
+        {
+          "type": "way",
+          "id": 1393575707,
+          "version": 2,
+          "timestamp": "2026-03-22T16:38:11Z",
+          "name": "学10栋"
+        }
+      ]
+    },
+    "osm-node-meta-check-2026-12-20.json": {
+      "osm_base": "2026-12-19T16:56:21Z",
+      "elements": [
+        {
+          "type": "node",
+          "id": 12879457750,
+          "version": 2,
+          "timestamp": "2026-07-17T11:33:45Z",
+          "name": null
+        },
+        {
+          "type": "node",
+          "id": 12879457751,
+          "version": 2,
+          "timestamp": "2026-07-17T11:33:45Z",
+          "name": null
+        },
+        {
+          "type": "node",
+          "id": 12879457752,
+          "version": 2,
+          "timestamp": "2026-07-17T11:33:45Z",
+          "name": null
+        },
+        {
+          "type": "node",
+          "id": 12879457753,
+          "version": 2,
+          "timestamp": "2026-07-17T11:33:45Z",
+          "name": null
+        },
+        {
+          "type": "node",
+          "id": 12899624492,
+          "version": 4,
+          "timestamp": "2026-11-29T07:27:16Z",
+          "name": null
+        },
+        {
+          "type": "node",
+          "id": 12899624493,
+          "version": 4,
+          "timestamp": "2026-11-29T07:27:16Z",
+          "name": null
+        },
+        {
+          "type": "node",
+          "id": 12899624494,
+          "version": 4,
+          "timestamp": "2026-11-29T07:27:16Z",
+          "name": null
+        },
+        {
+          "type": "node",
+          "id": 12899624495,
+          "version": 4,
+          "timestamp": "2026-11-29T07:27:16Z",
+          "name": null
+        },
+        {
+          "type": "node",
+          "id": 12899625601,
+          "version": 4,
+          "timestamp": "2026-11-29T07:27:16Z",
+          "name": null
+        },
+        {
+          "type": "node",
+          "id": 12899625602,
+          "version": 4,
+          "timestamp": "2026-11-29T07:27:16Z",
+          "name": null
+        },
+        {
+          "type": "node",
+          "id": 12899625603,
+          "version": 4,
+          "timestamp": "2026-11-29T07:27:16Z",
+          "name": null
+        },
+        {
+          "type": "node",
+          "id": 12899625604,
+          "version": 4,
+          "timestamp": "2026-11-29T07:27:16Z",
+          "name": null
+        },
+        {
+          "type": "node",
+          "id": 12899625613,
+          "version": 4,
+          "timestamp": "2026-11-29T07:27:16Z",
+          "name": null
+        },
+        {
+          "type": "node",
+          "id": 12899625614,
+          "version": 4,
+          "timestamp": "2026-11-29T07:27:16Z",
+          "name": null
+        },
+        {
+          "type": "node",
+          "id": 12899625615,
+          "version": 4,
+          "timestamp": "2026-11-29T07:27:16Z",
+          "name": null
+        },
+        {
+          "type": "node",
+          "id": 12899625616,
+          "version": 4,
+          "timestamp": "2026-11-29T07:27:16Z",
+          "name": null
+        },
+        {
+          "type": "node",
+          "id": 12899625653,
+          "version": 4,
+          "timestamp": "2026-11-29T07:27:16Z",
+          "name": null
+        },
+        {
+          "type": "node",
+          "id": 12899625654,
+          "version": 4,
+          "timestamp": "2026-11-29T07:27:16Z",
+          "name": null
+        },
+        {
+          "type": "node",
+          "id": 12899625655,
+          "version": 4,
+          "timestamp": "2026-11-29T07:27:16Z",
+          "name": null
+        },
+        {
+          "type": "node",
+          "id": 12899625656,
+          "version": 4,
+          "timestamp": "2026-11-29T07:27:16Z",
+          "name": null
+        }
+      ]
+    }
+  },
+  "overture_quality_notes": [
+    "Overture release 2026-12-16.0; its OSM source snapshot is version 2026-11-29T00:00:00Z; its dominant campus source east_asian_buildings is version 2024-11-01 (CC-BY-4.0).",
+    "Overture building attributes in this AOI: names on 66 OSM-derived features only (42 house numbers #39-#80, 22 named 南昌医学院 school buildings, 1 unnamed school, 2 named non-class features 山图村委会/璜溪; 0 inside the demo campus); class/subtype on 65 OSM-derived features (42 house/residential + 23 school/education, 1 of the school features unnamed); height/min_height/num_floors null for all 1398 features; has_parts false for all; no source confidence values.",
+    "building_part has 0 features inside the AOI (row-group stats + bbox filter; nearest part centroid 14.5 km from campus centre) -> no part nesting/double counting here.",
+    "Overture is not an independent source for the 6 OSM-derived buildings inside the demo campus (identical, IoU=1.0000), nor for 南昌医学院's OSM-derived buildings (same OSM ways, geometry shifted 12.8-58.6 m relative to the 2026-12-19 OSM pull due to OSM node edits on 2026-11-29 07:27Z, after Overture's snapshot cutoff).",
+    "east_asian_buildings footprints have undocumented positional accuracy in the data; they are imagery-derived and cannot be assumed survey-grade ground truth."
+  ]
+}

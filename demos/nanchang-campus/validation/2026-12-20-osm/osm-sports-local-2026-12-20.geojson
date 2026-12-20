@@ -1,0 +1,212 @@
+{
+ "type": "FeatureCollection",
+ "name": "osm-sports-campus-local-2026-12-20",
+ "crs_note": "campus-local metres",
+ "attribution": "© OpenStreetMap contributors",
+ "license": "ODbL-1.0",
+ "source": "OpenStreetMap Overpass API export 2026-12-19T16:08:46Z",
+ "query_bbox_wgs84": [
+  115.735,
+  28.598,
+  115.78,
+  28.625
+ ],
+ "features": [
+  {
+   "type": "Feature",
+   "id": "way/1391414405",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -527.947,
+       -182.738
+      ],
+      [
+       -455.696,
+       -179.7
+      ],
+      [
+       -457.852,
+       -128.65
+      ],
+      [
+       -530.104,
+       -131.676
+      ],
+      [
+       -527.947,
+       -182.738
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414405",
+    "name": null,
+    "osm_tags": {
+     "leisure": "pitch",
+     "sport": "soccer"
+    },
+    "in_demo_campus_boundary": true,
+    "area_m2": 3695.4,
+    "centroid_local_m": [
+     -492.9,
+     -155.69
+    ],
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414406",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -532.336,
+       -123.954
+      ],
+      [
+       -458.928,
+       -122.988
+      ],
+      [
+       -460.369,
+       -14.108
+      ],
+      [
+       -533.767,
+       -15.063
+      ],
+      [
+       -532.336,
+       -123.954
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414406",
+    "name": null,
+    "osm_tags": {
+     "leisure": "pitch",
+     "sport": "soccer"
+    },
+    "in_demo_campus_boundary": true,
+    "area_m2": 7993.9,
+    "centroid_local_m": [
+     -496.35,
+     -69.03
+    ],
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414407",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -545.176,
+       -361.469
+      ],
+      [
+       -467.659,
+       -361.833
+      ],
+      [
+       -467.27,
+       -281.092
+      ],
+      [
+       -544.788,
+       -280.727
+      ],
+      [
+       -545.176,
+       -361.469
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414407",
+    "name": null,
+    "osm_tags": {
+     "leisure": "pitch",
+     "sport": "soccer"
+    },
+    "in_demo_campus_boundary": true,
+    "area_m2": 6259,
+    "centroid_local_m": [
+     -506.22,
+     -321.28
+    ],
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414408",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -581.72,
+       -685.687
+      ],
+      [
+       -544.365,
+       -684.975
+      ],
+      [
+       -544.976,
+       -653.61
+      ],
+      [
+       -582.321,
+       -654.322
+      ],
+      [
+       -581.72,
+       -685.687
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414408",
+    "name": null,
+    "osm_tags": {
+     "leisure": "pitch",
+     "sport": "basketball"
+    },
+    "in_demo_campus_boundary": true,
+    "area_m2": 1171.9,
+    "centroid_local_m": [
+     -563.35,
+     -669.65
+    ],
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  }
+ ]
+}

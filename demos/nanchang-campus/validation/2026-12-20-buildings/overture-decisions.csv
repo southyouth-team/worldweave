@@ -1,0 +1,114 @@
+﻿code,overture_id,short_id,area_m2,centroid_x,centroid_y,source_resource,v1_assigned_registered_id,decision,v2_ids,reason
+O001,8ad9fa8b-e8a9-40c2-a652-a9d93d2a625b,8ad9fa8b,26.9,-884.3,-783.3,east_asian_buildings,bld-admin,adopted_or_merged,bld-admin,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O002,54710238-be38-4710-ab21-477454df5d16,54710238,967.2,-807.4,-778.5,east_asian_buildings,bld-intl,adopted_or_merged,bld-intl-2,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O003,9f7b70a5-a3a8-4a70-961c-ab55fc08da3f,9f7b70a5,571.2,-801.3,-798.0,east_asian_buildings,bld-intl,adopted_or_merged,bld-intl-3,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O004,cca5eb5f-2b65-45df-bb35-4b5f297f3dc5,cca5eb5f,671.8,-708.5,-775.7,east_asian_buildings,bld-hospital,adopted_or_merged,bld-hospital,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O005,e7cc6988-d9bb-48a4-a404-4557cbffd333,e7cc6988,752.5,-373.3,-782.9,east_asian_buildings,,adopted_or_merged,bld-b28,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O006,64347b78-e97b-4993-9230-c43977faf20b,64347b78,752.1,-319.0,-782.7,east_asian_buildings,,adopted_or_merged,bld-b28,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O007,608c68ea-54ad-46ec-9d09-9b73242a5f85,608c68ea,550.8,-235.8,-782.0,east_asian_buildings,bld-b20-ai,adopted_or_merged,bld-b20-ai,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O008,7ffb1546-9930-4b69-8059-ac1f41693493,7ffb1546,323.6,-902.0,-767.2,east_asian_buildings,,adopted_or_merged,bld-admin,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O009,64af6747-d283-45fd-9cd1-326b89eca2b7,64af6747,53.7,-879.5,-759.9,east_asian_buildings,bld-admin,adopted_or_merged,bld-admin,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O010,1952d8ed-0a6e-4f22-a662-7ebc939adcbe,1952d8ed,698.5,-855.7,-766.7,east_asian_buildings,bld-intl,adopted_or_merged,bld-intl-1,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O011,b846dadd-7288-4b7d-b648-d5c1b1aa73f7,b846dadd,3446.4,-536.8,-759.4,east_asian_buildings,,adopted_or_merged,bld-wenguan,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O012,a019e59f-3e74-4e8b-af1c-ab63278ecdad,a019e59f,331.6,-314.8,-746.3,east_asian_buildings,,adopted_or_merged,bld-b27-art,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O013,3da55af5-9ab8-47f8-995d-74c9723ba928,3da55af5,1074.5,-225.7,-741.8,east_asian_buildings,bld-b19,adopted_or_merged,bld-b19,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O014,06a81279-936c-4cec-8682-a28aefe6b114,06a81279,991.5,-128.0,-767.5,east_asian_buildings,,adopted_or_merged,bld-liya-gym-west,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O015,3431336b-9464-418d-b026-3bce895a1d23,3431336b,11.2,-83.9,-763.4,east_asian_buildings,bld-liya-gym,adopted_or_merged,bld-liya-gym-west,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O016,e3a80cb5-6676-4089-a0fc-8dbe9176c49b,e3a80cb5,799.3,-25.4,-759.6,east_asian_buildings,bld-liya-gym,adopted_or_merged,bld-liya-gym-east,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O017,6423caa1-b924-45b8-b1cc-9e3bf5276ebc,6423caa1,1854.5,247.8,-757.3,east_asian_buildings,bld-b2,adopted_or_merged,bld-b1,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O018,f0fd21b2-dff0-4b02-8d52-aaa8356c87c7,f0fd21b2,107.5,349.2,-757.5,east_asian_buildings,bld-b2,ignored_small_ancillary,,东北体育场西南侧红顶小附属房（107.5 m²），非独立主体建筑，忽略。
+O019,9ef2c8d2-92d0-406b-a08a-ea6bc85c4c6c,9ef2c8d2,2054.2,-534.3,-681.3,east_asian_buildings,,ignored_non_building,,"室外篮球场/硬化球场群（2,054.2 m²），EAB 误检为非建筑；对应注册 排球场（is_flat）。"
+O020,9302a874-d576-4c98-8726-32a443d17d53,9302a874,98.5,-480.7,-696.3,east_asian_buildings,,ignored_small_ancillary,,球场边小构筑物/设备房（98.5 m²），忽略。
+O021,4ff5cef6-fe2c-43f7-9362-066539cf71c2,4ff5cef6,49.2,-418.0,-711.2,east_asian_buildings,,adopted_or_merged,bld-b26,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O022,bdaa9263-302f-4f3b-967b-18671e62077b,bdaa9263,165.7,-387.9,-710.7,east_asian_buildings,,adopted_or_merged,bld-b26,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O023,32105ca9-934f-4e2a-b733-ae6a3ebf88ef,32105ca9,987.6,-225.8,-703.8,east_asian_buildings,bld-b17,adopted_or_merged,bld-b17,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O024,2b4e2190-9acc-447f-989e-8502c72e139c,2b4e2190,620.0,-35.1,-719.6,east_asian_buildings,,new_building_from_overture,bld-b6-pending,未指派 Overture 真实独立建筑，列入新增（名称/性质按影像与 POI 判定）。
+O025,419701f2-e7fb-4181-8b61-6a51170b1636,419701f2,711.8,-23.2,-681.0,east_asian_buildings,bld-b7-env,adopted_or_merged,bld-b16-edu;bld-b7-env,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O026,d7420768-8902-4ace-b366-b75aff3e53d6,d7420768,456.8,195.8,-680.2,east_asian_buildings,bld-canteen-complex,adopted_or_merged,bld-b3,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O027,3233f2b0-077e-4482-a48a-ff386c196016,3233f2b0,1579.5,245.6,-718.3,east_asian_buildings,,adopted_or_merged,bld-b2,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O028,4422ce92-0f20-400c-bb3d-a2715ddd09fb,4422ce92,1459.2,271.6,-676.6,east_asian_buildings,bld-b4,adopted_or_merged,bld-b3,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O029,ba9958c0-e22e-4ebe-893a-a6f2b3eaa02b,ba9958c0,514.9,345.4,-689.3,east_asian_buildings,bld-b3,new_building_from_overture,bld-se-annex-long,未指派 Overture 真实独立建筑，列入新增（名称/性质按影像与 POI 判定）。
+O030,c75f12bb-5f65-4e86-b59e-7746fa83f73e,c75f12bb,1797.5,-887.8,-652.6,planet,,new_building_from_overture,bld-west-slab-north,未指派 Overture 真实独立建筑，列入新增（名称/性质按影像与 POI 判定）。
+O031,318f3035-ec58-4cab-8356-a0b020d9d728,318f3035,179.1,-789.0,-648.0,east_asian_buildings,,new_building_from_overture,bld-lakeside-north,未指派 Overture 真实独立建筑，列入新增（名称/性质按影像与 POI 判定）。
+O032,7bb1b5cd-8dc0-4c52-acb7-e0cdc9056b89,7bb1b5cd,17.9,-518.5,-649.8,east_asian_buildings,,ignored_small_ancillary,,世纪广场旁微小构筑物（17.9 m²），忽略。
+O033,c344c247-f900-42f7-ae8d-3fb54afd777e,c344c247,1164.3,-463.0,-674.0,east_asian_buildings,bld-volleyball,adopted_or_merged,bld-volleyball,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O034,ff131880-45b0-4384-9bd2-ba8963115195,ff131880,774.7,-377.7,-658.6,east_asian_buildings,bld-b25,adopted_or_merged,bld-b25,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O035,1d72d858-6b12-4e5f-a50d-4385d98f3396,1d72d858,331.3,-314.4,-659.0,east_asian_buildings,bld-b21-marx,adopted_or_merged,bld-b25,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O036,bc877ecb-2372-4f0a-9b81-01432c385e84,bc877ecb,80.6,-11.5,-640.7,east_asian_buildings,bld-b8,adopted_or_merged,bld-b8,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O037,66b18fe0-6670-4584-8a94-017c43997023,66b18fe0,120.9,86.6,-643.5,east_asian_buildings,bld-canteen-complex,adopted_or_merged,bld-canteen1-annex,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O038,f2bfe530-c790-4f0b-be92-895dd7c3e00c,f2bfe530,35.8,102.6,-638.6,east_asian_buildings,bld-canteen-complex,adopted_or_merged,bld-canteen1-annex,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O039,e61fa55a-6ece-473f-8166-cbe72049443a,e61fa55a,89.5,124.5,-673.9,east_asian_buildings,bld-canteen-complex,adopted_or_merged,bld-tianyuan,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O040,f171bfad-fb64-4085-8d30-c13e5a6aeaf2,f171bfad,423.0,216.9,-643.6,east_asian_buildings,bld-canteen-complex,adopted_or_merged,bld-b4,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O041,c004ed46-4c47-4064-b0fb-e697be4dba64,c004ed46,694.2,280.2,-637.9,east_asian_buildings,bld-b4,adopted_or_merged,bld-b4,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O042,82f25092-e8bd-4aa0-ae63-644d72b1d1dc,82f25092,1798.1,-888.4,-611.8,planet,bld-zonghe-lab,adopted_or_merged,bld-zonghe-lab-1,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O043,09e6671c-4792-4d9e-9840-133626ca590a,09e6671c,141.2,-793.4,-581.2,east_asian_buildings,bld-west2,adopted_or_merged,bld-west2,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O044,deccf5a4-759a-4be9-a716-84a84226d7b9,deccf5a4,143.3,-785.4,-614.3,east_asian_buildings,,adopted_or_merged,bld-west1,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O045,e90d8d1b-22e6-499d-b787-a5d3b62aac63,e90d8d1b,143.3,-422.3,-607.0,east_asian_buildings,bld-tiangonglan,adopted_or_merged,bld-tiangonglan,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O046,f5f7ece4-24e8-4186-b189-5d679dff6eb0,f5f7ece4,20.1,69.1,-598.0,east_asian_buildings,,ignored_small_ancillary,,望月湖东岸小构筑物（20.1 m²），忽略。
+O047,d10f6bb5-1fa5-4dc1-8f55-59579215089e,d10f6bb5,1347.8,94.1,-609.7,east_asian_buildings,bld-canteen-complex,adopted_or_merged,bld-canteen1,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O048,64bac5de-c468-4eb3-8a34-5ec5f7371b25,64bac5de,33.6,308.6,-607.9,east_asian_buildings,,ignored_small_ancillary,,球场北侧小构筑物（33.6 m²），忽略。
+O049,2f31e35a-5c45-4c45-ae10-9c3a692e2659,2f31e35a,1798.6,-888.3,-528.1,planet,bld-zonghe-lab,adopted_or_merged,bld-zonghe-lab-3,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O050,96341e13-43a6-41e8-bdea-8b94fb675cf7,96341e13,1797.5,-888.1,-569.8,planet,bld-zonghe-lab,adopted_or_merged,bld-zonghe-lab-2,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O051,03d7d926-9c58-4e96-862a-293d9c35c3d4,03d7d926,33.6,83.9,-535.6,east_asian_buildings,,ignored_small_ancillary,,望月湖公园小亭（33.6 m²），忽略。
+O052,dd0cf851-559f-4610-9cc3-9a31350b40f7,dd0cf851,56.0,275.2,-531.3,east_asian_buildings,,adopted_or_merged_into_traced,bld-duxing,影像确认真实建筑；v2 以卫星描迹为主并吸收该 Overture 面（EAB 仅覆盖局部/主体）。
+O053,530178dc-49e0-4215-8659-e2dc7564efc7,530178dc,1798.7,-889.8,-483.9,planet,bld-zonghe-lab,adopted_or_merged,bld-zonghe-lab-4,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O054,e2ba72a0-35c3-4c9b-b2c8-939ba9b2b48e,e2ba72a0,71.7,-453.8,-492.0,east_asian_buildings,,ignored_small_ancillary,,博文广场东侧小亭/构筑物（71.7 m²），忽略。
+O055,2d1bde4a-41d8-44eb-9dcc-7b98130c0f65,2d1bde4a,179.0,270.4,-475.2,east_asian_buildings,bld-museum,adopted_or_merged,bld-museum,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O056,4e78be08-b2dd-49fb-b32d-6eea848e100f,4e78be08,470.2,309.7,-500.7,east_asian_buildings,,adopted_or_merged_into_traced,bld-duxing,影像确认真实建筑；v2 以卫星描迹为主并吸收该 Overture 面（EAB 仅覆盖局部/主体）。
+O057,2b6fb2d0-952a-4a20-b46c-5d2e8e6b0f2c,2b6fb2d0,206.0,377.1,-482.6,east_asian_buildings,,pending_confirmation_ignored_in_render,,博雅广场内小体量亭/构筑物（206.0 m²），影像清晰但性质不明，未纳入建筑渲染，列入待确认。
+O058,1c383f53-0fe5-43fa-9fb9-7e94210a2735,1c383f53,1797.5,-889.0,-443.6,planet,bld-west5,adopted_or_merged,bld-west5,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O059,2d972104-c229-49b9-b26e-4c01ab2e5609,2d972104,1822.8,-502.8,-462.2,east_asian_buildings,bld-teach,adopted_or_merged,bld-teach-1,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O060,ca547cf6-a7c1-452d-9bfa-d2899f39d72d,ca547cf6,940.3,-396.3,-432.8,east_asian_buildings,bld-b10,adopted_or_merged,bld-b10,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O061,959e355f-1691-411e-8401-4d9a21a407e6,959e355f,924.5,-395.5,-471.9,east_asian_buildings,bld-b9,adopted_or_merged,bld-b9,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O062,71c5744c-e4e4-4da9-8395-fb03b4deb472,71c5744c,924.5,-330.5,-463.0,east_asian_buildings,bld-b9,adopted_or_merged,bld-b9,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O063,bf510176-7e95-488e-be93-16c38efbad2a,bf510176,282.1,269.5,-454.3,east_asian_buildings,bld-museum,adopted_or_merged,bld-museum,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O064,0803b7af-b035-4d70-856f-9bafa1ebe789,0803b7af,3510.6,-894.1,-377.5,east_asian_buildings,,adopted_or_merged_into_traced,bld-canteen4,影像确认真实建筑；v2 以卫星描迹为主并吸收该 Overture 面（EAB 仅覆盖局部/主体）。
+O065,04b6c019-aa74-442a-953c-32dfd5de42cf,04b6c019,375.0,-518.5,-375.8,east_asian_buildings,,adopted_or_merged,bld-teach-3,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O066,2ecabe81-b411-4c58-a778-184b07029c1f,2ecabe81,10.3,-482.8,-420.3,east_asian_buildings,bld-teach,adopted_or_merged,bld-teach-2,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O067,820b545d-cbdd-40e8-b3b4-035decb5f082,820b545d,1864.1,-359.3,-386.8,east_asian_buildings,bld-b11,adopted_or_merged,bld-b11,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O068,c1cb8528-c009-49e6-95a6-55038d12600b,c1cb8528,858.4,-329.7,-423.2,east_asian_buildings,bld-b10,adopted_or_merged,bld-b10,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O069,0e3fd642-c9a0-4ed8-97a5-5cb030708ea0,0e3fd642,614.6,305.1,-386.8,east_asian_buildings,bld-zhongxin,adopted_or_merged,bld-zhongxin,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O070,6cdad860-d0f9-42f7-93f2-f38f53118a87,6cdad860,161.2,376.8,-402.8,east_asian_buildings,bld-zhongxin,adopted_or_merged,bld-zhongxin,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O071,68d7bed0-38e5-4f9f-817d-de33705fe193,68d7bed0,687.1,-485.5,-366.5,east_asian_buildings,,adopted_or_merged,bld-teach-3,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O072,7099d8a2-c501-42ae-9b76-7038746c34e9,7099d8a2,1691.6,-360.6,-347.8,east_asian_buildings,bld-b12,adopted_or_merged,bld-b12,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O073,7ae4e465-e81f-4167-8156-b7e84efa9a5f,7ae4e465,20.2,165.1,-343.9,east_asian_buildings,bld-tiangong-academy,adopted_or_merged,bld-tiangong-academy,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O074,a0db56a3-0dd8-4318-9113-ed462bd0d714,a0db56a3,62.7,166.0,-356.5,east_asian_buildings,bld-tiangong-academy,adopted_or_merged,bld-tiangong-academy,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O075,fbb78179-364b-40c4-a566-ffb486c7aa9c,fbb78179,107.5,180.0,-354.3,east_asian_buildings,bld-tiangong-academy,adopted_or_merged,bld-tiangong-academy,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O076,318a81b3-d87d-4fe9-91e7-1401e77cd899,318a81b3,80.6,228.3,-338.1,east_asian_buildings,,ignored_small_ancillary,,天工书院东北角小附属房（80.6 m²），忽略。
+O077,f696a950-42c0-4d89-8b9a-227069593822,f696a950,1595.3,327.3,-341.5,east_asian_buildings,bld-zhishan,adopted_or_merged,bld-zhishan,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O078,84140d1b-5b55-4f9a-8856-3db7059a4235,84140d1b,1885.5,-362.1,-306.3,east_asian_buildings,bld-b13-pe,adopted_or_merged,bld-b13-pe,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O079,4db0934c-83b7-4373-b853-7587e3fbcbff,4db0934c,134.3,-135.1,-309.3,east_asian_buildings,bld-innovation,adopted_or_merged,bld-innovation,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O080,3b038aec-c3bf-4bbb-8cc4-d53aa6ac6518,3b038aec,26.9,-113.7,-298.9,east_asian_buildings,bld-innovation,adopted_or_merged,bld-innovation,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O081,61e13193-1087-499a-a53b-b6d8e583d40b,61e13193,156.7,-97.9,-295.2,east_asian_buildings,bld-innovation,adopted_or_merged,bld-innovation,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O082,51033106-ee3c-49d6-bea9-2a6b4e7dc2a6,51033106,555.3,268.8,-291.1,east_asian_buildings,bld-mingde,adopted_or_merged,bld-mingde,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O083,29e5ee70-5467-452c-bc78-ecfd9c372af3,29e5ee70,71.7,295.9,-291.6,east_asian_buildings,bld-mingde,adopted_or_merged,bld-mingde,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O084,c8f31384-1e94-4d1f-8914-0556157c7311,c8f31384,235.0,311.3,-293.2,east_asian_buildings,bld-mingde,adopted_or_merged,bld-mingde,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O085,fc72ff15-b914-4c70-8797-f7102758816a,fc72ff15,53.7,343.5,-298.1,east_asian_buildings,bld-mingde,adopted_or_merged,bld-mingde,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O086,1fb8558c-7943-4e1f-b4c9-921e43f5dc1d,1fb8558c,1523.2,-368.2,-270.3,east_asian_buildings,bld-b14-em,adopted_or_merged,bld-b14-em,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O087,cc4ced5b-26de-42b7-bd45-0fa1f43b3abf,cc4ced5b,407.6,-85.3,-250.0,east_asian_buildings,,adopted_or_merged,bld-zhiyuan,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O088,1e23f977-84b0-4221-89ea-e17112bf7b11,1e23f977,1480.1,-54.0,-269.2,east_asian_buildings,bld-zhiyuan,adopted_or_merged,bld-zhiyuan,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O089,7de77fe3-3461-46a7-801a-fbcf8d45b23c,7de77fe3,409.7,4.0,-254.4,east_asian_buildings,bld-zhiyuan,adopted_or_merged,bld-zhiyuan,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O090,da31b0e5-b702-4f88-bd0a-0146d64de9cd,da31b0e5,114.2,252.7,-240.6,east_asian_buildings,bld-mingzhi,adopted_or_merged,bld-mingzhi,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O091,4ab2bb48-755f-43b9-ac3c-08a000f7883b,4ab2bb48,305.5,326.4,-255.4,east_asian_buildings,bld-minzu,adopted_or_merged,bld-minzu,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O092,e2c75fef-83f9-46b8-a71e-a7a704bffe8a,e2c75fef,2059.8,-517.5,-206.3,east_asian_buildings,bld-gym-student,adopted_or_merged,bld-gym-student,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O093,3dbcd052-c53b-4779-9d46-0b8921e46bd1,3dbcd052,151.1,-413.5,-193.0,east_asian_buildings,bld-lanhui,ignored_small_ancillary,,西南施工条带内小型结构（151.1 m²，影像为施工期），忽略；兰蕙楼位置以 AMap POI+手绘为准保留 v1 包络。
+O094,e113e510-a9b2-40b9-93a3-d5b7abd2c4af,e113e510,26.9,101.0,-221.4,east_asian_buildings,bld-zhiyuan,adopted_or_merged,bld-zhiyuan,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O095,0b76a019-7537-4b94-9c64-85c3afdcbdaf,0b76a019,2377.3,140.2,-193.7,east_asian_buildings,bld-zhiyuan,adopted_or_merged,bld-zhiyuan,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O096,d6de8bfb-0d04-4351-ab96-39860980a225,d6de8bfb,875.3,388.3,-199.1,east_asian_buildings,bld-minxing,adopted_or_merged,bld-minxing,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O097,365144c5-e7fb-45d9-8f9e-f48c6878d15c,365144c5,47.0,425.9,-205.2,east_asian_buildings,bld-minxing,adopted_or_merged,bld-minxing,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O098,ba5a3186-89b6-46ef-9474-ff6463d5554f,ba5a3186,980.4,378.4,-153.1,east_asian_buildings,bld-siqi,adopted_or_merged,bld-siqi,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O099,34dba613-aa31-4c49-8186-422b78529c1f,34dba613,134.4,-414.4,-104.0,east_asian_buildings,bld-heshun,ignored_small_ancillary,,西南施工条带内临时结构（134.4 m²），忽略。
+O100,5f848cbf-fc47-432c-ac41-b1b87d68135d,5f848cbf,33.6,-414.3,-119.7,east_asian_buildings,bld-heshun,ignored_small_ancillary,,西南施工条带内临时结构（33.6 m²），忽略。
+O101,eb4abbd8-9992-4dd3-ba47-5d7a2f0c25db,eb4abbd8,49.3,-229.9,-85.4,east_asian_buildings,bld-zhuoyue,adopted_or_merged,bld-zhuoyue,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O102,b8700dec-53c5-483f-be6f-8cd95c6e4d8e,b8700dec,894.2,333.6,-94.5,east_asian_buildings,bld-se-complex,adopted_or_merged,bld-se-complex-1,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O103,3693a5d1-bac5-48d5-828a-ff7ba2bcb6fe,3693a5d1,3413.8,383.9,-95.8,east_asian_buildings,bld-se-complex,adopted_or_merged,bld-se-complex-2,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O104,7a258d1c-5344-443f-91f5-ddeab6076e01,7a258d1c,172.4,-231.3,-62.0,east_asian_buildings,,ignored_small_ancillary,,体育场西南角小附属房（172.4 m²），忽略。
+O105,59aeb538-d13e-469f-b29f-87e7d37f2e31,59aeb538,788.1,-208.6,-53.8,east_asian_buildings,,new_building_from_overture,bld-gym-indoor-sw,未指派 Overture 真实独立建筑，列入新增（名称/性质按影像与 POI 判定）。
+O106,1f8823ae-9d21-4130-96e2-e6c337ab5f9c,1f8823ae,215.1,-146.5,-40.6,east_asian_buildings,,merged_explained_not_in_outline,bld-theatre,天工剧院南侧门廊/雨棚条带（215.1 m²），并入天工剧院说明，不单独计入轮廓。
+O107,4a519a90-4a2d-45b9-b023-297b0175b4b3,4a519a90,22.4,37.6,-39.1,east_asian_buildings,bld-south-gate,adopted_or_merged,bld-south-gate,与注册/V2 建筑对应，并入该建筑轮廓（屋面部段/拆分或整体采用）。
+O108,1e14006b-60e6-41e3-912f-c716acd90b77,1e14006b,143.2,-146.3,-10.2,east_asian_buildings,,ignored_small_ancillary,,南侧边界沿街小型商业/岗亭（143.2 m²），忽略。
+O109,a01c63ff-003c-4a37-b7b4-9c841e810e54,a01c63ff,168.0,74.1,-10.9,east_asian_buildings,,ignored_small_ancillary,,南门东侧沿街小商铺/岗亭（168.0 m²），忽略。
+O110,8573a761-6594-4acd-9dc5-1149567a9bad,8573a761,1198.0,317.4,-8.9,east_asian_buildings,,new_building_from_overture,bld-south-strip,未指派 Overture 真实独立建筑，列入新增（名称/性质按影像与 POI 判定）。
+O111,1c94592f-7f0f-43a5-8167-6e3f28ebbf3f,1c94592f,67.2,344.4,-23.3,east_asian_buildings,,ignored_small_ancillary,,南侧沿街小构筑物（67.2 m²），忽略。
+O112,c4df5101-b95d-4969-a887-64eaf713e765,c4df5101,80.6,392.7,-22.9,east_asian_buildings,,ignored_small_ancillary,,南侧沿街小构筑物（80.6 m²），忽略。
+O113,49e7f746-522d-48db-9b54-62fe92c41bcc,49e7f746,13.4,399.1,-9.2,east_asian_buildings,,ignored_small_ancillary,,南侧沿街微小构筑物（13.4 m²），忽略。

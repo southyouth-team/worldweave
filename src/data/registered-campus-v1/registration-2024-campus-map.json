@@ -1,0 +1,572 @@
+{
+  "schemaVersion": "1.0.0",
+  "kind": "campus-map-registration",
+  "id": "registration-2024-campus-map",
+  "createdAt": "2026-12-19T15:00:00Z",
+  "createdBy": "worldweave-demo-worker (manual digitization + least squares)",
+  "algorithm": {
+    "name": "affine-least-squares",
+    "version": "1.0.0",
+    "form": "x' = a*x + b*y + c; y' = d*x + e*y + f",
+    "implementation": "ordinary least squares (normal equations) over control points",
+    "minControlPoints": 3,
+    "controlPointCount": 6,
+    "nonCollinear": true,
+    "residualDefinition": "predicted_local - target_local, metres"
+  },
+  "baseMap": {
+    "id": "nanchang-2024-campus-map",
+    "title": "南昌工学院（九龙湖主校园地图）2024",
+    "image_width_px": 1170,
+    "image_height_px": 862,
+    "source": "2024 九龙湖主校园地图（仅作配准交叉校核参考，原图未纳入仓库）",
+    "image_crs": "IMAGE_PIXEL",
+    "image_origin": "top-left, x right, y down"
+  },
+  "sourceCoordinateSystem": {
+    "name": "IMAGE_PIXEL",
+    "unit": "pixel",
+    "origin": "top-left",
+    "axes": {
+      "x": "right (image columns)",
+      "y": "down (image rows)"
+    }
+  },
+  "targetCoordinateSystem": {
+    "name": "campus-local-metric",
+    "crs": "local UTM50-relative (NOT EPSG:4326)",
+    "projection": "WGS84 -> UTM 50N (EPSG:32650) -> subtract origin WGS84(115.755, 28.610)",
+    "originWgs84": [
+      115.755,
+      28.61
+    ],
+    "axes": {
+      "x": "east (metres)",
+      "y": "south (metres)"
+    },
+    "unit": "metre",
+    "note": "Local planar metric coordinates; not EPSG:4326 and not survey-grade. UTM 50N grid convergence is small but not modelled separately."
+  },
+  "coordinateChainForAmapPois": [
+    "GCJ-02 (AMap)",
+    "WGS84 via iterative GCJ-02 inverse (10 iterations)",
+    "UTM 50N (EPSG:32650) via demos/nanchang-campus/src/data/coordinates.js wgs84ToUtm50",
+    "campus-local metric: subtract WGS84(115.755, 28.610) origin; x=east, y=south"
+  ],
+  "parameters": {
+    "x": [
+      1.459070363,
+      -0.214321399,
+      -965.905539485
+    ],
+    "y": [
+      -0.00159729,
+      1.47434073,
+      -1138.355278527
+    ],
+    "a": 1.459070363,
+    "b": -0.214321399,
+    "c": -965.905539485,
+    "d": -0.00159729,
+    "e": 1.47434073,
+    "f": -1138.355278527
+  },
+  "diagnostics": {
+    "scaleX_m_per_pixel": 1.4591,
+    "scaleY_m_per_pixel": 1.4898,
+    "orientationDeterminant": 2.150825,
+    "orientationPreserving": true,
+    "rmseMeters": 13.07,
+    "maxResidualMeters": 22.92,
+    "controlPointCount": 6,
+    "checkpointRmseMeters": 41.31,
+    "checkpointMaxResidualMeters": 48.28
+  },
+  "controlPoints": [
+    {
+      "id": "cp-hospital",
+      "name": "校医院",
+      "pixel": [
+        220,
+        248
+      ],
+      "gcj02": [
+        115.752744,
+        28.613691
+      ],
+      "wgs84": [
+        115.74763744,
+        28.61691143
+      ],
+      "local_m": [
+        -711.864,
+        -773.297
+      ],
+      "local_frame": "x=east_m, y=south_m relative to WGS84 origin 115.755,28.610",
+      "kind": "building",
+      "notes": "图注“校医院”",
+      "predicted_local_m": [
+        -698.062,
+        -773.07
+      ],
+      "residual_m": {
+        "dx": 13.8,
+        "dy": 0.23,
+        "euclidean": 13.8,
+        "convention": "predicted - target; x=east, y=south, metres"
+      }
+    },
+    {
+      "id": "cp-tiangonglan",
+      "name": "天工蓝学习中心",
+      "pixel": [
+        487,
+        390
+      ],
+      "gcj02": [
+        115.756813,
+        28.611848
+      ],
+      "wgs84": [
+        115.75170801,
+        28.61506927
+      ],
+      "local_m": [
+        -316.016,
+        -565.027
+      ],
+      "local_frame": "x=east_m, y=south_m relative to WGS84 origin 115.755,28.610",
+      "kind": "building",
+      "notes": "图注“天工蓝学习中心”",
+      "predicted_local_m": [
+        -338.924,
+        -564.14
+      ],
+      "residual_m": {
+        "dx": -22.91,
+        "dy": 0.89,
+        "euclidean": 22.92,
+        "convention": "predicted - target; x=east, y=south, metres"
+      }
+    },
+    {
+      "id": "cp-stadium",
+      "name": "天工体育场",
+      "pixel": [
+        525,
+        670
+      ],
+      "gcj02": [
+        115.756571,
+        28.608048
+      ],
+      "wgs84": [
+        115.75146621,
+        28.6112712
+      ],
+      "local_m": [
+        -344.049,
+        -144.449
+      ],
+      "local_frame": "x=east_m, y=south_m relative to WGS84 origin 115.755,28.610",
+      "kind": "sports",
+      "notes": "图注“体育场”；按同一田径场与高德天工体育场匹配",
+      "predicted_local_m": [
+        -343.489,
+        -151.386
+      ],
+      "residual_m": {
+        "dx": 0.56,
+        "dy": -6.94,
+        "euclidean": 6.96,
+        "convention": "predicted - target; x=east, y=south, metres"
+      }
+    },
+    {
+      "id": "cp-lanhui",
+      "name": "兰蕙楼 29栋",
+      "pixel": [
+        495,
+        640
+      ],
+      "gcj02": [
+        115.756175,
+        28.608475
+      ],
+      "wgs84": [
+        115.75107001,
+        28.61169797
+      ],
+      "local_m": [
+        -382.294,
+        -192.139
+      ],
+      "local_frame": "x=east_m, y=south_m relative to WGS84 origin 115.755,28.610",
+      "kind": "dorm",
+      "notes": "图注“兰蕙楼-29栋”",
+      "predicted_local_m": [
+        -380.831,
+        -195.568
+      ],
+      "residual_m": {
+        "dx": 1.46,
+        "dy": -3.43,
+        "euclidean": 3.73,
+        "convention": "predicted - target; x=east, y=south, metres"
+      }
+    },
+    {
+      "id": "cp-library",
+      "name": "图书馆",
+      "pixel": [
+        655,
+        668
+      ],
+      "gcj02": [
+        115.758525,
+        28.608275
+      ],
+      "wgs84": [
+        115.75342111,
+        28.61149824
+      ],
+      "local_m": [
+        -152.647,
+        -167.612
+      ],
+      "local_frame": "x=east_m, y=south_m relative to WGS84 origin 115.755,28.610",
+      "kind": "building",
+      "notes": "图注“图书馆”",
+      "predicted_local_m": [
+        -153.381,
+        -154.542
+      ],
+      "residual_m": {
+        "dx": -0.73,
+        "dy": 13.07,
+        "euclidean": 13.09,
+        "convention": "predicted - target; x=east, y=south, metres"
+      }
+    },
+    {
+      "id": "cp-minority",
+      "name": "民族活动中心",
+      "pixel": [
+        970,
+        600
+      ],
+      "gcj02": [
+        115.763275,
+        28.609075
+      ],
+      "wgs84": [
+        115.75817399,
+        28.61229882
+      ],
+      "local_m": [
+        312.983,
+        -251.482
+      ],
+      "local_frame": "x=east_m, y=south_m relative to WGS84 origin 115.755,28.610",
+      "kind": "building",
+      "notes": "图注“民族活动中心”",
+      "predicted_local_m": [
+        320.8,
+        -255.3
+      ],
+      "residual_m": {
+        "dx": 7.82,
+        "dy": -3.82,
+        "euclidean": 8.7,
+        "convention": "predicted - target; x=east, y=south, metres"
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "chk-canteen2",
+      "name": "第二食堂",
+      "pixel": [
+        785,
+        345
+      ],
+      "gcj02": [
+        115.761309,
+        28.612725
+      ],
+      "wgs84": [
+        115.75620636,
+        28.61594644
+      ],
+      "local_m": [
+        124.803,
+        -657.635
+      ],
+      "local_frame": "x=east_m, y=south_m relative to WGS84 origin 115.755,28.610",
+      "kind": "dining",
+      "notes": "独立检查点；图注“第二食堂”",
+      "predicted_local_m": [
+        105.524,
+        -630.962
+      ],
+      "residual_m": {
+        "dx": -19.28,
+        "dy": 26.67,
+        "euclidean": 32.91,
+        "convention": "predicted - target; x=east, y=south, metres"
+      }
+    },
+    {
+      "id": "chk-theatre",
+      "name": "天工剧院",
+      "pixel": [
+        700,
+        665
+      ],
+      "gcj02": [
+        115.759095,
+        28.607777
+      ],
+      "wgs84": [
+        115.75399145,
+        28.61100057
+      ],
+      "local_m": [
+        -97.457,
+        -111.889
+      ],
+      "local_frame": "x=east_m, y=south_m relative to WGS84 origin 115.755,28.610",
+      "kind": "building",
+      "notes": "独立检查点；图注“天工剧院”",
+      "predicted_local_m": [
+        -87.08,
+        -159.037
+      ],
+      "residual_m": {
+        "dx": 10.38,
+        "dy": -47.15,
+        "euclidean": 48.28,
+        "convention": "predicted - target; x=east, y=south, metres"
+      }
+    }
+  ],
+  "checkpointSummary": {
+    "count": 2,
+    "rmseMeters": 41.31,
+    "maxResidualMeters": 48.28,
+    "note": "Held out from fitting; independent check only. Control-point fit error alone does not prove geographic accuracy."
+  },
+  "supplementaryChecks": [
+    {
+      "id": "sup-canteen1",
+      "name": "第一食堂",
+      "pixel": [
+        810,
+        360
+      ],
+      "gcj02": [
+        115.761051,
+        28.612171
+      ],
+      "wgs84": [
+        115.75594824,
+        28.61539267
+      ],
+      "local_m": [
+        98.929,
+        -596.54
+      ],
+      "local_frame": "x=east_m, y=south_m relative to WGS84 origin 115.755,28.610",
+      "kind": "dining",
+      "notes": "补充校核；图注“第一食堂”",
+      "predicted_local_m": [
+        138.786,
+        -608.886
+      ],
+      "residual_m": {
+        "dx": 39.86,
+        "dy": -12.35,
+        "euclidean": 41.73,
+        "convention": "predicted - target; x=east, y=south, metres"
+      }
+    },
+    {
+      "id": "sup-canteen5",
+      "name": "第五食堂",
+      "pixel": [
+        795,
+        250
+      ],
+      "gcj02": [
+        115.761048,
+        28.613586
+      ],
+      "wgs84": [
+        115.75594513,
+        28.61680694
+      ],
+      "local_m": [
+        100.254,
+        -753.243
+      ],
+      "local_frame": "x=east_m, y=south_m relative to WGS84 origin 115.755,28.610",
+      "kind": "dining",
+      "notes": "补充校核；图注“第五食堂”",
+      "predicted_local_m": [
+        140.475,
+        -771.04
+      ],
+      "residual_m": {
+        "dx": 40.22,
+        "dy": -17.8,
+        "euclidean": 43.98,
+        "convention": "predicted - target; x=east, y=south, metres"
+      }
+    },
+    {
+      "id": "sup-boya",
+      "name": "博雅广场",
+      "pixel": [
+        950,
+        465
+      ],
+      "gcj02": [
+        115.763687,
+        28.610904
+      ],
+      "wgs84": [
+        115.75858614,
+        28.61412701
+      ],
+      "local_m": [
+        355.383,
+        -453.626
+      ],
+      "local_frame": "x=east_m, y=south_m relative to WGS84 origin 115.755,28.610",
+      "kind": "plaza",
+      "notes": "补充校核；图注“博雅广场”（图示位置较粗）",
+      "predicted_local_m": [
+        320.552,
+        -454.304
+      ],
+      "residual_m": {
+        "dx": -34.83,
+        "dy": -0.68,
+        "euclidean": 34.84,
+        "convention": "predicted - target; x=east, y=south, metres"
+      }
+    },
+    {
+      "id": "sup-southgate",
+      "name": "南门",
+      "pixel": [
+        758,
+        768
+      ],
+      "gcj02": [
+        115.75916,
+        28.606614
+      ],
+      "wgs84": [
+        115.75405658,
+        28.60983816
+      ],
+      "local_m": [
+        -92.43,
+        16.971
+      ],
+      "local_frame": "x=east_m, y=south_m relative to WGS84 origin 115.755,28.610",
+      "kind": "gate",
+      "notes": "补充校核；高德坐标为南门公交站",
+      "predicted_local_m": [
+        -24.529,
+        -7.272
+      ],
+      "residual_m": {
+        "dx": 67.9,
+        "dy": -24.24,
+        "euclidean": 72.1,
+        "convention": "predicted - target; x=east, y=south, metres"
+      }
+    },
+    {
+      "id": "sup-eastgate",
+      "name": "东门",
+      "pixel": [
+        1095,
+        458
+      ],
+      "gcj02": [
+        115.764948,
+        28.613012
+      ],
+      "wgs84": [
+        115.75984794,
+        28.61623436
+      ],
+      "local_m": [
+        481.172,
+        -685.838
+      ],
+      "local_frame": "x=east_m, y=south_m relative to WGS84 origin 115.755,28.610",
+      "kind": "gate",
+      "notes": "补充校核；高德坐标为东门公交站，明显偏北",
+      "predicted_local_m": [
+        533.617,
+        -464.856
+      ],
+      "residual_m": {
+        "dx": 52.45,
+        "dy": 220.98,
+        "euclidean": 227.12,
+        "convention": "predicted - target; x=east, y=south, metres"
+      }
+    }
+  ],
+  "leaveOneOutDiagnostics": [
+    {
+      "id": "cp-hospital",
+      "name": "校医院",
+      "loo_error_m": 53.71
+    },
+    {
+      "id": "cp-tiangonglan",
+      "name": "天工蓝学习中心",
+      "loo_error_m": 33.82
+    },
+    {
+      "id": "cp-stadium",
+      "name": "天工体育场",
+      "loo_error_m": 11.75
+    },
+    {
+      "id": "cp-lanhui",
+      "name": "兰蕙楼 29栋",
+      "loo_error_m": 5.89
+    },
+    {
+      "id": "cp-library",
+      "name": "图书馆",
+      "loo_error_m": 18.22
+    },
+    {
+      "id": "cp-minority",
+      "name": "民族活动中心",
+      "loo_error_m": 71.52
+    }
+  ],
+  "quality": {
+    "status": "usable_for_demo_visualization_only",
+    "intendedUse": "demo scene placement and same-frame POI/building alignment; not surveying, cadastral, navigation or engineering use",
+    "limitations": [
+      "底图为 2024 九龙湖主校园导览图，属示意排布，不是测绘底图。",
+      "控制点拟合 RMSE 约 13 m，但独立检查点第二食堂约 33 m、天工剧院约 48 m，补充检查点东门公交站约 227 m；说明局部示意排布与高德 POI 仍有数十米差异。",
+      "该图与 2026 手绘图同名点配准后的局部米制位置 RMS 差异约 45 m，最大约 57 m，主要来自 2026 手绘图的非仿射失真及读图误差。",
+      "两图只用于相对布局参考和交叉校核，不能替代校方 CAD、正射影像或实地测量。"
+    ]
+  },
+  "metadata": {
+    "referenceImageNotDistributed": true,
+    "notes": "原参考图仅用于人工读图与数字化，未拷入仓库；控制点像素坐标为人工在 3000×2160 / 1170×862 原图上量取，存在约 5–15 px 读数误差。"
+  }
+}

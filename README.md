@@ -4,11 +4,21 @@
 
 ## 启动
 
+Demo 入口已迁至仓库根目录（`index.html`、`src/main.js`、`src/style.css`），在仓库根目录运行：
+
 ```bash
-cd demos/nanchang-campus
 npm install
-npm run dev
+npm run dev -- --port 5180 --strictPort
 ```
+
+`demos/nanchang-campus/` 保留 GIS 数据、坐标换算工具和相关文档。高德 POI 图层需要高德 JS API 2.0 的 key 与安全密钥，请在仓库根目录新建 `.env.local`（不要提交到版本库），写入：
+
+```
+VITE_AMAP_KEY=<高德 JS API key>
+VITE_AMAP_SECURITY_CODE=<安全密钥 securityJsCode>
+```
+
+缺少这两个值时页面会提示「未配置高德 key」，其余 3D 场景功能不受影响。
 
 ## 当前交互
 
@@ -17,7 +27,24 @@ npm run dev
 - 白昼 / 黄昏 / 夜景环境切换
 - 鸟瞰 / 近地视角切换
 - 地标标注、道路、绿化图层开关
+- 高德 POI 图层：浏览器端实时拉取校园周边 POI，分类筛选、列表、场景标记与点击信息卡（默认显示校园设施，周边商户默认隐藏、可切换）
 - 桌面端与移动端响应式界面
+
+## 高德 POI 图层（运行时拉取）
+
+- 接入方式：`src/poi/amap.js` 在浏览器端动态注入高德 JS API 2.0 脚本并设置 `window._AMapSecurityConfig`，key 与安全密钥只从 `import.meta.env.VITE_AMAP_KEY` / `VITE_AMAP_SECURITY_CODE` 读取；高德数据仅在浏览器运行时用于显示，不把原始 POI 保存成文件写入仓库。
+- 拉取范围：以校园中心 GCJ-02（115.760117, 28.610344）为圆心、半径 1300m。实测空关键词 `searchNearBy` 不返回科教文化类 POI，且单次检索最多返回约 200 条，因此先按类型检索（科教文化、体育休闲、医疗保健、交通设施、风景名胜、公共设施、政府机构及社会团体）拿校园设施，再用 4 个半径 1000m 的象限圆做空关键词翻页覆盖周边商户（`pageSize 50`，翻页间隔 150ms）。
+- 过滤与分类：名称含「南昌医学院」「九龙湖校区」的 POI 会被剔除；其余按 `src/poi/catalog.js` 的规则分为教学科研、食堂餐饮、体育场馆、文化活动、校园生活、周边商户 6 类。
+- 配准渲染（2026-12-19 重做）：配准数据在 `src/data/registered-campus-v1/`（`registration-2026-handdrawn.json`、`registration-2024-campus-map.json`、`registration-cross-map-check.json`、`scene-base-map-transform.json`、`named-building-footprints-2026.geojson`、`map-context-2026.json`，说明见该目录 `README.md`）。2026 手绘地图用 8 个带名称地标做最小二乘六参数仿射（校医院、天工蓝学习中心、天工体育场/天工体育馆、图书馆、教育学院、第二食堂、中国工艺美术大师博物馆、民族活动中心），控制点 RMSE 47.46 m、最大残差 80.13 m；留出的独立检查点误差为天工剧院 38.17 m、博雅广场 5.32 m。2024 主校园地图单独配准（6 控制点 RMSE 13.07 m，检查点 32.91 / 48.28 m）用于交叉校核，两张图同名点配准后局部位置差异 RMS 44.76 m。
+- 具名建筑与 POI 共用坐标系：v1 的 78 个具名建筑/场地 footprint（71 个可拉伸体块 + 7 个广场/运动场平面要素）在 2026 手绘图上人工数字化为粗多边形（保留原始像素环），经同一仿射转为 campus-local 米制（x=东、y=南，原点 WGS84 115.755E/28.610N，UTM 50N），再由 `scene-base-map-transform.json` 映射到 Three.js 场景（0.13 场景单位/米，展示用垂直夸张 3×）；当前渲染使用经卫星影像对账修正的 v2（96 个要素，见下节「建筑清单 v2 与第三方校核」）。高德 POI 直接按 GCJ-02 → WGS84 → UTM50 → campus-local → 场景投影，**不再吸附到手绘锚点，也不再手摆具名建筑**。名称/别名匹配只用于信息卡显示对应建筑与置信度；若 POI 坐标落在某建筑 footprint 内，标记才按几何包含关系抬到屋顶，与名称匹配无关。
+- POI 匹配与限制：当前实测 449 个 POI 中 32 个通过名称/别名关联到具名建筑（其中 24 个投影坐标落在对应 footprint 内，7 个低置信/推测别名在界面明确标注「低置信」）。未匹配到的 POI 按真实坐标直接落位（可能落在建筑旁或与数据源矛盾的位置）；信息卡显示名称关联结论、是否落在轮廓内或距轮廓多远。2026 手绘图存在非仿射透视夸张（西侧校医院与天工蓝学习中心残差方向相反），两张底图均为示意/手绘而非测绘底图，高德 POI 落点本身也有数十米误差，个别 POI 坐标与其他资料矛盾（如 29号楼、东门公交站、体育与健康学院、东南/东北体育场）；详细误差与限制见 `src/data/registered-campus-v1/README.md`，不得作为测绘或导航数据使用。
+
+## 建筑清单 v2 与第三方校核（2026-12-20）
+
+- Demo 当前渲染的建筑数据由 `src/poi/registeredCampus.js` 从 `src/data/registered-campus-v2/named-building-footprints-2026-v2.geojson` 读取（**96 个要素 = 85 栋建筑 + 4 个校门 + 7 个平面场地**）；v1 的 78 个粗包络 footprint 原样保留在 `src/data/registered-campus-v1/` 作为对照与回溯。
+- v2 是在 v1 配准基础上，用公开卫星影像（Esri World Imagery z19，仅作本地核对，瓦片未入库）+ Overture Maps release `2026-12-16.0` + OSM + 高德 POI 逐栋对账后的结果：全新新增 9 栋，7 个大包络拆为 20 栋（综合实验中心→4 栋板楼、第一/第二/田园餐厅→4 栋、教学楼→3 栋、国际交流中心→3 栋等），西6栋与第四食堂合并为 1 栋，开物楼/西3栋/西4栋因影像未见独立建筑移出并列入待确认；其余 59 个旧 footprint 逐栋按影像移正或重描（无全局平移）。修正后实体建筑两两重叠 >5 m² 为 0 对（v1 有 33 对重叠）。
+- 建筑高度/层数仍是 `estimated_placeholder` 占位值；v2 中 34 项标注 `pending_confirmation`（西南施工期影像、西侧楼名归属、开物楼/西3/西4 位置、3 栋影像新增未命名建筑、部分近似描迹轮廓等），详见 `demos/nanchang-campus/BUILDING_INVENTORY_2026-12-20.md` 与 `demos/nanchang-campus/validation/2026-12-20-buildings/`。
+- 配准与第三方校核报告：`demos/nanchang-campus/REGISTRATION_2026-12-19.md`、`OSM_VALIDATION_2026-12-20.md`、`OVERTURE_VALIDATION_2026-12-20.md`。共同结论：手绘配准为几十米级非仿射误差、无统一全局修正量；OSM 在本校园仅西侧 6 栋可用；Overture 校园内 113 栋但无名称/高度且漏绘多处大建筑；两者都不能当测绘真值，全部仅供演示参考。
 
 ## 空间底图与资料来源
 
@@ -35,6 +62,8 @@ npm run dev
 
 当前空间底图以 2026 新生指南平面图为现状边界、外围道路和出入口的主要依据；较早的官方手绘导览图用于补充中央湖区的蜿蜒形态、湖心绿地及桥梁节点。两份资料版本不同，未将旧图中的环水/岛状校园边界直接照搬到新版底图。由于源图为宣传/导览平面图而非测绘成果，建筑组团内的单体落位、部分地标位置、尺寸和朝向仍是近似值。建筑体量与立面仍为程序化示意模型，不应作为真实数字孪生使用。
 
+高德 POI 与具名建筑现在使用同一条经过配准的坐标链（数据位于 `src/data/registered-campus-v1/` 与 `src/data/registered-campus-v2/`），不再做锚点吸附，也不再在 `src/main.js` 里手写具名建筑坐标。需要强调精度上限：两张参考图都是宣传/手绘示意图，不是测绘底图，2026 手绘图还有明显的非仿射透视夸张；六参数仿射配准的控制点 RMSE 为 47.46 m、独立检查点误差 38.17 m / 5.32 m，与 2024 图的同名点交叉 RMS 差 44.76 m。高德 POI 落点与建筑几何中心也存在数十米差异，个别 POI 坐标与其他资料矛盾；「知行楼」「电子信息楼」在两张图上读不到名称，未臆造 footprint；「人居环境学院」「机械与机器人工程学院」「创意与管理学院」「新能源车辆学院/综合实训中心」「29号楼」「东南体育场」等推测性别名均标为 low confidence。该对齐不能替代校方 CAD、正射影像或实地测量。
+
 本轮已优先改造图书馆模型：参考学校图书馆官网公开外观照片，强化高层玻璃幕墙、竖向立面构件与入口裙房的体量关系；官方资料显示图书馆为 24 层、总面积约 4.5 万平方米。模型仍是基于照片特征的程序化重建，不代表精确 BIM/实测模型。
 
 本轮进一步校正道路网络：北侧道路拆分为湖区两侧路段，并沿湖区北缘连接；中央南北向道路在湖区南岸断开，避免道路几何穿过湖面；补充东门、南门的道路接入。北部教学楼组团减少一排，中央偏西建筑组团向西调整，以降低与中央湖区的几何重叠。上述调整属于依据导览图进行的拓扑修正，路网宽度、转弯半径和建筑坐标仍需正射影像或校方 CAD 校准。
@@ -51,4 +80,4 @@ Round 6 已将 OSM 空间候选数据放入 `demos/nanchang-campus/public/data/g
 
 **这些候选数据目前没有叠加到本 3D 场景。** 当前场景的平面位置仍来自导览图人工描绘，尚未通过可定位控制点与 WGS84 完成配准；直接叠加会制造空间错位。原有 24 个 `building=school` 面已确认属于南昌医学院九龙湖校区，正式建筑层已清空，不得恢复。6 个新候选仍需逐栋影像核验。
 
-Overture 建筑补充数据的下载脚本位于 `demos/nanchang-campus/tools/download_overture_buildings.py`。当前运行环境未能连接远端数据服务，脚本已入库但尚未实际获取 Overture 建筑数据。
+Overture 建筑补充数据的下载脚本位于 `demos/nanchang-campus/tools/download_overture_buildings.py`。2026-12-20 已通过 Overture 官方 STAC 索引 + Azure 镜像并行 HTTP Range 读取（官方 CLI 因本机直连 AWS S3 过慢而不可用）实际获取 release `2026-12-16.0` 的 building / building_part / water，用于第三方校核与建筑清单对账，结果见 `demos/nanchang-campus/OVERTURE_VALIDATION_2026-12-20.md`。

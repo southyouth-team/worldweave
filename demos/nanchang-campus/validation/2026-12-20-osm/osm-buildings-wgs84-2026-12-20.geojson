@@ -1,0 +1,3465 @@
+{
+ "type": "FeatureCollection",
+ "name": "osm-buildings-wgs84-2026-12-20",
+ "crs_note": "WGS84 lon/lat (EPSG:4326), straight from Overpass geometry",
+ "attribution": "© OpenStreetMap contributors",
+ "license": "ODbL-1.0",
+ "source": "OpenStreetMap Overpass API export 2026-12-19T16:08:46Z",
+ "query_bbox_wgs84": [
+  115.735,
+  28.598,
+  115.78,
+  28.625
+ ],
+ "features": [
+  {
+   "type": "Feature",
+   "id": "way/873053160",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7341218,
+       28.6227363
+      ],
+      [
+       115.7339756,
+       28.6229479
+      ],
+      [
+       115.7357191,
+       28.6238755
+      ],
+      [
+       115.7358652,
+       28.6236639
+      ],
+      [
+       115.7341218,
+       28.6227363
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/873053160",
+    "name": "璜溪",
+    "osm_tags": {
+     "building": "yes",
+     "layer": "3",
+     "light_rail": "yes",
+     "name": "璜溪",
+     "public_transport": "station",
+     "railway": "station",
+     "station": "light_rail"
+    },
+    "location_class": "outside_demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1148196140",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7454315,
+       28.6188538
+      ],
+      [
+       115.7462407,
+       28.6188478
+      ],
+      [
+       115.7462312,
+       28.6178599
+      ],
+      [
+       115.7454219,
+       28.6178659
+      ],
+      [
+       115.7454315,
+       28.6188538
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1148196140",
+    "name": "南昌市红谷滩区龙兴街道山图村委会",
+    "osm_tags": {
+     "building": "yes",
+     "name": "南昌市红谷滩区龙兴街道山图村委会",
+     "office": "government"
+    },
+    "location_class": "outside_demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414409",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7453357,
+       28.6157203
+      ],
+      [
+       115.7463686,
+       28.6157296
+      ],
+      [
+       115.7463668,
+       28.6158901
+      ],
+      [
+       115.7453338,
+       28.615881
+      ],
+      [
+       115.7453357,
+       28.6157203
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414409",
+    "name": null,
+    "osm_tags": {
+     "building": "yes"
+    },
+    "location_class": "demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": true,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414410",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7453336,
+       28.6153525
+      ],
+      [
+       115.7463666,
+       28.6153617
+      ],
+      [
+       115.7463647,
+       28.6155223
+      ],
+      [
+       115.7453317,
+       28.6155132
+      ],
+      [
+       115.7453336,
+       28.6153525
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414410",
+    "name": null,
+    "osm_tags": {
+     "building": "yes"
+    },
+    "location_class": "demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": true,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414411",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7453418,
+       28.6149738
+      ],
+      [
+       115.7463748,
+       28.6149831
+      ],
+      [
+       115.7463729,
+       28.6151436
+      ],
+      [
+       115.74534,
+       28.6151345
+      ],
+      [
+       115.7453418,
+       28.6149738
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414411",
+    "name": null,
+    "osm_tags": {
+     "building": "yes"
+    },
+    "location_class": "demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": true,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414412",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7453439,
+       28.6145969
+      ],
+      [
+       115.7463768,
+       28.6146062
+      ],
+      [
+       115.746375,
+       28.6147668
+      ],
+      [
+       115.745342,
+       28.6147577
+      ],
+      [
+       115.7453439,
+       28.6145969
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414412",
+    "name": null,
+    "osm_tags": {
+     "building": "yes"
+    },
+    "location_class": "demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": true,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414413",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7453336,
+       28.6141984
+      ],
+      [
+       115.7463666,
+       28.6142077
+      ],
+      [
+       115.7463647,
+       28.6143683
+      ],
+      [
+       115.7453317,
+       28.6143592
+      ],
+      [
+       115.7453336,
+       28.6141984
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414413",
+    "name": null,
+    "osm_tags": {
+     "building": "yes"
+    },
+    "location_class": "demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": true,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414414",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7453459,
+       28.6138342
+      ],
+      [
+       115.7463789,
+       28.6138435
+      ],
+      [
+       115.746377,
+       28.614004
+      ],
+      [
+       115.7453441,
+       28.6139949
+      ],
+      [
+       115.7453459,
+       28.6138342
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414414",
+    "name": null,
+    "osm_tags": {
+     "building": "yes"
+    },
+    "location_class": "demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": true,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414417",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7478674,
+       28.6198842
+      ],
+      [
+       115.7478683,
+       28.6197404
+      ],
+      [
+       115.748532,
+       28.6197435
+      ],
+      [
+       115.7485311,
+       28.6198874
+      ],
+      [
+       115.7478674,
+       28.6198842
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414417",
+    "name": "#78",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#78"
+    },
+    "location_class": "outside_demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414418",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7486372,
+       28.6198802
+      ],
+      [
+       115.7486381,
+       28.6197365
+      ],
+      [
+       115.7493018,
+       28.6197396
+      ],
+      [
+       115.7493009,
+       28.6198834
+      ],
+      [
+       115.7486372,
+       28.6198802
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414418",
+    "name": "#79",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#79"
+    },
+    "location_class": "outside_demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414419",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.74939,
+       28.61987
+      ],
+      [
+       115.7493909,
+       28.6197263
+      ],
+      [
+       115.7500546,
+       28.6197294
+      ],
+      [
+       115.7500537,
+       28.6198732
+      ],
+      [
+       115.74939,
+       28.61987
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414419",
+    "name": "#80",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#80"
+    },
+    "location_class": "outside_demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414420",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.745382,
+       28.6198771
+      ],
+      [
+       115.7453828,
+       28.6197333
+      ],
+      [
+       115.7460465,
+       28.6197364
+      ],
+      [
+       115.7460456,
+       28.6198803
+      ],
+      [
+       115.745382,
+       28.6198771
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414420",
+    "name": "#75",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#75"
+    },
+    "location_class": "outside_demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414421",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7461144,
+       28.6198815
+      ],
+      [
+       115.7461153,
+       28.6197377
+      ],
+      [
+       115.746779,
+       28.6197408
+      ],
+      [
+       115.7467781,
+       28.6198847
+      ],
+      [
+       115.7461144,
+       28.6198815
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414421",
+    "name": "#76",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#76"
+    },
+    "location_class": "outside_demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414422",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7468885,
+       28.6198756
+      ],
+      [
+       115.7468894,
+       28.6197318
+      ],
+      [
+       115.7475531,
+       28.6197349
+      ],
+      [
+       115.7475522,
+       28.6198788
+      ],
+      [
+       115.7468885,
+       28.6198756
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414422",
+    "name": "#77",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#77"
+    },
+    "location_class": "outside_demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414423",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7469102,
+       28.620148
+      ],
+      [
+       115.7469111,
+       28.6200043
+      ],
+      [
+       115.7475748,
+       28.6200073
+      ],
+      [
+       115.7475739,
+       28.6201512
+      ],
+      [
+       115.7469102,
+       28.620148
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414423",
+    "name": "#71",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#71"
+    },
+    "location_class": "outside_demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414424",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7469019,
+       28.6203911
+      ],
+      [
+       115.7469027,
+       28.6202474
+      ],
+      [
+       115.7475664,
+       28.6202505
+      ],
+      [
+       115.7475656,
+       28.6203943
+      ],
+      [
+       115.7469019,
+       28.6203911
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414424",
+    "name": "#65",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#65"
+    },
+    "location_class": "outside_demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414425",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7469119,
+       28.6206957
+      ],
+      [
+       115.7469128,
+       28.620552
+      ],
+      [
+       115.7475764,
+       28.6205551
+      ],
+      [
+       115.7475756,
+       28.6206989
+      ],
+      [
+       115.7469119,
+       28.6206957
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414425",
+    "name": "#59",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#59"
+    },
+    "location_class": "outside_demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414426",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7469202,
+       28.6209711
+      ],
+      [
+       115.7469211,
+       28.6208273
+      ],
+      [
+       115.7475848,
+       28.6208304
+      ],
+      [
+       115.7475839,
+       28.6209743
+      ],
+      [
+       115.7469202,
+       28.6209711
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414426",
+    "name": "#53",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#53"
+    },
+    "location_class": "outside_demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414427",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7469152,
+       28.62122
+      ],
+      [
+       115.7469161,
+       28.6210763
+      ],
+      [
+       115.7475798,
+       28.6210794
+      ],
+      [
+       115.7475789,
+       28.6212232
+      ],
+      [
+       115.7469152,
+       28.62122
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414427",
+    "name": "#47",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#47"
+    },
+    "location_class": "outside_demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414428",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7486303,
+       28.6212054
+      ],
+      [
+       115.7486312,
+       28.6210616
+      ],
+      [
+       115.7492949,
+       28.6210647
+      ],
+      [
+       115.749294,
+       28.6212086
+      ],
+      [
+       115.7486303,
+       28.6212054
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414428",
+    "name": "#49",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#49"
+    },
+    "location_class": "outside_demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414429",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7486203,
+       28.6214734
+      ],
+      [
+       115.7486212,
+       28.6213297
+      ],
+      [
+       115.7492849,
+       28.6213327
+      ],
+      [
+       115.749284,
+       28.6214766
+      ],
+      [
+       115.7486203,
+       28.6214734
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414429",
+    "name": "#43",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#43"
+    },
+    "location_class": "outside_demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414430",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7453619,
+       28.6212215
+      ],
+      [
+       115.7453628,
+       28.6210778
+      ],
+      [
+       115.7460265,
+       28.6210808
+      ],
+      [
+       115.7460256,
+       28.6212247
+      ],
+      [
+       115.7453619,
+       28.6212215
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414430",
+    "name": "#45",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#45"
+    },
+    "location_class": "outside_demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414431",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7453669,
+       28.6209725
+      ],
+      [
+       115.7453678,
+       28.6208288
+      ],
+      [
+       115.7460315,
+       28.6208319
+      ],
+      [
+       115.7460306,
+       28.6209757
+      ],
+      [
+       115.7453669,
+       28.6209725
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414431",
+    "name": "#51",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#51"
+    },
+    "location_class": "outside_demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414432",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7453486,
+       28.6203926
+      ],
+      [
+       115.7453495,
+       28.6202488
+      ],
+      [
+       115.7460132,
+       28.6202519
+      ],
+      [
+       115.7460123,
+       28.6203958
+      ],
+      [
+       115.7453486,
+       28.6203926
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414432",
+    "name": "#63",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#63"
+    },
+    "location_class": "outside_demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414433",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7453586,
+       28.6206972
+      ],
+      [
+       115.7453595,
+       28.6205535
+      ],
+      [
+       115.7460232,
+       28.6205565
+      ],
+      [
+       115.7460223,
+       28.6207004
+      ],
+      [
+       115.7453586,
+       28.6206972
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414433",
+    "name": "#57",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#57"
+    },
+    "location_class": "outside_demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414434",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7453569,
+       28.6201495
+      ],
+      [
+       115.7453578,
+       28.6200057
+      ],
+      [
+       115.7460215,
+       28.6200088
+      ],
+      [
+       115.7460206,
+       28.6201527
+      ],
+      [
+       115.7453569,
+       28.6201495
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414434",
+    "name": "#69",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#69"
+    },
+    "location_class": "outside_demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414435",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7478562,
+       28.6212215
+      ],
+      [
+       115.7478571,
+       28.6210778
+      ],
+      [
+       115.7485208,
+       28.6210808
+      ],
+      [
+       115.7485199,
+       28.6212247
+      ],
+      [
+       115.7478562,
+       28.6212215
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414435",
+    "name": "#48",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#48"
+    },
+    "location_class": "outside_demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414436",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7478612,
+       28.6209725
+      ],
+      [
+       115.7478621,
+       28.6208288
+      ],
+      [
+       115.7485258,
+       28.6208319
+      ],
+      [
+       115.7485249,
+       28.6209757
+      ],
+      [
+       115.7478612,
+       28.6209725
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414436",
+    "name": "#53A",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#53A"
+    },
+    "location_class": "outside_demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414437",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7478428,
+       28.6203926
+      ],
+      [
+       115.7478437,
+       28.6202488
+      ],
+      [
+       115.7485074,
+       28.6202519
+      ],
+      [
+       115.7485065,
+       28.6203958
+      ],
+      [
+       115.7478428,
+       28.6203926
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414437",
+    "name": "#66",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#66"
+    },
+    "location_class": "outside_demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414438",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7478528,
+       28.6206972
+      ],
+      [
+       115.7478537,
+       28.6205535
+      ],
+      [
+       115.7485174,
+       28.6205565
+      ],
+      [
+       115.7485165,
+       28.6207004
+      ],
+      [
+       115.7478528,
+       28.6206972
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414438",
+    "name": "#60",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#60"
+    },
+    "location_class": "outside_demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414439",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7478512,
+       28.6201495
+      ],
+      [
+       115.7478521,
+       28.6200057
+      ],
+      [
+       115.7485158,
+       28.6200088
+      ],
+      [
+       115.7485149,
+       28.6201527
+      ],
+      [
+       115.7478512,
+       28.6201495
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414439",
+    "name": "#72",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#72"
+    },
+    "location_class": "outside_demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414440",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7494178,
+       28.6212215
+      ],
+      [
+       115.7494187,
+       28.6210778
+      ],
+      [
+       115.749701,
+       28.6210791
+      ],
+      [
+       115.7500824,
+       28.6210808
+      ],
+      [
+       115.7500815,
+       28.6212247
+      ],
+      [
+       115.7494178,
+       28.6212215
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414440",
+    "name": "#50",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#50"
+    },
+    "location_class": "outside_demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414441",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7494061,
+       28.6209696
+      ],
+      [
+       115.749407,
+       28.6208259
+      ],
+      [
+       115.7500707,
+       28.6208289
+      ],
+      [
+       115.7500698,
+       28.6209728
+      ],
+      [
+       115.7494061,
+       28.6209696
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414441",
+    "name": "#56",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#56"
+    },
+    "location_class": "outside_demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414442",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7494045,
+       28.6203926
+      ],
+      [
+       115.7494053,
+       28.6202488
+      ],
+      [
+       115.750069,
+       28.6202519
+      ],
+      [
+       115.7500681,
+       28.6203958
+      ],
+      [
+       115.7494045,
+       28.6203926
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414442",
+    "name": "#68",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#68"
+    },
+    "location_class": "outside_demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414443",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7494144,
+       28.6206973
+      ],
+      [
+       115.7494153,
+       28.6205535
+      ],
+      [
+       115.750079,
+       28.6205565
+      ],
+      [
+       115.7500781,
+       28.6207004
+      ],
+      [
+       115.7494144,
+       28.6206973
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414443",
+    "name": "#62",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#62"
+    },
+    "location_class": "outside_demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414444",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7494128,
+       28.6201495
+      ],
+      [
+       115.7494137,
+       28.6200057
+      ],
+      [
+       115.7500774,
+       28.6200088
+      ],
+      [
+       115.7500765,
+       28.6201527
+      ],
+      [
+       115.7494128,
+       28.6201495
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414444",
+    "name": "#73A",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#73A"
+    },
+    "location_class": "outside_demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414445",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7494044,
+       28.6214735
+      ],
+      [
+       115.7494053,
+       28.6213297
+      ],
+      [
+       115.750069,
+       28.6213327
+      ],
+      [
+       115.7500681,
+       28.6214766
+      ],
+      [
+       115.7494044,
+       28.6214735
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414445",
+    "name": "#43A",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#43A"
+    },
+    "location_class": "outside_demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414446",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7453803,
+       28.6214851
+      ],
+      [
+       115.7453812,
+       28.6213414
+      ],
+      [
+       115.7460449,
+       28.6213445
+      ],
+      [
+       115.746044,
+       28.6214883
+      ],
+      [
+       115.7453803,
+       28.6214851
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414446",
+    "name": "#39",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#39"
+    },
+    "location_class": "outside_demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414447",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7461511,
+       28.6212274
+      ],
+      [
+       115.746152,
+       28.6210836
+      ],
+      [
+       115.7468157,
+       28.6210867
+      ],
+      [
+       115.7468148,
+       28.6212306
+      ],
+      [
+       115.7461511,
+       28.6212274
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414447",
+    "name": "#46",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#46"
+    },
+    "location_class": "outside_demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414448",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7462333,
+       28.6208182
+      ],
+      [
+       115.7467435,
+       28.6208215
+      ],
+      [
+       115.7467423,
+       28.6209637
+      ],
+      [
+       115.7462321,
+       28.6209604
+      ],
+      [
+       115.7462333,
+       28.6208182
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414448",
+    "name": "#52",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#52"
+    },
+    "location_class": "outside_demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414449",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7461432,
+       28.6213352
+      ],
+      [
+       115.7466534,
+       28.6213385
+      ],
+      [
+       115.7466522,
+       28.6214807
+      ],
+      [
+       115.746142,
+       28.6214773
+      ],
+      [
+       115.7461432,
+       28.6213352
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414449",
+    "name": "#40",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#40"
+    },
+    "location_class": "outside_demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414450",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7468172,
+       28.6213337
+      ],
+      [
+       115.7473274,
+       28.621337
+      ],
+      [
+       115.7473262,
+       28.6214792
+      ],
+      [
+       115.746816,
+       28.6214759
+      ],
+      [
+       115.7468172,
+       28.6213337
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414450",
+    "name": "#41",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#41"
+    },
+    "location_class": "outside_demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414451",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7480218,
+       28.6213322
+      ],
+      [
+       115.748532,
+       28.6213355
+      ],
+      [
+       115.7485308,
+       28.6214778
+      ],
+      [
+       115.7480206,
+       28.6214744
+      ],
+      [
+       115.7480218,
+       28.6213322
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414451",
+    "name": "#42",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#42"
+    },
+    "location_class": "outside_demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414452",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7462233,
+       28.6205648
+      ],
+      [
+       115.7467335,
+       28.6205681
+      ],
+      [
+       115.7467323,
+       28.6207104
+      ],
+      [
+       115.7462221,
+       28.620707
+      ],
+      [
+       115.7462233,
+       28.6205648
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414452",
+    "name": "#58",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#58"
+    },
+    "location_class": "outside_demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414453",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7462155,
+       28.6202731
+      ],
+      [
+       115.7467257,
+       28.6202764
+      ],
+      [
+       115.7467245,
+       28.6204186
+      ],
+      [
+       115.7462143,
+       28.6204153
+      ],
+      [
+       115.7462155,
+       28.6202731
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414453",
+    "name": "#63A",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#63A"
+    },
+    "location_class": "outside_demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414454",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7462033,
+       28.6200229
+      ],
+      [
+       115.7467135,
+       28.6200262
+      ],
+      [
+       115.7467123,
+       28.6201685
+      ],
+      [
+       115.746202,
+       28.6201651
+      ],
+      [
+       115.7462033,
+       28.6200229
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414454",
+    "name": "#70",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#70"
+    },
+    "location_class": "outside_demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414455",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7487159,
+       28.6208035
+      ],
+      [
+       115.7492261,
+       28.6208068
+      ],
+      [
+       115.7492249,
+       28.6209491
+      ],
+      [
+       115.7487146,
+       28.6209457
+      ],
+      [
+       115.7487159,
+       28.6208035
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414455",
+    "name": "#55",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#55"
+    },
+    "location_class": "outside_demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414456",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7487058,
+       28.6205502
+      ],
+      [
+       115.749216,
+       28.6205535
+      ],
+      [
+       115.7492148,
+       28.6206957
+      ],
+      [
+       115.7487046,
+       28.6206923
+      ],
+      [
+       115.7487058,
+       28.6205502
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414456",
+    "name": "#61",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#61"
+    },
+    "location_class": "outside_demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414457",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7486958,
+       28.6202778
+      ],
+      [
+       115.749206,
+       28.6202811
+      ],
+      [
+       115.7492048,
+       28.6204233
+      ],
+      [
+       115.7486946,
+       28.6204199
+      ],
+      [
+       115.7486958,
+       28.6202778
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414457",
+    "name": "#67",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#67"
+    },
+    "location_class": "outside_demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1391414458",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7486858,
+       28.6200083
+      ],
+      [
+       115.749196,
+       28.6200116
+      ],
+      [
+       115.7491948,
+       28.6201538
+      ],
+      [
+       115.7486846,
+       28.6201505
+      ],
+      [
+       115.7486858,
+       28.6200083
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1391414458",
+    "name": "#73",
+    "osm_tags": {
+     "building": "house",
+     "house": "terrace",
+     "name": "#73"
+    },
+    "location_class": "outside_demo_campus",
+    "in_nanchang_medical_college": false,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1393575690",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7509911,
+       28.6075253
+      ],
+      [
+       115.7509972,
+       28.6069647
+      ],
+      [
+       115.751728,
+       28.6069709
+      ],
+      [
+       115.7517218,
+       28.6075315
+      ],
+      [
+       115.7509911,
+       28.6075253
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1393575690",
+    "name": "博学楼",
+    "osm_tags": {
+     "building": "school",
+     "name": "博学楼"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "in_nanchang_medical_college": true,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1393575691",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7529891,
+       28.607516
+      ],
+      [
+       115.7529952,
+       28.6069554
+      ],
+      [
+       115.753726,
+       28.6069616
+      ],
+      [
+       115.7537198,
+       28.6075222
+      ],
+      [
+       115.7529891,
+       28.607516
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1393575691",
+    "name": "慎思楼",
+    "osm_tags": {
+     "building": "school",
+     "name": "慎思楼"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "in_nanchang_medical_college": true,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1393575692",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7541345,
+       28.6084648
+      ],
+      [
+       115.7541426,
+       28.6080357
+      ],
+      [
+       115.7547104,
+       28.608044
+      ],
+      [
+       115.7547023,
+       28.6084732
+      ],
+      [
+       115.7541345,
+       28.6084648
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1393575692",
+    "name": "学生活动中心",
+    "osm_tags": {
+     "building": "school",
+     "name": "学生活动中心"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "in_nanchang_medical_college": true,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1393575693",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7548505,
+       28.6077335
+      ],
+      [
+       115.7540628,
+       28.6077208
+      ],
+      [
+       115.7540742,
+       28.6071757
+      ],
+      [
+       115.754862,
+       28.6071885
+      ],
+      [
+       115.7548505,
+       28.6077335
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1393575693",
+    "name": "弘毅楼",
+    "osm_tags": {
+     "building": "school",
+     "name": "弘毅楼"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "in_nanchang_medical_college": true,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1393575694",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7557721,
+       28.6083966
+      ],
+      [
+       115.7557803,
+       28.6079674
+      ],
+      [
+       115.756348,
+       28.6079757
+      ],
+      [
+       115.7563399,
+       28.6084049
+      ],
+      [
+       115.7557721,
+       28.6083966
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1393575694",
+    "name": "学术报告厅",
+    "osm_tags": {
+     "building": "school",
+     "name": "学术报告厅"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "in_nanchang_medical_college": true,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1393575695",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7564945,
+       28.6077056
+      ],
+      [
+       115.7557067,
+       28.6077034
+      ],
+      [
+       115.7557087,
+       28.6071582
+      ],
+      [
+       115.7564965,
+       28.6071604
+      ],
+      [
+       115.7564945,
+       28.6077056
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1393575695",
+    "name": "自强楼",
+    "osm_tags": {
+     "building": "school",
+     "name": "自强楼"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "in_nanchang_medical_college": true,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1393575696",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7568661,
+       28.6074629
+      ],
+      [
+       115.7568722,
+       28.6069024
+      ],
+      [
+       115.757603,
+       28.6069085
+      ],
+      [
+       115.7575968,
+       28.6074691
+      ],
+      [
+       115.7568661,
+       28.6074629
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1393575696",
+    "name": "明辨楼",
+    "osm_tags": {
+     "building": "school",
+     "name": "明辨楼"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "in_nanchang_medical_college": true,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1393575697",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7585254,
+       28.6075187
+      ],
+      [
+       115.7585315,
+       28.6069581
+      ],
+      [
+       115.7592623,
+       28.6069643
+      ],
+      [
+       115.7592561,
+       28.6075249
+      ],
+      [
+       115.7585254,
+       28.6075187
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1393575697",
+    "name": "笃行楼",
+    "osm_tags": {
+     "building": "school",
+     "name": "笃行楼"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "in_nanchang_medical_college": true,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1393575698",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7539965,
+       28.6064241
+      ],
+      [
+       115.754,
+       28.6057931
+      ],
+      [
+       115.7548145,
+       28.6057966
+      ],
+      [
+       115.7548109,
+       28.6064277
+      ],
+      [
+       115.7539965,
+       28.6064241
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1393575698",
+    "name": null,
+    "osm_tags": {
+     "building": "school"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "in_nanchang_medical_college": true,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1393575699",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7556843,
+       28.6063763
+      ],
+      [
+       115.7556879,
+       28.6057453
+      ],
+      [
+       115.7565024,
+       28.6057489
+      ],
+      [
+       115.7564987,
+       28.60638
+      ],
+      [
+       115.7556843,
+       28.6063763
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1393575699",
+    "name": "综合楼",
+    "osm_tags": {
+     "building": "school",
+     "name": "综合楼"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "in_nanchang_medical_college": true,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1393575700",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7579349,
+       28.6064382
+      ],
+      [
+       115.7579411,
+       28.6058398
+      ],
+      [
+       115.7593656,
+       28.6058511
+      ],
+      [
+       115.7593594,
+       28.6064497
+      ],
+      [
+       115.7579349,
+       28.6064382
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1393575700",
+    "name": "培训交流中心",
+    "osm_tags": {
+     "building": "school",
+     "name": "培训交流中心"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "in_nanchang_medical_college": true,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1393575701",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.750976,
+       28.6092613
+      ],
+      [
+       115.7509743,
+       28.6090611
+      ],
+      [
+       115.7517963,
+       28.6090558
+      ],
+      [
+       115.751798,
+       28.6092561
+      ],
+      [
+       115.750976,
+       28.6092613
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1393575701",
+    "name": "学1栋",
+    "osm_tags": {
+     "building": "school",
+     "name": "学1栋"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "in_nanchang_medical_college": true,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1393575702",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.750976,
+       28.6087801
+      ],
+      [
+       115.7509743,
+       28.6085799
+      ],
+      [
+       115.7517963,
+       28.6085746
+      ],
+      [
+       115.751798,
+       28.6087749
+      ],
+      [
+       115.750976,
+       28.6087801
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1393575702",
+    "name": "学2栋",
+    "osm_tags": {
+     "building": "school",
+     "name": "学2栋"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "in_nanchang_medical_college": true,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1393575703",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7509779,
+       28.6082972
+      ],
+      [
+       115.7509762,
+       28.608097
+      ],
+      [
+       115.7517983,
+       28.6080916
+      ],
+      [
+       115.7518,
+       28.608292
+      ],
+      [
+       115.7509779,
+       28.6082972
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1393575703",
+    "name": "学3栋",
+    "osm_tags": {
+     "building": "school",
+     "name": "学3栋"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "in_nanchang_medical_college": true,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1393575704",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7520109,
+       28.6092596
+      ],
+      [
+       115.7520092,
+       28.6090594
+      ],
+      [
+       115.7528312,
+       28.6090541
+      ],
+      [
+       115.7528329,
+       28.6092544
+      ],
+      [
+       115.7520109,
+       28.6092596
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1393575704",
+    "name": "学4栋",
+    "osm_tags": {
+     "building": "school",
+     "name": "学4栋"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "in_nanchang_medical_college": true,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1393575705",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7520109,
+       28.6087784
+      ],
+      [
+       115.7520092,
+       28.6085782
+      ],
+      [
+       115.7528312,
+       28.6085729
+      ],
+      [
+       115.7528329,
+       28.6087732
+      ],
+      [
+       115.7520109,
+       28.6087784
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1393575705",
+    "name": "学5栋",
+    "osm_tags": {
+     "building": "school",
+     "name": "学5栋"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "in_nanchang_medical_college": true,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1393575706",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7520128,
+       28.6082955
+      ],
+      [
+       115.7520111,
+       28.6080953
+      ],
+      [
+       115.7528332,
+       28.60809
+      ],
+      [
+       115.7528349,
+       28.6082903
+      ],
+      [
+       115.7520128,
+       28.6082955
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1393575706",
+    "name": "学6栋",
+    "osm_tags": {
+     "building": "school",
+     "name": "学6栋"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "in_nanchang_medical_college": true,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1393575707",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.758525,
+       28.6092865
+      ],
+      [
+       115.7585233,
+       28.6090863
+      ],
+      [
+       115.7593454,
+       28.609081
+      ],
+      [
+       115.7593471,
+       28.6092813
+      ],
+      [
+       115.758525,
+       28.6092865
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1393575707",
+    "name": "学10栋",
+    "osm_tags": {
+     "building": "school",
+     "name": "学10栋"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "in_nanchang_medical_college": true,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1393575708",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.758525,
+       28.6088053
+      ],
+      [
+       115.7585233,
+       28.6086051
+      ],
+      [
+       115.7593454,
+       28.6085998
+      ],
+      [
+       115.7593471,
+       28.6088001
+      ],
+      [
+       115.758525,
+       28.6088053
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1393575708",
+    "name": "学11栋",
+    "osm_tags": {
+     "building": "school",
+     "name": "学11栋"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "in_nanchang_medical_college": true,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1393575709",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7585269,
+       28.6083224
+      ],
+      [
+       115.7585252,
+       28.6081222
+      ],
+      [
+       115.7593473,
+       28.6081169
+      ],
+      [
+       115.759349,
+       28.6083172
+      ],
+      [
+       115.7585269,
+       28.6083224
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1393575709",
+    "name": "学12栋",
+    "osm_tags": {
+     "building": "school",
+     "name": "学12栋"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "in_nanchang_medical_college": true,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1393575710",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7573444,
+       28.6092781
+      ],
+      [
+       115.7573427,
+       28.6090778
+      ],
+      [
+       115.7581648,
+       28.6090725
+      ],
+      [
+       115.7581665,
+       28.6092729
+      ],
+      [
+       115.7573444,
+       28.6092781
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1393575710",
+    "name": "学7栋",
+    "osm_tags": {
+     "building": "school",
+     "name": "学7栋"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "in_nanchang_medical_college": true,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1393575711",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7573444,
+       28.6087969
+      ],
+      [
+       115.7573427,
+       28.6085966
+      ],
+      [
+       115.7581648,
+       28.6085913
+      ],
+      [
+       115.7581665,
+       28.6087917
+      ],
+      [
+       115.7573444,
+       28.6087969
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1393575711",
+    "name": "学8栋",
+    "osm_tags": {
+     "building": "school",
+     "name": "学8栋"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "in_nanchang_medical_college": true,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1393575712",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7573463,
+       28.608314
+      ],
+      [
+       115.7573447,
+       28.6081138
+      ],
+      [
+       115.7581668,
+       28.6081085
+      ],
+      [
+       115.7581684,
+       28.6083088
+      ],
+      [
+       115.7573463,
+       28.608314
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1393575712",
+    "name": "学9栋",
+    "osm_tags": {
+     "building": "school",
+     "name": "学9栋"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "in_nanchang_medical_college": true,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "way/1586142715",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       115.7529883,
+       28.6091186
+      ],
+      [
+       115.7529951,
+       28.6087384
+      ],
+      [
+       115.7536663,
+       28.6087478
+      ],
+      [
+       115.7536595,
+       28.6091279
+      ],
+      [
+       115.7529883,
+       28.6091186
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "osm_id": "way/1586142715",
+    "name": "学生活动中心",
+    "osm_tags": {
+     "building": "school",
+     "name": "学生活动中心"
+    },
+    "location_class": "nanchang_medical_college_campus",
+    "in_nanchang_medical_college": true,
+    "in_demo_campus_boundary": false,
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL-1.0",
+    "attribution": "© OpenStreetMap contributors",
+    "osm_timestamp": "2026-12-19T16:08:46Z"
+   }
+  }
+ ]
+}
