@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
 import { createProceduralRoadModel, createPolylineRoadModel } from './proceduralRoadGenerator.js'
+import { createReferenceSceneFeatureModel } from '../world/campus/referenceSceneFeatureProceduralSource.js'
 import { batchStaticModel } from './staticModelBatcher.js'
 import { collectModelSupportSurfaces } from '../engine/modelSpatialRuntime.js'
 
@@ -92,6 +93,43 @@ describe('procedural road support surfaces', () => {
     const surfaces = collectModelSupportSurfaces(road, 'legacy-polyline-road')
 
     expect(deck.userData.walkable).toBe(true)
+    expect(surfaces.flatMap(item => item.meshes)).toContain(deck)
+  })
+
+  it('registers the actual deck generated for a reference-campus GeoJSON road', () => {
+    const road = createReferenceSceneFeatureModel({
+      kind: 'road',
+      featureId: 'reference-road-1',
+      name: '参考校园道路',
+      widthM: 8,
+      objectType: 'asphalt-road',
+      samples: [{ x: -10, z: 0 }, { x: 10, z: 0 }],
+      controlPoints: [{ x: -10, z: 0 }, { x: 10, z: 0 }],
+      footprint: [{ x: -10, z: -4 }, { x: 10, z: -4 }, { x: 10, z: 4 }, { x: -10, z: 4 }],
+    })
+    const deck = road.getObjectByName('道路路面')
+    const surfaces = collectModelSupportSurfaces(road, 'reference-road-1')
+
+    expect(deck.userData).toMatchObject({ supportsStanding: true, walkable: true })
+    expect(surfaces.flatMap(item => item.meshes)).toContain(deck)
+  })
+
+  it('recovers the support deck on an AI replacement using the stable road-surface part ID', () => {
+    const road = new THREE.Group()
+    road.userData.referenceSceneFeatureKind = 'road'
+    const surfacePart = new THREE.Group()
+    surfacePart.userData.componentId = 'road-surface'
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(8, 0.12, 20), new THREE.MeshBasicMaterial())
+    surfacePart.add(deck)
+    road.add(surfacePart)
+
+    const surfaces = collectModelSupportSurfaces(road, 'ai-reference-road')
+
+    expect(deck.userData).toMatchObject({
+      supportsStanding: true,
+      walkable: true,
+      supportSurfaceId: 'reference-road:surface',
+    })
     expect(surfaces.flatMap(item => item.meshes)).toContain(deck)
   })
 
