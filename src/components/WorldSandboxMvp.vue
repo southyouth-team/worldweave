@@ -5041,8 +5041,6 @@ onBeforeUnmount(() => {
         @delete="deleteSelected"
       />
     </div>
-
-    </div>
     <button type="button" class="world-mvp__sidebar-toggle world-mvp__sidebar-toggle--right" :aria-label="rightSidebarOpen ? '收起属性检查器' : '展开属性检查器'" :aria-expanded="rightSidebarOpen" @click="rightSidebarOpen = !rightSidebarOpen">{{ rightSidebarOpen ? '›' : '‹' }}</button>
 
     <button type="button" class="world-mvp__env-pill" :class="{ active: sceneDrawerOpen }" @click="toggleSceneDrawer">
@@ -5846,7 +5844,7 @@ onBeforeUnmount(() => {
 /* Collapsible side panels and adaptive viewport. */
 .world-mvp { --ws-left-panel-width: 300px; --ws-right-panel-width: 332px; }
 .world-mvp__viewport { inset: 64px var(--ws-right-panel-width) 30px var(--ws-left-panel-width) !important; transition: inset 220ms ease; }
-.world-mvp__sidebar, .world-mvp__inspector { transition: transform 220ms ease; }
+.world-mvp__sidebar, .world-mvp__inspector { transition: transform 220ms ease; overflow: hidden; }
 .world-mvp__sidebar { width: var(--ws-left-panel-width); }
 .world-mvp__inspector { width: var(--ws-right-panel-width); }
 .world-mvp__context { left: var(--ws-left-panel-width); right: var(--ws-right-panel-width); transition: left 220ms ease, right 220ms ease; }
