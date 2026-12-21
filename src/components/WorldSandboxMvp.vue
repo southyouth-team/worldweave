@@ -91,6 +91,7 @@ const sceneDrawerOpen = ref(false)
 const sceneDrawerTab = ref('environment')
 const aiTasksOpen = ref(false)
 const globalAssistantOpen = ref(false)
+const globalAssistantMinimized = ref(false)
 const leftSidebarOpen = ref(true)
 const rightSidebarOpen = ref(true)
 const globalAssistantHistory = ref([])
@@ -781,6 +782,15 @@ function toggleGlobalAssistant() {
   aiTasksOpen.value = false
   collabPanelOpen.value = false
   globalAssistantOpen.value = !globalAssistantOpen.value
+  if (globalAssistantOpen.value) globalAssistantMinimized.value = false
+}
+function minimizeGlobalAssistant() {
+  if (!isAdmin.value) return
+  globalAssistantMinimized.value = true
+}
+function restoreGlobalAssistant() {
+  if (!isAdmin.value) return
+  globalAssistantMinimized.value = false
 }
 function applyGlobalAssistantPlan(plan) {
   if (!isAdmin.value || globalAssistantExecution.value.busy || !engine) return
@@ -5409,10 +5419,23 @@ onBeforeUnmount(() => {
       :scene-summary="globalAssistantSceneSummary"
       :execution="globalAssistantExecution"
       :can-undo="globalAssistantHistory.length > 0"
-      @close="globalAssistantOpen = false"
+      :minimized="globalAssistantMinimized"
+      @close="globalAssistantOpen = false; globalAssistantMinimized = false"
+      @minimize="minimizeGlobalAssistant"
       @execute="applyGlobalAssistantPlan"
       @undo="undoGlobalAssistantBatch"
     />
+    <button
+      v-if="isAdmin && globalAssistantOpen && globalAssistantMinimized"
+      type="button"
+      class="world-mvp__global-ai-fab"
+      aria-label="展开全局 AI 管理助手"
+      title="展开全局 AI 管理助手"
+      @click="restoreGlobalAssistant"
+    >
+      <span class="world-mvp__global-ai-fab-icon">AI</span>
+      <span>全局助手</span>
+    </button>
 
     <AiOptimizeDialog
       :open="aiOptimizeDialogOpen"
@@ -5861,5 +5884,39 @@ onBeforeUnmount(() => {
 @media (max-width: 1080px) { .world-mvp { --ws-left-panel-width: 238px; --ws-right-panel-width: 286px; } }
 @media (max-width: 860px) { .world-mvp { --ws-left-panel-width: 220px; --ws-right-panel-width: 250px; } .world-mvp__sidebar-toggle { width: 22px; height: 56px; } }
 @media (prefers-reduced-motion: reduce) { .world-mvp__viewport, .world-mvp__sidebar, .world-mvp__inspector, .world-mvp__context, .world-mvp__env-pill, .world-mvp__drawer, .world-mvp__sidebar-toggle { transition: none; } }
+
+/* AI assistant collapses into a persistent floating launcher without unmounting its conversation. */
+.world-mvp__global-ai-fab {
+  position: absolute;
+  z-index: 43;
+  right: 20px;
+  bottom: 48px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 48px;
+  padding: 0 16px 0 8px;
+  border: 1px solid rgba(53, 201, 155, .55);
+  border-radius: 999px;
+  color: #eaf8f0;
+  background: #123d30;
+  box-shadow: 0 10px 30px rgba(4, 22, 15, .28);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+}
+.world-mvp__global-ai-fab:hover { background: #1d624a; transform: translateY(-1px); }
+.world-mvp__global-ai-fab-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: #073b2e;
+  background: #7ff0c8;
+  font-size: 11px;
+  font-weight: 900;
+}
 </style>
 
