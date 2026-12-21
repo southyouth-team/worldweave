@@ -28,7 +28,7 @@ function append(role, text) {
 
 async function submit() {
   const message = draft.value.trim()
-  if (!message || sending.value) return
+  if (!message || sending.value || props.execution.busy) return
   draft.value = ''
   error.value = ''
   plan.value = null
@@ -59,7 +59,9 @@ async function submit() {
 
 function execute() {
   if (!plan.value?.operations?.length || props.execution.busy) return
-  emit('execute', plan.value)
+  const confirmedPlan = plan.value
+  plan.value = null
+  emit('execute', confirmedPlan)
 }
 </script>
 
@@ -131,7 +133,7 @@ function execute() {
         placeholder="例如：检查所有道路模型的碰撞支撑面，找出缺失项并生成修复计划…"
         @keydown.ctrl.enter.prevent="submit"
       ></textarea>
-      <button type="button" :disabled="sending || !draft.trim()" @click="submit">{{ sending ? '分析中…' : '发送' }}</button>
+      <button type="button" :disabled="sending || execution.busy || !draft.trim()" @click="submit">{{ sending ? '分析中…' : '发送' }}</button>
     </div>
     <p class="global-scene-assistant__footnote">AI 可读取校园底景要素分类统计与当前工作区模型清单；批量修改仅作用于已加载且具备程序化源码的模型。只读底景和静态素材不会被自动改写；修改完成后请检查并手动保存。</p>
   </aside>
