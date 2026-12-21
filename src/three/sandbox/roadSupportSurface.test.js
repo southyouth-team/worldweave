@@ -29,6 +29,27 @@ describe('procedural road support surfaces', () => {
     ])
   })
 
+  it('restores support metadata for previously saved procedural roads', () => {
+    const road = createProceduralRoadModel(THREE, {
+      objectType: 'asphalt-road',
+      length: 12,
+      width: 4,
+    })
+    const deck = road.getObjectByName('asphalt-surface')
+    delete deck.userData.supportsStanding
+    delete deck.userData.walkable
+    delete deck.userData.supportSurfaceId
+
+    const surfaces = collectModelSupportSurfaces(road, 'legacy-road')
+
+    expect(deck.userData).toMatchObject({
+      supportsStanding: true,
+      walkable: true,
+      supportSurfaceId: 'procedural-road:surface',
+    })
+    expect(surfaces.flatMap(item => item.meshes)).toContain(deck)
+  })
+
   it('keeps the support deck attached when decorative meshes are statically batched', () => {
     const road = createProceduralRoadModel(THREE, {
       objectType: 'asphalt-road',
