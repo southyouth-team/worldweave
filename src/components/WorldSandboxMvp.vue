@@ -25,6 +25,7 @@ import SceneDrawer from './sandbox/SceneDrawer.vue'
 import AiOptimizeDialog from './sandbox/AiOptimizeDialog.vue'
 import AiTasksDock from './sandbox/AiTasksDock.vue'
 import AiResultReview from './sandbox/AiResultReview.vue'
+import GlobalSceneAssistant from './sandbox/GlobalSceneAssistant.vue'
 import {
   aiTaskModeLabel,
   buildSceneResourceItems,
@@ -89,6 +90,9 @@ const userMenuOpen = ref(false)
 const sceneDrawerOpen = ref(false)
 const sceneDrawerTab = ref('environment')
 const aiTasksOpen = ref(false)
+const globalAssistantOpen = ref(false)
+const globalAssistantHistory = ref([])
+const globalAssistantExecution = ref({ busy: false, status: '', results: [] })
 
 // ---- AI 优化后台任务队列（不占全屏工作台、可取消、可排队） ----
 const AI_TASK_MAX_CONCURRENT = 1
@@ -193,6 +197,28 @@ const sceneResourceItems = computed(() => buildSceneResourceItems(
   id => engine?.getSandboxModel?.(id) || null,
   referenceFeatureInfoIndex,
 ))
+const globalAssistantObjects = computed(() => {
+  const categories = new Map(sceneResourceItems.value.map(item => [String(item.id), item]))
+  return objects.value.map(entry => {
+    const id = String(entry?.id || '')
+    const model = id ? engine?.getSandboxModel?.(id) : null
+    const data = model?.userData || {}
+    const item = categories.get(id) || {}
+    const source = typeof data.proceduralModelSource === 'string' ? data.proceduralModelSource : ''
+    return {
+      id,
+      name: String(entry?.name || model?.name || id),
+      category: item.category || 'custom',
+      typeLabel: item.typeLabel || '模型',
+      featureId: String(data.referenceFeatureId || ''),
+      objectType: String(data.proceduralModelConfig?.objectType || item.typeLabel || '独立 3D 模型'),
+      editable: Boolean(model && source),
+      procedural: Boolean(source),
+      position: model ? { x: model.position.x, y: model.position.y, z: model.position.z } : null,
+      hasSpatialCapabilities: Boolean(data.proceduralModelCapabilityManifest?.capabilities?.spatial),
+    }
+  })
+})
 const environmentPillLabel = computed(() => formatEnvironmentPillLabel(time.value, timeEnabled.value))
 
 function compactNumber(value) {
@@ -716,6 +742,168 @@ function toggleAiTasksPanel() {
     collabPanelOpen.value = false
   }
   aiTasksOpen.value = next
+}
+function toggleGlobalAssistant() {
+  if (!isAdmin.value) return
+  userMenuOpen.value = false
+  sceneDrawerOpen.value = false
+  aiTasksOpen.value = false
+  collabPanelOpen.value = false
+  globalAssistantOpen.value = !globalAssistantOpen.value
+}
+function applyGlobalAssistantPlan(plan) {
+  if (!isAdmin.value || globalAssistantExecution.value.busy || !engine) return
+  const operations = Array.isArray(plan?.operations) ? plan.operations.slice(0, 20) : []
+  if (!operations.length) return
+  void runGlobalAssistantOperations(operations)
+}
+async function runGlobalAssistantOperations(operations) {
+  globalAssistantExecution.value = { busy: true, status: '正在按计划逐个生成并校验候选模型…', results: [] }
+  const snapshots = []
+  const results = []
+  for (const operation of operations) {
+    const targetId = String(operation?.targetId || '')
+    const current = engine?.getSandboxModel?.(targetId)
+    const userData = current?.userData || {}
+    const source = typeof userData.proceduralModelSource === 'string' ? userData.proceduralModelSource : ''
+    const targetName = current?.name || operation?.targetName || targetId
+    if (!current || !source || !targetId || typeof operation?.instruction !== 'string' || !operation.instruction.trim()) {
+      results.push({ targetId, targetName, success: false, error: '目标已不存在或不具备可编辑程序化源码' })
+      continue
+    }
+    const snapshot = {
+      id: targetId,
+      name: current.name,
+      userData: clonePlainData(userData, {}),
+      position: { x: current.position.x, y: current.position.y, z: current.position.z },
+      quaternion: { x: current.quaternion.x, y: current.quaternion.y, z: current.quaternion.z, w: current.quaternion.w },
+      scale: { x: current.scale.x, y: current.scale.y, z: current.scale.z },
+    }
+    try {
+      const values = { ...(userData.proceduralModelParameterValues || {}) }
+      const result = await requestProceduralModification({
+        source,
+        instruction: operation.instruction,
+        objectType: userData.proceduralModelConfig?.objectType || '独立 3D 模型',
+        parameters: userData.proceduralModelParameters || [],
+        parameterValues: values,
+        parts: userData.proceduralModelParts || [],
+        environmentBindings: userData.proceduralModelEnvironmentBindings || [],
+        modelCapabilityManifest: userData.proceduralModelCapabilityManifest || null,
+      })
+      const previousControl = userData.proceduralModelCapabilityControlDocument || null
+      let replacement = await executeProceduralModel(result.generatedCode, {
+        timeoutMs: 60000,
+        parameters: values,
+        capabilityControlDocument: previousControl,
+      })
+      const moduleDefinitions = Array.isArray(replacement.userData?.proceduralModelParameters) ? replacement.userData.proceduralModelParameters : []
+      const manifest = result.modelCapabilityManifest && typeof result.modelCapabilityManifest === 'object'
+        ? result.modelCapabilityManifest
+        : (replacement.userData?.proceduralModelCapabilityManifest || userData.proceduralModelCapabilityManifest || null)
+      const definitions = Array.isArray(manifest?.parameters)
+        ? manifest.parameters
+        : (Array.isArray(result.parameters) ? result.parameters : moduleDefinitions)
+      const parts = resolveProceduralModelParts({
+        moduleParts: replacement.userData?.proceduralModelParts || [],
+        modulePartsSource: replacement.userData?.proceduralModelPartsSource,
+        responseParts: result.parts,
+        currentParts: userData.proceduralModelParts || [],
+      })
+      const environmentBindings = Array.isArray(manifest?.capabilities?.environmentBindings)
+        ? manifest.capabilities.environmentBindings
+        : (Array.isArray(result.environmentBindings) ? result.environmentBindings : (userData.proceduralModelEnvironmentBindings || []))
+      const resolvedValues = modelParameterDefaults(definitions, values)
+      replacement.userData = {
+        ...userData,
+        ...(replacement.userData || {}),
+        sandboxModelId: targetId,
+        proceduralModelSource: result.generatedCode,
+        proceduralModelParameters: definitions,
+        proceduralModelParts: parts,
+        proceduralModelEnvironmentBindings: environmentBindings,
+        proceduralModelCapabilityManifest: manifest || {
+          version: 1,
+          parameters: definitions,
+          capabilities: environmentBindings.length ? { environmentBindings } : {},
+        },
+        proceduralModelCapabilityControlDocument: replacement.userData?.proceduralModelCapabilityControlDocument
+          || createCapabilityControlDocument({ manifest, previousDocument: previousControl }),
+        proceduralModelParameterValues: resolvedValues,
+        proceduralModelConfig: { ...(userData.proceduralModelConfig || {}), updatedAt: new Date().toISOString() },
+        proceduralModelChatHistory: [
+          ...(Array.isArray(userData.proceduralModelChatHistory) ? userData.proceduralModelChatHistory : []),
+          { id: 'global-' + Date.now() + '-user', role: 'user', text: operation.instruction, at: new Date().toISOString() },
+          { id: 'global-' + Date.now() + '-assistant', role: 'assistant', text: result.changeSummary || '全局 AI 已完成模型修改', at: new Date().toISOString() },
+        ],
+      }
+      replacement.name = current.name
+      replacement.position.set(snapshot.position.x, snapshot.position.y, snapshot.position.z)
+      replacement.quaternion.set(snapshot.quaternion.x, snapshot.quaternion.y, snapshot.quaternion.z, snapshot.quaternion.w)
+      replacement.scale.set(snapshot.scale.x, snapshot.scale.y, snapshot.scale.z)
+      replacement.updateMatrixWorld(true)
+      if (!engine.replaceSandboxModel(targetId, replacement, { name: current.name })) {
+        throw new Error('引擎拒绝替换目标模型，原模型保持不变')
+      }
+      objectsById.set(targetId, replacement)
+      snapshots.push(snapshot)
+      results.push({ targetId, targetName, success: true })
+    } catch (error) {
+      results.push({ targetId, targetName, success: false, error: error?.message || '模型修改失败' })
+    }
+  }
+  if (snapshots.length) {
+    globalAssistantHistory.value.push({ id: 'global-batch-' + Date.now(), snapshots })
+    if (globalAssistantHistory.value.length > 10) globalAssistantHistory.value.shift()
+    syncObjects()
+    saveStatus.value = '全局 AI 修改待保存'
+  }
+  const succeeded = results.filter(item => item.success).length
+  const failed = results.length - succeeded
+  globalAssistantExecution.value = {
+    busy: false,
+    status: '批量执行完成：成功 ' + succeeded + ' 项，失败 ' + failed + ' 项。源码已通过隔离构建；未执行逐模型截图视觉复核，请检查后保存。',
+    results,
+  }
+  message.value = '全局 AI 批量修改完成：成功 ' + succeeded + ' 项，失败 ' + failed + ' 项；请检查场景并保存。'
+}
+async function undoGlobalAssistantBatch() {
+  if (!isAdmin.value || globalAssistantExecution.value.busy || !globalAssistantHistory.value.length || !engine) return
+  const batch = globalAssistantHistory.value.pop()
+  globalAssistantExecution.value = { busy: true, status: '正在恢复最近一次批量修改前的模型版本…', results: [] }
+  const results = []
+  for (const snapshot of [...batch.snapshots].reverse()) {
+    try {
+      const current = engine.getSandboxModel(snapshot.id)
+      if (!current) throw new Error('目标模型已不存在')
+      const data = snapshot.userData || {}
+      const source = String(data.proceduralModelSource || '')
+      if (!source) throw new Error('历史版本缺少程序化源码')
+      const restored = await executeProceduralModel(source, {
+        timeoutMs: 60000,
+        parameters: data.proceduralModelParameterValues || {},
+        capabilityControlDocument: data.proceduralModelCapabilityControlDocument || null,
+      })
+      restored.userData = clonePlainData(data, {})
+      restored.name = snapshot.name
+      restored.position.set(snapshot.position.x, snapshot.position.y, snapshot.position.z)
+      restored.quaternion.set(snapshot.quaternion.x, snapshot.quaternion.y, snapshot.quaternion.z, snapshot.quaternion.w)
+      restored.scale.set(snapshot.scale.x, snapshot.scale.y, snapshot.scale.z)
+      restored.updateMatrixWorld(true)
+      if (!engine.replaceSandboxModel(snapshot.id, restored, { name: snapshot.name })) throw new Error('引擎拒绝恢复历史模型')
+      objectsById.set(snapshot.id, restored)
+      results.push({ targetId: snapshot.id, targetName: snapshot.name, success: true })
+    } catch (error) {
+      results.push({ targetId: snapshot.id, targetName: snapshot.name, success: false, error: error?.message || '恢复失败' })
+    }
+  }
+  syncObjects()
+  saveStatus.value = '批量修改已撤销，待保存'
+  globalAssistantExecution.value = {
+    busy: false,
+    status: '撤销完成：成功恢复 ' + results.filter(item => item.success).length + ' 项，失败 ' + results.filter(item => !item.success).length + ' 项。请保存场景。',
+    results,
+  }
 }
 function toggleSceneDrawer() {
   userMenuOpen.value = false
@@ -4591,6 +4779,9 @@ onMounted(async () => {
   disposed = false
   // 确保拿到当前会话用户；未登录时由 App.vue 路由守卫跳转登录页。
   if (!currentUser.value) await loadCurrentUser()
+  if (isAdmin.value && new URLSearchParams(window.location.search).get('assistant') === 'global') {
+    globalAssistantOpen.value = true
+  }
   loadMyPublishRequests()
   window.addEventListener('keydown', onSandboxHotkey)
   try {
@@ -4742,6 +4933,7 @@ onBeforeUnmount(() => {
           <span>AI 任务</span>
           <b v-if="aiTasksActiveCount" class="world-mvp__badge">{{ aiTasksActiveCount }}</b>
         </button>
+        <button v-if="isAdmin" type="button" class="world-mvp__header-btn world-mvp__global-ai-button" :class="{ active: globalAssistantOpen }" @click="toggleGlobalAssistant">全局 AI</button>
         <span class="world-mvp__save-pill" :class="saveStatusClass" :title="saveStatus">{{ saveStatus }}</span>
         <button type="button" class="world-mvp__header-btn" @click="openPublishDialog">发布</button>
         <button type="button" class="world-mvp__save-button" :disabled="placement.active" @click="saveSandbox">保存</button>
@@ -5155,6 +5347,16 @@ onBeforeUnmount(() => {
       @retry="retryAiTask"
       @remove="removeFailedAiTask"
       @toggle-minimize="toggleAiTaskMinimize"
+    />
+
+    <GlobalSceneAssistant
+      v-if="isAdmin && globalAssistantOpen"
+      :scene-objects="globalAssistantObjects"
+      :execution="globalAssistantExecution"
+      :can-undo="globalAssistantHistory.length > 0"
+      @close="globalAssistantOpen = false"
+      @execute="applyGlobalAssistantPlan"
+      @undo="undoGlobalAssistantBatch"
     />
 
     <AiOptimizeDialog
@@ -5581,5 +5783,7 @@ onBeforeUnmount(() => {
 @media (prefers-reduced-motion: reduce) {
   .world-mvp__header-spinner, .world-mvp__collab-dot { animation: none; }
 }
+.world-mvp__global-ai-button { border-color: rgba(92, 190, 148, 0.55); color: #d7f3e4; background: rgba(25, 104, 75, 0.42); }
+.world-mvp__global-ai-button.active { color: #073b2e; background: #bce8d0; }
 </style>
 
