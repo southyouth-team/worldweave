@@ -1000,4 +1000,14 @@ async function doLogout() {
   .preview-detail-body { grid-template-columns: 1fr; }
   .preview-detail-card { border-radius: 16px; }
 }
+@media (max-width: 900px) {
+  .admin-nav { flex-wrap: wrap; overflow-x: visible; }
+  .admin-nav button,
+  .admin-nav a { min-height: 40px; }
+  .btn { min-height: 40px; }
+  .admin-sidebar { padding-top: calc(14px + env(safe-area-inset-top)); }
+  .admin-main { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+  .preview-close { width: 40px; height: 40px; }
+  .admin-tabs button { min-height: 36px; }
+}
 </style>

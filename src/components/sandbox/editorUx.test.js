@@ -10,6 +10,7 @@ import {
   getAiTaskStageSteps,
   groupResourceItems,
   resolveRefineInstruction,
+  toggleSandboxSidebar,
 } from './editorUx.js'
 
 describe('编辑台场景资源归类', () => {
@@ -133,5 +134,19 @@ describe('全局场景助手清单筛选与分批', () => {
     expect(batches.map(batch => batch.length)).toEqual([60, 60, 17]);
     expect(buildSceneAssistantBatches([], 60)).toEqual([[]]);
     expect(buildSceneAssistantBatches(objects, 1000)).toHaveLength(1);
+  });
+});
+
+describe('编辑台侧栏抽屉切换', () => {
+  it('桌面端左右侧栏可独立展开/收起', () => {
+    expect(toggleSandboxSidebar({ leftOpen: true, rightOpen: true }, 'left', false)).toEqual({ leftOpen: false, rightOpen: true });
+    expect(toggleSandboxSidebar({ leftOpen: false, rightOpen: true }, 'left', false)).toEqual({ leftOpen: true, rightOpen: true });
+    expect(toggleSandboxSidebar({ leftOpen: true, rightOpen: true }, 'right', false)).toEqual({ leftOpen: true, rightOpen: false });
+  });
+
+  it('窄屏抽屉模式展开一侧时自动收起另一侧', () => {
+    expect(toggleSandboxSidebar({ leftOpen: false, rightOpen: false }, 'left', true)).toEqual({ leftOpen: true, rightOpen: false });
+    expect(toggleSandboxSidebar({ leftOpen: true, rightOpen: false }, 'right', true)).toEqual({ leftOpen: false, rightOpen: true });
+    expect(toggleSandboxSidebar({ leftOpen: true, rightOpen: false }, 'left', true)).toEqual({ leftOpen: false, rightOpen: false });
   });
 });

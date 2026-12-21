@@ -91,7 +91,8 @@ async function submit() {
   display: grid;
   place-items: center;
   overflow-y: auto;
-  padding: 24px 16px;
+  padding: calc(24px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  -webkit-overflow-scrolling: touch;
   color: #0f2e26;
   background:
     radial-gradient(1000px 520px at 10% 0%, rgba(255, 255, 255, 0.92), transparent 60%),
@@ -147,4 +148,11 @@ async function submit() {
 .auth-primary:focus-visible { outline: 2px solid #0f2e26; outline-offset: 2px; }
 .auth-links { display: flex; justify-content: space-between; margin-top: 16px; }
 .auth-links a { color: #0f7a5c; font-size: 11px; text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 760px) {
+  .auth-card { padding: 22px 18px; border-radius: 20px; }
+  .auth-field input, .auth-field textarea { min-height: 44px; font-size: 16px; }
+  .auth-primary { min-height: 44px; }
+  .auth-links a { display: inline-flex; align-items: center; min-height: 36px; }
+  .auth-links--stack .auth-primary { min-height: 44px; }
+}
 </style>

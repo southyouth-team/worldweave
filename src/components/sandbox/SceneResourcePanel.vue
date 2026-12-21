@@ -15,7 +15,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['select', 'add-model', 'update:activeTab'])
 
-const ROW_HEIGHT = 36
+const ROW_HEIGHT = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches ? 44 : 36
 const OVERSCAN = 6
 
 const tab = ref(props.activeTab === 'mine' ? 'mine' : 'reference')
@@ -131,7 +131,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <aside class="sr" aria-label="场景资源">
+  <aside class="sr" aria-label="场景资源" :style="{ '--sr-row-h': ROW_HEIGHT + 'px' }">
     <header class="sr__head">
       <h1>场景资源</h1>
       <span class="sr__count" :title="`当前显示 ${filteredItems.length} / ${scopeCounts.all || 0} 个模型`">{{ scopeCounts.all || 0 }}</span>
@@ -275,7 +275,7 @@ onBeforeUnmount(() => {
 .sr__list::-webkit-scrollbar-thumb { background: var(--ws-pine-700, #1f4a3d); border-radius: 8px; }
 .sr__spacer { position: relative; }
 .sr__group,
-.sr__row { position: absolute; left: 4px; right: 4px; top: 0; height: 36px; box-sizing: border-box; display: flex; align-items: center; width: calc(100% - 8px); border: 0; border-radius: 8px; color: var(--ws-sage, #a9b8a6); background: transparent; cursor: pointer; font: inherit; text-align: left; }
+.sr__row { position: absolute; left: 4px; right: 4px; top: 0; height: var(--sr-row-h, 36px); box-sizing: border-box; display: flex; align-items: center; width: calc(100% - 8px); border: 0; border-radius: 8px; color: var(--ws-sage, #a9b8a6); background: transparent; cursor: pointer; font: inherit; text-align: left; }
 .sr__group { gap: 6px; padding: 0 8px; font-size: 12px; font-weight: 600; color: var(--ws-sage-dim, #7e9586); }
 .sr__group:hover { color: var(--ws-chalk, #f2efe3); }
 .sr__chevron { width: 7px; height: 7px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg) translate(-1px, -1px); transition: transform 0.15s; }
@@ -301,4 +301,11 @@ onBeforeUnmount(() => {
 .sr__foot { flex: none; padding-top: 10px; }
 .sr__add { width: 100%; height: 38px; border: 1px solid var(--ws-line-dark, rgba(242, 239, 227, 0.18)); border-radius: 10px; color: var(--ws-chalk, #f2efe3); background: rgba(255, 255, 255, 0.04); cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; transition: background 0.15s, border-color 0.15s; }
 .sr__add:hover { border-color: var(--ws-mint, #7ff0c8); color: var(--ws-mint, #7ff0c8); background: rgba(127, 240, 200, 0.08); }
+@media (pointer: coarse), (max-width: 900px) {
+  .sr__search input { height: 42px; font-size: 16px; }
+  .sr__search-clear { width: 36px; height: 36px; }
+  .sr__chips button { min-height: 34px; padding: 6px 10px; }
+  .sr__tabs button { min-height: 42px; }
+  .sr__add { height: 44px; }
+}
 </style>

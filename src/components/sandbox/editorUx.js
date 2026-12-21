@@ -315,6 +315,21 @@ export function filterSceneAssistantObjects(objects = [], message = '') {
   });
 }
 
+/**
+ * 计算编辑台左右侧栏切换后的开合状态。
+ * 窄屏（抽屉模式）下侧栏以浮层覆盖画布，同时只展开一侧，避免两侧抽屉互相遮挡。
+ */
+export function toggleSandboxSidebar(state = {}, side = 'left', compact = false) {
+  const leftOpen = Boolean(state?.leftOpen);
+  const rightOpen = Boolean(state?.rightOpen);
+  if (side === 'left') {
+    const next = !leftOpen;
+    return { leftOpen: next, rightOpen: next && compact ? false : rightOpen };
+  }
+  const next = !rightOpen;
+  return { leftOpen: next && compact ? false : leftOpen, rightOpen: next };
+}
+
 /** 将已筛选的场景对象切分为有界批次；空清单也保留一个批次用于解释查询结果。 */
 export function buildSceneAssistantBatches(objects = [], batchSize = 60) {
   const items = Array.isArray(objects) ? objects : [];

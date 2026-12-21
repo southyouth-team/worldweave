@@ -169,7 +169,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.atd { display: flex; flex-direction: column; max-height: min(70vh, 580px); overflow: hidden; border: 1px solid rgba(15, 42, 34, 0.12); border-radius: 16px; color: var(--ws-ink, #0f2a22); background: #fdfcf8; box-shadow: 0 22px 56px rgba(4, 18, 13, 0.3); font-family: 'Noto Sans SC', 'Microsoft YaHei', sans-serif; font-size: 13px; }
+.atd { display: flex; flex-direction: column; max-height: min(70dvh, 580px); overflow: hidden; border: 1px solid rgba(15, 42, 34, 0.12); border-radius: 16px; color: var(--ws-ink, #0f2a22); background: #fdfcf8; box-shadow: 0 22px 56px rgba(4, 18, 13, 0.3); font-family: 'Noto Sans SC', 'Microsoft YaHei', sans-serif; font-size: 13px; }
 .atd.collapsed { max-height: none; }
 .atd__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 13px 16px; border-bottom: 1px solid rgba(15, 42, 34, 0.1); }
 .atd.collapsed .atd__head { border-bottom: 0; }
@@ -218,4 +218,9 @@ onBeforeUnmount(() => {
 .atd__btn.danger:hover { background: #fff0ec; }
 .atd__error { margin: 0; padding: 8px 10px; border-radius: 8px; color: #8c2f20; background: #fff0ec; font-size: 12px; line-height: 1.55; overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) { .atd__spinner { animation: none; } }
+@media (pointer: coarse), (max-width: 600px) {
+  .atd__chevron, .atd__close { width: 40px; height: 40px; }
+  .atd__btn { min-height: 40px; }
+  .atd__steps { grid-template-columns: repeat(2, 1fr); row-gap: 4px; }
+}
 </style>

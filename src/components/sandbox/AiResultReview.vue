@@ -152,7 +152,7 @@ function onBackdropClick(event) {
 
 <style scoped>
 .arr { position: fixed; z-index: 62; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(4, 18, 13, 0.58); backdrop-filter: blur(3px); }
-.arr__card { width: min(1080px, 100%); max-height: calc(100vh - 40px); box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; border: 1px solid rgba(15, 42, 34, 0.1); border-radius: 18px; color: var(--ws-ink, #0f2a22); background: #fdfcf8; box-shadow: 0 28px 80px rgba(3, 16, 11, 0.38); font-family: 'Noto Sans SC', 'Microsoft YaHei', sans-serif; font-size: 13px; }
+.arr__card { width: min(1080px, 100%); max-height: calc(100dvh - 40px); box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; border: 1px solid rgba(15, 42, 34, 0.1); border-radius: 18px; color: var(--ws-ink, #0f2a22); background: #fdfcf8; box-shadow: 0 28px 80px rgba(3, 16, 11, 0.38); font-family: 'Noto Sans SC', 'Microsoft YaHei', sans-serif; font-size: 13px; }
 .arr__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 22px 14px; border-bottom: 1px solid rgba(15, 42, 34, 0.1); }
 .arr__head h2 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: 0.3px; }
 .arr__head p { margin: 4px 0 0; color: var(--ws-ink-soft, #4c665a); font-size: 13px; }

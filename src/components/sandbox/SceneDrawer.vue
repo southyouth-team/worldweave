@@ -191,7 +191,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 </template>
 
 <style scoped>
-.sd { display: flex; flex-direction: column; max-height: min(76vh, 640px); overflow: hidden; border: 1px solid rgba(15, 42, 34, 0.12); border-radius: 16px; color: var(--ws-ink, #0f2a22); background: #fdfcf8; box-shadow: 0 22px 56px rgba(4, 18, 13, 0.3); font-family: 'Noto Sans SC', 'Microsoft YaHei', sans-serif; font-size: 13px; }
+.sd { display: flex; flex-direction: column; max-height: min(76dvh, 640px); overflow: hidden; border: 1px solid rgba(15, 42, 34, 0.12); border-radius: 16px; color: var(--ws-ink, #0f2a22); background: #fdfcf8; box-shadow: 0 22px 56px rgba(4, 18, 13, 0.3); font-family: 'Noto Sans SC', 'Microsoft YaHei', sans-serif; font-size: 13px; }
 .sd__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px 0 14px; border-bottom: 1px solid rgba(15, 42, 34, 0.1); }
 .sd__tabs { display: flex; gap: 16px; }
 .sd__tabs button { position: relative; padding: 7px 2px 10px; border: 0; color: var(--ws-ink-dim, #6f8679); background: transparent; cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; }
@@ -235,4 +235,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 .sd__file input { width: 100%; box-sizing: border-box; padding: 6px; border: 1px solid rgba(15, 42, 34, 0.16); border-radius: 9px; color: var(--ws-ink-soft, #4c665a); background: #ffffff; font: inherit; font-size: 12px; }
 .sd__file input::file-selector-button { margin-right: 8px; padding: 4px 9px; border: 1px solid rgba(15, 42, 34, 0.16); border-radius: 7px; color: var(--ws-ink, #0f2a22); background: #f4f3ed; cursor: pointer; font: inherit; font-size: 12px; }
 .sd__note { margin: 0; color: var(--ws-ink-dim, #6f8679); font-size: 12px; line-height: 1.6; }
+@media (pointer: coarse), (max-width: 640px) {
+  .sd__close { width: 40px; height: 40px; }
+  .sd__tabs { gap: 12px; }
+  .sd__tabs button { min-height: 42px; padding: 8px 4px 10px; }
+  .sd__btn { min-height: 42px; }
+  .sd__field select, .sd__command input { min-height: 42px; font-size: 16px; }
+  .sd__toggle { min-height: 36px; }
+}
 </style>

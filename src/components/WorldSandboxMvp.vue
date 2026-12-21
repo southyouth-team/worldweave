@@ -38,6 +38,7 @@ import {
   formatClockParts,
   formatEnvironmentPillLabel,
   resolveRefineInstruction,
+  toggleSandboxSidebar,
 } from './sandbox/editorUx.js'
 import { buildCampusFeatureInfoIndex } from '../three/world/campus/campusFeatureInfo.js'
 import {
@@ -99,8 +100,10 @@ const sceneDrawerTab = ref('environment')
 const aiTasksOpen = ref(false)
 const globalAssistantOpen = ref(false)
 const globalAssistantMinimized = ref(false)
-const leftSidebarOpen = ref(true)
-const rightSidebarOpen = ref(true)
+const compactMediaQuery = typeof window !== 'undefined' ? window.matchMedia('(max-width: 900px)') : null
+const compactMode = ref(Boolean(compactMediaQuery?.matches))
+const leftSidebarOpen = ref(!compactMode.value)
+const rightSidebarOpen = ref(!compactMode.value)
 const globalAssistantHistory = ref([])
 const globalAssistantExecution = ref({ busy: false, status: '', results: [], canRetry: false })
 const globalAssistantFailedOperations = ref([])
@@ -736,6 +739,7 @@ function focusSelectedModelIfSupported(id) {
 }
 function handleResourceSelect(item) {
   if (!item) return
+  if (compactMode.value) leftSidebarOpen.value = false
   if (managementMode.value === 'chunks') setManagementMode('sandbox')
   if (item.id) {
     const selectedOk = engine?.selectSandboxModel?.(item.id)
@@ -780,6 +784,7 @@ function toggleAiTasksPanel() {
   if (next) {
     sceneDrawerOpen.value = false
     collabPanelOpen.value = false
+    closeCompactSidebars()
   }
   aiTasksOpen.value = next
 }
@@ -790,7 +795,10 @@ function toggleGlobalAssistant() {
   aiTasksOpen.value = false
   collabPanelOpen.value = false
   globalAssistantOpen.value = !globalAssistantOpen.value
-  if (globalAssistantOpen.value) globalAssistantMinimized.value = false
+  if (globalAssistantOpen.value) {
+    globalAssistantMinimized.value = false
+    closeCompactSidebars()
+  }
 }
 function minimizeGlobalAssistant() {
   if (!isAdmin.value) return
@@ -908,12 +916,42 @@ async function undoGlobalAssistantBatch() {
     canRetry: false,
   }
 }
+function closeCompactSidebars() {
+  if (!compactMode.value) return
+  leftSidebarOpen.value = false
+  rightSidebarOpen.value = false
+}
+function toggleLeftSidebar() {
+  const next = toggleSandboxSidebar({ leftOpen: leftSidebarOpen.value, rightOpen: rightSidebarOpen.value }, 'left', compactMode.value)
+  leftSidebarOpen.value = next.leftOpen
+  rightSidebarOpen.value = next.rightOpen
+}
+function toggleRightSidebar() {
+  const next = toggleSandboxSidebar({ leftOpen: leftSidebarOpen.value, rightOpen: rightSidebarOpen.value }, 'right', compactMode.value)
+  leftSidebarOpen.value = next.leftOpen
+  rightSidebarOpen.value = next.rightOpen
+}
+function syncCompactMode(event) {
+  const next = event?.matches ?? Boolean(compactMediaQuery?.matches)
+  if (next === compactMode.value) return
+  compactMode.value = next
+  if (next) {
+    leftSidebarOpen.value = false
+    rightSidebarOpen.value = false
+  }
+}
+function toggleUserMenu() {
+  userMenuOpen.value = !userMenuOpen.value
+  collabPanelOpen.value = false
+  if (userMenuOpen.value) closeCompactSidebars()
+}
 function toggleSceneDrawer() {
   userMenuOpen.value = false
   const next = !sceneDrawerOpen.value
   if (next) {
     aiTasksOpen.value = false
     collabPanelOpen.value = false
+    closeCompactSidebars()
   }
   sceneDrawerOpen.value = next
 }
@@ -923,6 +961,7 @@ function toggleCollabPanel() {
   if (next) {
     sceneDrawerOpen.value = false
     aiTasksOpen.value = false
+    closeCompactSidebars()
   }
   collabPanelOpen.value = next
 }
@@ -930,6 +969,7 @@ function openAddModelPanel(tab = '') {
   if (tab) addModelTab.value = tab
   addModelOpen.value = true
   userMenuOpen.value = false
+  closeCompactSidebars()
 }
 function openChunkManagerFromDrawer() {
   sceneDrawerOpen.value = false
@@ -4890,6 +4930,8 @@ onMounted(async () => {
   }
   loadMyPublishRequests()
   window.addEventListener('keydown', onSandboxHotkey)
+  if (compactMediaQuery?.addEventListener) compactMediaQuery.addEventListener('change', syncCompactMode)
+  else compactMediaQuery?.addListener?.(syncCompactMode)
   try {
     // 编辑台打开时先异步加载参考底景数据（来自后端接口；失败/空数据自动降级到仓库内置示例），
     // 再构建只读要素信息索引与初始化引擎。
@@ -4974,6 +5016,8 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   disposed = true
   window.removeEventListener('keydown', onSandboxHotkey)
+  if (compactMediaQuery?.removeEventListener) compactMediaQuery.removeEventListener('change', syncCompactMode)
+  else compactMediaQuery?.removeListener?.(syncCompactMode)
   handleCollabBeforeUnload()
   stopCollabTimers()
   if (physicsDiagnosticsTimer !== null) window.clearInterval(physicsDiagnosticsTimer)
@@ -5062,7 +5106,7 @@ onBeforeUnmount(() => {
           <b v-if="collabOnline.length" class="world-mvp__badge">{{ collabOnline.length }}</b>
         </button>
         <div class="world-mvp__user-menu" @click.stop>
-          <button type="button" class="world-mvp__avatar" aria-label="账号菜单" :aria-expanded="userMenuOpen" @click="userMenuOpen = !userMenuOpen; collabPanelOpen = false">{{ userInitial }}</button>
+          <button type="button" class="world-mvp__avatar" aria-label="账号菜单" :aria-expanded="userMenuOpen" @click="toggleUserMenu">{{ userInitial }}</button>
           <div v-if="userMenuOpen" class="world-mvp__user-dropdown" role="menu">
             <div class="world-mvp__user-name">{{ currentUser ? (currentUser.displayName || currentUser.username) : '访客' }}</div>
             <a v-if="isAdmin" href="/admin?view=settings" role="menuitem" @click="userMenuOpen = false">站点设置</a>
@@ -5074,6 +5118,13 @@ onBeforeUnmount(() => {
       </div>
     </header>
 
+    <button
+      v-if="compactMode && (leftSidebarOpen || rightSidebarOpen)"
+      type="button"
+      class="world-mvp__drawer-backdrop"
+      aria-label="关闭侧栏"
+      @click="closeCompactSidebars"
+    ></button>
     <div class="world-mvp__sidebar">
       <SceneResourcePanel
         :items="sceneResourceItems"
@@ -5085,7 +5136,7 @@ onBeforeUnmount(() => {
       />
     </div>
 
-    <button type="button" class="world-mvp__sidebar-toggle world-mvp__sidebar-toggle--left" :aria-label="leftSidebarOpen ? '收起场景资源栏' : '展开场景资源栏'" :aria-expanded="leftSidebarOpen" @click="leftSidebarOpen = !leftSidebarOpen">{{ leftSidebarOpen ? '‹' : '›' }}</button>
+    <button type="button" class="world-mvp__sidebar-toggle world-mvp__sidebar-toggle--left" :aria-label="leftSidebarOpen ? '收起场景资源栏' : '展开场景资源栏'" :aria-expanded="leftSidebarOpen" @click="toggleLeftSidebar">{{ leftSidebarOpen ? '‹' : '›' }}</button>
     <div class="world-mvp__inspector">
       <InspectorPanel
         :model-info="inspectorModelInfo"
@@ -5103,7 +5154,7 @@ onBeforeUnmount(() => {
         @delete="deleteSelected"
       />
     </div>
-    <button type="button" class="world-mvp__sidebar-toggle world-mvp__sidebar-toggle--right" :aria-label="rightSidebarOpen ? '收起属性检查器' : '展开属性检查器'" :aria-expanded="rightSidebarOpen" @click="rightSidebarOpen = !rightSidebarOpen">{{ rightSidebarOpen ? '›' : '‹' }}</button>
+    <button type="button" class="world-mvp__sidebar-toggle world-mvp__sidebar-toggle--right" :aria-label="rightSidebarOpen ? '收起属性检查器' : '展开属性检查器'" :aria-expanded="rightSidebarOpen" @click="toggleRightSidebar">{{ rightSidebarOpen ? '›' : '‹' }}</button>
 
     <button type="button" class="world-mvp__env-pill" :class="{ active: sceneDrawerOpen }" @click="toggleSceneDrawer">
       <span class="world-mvp__env-dot" aria-hidden="true"></span>
@@ -5594,7 +5645,8 @@ onBeforeUnmount(() => {
   position: relative;
   width: 100%;
   height: 100vh;
-  min-height: 620px;
+  height: 100dvh;
+  min-height: 0;
   overflow: hidden;
   color: var(--ws-chalk);
   background: #dfe6e1;
@@ -5840,7 +5892,7 @@ onBeforeUnmount(() => {
 
 /* ---------- 发布弹窗 / 通用模态 ---------- */
 .world-mvp__modal-backdrop { position: fixed; z-index: 64; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(4, 18, 13, 0.56); backdrop-filter: blur(3px); }
-.world-mvp__modal { width: min(540px, 100%); max-height: calc(100vh - 40px); overflow: hidden; display: flex; flex-direction: column; border: 1px solid var(--ws-line); border-radius: 18px; color: var(--ws-ink); background: #fdfcf8; box-shadow: 0 28px 80px rgba(3, 16, 11, 0.36); font-size: 13px; }
+.world-mvp__modal { width: min(540px, 100%); max-height: calc(100dvh - 40px); overflow: hidden; display: flex; flex-direction: column; border: 1px solid var(--ws-line); border-radius: 18px; color: var(--ws-ink); background: #fdfcf8; box-shadow: 0 28px 80px rgba(3, 16, 11, 0.36); font-size: 13px; }
 .world-mvp__modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 22px 14px; border-bottom: 1px solid var(--ws-line); }
 .world-mvp__modal-head h2 { margin: 0; color: var(--ws-ink); font-size: 19px; font-weight: 700; }
 .world-mvp__modal-head p { margin: 4px 0 0; color: var(--ws-ink-soft); font-size: 12px; }
@@ -5970,6 +6022,191 @@ onBeforeUnmount(() => {
   background: #7ff0c8;
   font-size: 11px;
   font-weight: 900;
+}
+
+/* ---------- 窄屏 / 手机端：侧栏改为抽屉，画布与弹层适应视口 ---------- */
+.world-mvp__drawer-backdrop {
+  position: absolute;
+  z-index: 23;
+  top: 64px;
+  right: 0;
+  bottom: 30px;
+  left: 0;
+  padding: 0;
+  border: 0;
+  background: rgba(4, 18, 13, 0.38);
+  cursor: pointer;
+}
+@media (max-width: 900px) {
+  .world-mvp {
+    --ws-left-panel-width: 0px;
+    --ws-right-panel-width: 0px;
+    --ws-mobile-drawer-width: min(340px, calc(100vw - 44px));
+    --ws-header-height: 56px;
+  }
+  .world-mvp__header {
+    height: var(--ws-header-height);
+    gap: 8px;
+    padding: 0 8px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .world-mvp__header::-webkit-scrollbar { display: none; }
+  .world-mvp__brand-wrap { flex: 1 0 auto; gap: 8px; }
+  .world-mvp__brand { gap: 8px; }
+  .world-mvp__brand span { display: none; }
+  .world-mvp__mark { width: 30px; height: 30px; border-radius: 8px; }
+  .world-mvp__view-switch { flex: none; }
+  .world-mvp__view-switch button { padding: 0 8px; }
+  .world-mvp__header-actions { flex: none; gap: 6px; }
+  .world-mvp__tasks-button,
+  .world-mvp__header-btn { padding: 0 9px; height: 36px; }
+  .world-mvp__save-button { height: 36px; padding: 0 12px; }
+  .world-mvp__avatar { width: 36px; height: 36px; }
+  .world-mvp__viewport { inset: var(--ws-header-height) 0 30px 0 !important; transition: none; }
+  .world-mvp__sidebar,
+  .world-mvp__inspector {
+    top: var(--ws-header-height);
+    bottom: 30px;
+    width: var(--ws-mobile-drawer-width);
+    z-index: 25;
+    transition: transform 220ms ease;
+    box-shadow: 0 18px 48px rgba(4, 18, 13, 0.36);
+  }
+  .world-mvp__sidebar { left: 0; }
+  .world-mvp__inspector { right: 0; }
+  .world-mvp.is-left-sidebar-collapsed .world-mvp__sidebar,
+  .world-mvp.is-right-sidebar-collapsed .world-mvp__inspector { box-shadow: none; }
+  .world-mvp__sidebar-toggle { width: 32px; height: 64px; top: 50%; z-index: 26; font-size: 24px; }
+  .world-mvp__sidebar-toggle--left { left: var(--ws-mobile-drawer-width); transition: left 220ms ease, background 160ms ease; }
+  .world-mvp.is-left-sidebar-collapsed .world-mvp__sidebar-toggle--left { left: 0; }
+  .world-mvp__sidebar-toggle--right { right: var(--ws-mobile-drawer-width); transition: right 220ms ease, background 160ms ease; }
+  .world-mvp.is-right-sidebar-collapsed .world-mvp__sidebar-toggle--right { right: 0; }
+  .world-mvp:not(.is-left-sidebar-collapsed) .world-mvp__sidebar-toggle--right,
+  .world-mvp:not(.is-right-sidebar-collapsed) .world-mvp__sidebar-toggle--left { display: none; }
+  .world-mvp__drawer-backdrop { top: var(--ws-header-height); }
+  .world-mvp__env-pill {
+    top: calc(var(--ws-header-height) + 8px);
+    right: 10px;
+    max-width: calc(100vw - 76px);
+    height: 34px;
+    padding: 0 11px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 11px;
+  }
+  .world-mvp__drawer {
+    z-index: 27;
+    top: calc(var(--ws-header-height) + 10px);
+    right: 10px;
+    left: auto;
+    width: min(420px, calc(100vw - 20px));
+    max-width: none;
+    max-height: calc(100dvh - var(--ws-header-height) - 52px);
+  }
+  .world-mvp__drawer :deep(.sd) { max-height: calc(100dvh - var(--ws-header-height) - 64px); }
+  .world-mvp__context { left: 0; right: 0; bottom: 38px; padding: 0 8px; }
+  .ctx__bar button { height: 40px; padding: 0 12px; }
+  .ctx__placement { width: 100%; max-height: 42dvh; }
+  .world-mvp__collab-panel {
+    z-index: 27;
+    top: calc(var(--ws-header-height) + 8px);
+    right: 8px;
+    width: min(360px, calc(100vw - 16px));
+    max-height: calc(100dvh - var(--ws-header-height) - 48px);
+  }
+  .world-mvp__chunk-manager {
+    z-index: 27;
+    top: calc(var(--ws-header-height) + 8px);
+    right: 8px;
+    left: auto;
+    width: min(450px, calc(100vw - 16px));
+    max-height: 56dvh;
+  }
+  .world-mvp__add-panel {
+    z-index: 27;
+    top: calc(var(--ws-header-height) + 8px);
+    right: auto;
+    bottom: 38px;
+    left: 8px;
+    width: min(420px, calc(100vw - 16px));
+    max-width: none;
+    border-radius: 14px;
+  }
+  .world-mvp__tasks-dock {
+    z-index: 27;
+    right: 8px;
+    bottom: 38px;
+    left: auto;
+    width: min(600px, calc(100vw - 16px));
+    min-width: 0;
+  }
+  .world-mvp:has(.world-mvp__add-panel, .world-mvp__drawer, .world-mvp__collab-panel, .world-mvp__tasks-dock, .world-mvp__chunk-manager, .global-scene-assistant) .world-mvp__sidebar-toggle { display: none; }
+  .world-mvp__global-ai-fab { right: 12px; bottom: 42px; }
+  .world-mvp__physics-debug,
+  .world-mvp__water-status { right: 8px; left: 8px; max-width: none; bottom: 38px; }
+  .world-mvp__statusbar { padding: 0 8px; font-size: 11px; }
+  .world-mvp__header-btn,
+  .world-mvp__tasks-button,
+  .world-mvp__save-button,
+  .world-mvp__view-switch button { touch-action: manipulation; }
+}
+@media (max-width: 720px) {
+  .world-mvp { --ws-header-height: 96px; }
+  .world-mvp__header {
+    flex-wrap: wrap;
+    align-content: center;
+    align-items: center;
+    row-gap: 6px;
+    padding: 6px 8px;
+    overflow: visible;
+  }
+  .world-mvp__brand-wrap { flex: 1 1 auto; }
+  .world-mvp__header-actions {
+    flex: 1 0 100%;
+    justify-content: flex-start;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .world-mvp__header-actions::-webkit-scrollbar { display: none; }
+  .world-mvp__tasks-button,
+  .world-mvp__header-btn { height: 38px; }
+  .world-mvp__save-button { height: 38px; }
+  .world-mvp__avatar { width: 38px; height: 38px; }
+  .world-mvp__save-pill { display: none; }
+  .world-mvp__brand strong { font-size: 14px; }
+  .world-mvp__sidebar-toggle { top: 46%; }
+}
+@media (pointer: coarse) {
+  .world-mvp__sidebar-toggle { width: 44px; }
+  .world-mvp__header-btn,
+  .world-mvp__tasks-button,
+  .world-mvp__save-button,
+  .world-mvp__avatar { min-height: 40px; }
+  .world-mvp__sidebar-toggle:active { background: #1f4a3d; }
+}
+@media (max-height: 460px) and (max-width: 900px) {
+  .world-mvp__sidebar,
+  .world-mvp__inspector { top: var(--ws-header-height); }
+  .world-mvp__env-pill { height: 32px; }
+}
+@media (max-width: 480px) {
+  .world-mvp__modal-backdrop { padding: 12px; }
+  .world-mvp__modal { max-height: calc(100dvh - 24px); border-radius: 14px; }
+  .world-mvp__modal-head { padding: 14px 16px 12px; }
+  .world-mvp__modal-body { padding: 14px 16px 16px; }
+}
+@media (max-width: 400px) {
+  .world-mvp__header { padding: 6px 6px; }
+  .world-mvp__header-actions { gap: 4px; }
+  .world-mvp__tasks-button,
+  .world-mvp__header-btn { padding: 0 7px; font-size: 11px; }
+  .world-mvp__save-button { padding: 0 10px; font-size: 11px; }
+  .world-mvp__avatar { width: 34px; height: 34px; }
+  .world-mvp__badge { min-width: 17px; height: 17px; font-size: 10px; }
 }
 </style>
 

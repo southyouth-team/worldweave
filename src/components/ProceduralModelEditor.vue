@@ -1130,5 +1130,27 @@ onBeforeUnmount(() => {
   .model-editor__header { height: 58px; padding: 0 14px; }
   .model-editor__footer { padding: 10px 14px; }
 }
+@media (max-width: 600px) {
+  .model-editor { inset: 8px 6px; border-radius: 14px; }
+  .model-editor__header { height: auto; min-height: 54px; padding: 8px 12px; gap: 8px; }
+  .model-editor__header strong { font-size: 14px; }
+  .model-editor__header span { display: none; }
+  .model-editor__header-actions button { min-height: 40px; }
+  .model-editor__body { grid-template-rows: minmax(200px, 38dvh) minmax(0, 1fr); }
+  .model-editor__footer { flex-wrap: wrap; padding: 10px 12px; }
+  .model-editor__footer .primary { min-height: 44px; }
+  .model-editor__field { grid-template-columns: 1fr; gap: 6px; }
+  .model-editor__composer-bar { flex-wrap: wrap; }
+  .model-editor__composer-actions button { min-height: 40px; }
+}
+@media (max-height: 520px) {
+  .model-editor { inset: 6px; }
+  .model-editor__body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .model-editor__left { border-right: 1px solid var(--me-line); border-bottom: 0; }
+  .model-editor__header { height: 48px; padding: 0 12px; }
+  .model-editor__header span { display: none; }
+  .model-editor__info { max-height: 44%; }
+  .model-editor__footer { padding: 8px 12px; }
+}
 </style>
 

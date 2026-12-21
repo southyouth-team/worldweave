@@ -216,4 +216,11 @@ function runMore(action, event) {
 .ip__empty-mark { width: 36px; height: 36px; border: 2px dashed #b8c7bf; border-radius: 10px; transform: rotate(12deg); }
 .ip__empty strong { color: var(--ws-ink, #0f2a22); font-size: 15px; }
 .ip__empty p { margin: 0; font-size: 12px; line-height: 1.7; }
+@media (pointer: coarse), (max-width: 900px) {
+  .ip__close { width: 40px; height: 40px; }
+  .ip__ai { min-height: 46px; height: auto; padding: 10px 12px; }
+  .ip__actions > button, .ip__more > summary { min-height: 44px; height: auto; padding: 8px 10px; }
+  .ip__menu button { min-height: 40px; font-size: 13px; }
+  .ip__reference > summary { min-height: 36px; display: flex; align-items: center; }
+}
 </style>
