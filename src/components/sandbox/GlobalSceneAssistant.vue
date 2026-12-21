@@ -215,10 +215,10 @@ function execute() {
   position: absolute;
   z-index: 42;
   top: auto;
-  right: 16px;
+  right: calc(var(--ws-right-panel-width, 332px) + 16px);
   bottom: 46px;
   left: auto;
-  width: min(390px, calc(100vw - 32px));
+  width: min(390px, calc(100vw - var(--ws-left-panel-width, 300px) - var(--ws-right-panel-width, 332px) - 48px));
   height: min(720px, calc(100vh - 112px));
   max-height: calc(100vh - 112px);
   min-width: 0;
@@ -271,5 +271,5 @@ function execute() {
 .global-scene-assistant__composer button { height:34px; padding:0 13px; border:0; border-radius:8px; background:#cdebdc; color:#174e3a; font:inherit; font-weight:700; cursor:pointer; }
 .global-scene-assistant__composer button:disabled { opacity:.45; cursor:not-allowed; }
 .global-scene-assistant__footnote { flex:none; margin:0; padding:8px 12px 10px; border-top:1px solid #edf0eb; color:#718579; font-size:10px; line-height:1.5; }
-@media (max-width: 600px) { .global-scene-assistant { right:8px; bottom:38px; width:calc(100vw - 16px); height:min(76vh,680px); max-height:calc(100vh - 90px); } }
+@media (max-width: 600px) { .global-scene-assistant { right:calc(var(--ws-right-panel-width, 250px) + 8px); bottom:38px; width:min(390px,calc(100vw - var(--ws-left-panel-width, 220px) - var(--ws-right-panel-width, 250px) - 16px)); height:min(76vh,680px); max-height:calc(100vh - 90px); } }
 </style>
