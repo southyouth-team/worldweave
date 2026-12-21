@@ -12,6 +12,11 @@ type SceneObjectSummary = {
   procedural: boolean;
 };
 
+type SceneSummary = {
+  referenceFeatureCount: number;
+  referenceFeatureCounts: Record<string, number>;
+};
+
 @Injectable()
 export class SceneAssistantService {
   constructor(private readonly config: ConfigService) {}
@@ -55,6 +60,17 @@ export class SceneAssistantService {
       throw new ServiceUnavailableException('全局 AI 助手未配置视觉对话模型，请检查 VISION_API_KEY、VISION_MODEL 和 VISION_API_BASE_URL');
     }
 
+    const rawSummary = body.sceneSummary && typeof body.sceneSummary === 'object'
+      ? body.sceneSummary as Record<string, unknown> : {};
+    const referenceFeatureCount = Math.max(0, Math.min(100000, Math.floor(Number(rawSummary.referenceFeatureCount) || 0)));
+    const rawCounts = rawSummary.referenceFeatureCounts && typeof rawSummary.referenceFeatureCounts === 'object'
+      ? rawSummary.referenceFeatureCounts as Record<string, unknown> : {};
+    const referenceFeatureCounts: Record<string, number> = {};
+    for (const [key, value] of Object.entries(rawCounts).slice(0, 20)) {
+      const count = Math.max(0, Math.min(100000, Math.floor(Number(value) || 0)));
+      if (count) referenceFeatureCounts[key.slice(0, 80)] = count;
+    }
+    const sceneSummary: SceneSummary = { referenceFeatureCount, referenceFeatureCounts };
     const editableObjects = sceneObjects.filter(item => item.editable && item.procedural);
     const systemPrompt = [
       '你是 WorldWeave 的全局 AI 管理助手。你只能分析用户提供的场景对象清单，并制定可执行的批量模型编辑计划；你不能声称已经修改或保存了场景。',
@@ -77,6 +93,7 @@ export class SceneAssistantService {
           content: JSON.stringify({
             request: message,
             sceneInventory: sceneObjects,
+            sceneSummary,
             directlyEditableCount: editableObjects.length,
             constraints: {
               maxOperations: 20,
@@ -88,7 +105,7 @@ export class SceneAssistantService {
       ],
     };
 
-    let response: Response;
+    let response: Awaited<ReturnType<typeof fetch>>;
     try {
       response = await fetch(baseUrl + '/chat/completions', {
         method: 'POST',
