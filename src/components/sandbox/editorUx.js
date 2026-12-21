@@ -281,7 +281,7 @@ export function describeModelTaskConflict(baseline, currentModel) {
 
 
 const SCENE_ASSISTANT_CATEGORY_RULES = Object.freeze([
-  { category: 'road', pattern: /道路|公路|路面|主干道|次干道|支路|步道|人行道|桥梁|大桥|柏油|沥青|路缘|路基|road|street|bridge|sidewalk/i },
+  { category: 'road', pattern: /道路|公路|路面|主干道|次干道|支路|步道|人行道|桥|柏油|沥青|路缘|路基|road|street|bridge|sidewalk/i },
   { category: 'building', pattern: /建筑|楼宇|教学楼|宿舍|图书馆|体育馆|building|structure/i },
   { category: 'water', pattern: /水体|河流|湖泊|池塘|水面|water|river|lake|pond/i },
   { category: 'green', pattern: /绿地|草坪|植被|绿化|花坛|灌木|green|vegetation|lawn/i },
