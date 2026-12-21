@@ -3782,6 +3782,7 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
       referenceFeatureId: fid,
       referenceFeatureOverrideMode: mode,
       referenceFeatureName: featureName,
+      ...(info?.featureType === 'road' ? { referenceSceneFeatureKind: 'road' } : {}),
       ...(options.auto === true ? { referenceFeatureAuto: true } : {}),
       ...(indoorEntrance ? { indoorEntrance } : {}),
       ...(typeof options.prompt === 'string' && options.prompt.trim()
