@@ -56,6 +56,9 @@ jobs:
     name: Build and push images
     needs: test
     runs-on: ubuntu-latest
+    env:
+      ACR_REGISTRY: ${{ secrets.ACR_REGISTRY }}
+      ACR_NAMESPACE: ${{ secrets.ACR_NAMESPACE }}
     strategy:
       matrix:
         include:
@@ -82,6 +85,31 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # 可选：同时推一份到阿里云 ACR，供国内服务器就近拉取（未配置 ACR_* secrets 时跳过）。
+      - name: Login to Aliyun ACR
+        if: env.ACR_REGISTRY != '' && env.ACR_NAMESPACE != ''
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ secrets.ACR_REGISTRY }}
+          username: ${{ secrets.ACR_USERNAME }}
+          password: ${{ secrets.ACR_PASSWORD }}
+
+      - name: Compute image tags
+        id: tags
+        run: |
+          tags="ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}:latest
+          ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}:${{ github.sha }}"
+          if [ -n "$ACR_REGISTRY" ] && [ -n "$ACR_NAMESPACE" ]; then
+            tags="$tags
+          $ACR_REGISTRY/$ACR_NAMESPACE/${{ matrix.image }}:latest
+          $ACR_REGISTRY/$ACR_NAMESPACE/${{ matrix.image }}:${{ github.sha }}"
+          fi
+          {
+            echo 'tags<<EOF'
+            echo "$tags"
+            echo 'EOF'
+          } >> "$GITHUB_OUTPUT"
+
       - name: Build ${{ matrix.name }}
         uses: docker/build-push-action@v6
         with:
@@ -90,9 +118,7 @@ jobs:
           platforms: linux/amd64
           push: true
           build-args: ${{ matrix.build_args }}
-          tags: |
-            ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}:latest
-            ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}:${{ github.sha }}
+          tags: ${{ steps.tags.outputs.tags }}
           cache-from: type=gha,scope=${{ matrix.name }}
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
 
@@ -108,6 +134,9 @@ jobs:
       DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
       DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
       IMAGE_TAG: ${{ github.sha }}
+      ACR_REGISTRY: ${{ secrets.ACR_REGISTRY }}
+      ACR_USERNAME: ${{ secrets.ACR_USERNAME }}
+      ACR_PASSWORD: ${{ secrets.ACR_PASSWORD }}
     steps:
       - name: Setup SSH
         uses: webfactory/ssh-agent@v0.9.0
@@ -122,11 +151,14 @@ jobs:
       - name: Pull and restart
         run: |
           ssh -p "$DEPLOY_PORT" -o IdentitiesOnly=yes "$DEPLOY_USER@$DEPLOY_HOST" \
-            "DEPLOY_PATH='$DEPLOY_PATH' IMAGE_TAG='$IMAGE_TAG' bash -s" <<'REMOTE'
+            "DEPLOY_PATH='$DEPLOY_PATH' IMAGE_TAG='$IMAGE_TAG' ACR_REGISTRY='$ACR_REGISTRY' ACR_USERNAME='$ACR_USERNAME' ACR_PASSWORD='$ACR_PASSWORD' bash -s" <<'REMOTE'
           set -euo pipefail
           cd "$DEPLOY_PATH"
           git fetch origin main
           git reset --hard origin/main
+          if [ -n "${ACR_REGISTRY:-}" ] && [ -n "${ACR_USERNAME:-}" ] && [ -n "${ACR_PASSWORD:-}" ]; then
+            printf '%s' "$ACR_PASSWORD" | docker login "$ACR_REGISTRY" -u "$ACR_USERNAME" --password-stdin
+          fi
           docker compose --env-file .env.production -f docker-compose.prod.yml pull
           docker compose --env-file .env.production -f docker-compose.prod.yml up -d --remove-orphans
           docker image prune -f
