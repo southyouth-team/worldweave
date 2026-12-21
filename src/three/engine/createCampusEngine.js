@@ -18,6 +18,7 @@ import { CameraRig } from '../camera/CameraRig.js'
 import { TransformControls } from 'three/addons/controls/TransformControls.js'
 import { InputController } from '../controls/InputController.js'
 import { PlayerCharacterRuntime } from '../characters/PlayerCharacterRuntime.js'
+import { TransportVisualRuntime } from '../characters/TransportVisualRuntime.js'
 import { createPlayerPresetModel, getPlayerPreset } from '../characters/playerPresets.js'
 import { snapPlacementCenter } from '../sandbox/placementSnap.js'
 import { bakeParametricGeometriesForSerialization } from '../sandbox/geometrySerializationBake.js'
@@ -195,6 +196,7 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
   let frameId = 0
   let playerSpriteObject = null
   let playerCharacterRuntime = null
+  let transportVisualRuntime = null
   let resizeObserver
   let previousTime = null
   let simulationTimeSeconds = 0
@@ -4974,6 +4976,7 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     initializationStage = 'camera-created'
     // 默认示意场景的人物出生点与可见 Sprite 保持一致，避免相机从地图中心凭空出现。
     playerSpriteObject = campus.getObjectByName('PixelExplorerSprite')
+    if (playerSpriteObject) transportVisualRuntime = new TransportVisualRuntime(THREE, playerSpriteObject)
     if (staticShadowTestEnabled && playerSpriteObject) {
       // 排除角色作为 ShadowMap caster 的成本，但保留角色正常可见性、动画和物理。
       playerSpriteObject.traverse(object => {
@@ -7478,7 +7481,10 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
 
   function setTransportMode(mode) {
     const changed = input?.setTransportMode(mode) || false
-    if (changed) requestFrame()
+    if (changed) {
+      transportVisualRuntime?.setMode(mode)
+      requestFrame()
+    }
     return changed
   }
 
@@ -7741,6 +7747,8 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     physicsRuntime = null
     playerCharacterRuntime?.dispose()
     playerCharacterRuntime = null
+    transportVisualRuntime?.dispose()
+    transportVisualRuntime = null
     cameraRig?.dispose()
     shadowSystem?.dispose()
     shadowSystem = null
