@@ -325,6 +325,7 @@ describe('InputController model support surface grounding', () => {
     clone: () => ({
       applyMatrix3() { return this },
       normalize() { this.y = y; return this },
+      negate() { this.y = -this.y; return this },
       y,
     }),
   })
@@ -354,6 +355,14 @@ describe('InputController model support surface grounding', () => {
       { face: { normal: normal(1) }, object: { matrixWorld: {} }, point: { x: 2, y: 0.3, z: 3 } },
     ])
     expect(controller.getPlayerSupportHit(rig.player)?.point.y).toBeCloseTo(0.3)
+  })
+
+  it('accepts an inverted face normal on a declared support mesh after orienting it upward', () => {
+    const { controller, rig } = groundedController([{
+      face: { normal: normal(-1) }, object: { matrixWorld: {} },
+      point: { x: 2, y: 2.4, z: 3 },
+    }], 4.1)
+    expect(controller.getPlayerSupportHit(rig.player)?.point.y).toBeCloseTo(2.4)
   })
 
   it('ignores surfaces steeper than the configured walkable slope', () => {
