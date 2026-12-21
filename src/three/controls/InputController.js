@@ -403,6 +403,12 @@ export class InputController {
         walking ? surface.walkable === true : (surface.supportsStanding === true || surface.walkable === true)
       ))
       .flatMap(surface => surface.meshes || [])
+      .filter(mesh => {
+        for (let current = mesh; current; current = current.parent) {
+          if (current.visible === false) return false
+        }
+        return true
+      })
     if (!meshes.length) return null
 
     // 从角色上方的探测高度向下扫描，不能从角色眼睛附近起射：
@@ -469,8 +475,8 @@ export class InputController {
     }
 
     this.grounded = false
-    const gravityScale = this.glideMode ? 0.18 : 1
-    this.verticalVelocity = Math.max(this.glideMode ? -5.2 : -Infinity, this.verticalVelocity - this.gravity * gravityScale * dt)
+    const gravityScale = this.motor.glideMode ? 0.18 : 1
+    this.verticalVelocity = Math.max(this.motor.glideMode ? -5.2 : -Infinity, this.verticalVelocity - this.gravity * gravityScale * dt)
     player.y += this.verticalVelocity * dt
     if (player.y <= this.playerEyeHeight) {
       player.y = this.playerEyeHeight
