@@ -280,7 +280,8 @@ export class InputController {
     if (!this.movementEnabled || this.mode === 'overview') return false
     const directionalInput = ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright']
       .some(key => this.keys.has(key))
-    return directionalInput || Boolean(this.navigationPath && !this.navigationPathCompleted)
+    const verticalFlightInput = this.transportMode === 'fly' && ['space', 'control', 'f'].some(key => this.keys.has(key))
+    return directionalInput || verticalFlightInput || Boolean(this.navigationPath && !this.navigationPathCompleted)
   }
 
   setVirtualKey(key, pressed) {

@@ -130,7 +130,7 @@ export class TransportVisualRuntime {
     if (!['walk', 'bicycle', 'scooter', 'shuttle', 'fly'].includes(mode)) return false
     if (this.disposed) return false
     this.mode = mode
-    if (this.body) this.body.visible = mode === 'walk' ? this.originalBodyVisible : false
+    if (this.body) this.body.visible = mode === 'walk' || mode === 'fly' ? this.originalBodyVisible : false
     for (const [key, group] of this.groups) group.visible = key === mode
     return true
   }
