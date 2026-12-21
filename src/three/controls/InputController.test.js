@@ -96,6 +96,26 @@ describe('InputController combined movement and jump input', () => {
   })
 })
 
+describe('InputController transport modes', () => {
+  it('switches supported transport profiles and rejects unknown modes', () => {
+    const { controller } = createController()
+    expect(controller.setTransportMode('bicycle')).toBe(true)
+    expect(controller.transportMode).toBe('bicycle')
+    expect(controller.setTransportMode('spaceship')).toBe(false)
+    expect(controller.transportMode).toBe('bicycle')
+  })
+
+  it('moves vertically in flight mode without invoking ground collision', () => {
+    const { controller, cameraRig, collisionWorld } = createController()
+    controller.setTransportMode('fly')
+    controller.keys.add('space')
+    controller.update(1)
+    expect(cameraRig.player.y).toBe(15.7)
+    expect(collisionWorld.move).not.toHaveBeenCalled()
+    expect(cameraRig.updateThirdPersonDesired).toHaveBeenCalled()
+  })
+})
+
 describe('InputController physics synchronization', () => {
   it('syncs the visual player after a physics step without consuming jump step tracking', () => {
     const { controller, cameraRig } = createController()

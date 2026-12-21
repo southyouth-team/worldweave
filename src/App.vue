@@ -56,6 +56,8 @@ const appShell = ref(null)
 const isMobile = ref(false)
 const isPortrait = ref(false)
 const activeMode = ref('overview')
+const transportMode = ref('walk')
+const transportModes = [{ id: 'walk', label: '步行' }, { id: 'bicycle', label: '自行车' }, { id: 'scooter', label: '滑板车' }, { id: 'shuttle', label: '观光车' }, { id: 'fly', label: '飞行' }]
 const loading = ref(true)
 const errorMessage = ref('')
 const engineReady = ref(false)
@@ -349,6 +351,11 @@ async function saveSceneProperties() {
 }
 
 function setMoveKey(key, pressed) { engine?.setVirtualKey(key, pressed) }
+function switchTransportMode(mode) {
+  if (!transportModes.some(item => item.id === mode)) return
+  if (activeMode.value === 'overview') switchMode('thirdPerson')
+  if (engine?.setTransportMode(mode)) transportMode.value = mode
+}
 function updateViewportState() {
   isMobile.value = window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 760
   isPortrait.value = window.innerHeight > window.innerWidth
@@ -754,6 +761,14 @@ onBeforeUnmount(() => {
             </button>
           </nav>
         </div>
+        <div v-if="activeMode !== 'overview'" class="dock-group-wrap">
+          <span class="dock-group-label">移动方式</span>
+          <nav class="mode-switcher transport-mode-switcher" aria-label="交通工具切换">
+            <button v-for="item in transportModes" :key="item.id" :class="['mode-button', { active: transportMode === item.id }]" @click="switchTransportMode(item.id)">
+              <span class="mode-label">{{ item.label }}</span>
+            </button>
+          </nav>
+        </div>
         <div class="dock-actions">
           <button class="dock-icon-button dock-help" aria-label="操作说明" @click="toggleHelp">?</button>
           <button class="dock-icon-button dock-reset" aria-label="重置视角" @click="focusCampus">重置</button>
@@ -768,6 +783,10 @@ onBeforeUnmount(() => {
         <button class="virtual-key key-down" aria-label="向后移动" @pointerdown.prevent="setMoveKey('s', true)" @pointerup="setMoveKey('s', false)" @pointercancel="setMoveKey('s', false)" @pointerleave="setMoveKey('s', false)">▼</button>
         <button class="virtual-key key-right" aria-label="向右移动" @pointerdown.prevent="setMoveKey('d', true)" @pointerup="setMoveKey('d', false)" @pointercancel="setMoveKey('d', false)" @pointerleave="setMoveKey('d', false)">▶</button>
       </div>
+      <template v-if="transportMode === 'fly'">
+        <button class="virtual-key sprint-key" aria-label="上升" @pointerdown.prevent="setMoveKey('space', true)" @pointerup="setMoveKey('space', false)" @pointercancel="setMoveKey('space', false)" @pointerleave="setMoveKey('space', false)">上升</button>
+        <button class="virtual-key sprint-key" aria-label="下降" @pointerdown.prevent="setMoveKey('control', true)" @pointerup="setMoveKey('control', false)" @pointercancel="setMoveKey('control', false)" @pointerleave="setMoveKey('control', false)">下降</button>
+      </template>
       <button class="virtual-key sprint-key" aria-label="加速移动" @pointerdown.prevent="setMoveKey('shift', true)" @pointerup="setMoveKey('shift', false)" @pointercancel="setMoveKey('shift', false)" @pointerleave="setMoveKey('shift', false)">加速</button>
       <div v-if="viewMode === '3d'" class="look-hint">滑动右侧区域转动视角</div>
     </div>
@@ -806,12 +825,17 @@ onBeforeUnmount(() => {
           <div v-if="viewMode === '3d'" class="control-row"><kbd>V</kbd><span>切换第一/第三人称</span></div>
           <div class="control-row"><kbd>滚轮</kbd><span>调整跟随距离</span></div>
         </template>
-        <template v-else>
+        <template v-else-if="activeMode === 'firstPerson'">
           <div class="control-row"><kbd>W A S D</kbd><span>前后左右移动</span></div>
           <div class="control-row"><kbd>鼠标</kbd><span>控制视线方向</span></div>
           <div class="control-row"><kbd>Shift</kbd><span>加速移动</span></div>
           <div class="control-row"><kbd>V</kbd><span>切换第一/第三人称</span></div>
           <div class="control-row"><kbd>Esc</kbd><span>退出鼠标控制</span></div>
+        </template>
+        <template v-else>
+          <div class="control-row"><kbd>W A S D</kbd><span>飞行方向控制</span></div>
+          <div class="control-row"><kbd>Space / Ctrl</kbd><span>上升 / 下降</span></div>
+          <div class="control-row"><kbd>Shift</kbd><span>加速飞行</span></div>
         </template>
       </div>
       <div class="control-foot">方向以当前镜头朝向为基准</div>

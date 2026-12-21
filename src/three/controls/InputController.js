@@ -7,9 +7,9 @@ function normalizeControlKey(eventOrKey) {
   const event = typeof eventOrKey === 'object' && eventOrKey !== null ? eventOrKey : null
   const code = String(event?.code || '')
   const codeMap = {
-    KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd', KeyR: 'r',
+    KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd', KeyR: 'r', KeyF: 'f', KeyB: 'b',
     ArrowUp: 'arrowup', ArrowDown: 'arrowdown', ArrowLeft: 'arrowleft', ArrowRight: 'arrowright',
-    ShiftLeft: 'shift', ShiftRight: 'shift', Space: 'space',
+    ShiftLeft: 'shift', ShiftRight: 'shift', Space: 'space', ControlLeft: 'control', ControlRight: 'control',
   }
   if (codeMap[code]) return codeMap[code]
   const key = String(event ? event.key : eventOrKey || '').toLowerCase()
@@ -41,6 +41,7 @@ export class InputController {
     this.motor = new CharacterMotor({ traversalProfile: this.traversalProfile })
     this.groundProbeDistance = 60
     this.mode = 'overview'
+    this.transportMode = 'walk'
     this.movementEnabled = true
     this.freeCameraMovementEnabled = false
     this.inputSystem = new CharacterInputSystem({
@@ -281,9 +282,17 @@ export class InputController {
 
   setVirtualKey(key, pressed) {
     const normalized = normalizeControlKey(key)
-    if (!['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'].includes(normalized)) return false
+    if (!['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift', 'space', 'control', 'r', 'f', 'b'].includes(normalized)) return false
     if (pressed) this.keys.add(normalized)
     else this.keys.delete(normalized)
+    this.onMovementInput?.()
+    return true
+  }
+
+  setTransportMode(mode) {
+    if (!['walk', 'bicycle', 'scooter', 'shuttle', 'fly'].includes(mode)) return false
+    this.transportMode = mode
+    this.keys.clear()
     this.onMovementInput?.()
     return true
   }
@@ -489,6 +498,28 @@ export class InputController {
     const useRapier = this.movementBackend === 'rapier' || (this.movementBackend === 'auto' && Boolean(this.physicsRuntime))
     const forward = (this.keys.has('w') || this.keys.has('arrowup') ? 1 : 0) - (this.keys.has('s') || this.keys.has('arrowdown') ? 1 : 0)
     const strafe = (this.keys.has('d') || this.keys.has('arrowright') ? 1 : 0) - (this.keys.has('a') || this.keys.has('arrowleft') ? 1 : 0)
+    const yaw = this.mode === 'firstPerson'
+      ? this.cameraRig.firstYaw
+      : this.mode === 'thirdPerson'
+        ? this.cameraRig.thirdYaw + Math.PI
+        : Math.atan2((this.cameraRig.orbit?.target?.x ?? 0) - this.cameraRig.camera.position.x, (this.cameraRig.orbit?.target?.z ?? 0) - this.cameraRig.camera.position.z)
+    if (this.transportMode === 'fly') {
+      const length = Math.hypot(forward, strafe) || 1
+      const horizontalSpeed = (this.keys.has('shift') ? 36 : 22) * delta
+      const dx = (Math.sin(yaw) * forward - Math.cos(yaw) * strafe) / length * horizontalSpeed
+      const dz = (Math.cos(yaw) * forward + Math.sin(yaw) * strafe) / length * horizontalSpeed
+      const vertical = (this.keys.has('space') || this.keys.has('r') ? 1 : 0) - (this.keys.has('control') || this.keys.has('f') ? 1 : 0)
+      const dy = vertical * (this.keys.has('shift') ? 24 : 14) * delta
+      if (dx || dy || dz) {
+        const player = this.cameraRig.player
+        player.x += dx
+        player.y = Math.max(1, player.y + dy)
+        player.z += dz
+        if (this.mode === 'thirdPerson') this.cameraRig.updateThirdPersonDesired()
+        else if (this.mode === 'firstPerson') this.cameraRig.updateFirstPersonDesired()
+      }
+      return
+    }
     if (forward || strafe) this.navigationPath = null
     if (!forward && !strafe && this.navigationPath) {
       const target = this.navigationPath[this.navigationPathIndex]
@@ -541,16 +572,15 @@ export class InputController {
       }
       return
     }
-    const speed = (this.keys.has('shift') ? this.runSpeed : this.walkSpeed) * delta
-    // 第三人称 yaw 描述的是相机相对角色的偏移方向，角色前进方向与其相反。
-    const yaw = this.mode === 'firstPerson'
-      ? this.cameraRig.firstYaw
-      : this.mode === 'thirdPerson'
-        ? this.cameraRig.thirdYaw + Math.PI
-        : Math.atan2(
-          (this.cameraRig.orbit?.target?.x ?? 0) - this.cameraRig.camera.position.x,
-          (this.cameraRig.orbit?.target?.z ?? 0) - this.cameraRig.camera.position.z,
-        )
+    const transportSpeeds = {
+      walk: { walk: this.walkSpeed, run: this.runSpeed },
+      bicycle: { walk: 14, run: 20 },
+      scooter: { walk: 17, run: 25 },
+      shuttle: { walk: 10, run: 14 },
+    }
+    const profile = transportSpeeds[this.transportMode] || transportSpeeds.walk
+    const braking = this.keys.has('b') ? 0.35 : 1
+    const speed = (this.keys.has('shift') ? profile.run : profile.walk) * braking * delta
     const length = Math.hypot(forward, strafe) || 1
     const f = forward / length
     const s = strafe / length
