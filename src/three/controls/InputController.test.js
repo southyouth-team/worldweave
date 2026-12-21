@@ -110,9 +110,12 @@ describe('InputController transport modes', () => {
     expect(controller.setTransportMode('fly')).toBe(false)
     expect(controller.setTransportMode('glider')).toBe(true)
     expect(controller.motor.glideMode).toBe(true)
+    controller.grounded = false
+    cameraRig.player.y = 2.4
     controller.keys.add('w')
     controller.update(0.5)
-    expect(cameraRig.player.y).toBeLessThan(1.7)
+    expect(cameraRig.player.y).toBeLessThan(2.4)
+    expect(cameraRig.player.y).toBeCloseTo(2.3892, 4)
     expect(collisionWorld.move).toHaveBeenCalled()
     expect(controller.motor.flightMode).toBe(false)
     controller.setTransportMode('walk')
