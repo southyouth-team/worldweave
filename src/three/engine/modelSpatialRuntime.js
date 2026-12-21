@@ -143,10 +143,9 @@ export function collectModelMovementObstacles(THREE, root, ownerId, { includeAll
  */
 export function collectModelSupportSurfaces(root, ownerId) {
   if (!root?.traverse || !ownerId) return []
-  const declarations = root.userData?.proceduralModelCapabilityManifest?.capabilities?.spatial?.surfaces
-  if (!Array.isArray(declarations) || !declarations.length) return []
 
   root.updateWorldMatrix(true, true)
+  const declarations = root.userData?.proceduralModelCapabilityManifest?.capabilities?.spatial?.surfaces
   const parts = new Map()
   root.traverse(object => {
     const id = object.userData?.componentId
@@ -154,7 +153,8 @@ export function collectModelSupportSurfaces(root, ownerId) {
   })
 
   const result = []
-  for (const declaration of declarations) {
+  const registeredMeshes = new Set()
+  for (const declaration of (Array.isArray(declarations) ? declarations : [])) {
     if (!declaration || declaration.enabled === false || declaration.shape !== 'mesh'
       || typeof declaration.targetPartId !== 'string') continue
     if (declaration.supportsStanding !== true && declaration.walkable !== true) continue
@@ -163,7 +163,10 @@ export function collectModelSupportSurfaces(root, ownerId) {
     const meshes = []
     target.traverse(object => {
       const position = object.geometry?.getAttribute?.('position')
-      if (object.isMesh && position && position.count >= 3) meshes.push(object)
+      if (object.isMesh && position && position.count >= 3) {
+        meshes.push(object)
+        registeredMeshes.add(object)
+      }
     })
     if (!meshes.length) continue
     result.push({
@@ -172,6 +175,35 @@ export function collectModelSupportSurfaces(root, ownerId) {
       targetPartId: declaration.targetPartId,
       supportsStanding: declaration.supportsStanding === true,
       walkable: declaration.walkable === true,
+      meshes,
+    })
+  }
+
+  // Built-in/procedural roads expose their continuous top deck directly on the
+  // actual Mesh. They must remain walkable without requiring an AI-authored
+  // spatial.surfaces manifest.
+  const taggedMeshes = new Map()
+  root.traverse(object => {
+    if (!object?.isMesh || registeredMeshes.has(object)) return
+    const data = object.userData || {}
+    if (data.supportsStanding !== true || data.walkable !== true) return
+    const position = object.geometry?.getAttribute?.('position')
+    if (!position || position.count < 3) return
+    for (let current = object; current; current = current.parent) {
+      if (current.visible === false) return
+    }
+    const surfaceId = String(data.supportSurfaceId || data.roadSurfaceId || 'model:walkable-surface')
+    const meshes = taggedMeshes.get(surfaceId) || []
+    meshes.push(object)
+    taggedMeshes.set(surfaceId, meshes)
+  })
+  for (const [surfaceId, meshes] of taggedMeshes) {
+    result.push({
+      ownerId: String(ownerId),
+      surfaceId,
+      targetPartId: '',
+      supportsStanding: true,
+      walkable: true,
       meshes,
     })
   }
