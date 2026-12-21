@@ -9,6 +9,7 @@ import {
   formatEnvironmentPillLabel,
   getAiTaskStageSteps,
   groupResourceItems,
+  resolveChunkManagementButtonState,
   resolveRefineInstruction,
   toggleSandboxSidebar,
 } from './editorUx.js'
@@ -150,3 +151,12 @@ describe('编辑台侧栏抽屉切换', () => {
     expect(toggleSandboxSidebar({ leftOpen: true, rightOpen: false }, 'left', true)).toEqual({ leftOpen: false, rightOpen: false });
   });
 });
+
+describe('编辑台顶栏地块管理入口', () => {
+  it('仅在地块管理模式激活，并与抽屉入口共享状态', () => {
+    expect(resolveChunkManagementButtonState('chunks')).toEqual({ active: true, ariaPressed: true })
+    expect(resolveChunkManagementButtonState('sandbox')).toEqual({ active: false, ariaPressed: false })
+    expect(resolveChunkManagementButtonState('environment')).toEqual({ active: false, ariaPressed: false })
+    expect(resolveChunkManagementButtonState()).toEqual({ active: false, ariaPressed: false })
+  })
+})

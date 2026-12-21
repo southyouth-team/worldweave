@@ -315,6 +315,12 @@ export function filterSceneAssistantObjects(objects = [], message = '') {
   });
 }
 
+/** 编辑台顶栏“地块管理”入口的激活与无障碍状态，与场景设置抽屉入口共享同一 managementMode。 */
+export function resolveChunkManagementButtonState(managementMode = 'sandbox') {
+  const active = managementMode === 'chunks';
+  return { active, ariaPressed: active };
+}
+
 /**
  * 计算编辑台左右侧栏切换后的开合状态。
  * 窄屏（抽屉模式）下侧栏以浮层覆盖画布，同时只展开一侧，避免两侧抽屉互相遮挡。

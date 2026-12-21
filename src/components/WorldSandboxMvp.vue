@@ -37,6 +37,7 @@ import {
   describeModelTaskConflict,
   formatClockParts,
   formatEnvironmentPillLabel,
+  resolveChunkManagementButtonState,
   resolveRefineInstruction,
   toggleSandboxSidebar,
 } from './sandbox/editorUx.js'
@@ -263,6 +264,7 @@ const globalAssistantSceneSummary = computed(() => {
   }
 })
 const environmentPillLabel = computed(() => formatEnvironmentPillLabel(time.value, timeEnabled.value))
+const chunkManagementButton = computed(() => resolveChunkManagementButtonState(managementMode.value))
 
 function compactNumber(value) {
   const number = Number(value)
@@ -5092,6 +5094,14 @@ onBeforeUnmount(() => {
           <b v-if="aiTasksActiveCount" class="world-mvp__badge">{{ aiTasksActiveCount }}</b>
         </button>
         <button v-if="isAdmin" type="button" class="world-mvp__header-btn world-mvp__global-ai-button" :class="{ active: globalAssistantOpen }" @click="toggleGlobalAssistant">全局 AI</button>
+        <button
+          type="button"
+          class="world-mvp__header-btn world-mvp__chunk-toggle-button"
+          :class="{ active: chunkManagementButton.active }"
+          :aria-pressed="chunkManagementButton.ariaPressed"
+          :title="chunkManagementButton.active ? '退出地块管理' : '进入地块管理'"
+          @click="toggleChunkManagement"
+        >地块管理</button>
         <span class="world-mvp__save-pill" :class="saveStatusClass" :title="saveStatus">{{ saveStatus }}</span>
         <button type="button" class="world-mvp__header-btn" @click="openPublishDialog">发布</button>
         <button type="button" class="world-mvp__save-button" :disabled="placement.active" @click="saveSandbox">保存</button>
@@ -6201,10 +6211,10 @@ onBeforeUnmount(() => {
 }
 @media (max-width: 400px) {
   .world-mvp__header { padding: 6px 6px; }
-  .world-mvp__header-actions { gap: 4px; }
+  .world-mvp__header-actions { gap: 3px; }
   .world-mvp__tasks-button,
-  .world-mvp__header-btn { padding: 0 7px; font-size: 11px; }
-  .world-mvp__save-button { padding: 0 10px; font-size: 11px; }
+  .world-mvp__header-btn { padding: 0 6px; font-size: 11px; }
+  .world-mvp__save-button { padding: 0 8px; font-size: 11px; }
   .world-mvp__avatar { width: 34px; height: 34px; }
   .world-mvp__badge { min-width: 17px; height: 17px; font-size: 10px; }
 }
