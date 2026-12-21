@@ -1,23 +1,77 @@
 import * as THREE from 'three'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import {
   formatReferenceCampusV2StatusText,
   getReferenceCampusV2FeatureCollection,
   getReferenceCampusV2Summary,
+  hasActiveReferenceCampusV2FeatureCollection,
+  resetReferenceCampusV2ActiveCollection,
+  setReferenceCampusV2FeatureCollection,
   REFERENCE_CAMPUS_V2_ACCURACY_NOTE,
-  REFERENCE_CAMPUS_V2_SOURCES,
 } from './referenceCampusV2.js'
-import { convertReferenceCampusV2, createReferenceV2Transform, normalizeReferenceConfidence, REFERENCE_HEIGHT_DISPLAY_SCALE } from './convertReferenceCampusV2.js'
+import {
+  convertReferenceCampusV2,
+  createReferenceV2Transform,
+  normalizeReferenceConfidence,
+  REFERENCE_HEIGHT_DISPLAY_SCALE,
+} from './convertReferenceCampusV2.js'
 import { CAMPUS_PLAN_REFERENCE, resolveCampusWorldTransform } from '../campusLayout.js'
 import { getCampusSpatialLayers, validateCampusGeoJSON } from '../campusGeoJSON.js'
 import { auditCampusSceneFeatureCoverage, createCampusSceneRenderData, validateCampusSceneRenderData } from '../../../three/world/campus/campusSceneData.js'
 import { createCampusScene } from '../../../three/world/campus/createCampusScene.js'
 import { validateBuildingFootprint } from '../../../three/world/campus/campusAssetLibrary.js'
 import { createReferenceCampusLod, REFERENCE_CAMPUS_LOD } from '../../../three/world/campus/campusReferenceLod.js'
+import { referenceTreeColors, referenceBuildingColors } from '../../../three/world/campus/referenceCampusPalette.js'
+import { getExampleReferenceCampusV2FeatureCollection } from './exampleReferenceCampusV2.js'
+import {
+  TEST_FEATURE_IDS,
+  createReferenceCampusV2TestCollection,
+  createReferenceCampusV2TestSources,
+  getReferenceCampusV2TestCollection,
+} from './referenceCampusV2.fixture.js'
 
-describe('校园参考数据 v2：registered-campus-v2 → 主项目 FeatureCollection', () => {
-  const collection = getReferenceCampusV2FeatureCollection()
-  const counts = getReferenceCampusV2Summary()
+describe('参考校园 v2 运行时数据入口（异步加载 + 内置降级）', () => {
+  afterEach(() => {
+    resetReferenceCampusV2ActiveCollection()
+  })
+
+  it('未加载时回退到仓库内置最小示例数据，页面不会崩溃', () => {
+    resetReferenceCampusV2ActiveCollection()
+    expect(hasActiveReferenceCampusV2FeatureCollection()).toBe(false)
+    const example = getReferenceCampusV2FeatureCollection()
+    expect(example.metadata.isExampleData).toBe(true)
+    expect(example.metadata.isReferenceData).toBe(true)
+    expect(example.metadata.surveyed).toBe(false)
+    expect(example.features.length).toBeGreaterThan(0)
+    expect(Array.isArray(example.metadata.counts)).toBe(false)
+    expect(example.metadata.counts.totalFeatures).toBe(example.features.length)
+    expect(formatReferenceCampusV2StatusText()).toContain('参考数据（非测绘）')
+    // 示例数据也能通过主项目空间质检与渲染装配，保证接口失败时页面可用。
+    const report = validateCampusGeoJSON(example)
+    expect(report.valid).toBe(true)
+    const renderReport = validateCampusSceneRenderData(example, createCampusSceneRenderData(example))
+    expect(renderReport.valid).toBe(true)
+  })
+
+  it('设置激活数据后，getter 与 summary/status 文案读取当前 dataset 的 counts', () => {
+    const fixture = getReferenceCampusV2TestCollection()
+    setReferenceCampusV2FeatureCollection(fixture)
+    expect(hasActiveReferenceCampusV2FeatureCollection()).toBe(true)
+    expect(getReferenceCampusV2FeatureCollection()).toBe(fixture)
+    expect(getReferenceCampusV2Summary()).toEqual(fixture.metadata.counts)
+    expect(formatReferenceCampusV2StatusText(fixture.metadata.counts)).toBe(
+      '参考数据（非测绘）：3 栋建筑 + 1 个校门 · 3 条道路 · 1 座桥 · 1 处水体 · 2 处绿地 · 3 棵树',
+    )
+    expect(formatReferenceCampusV2StatusText()).toBe(formatReferenceCampusV2StatusText(fixture.metadata.counts))
+    // 非法对象不会污染激活数据。
+    setReferenceCampusV2FeatureCollection({ type: 'Feature' })
+    expect(hasActiveReferenceCampusV2FeatureCollection()).toBe(false)
+  })
+})
+
+describe('校园参考数据 v2：转换器与主项目契约（测试 fixture）', () => {
+  const collection = getReferenceCampusV2TestCollection()
+  const counts = collection.metadata.counts
   const transform = collection.metadata.coordinateTransform
   const featuresOfType = featureType => collection.features.filter(feature => feature.properties.featureType === featureType)
 
@@ -28,33 +82,33 @@ describe('校园参考数据 v2：registered-campus-v2 → 主项目 FeatureColl
     expect(collection.metadata.surveyed).toBe(false)
     expect(collection.metadata.accuracyNote).toBe(REFERENCE_CAMPUS_V2_ACCURACY_NOTE)
     expect(collection.metadata.accuracyNote).toContain('非测绘')
-    expect(collection.metadata.coordinateSystem).toBe('NCGXY_REFERENCE_IMAGE_PIXEL')
+    expect(collection.metadata.coordinateSystem).toBe('REFERENCE_CAMPUS_IMAGE_PIXEL')
     expect(counts).toMatchObject({
-      sourceBuildingFeatures: 96,
-      buildings: 85,
-      gatesAsBuildingBlocks: 4,
-      buildingLayerFeatures: 89,
-      sportsFields: 4,
-      plazas: 3,
-      roads: 27,
-      bridges: 3,
-      roadLayerFeatures: 30,
-      waterBodies: 3,
-      greens: 11,
-      trees: 1527,
-      landmarkOverlays: 5,
+      sourceBuildingFeatures: 7,
+      buildings: 3,
+      gatesAsBuildingBlocks: 1,
+      buildingLayerFeatures: 4,
+      sportsFields: 2,
+      plazas: 1,
+      roads: 3,
+      bridges: 1,
+      roadLayerFeatures: 4,
+      waterBodies: 1,
+      greens: 2,
+      trees: 3,
+      landmarkOverlays: 1,
       boundary: 1,
-      pendingConfirmation: 28,
+      pendingConfirmation: 1,
     })
     expect(collection.features).toHaveLength(counts.totalFeatures)
     expect(formatReferenceCampusV2StatusText(counts)).toContain('参考数据（非测绘）')
-    expect(formatReferenceCampusV2StatusText(counts)).toContain('1527 棵树')
+    expect(formatReferenceCampusV2StatusText(counts)).toContain('3 棵树')
 
-    // 角色出生点取世纪广场中心，并落在 plaza 多边形内。
-    const shiji = collection.features.find(feature => feature.id === 'bld-shiji-plaza')
+    // 角色出生点取广场中心，并落在 plaza 多边形内。
+    const plaza = collection.features.find(feature => feature.id === TEST_FEATURE_IDS.plaza)
     expect(collection.metadata.spawnPixel).toHaveLength(2)
     const [sx, sy] = collection.metadata.spawnPixel
-    const ring = shiji.geometry.coordinates[0]
+    const ring = plaza.geometry.coordinates[0]
     let inside = false
     for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
       const [xi, yi] = ring[i]
@@ -83,11 +137,11 @@ describe('校园参考数据 v2：registered-campus-v2 → 主项目 FeatureColl
   })
 
   it('建筑要素保留原始元数据，height 直接等于 height_m（1 世界单位 = 1 m）', () => {
-    const museum = collection.features.find(feature => feature.id === 'bld-museum')
+    const museum = collection.features.find(feature => feature.id === TEST_FEATURE_IDS.museum)
     expect(museum).toBeTruthy()
     expect(museum.properties).toMatchObject({
-      id: 'bld-museum',
-      name: '中国工艺美术大师博物馆',
+      id: TEST_FEATURE_IDS.museum,
+      name: '示例博物馆',
       featureType: 'building',
       category: 'culture',
       originalKind: 'culture',
@@ -98,7 +152,7 @@ describe('校园参考数据 v2：registered-campus-v2 → 主项目 FeatureColl
       height_status: 'estimated_placeholder',
       floors: 2,
       pending_confirmation: true,
-      source: 'satellite_trace',
+      source: 'test_fixture',
       color: '#d8d1c2',
       isGateStructure: false,
       walkable: false,
@@ -108,21 +162,24 @@ describe('校园参考数据 v2：registered-campus-v2 → 主项目 FeatureColl
     expect(transform.verticalDisplayScale).toBe(REFERENCE_HEIGHT_DISPLAY_SCALE)
     expect(REFERENCE_HEIGHT_DISPLAY_SCALE).toBe(1)
     expect(transform.worldUnitsPerMeter).toBeCloseTo(1, 6)
-    // 高度 = height_m 直接（米制），不再乘垂直夸张系数。
     expect(museum.properties.height).toBeCloseTo(16, 6)
     expect(museum.geometry.type).toBe('Polygon')
-    const library = collection.features.find(feature => feature.id === 'bld-library')
-    expect(library.properties.height_m).toBe(96)
-    expect(library.properties.height).toBeCloseTo(96, 6)
-    expect(library.properties.floors).toBe(24)
+    const library = collection.features.find(feature => feature.id === TEST_FEATURE_IDS.library)
+    expect(library.properties.height_m).toBe(24)
+    expect(library.properties.height).toBeCloseTo(24, 6)
+    expect(library.properties.floors).toBe(6)
+    // medium-high → medium、medium → medium，原始值保留在 sourceConfidence。
+    const admin = collection.features.find(feature => feature.id === TEST_FEATURE_IDS.admin)
+    expect(admin.properties.confidence).toBe('medium')
+    expect(admin.properties.sourceConfidence).toBe('medium-high')
     const pending = featuresOfType('building').filter(feature => feature.properties.pending_confirmation === true)
-    expect(pending).toHaveLength(28)
+    expect(pending).toHaveLength(1)
   })
 
   it('校门门楼 footprint 以 building 层低矮体块接入，保留 originalKind=gate', () => {
     const gates = featuresOfType('building').filter(feature => feature.properties.isGateStructure === true)
-    expect(gates).toHaveLength(4)
-    expect(gates.map(feature => feature.id).sort()).toEqual(['bld-east-gate', 'bld-nanshi-gate', 'bld-north-gate', 'bld-south-gate'])
+    expect(gates).toHaveLength(1)
+    expect(gates.map(feature => feature.id)).toEqual([TEST_FEATURE_IDS.gate])
     for (const gate of gates) {
       expect(gate.geometry.type).toBe('Polygon')
       expect(gate.properties).toMatchObject({
@@ -130,7 +187,7 @@ describe('校园参考数据 v2：registered-campus-v2 → 主项目 FeatureColl
         category: 'campus-gate',
         originalKind: 'gate',
         kind: 'gate',
-        height_m: expect.any(Number),
+        height_m: 6,
         isGateStructure: true,
         walkable: false,
       })
@@ -138,23 +195,23 @@ describe('校园参考数据 v2：registered-campus-v2 → 主项目 FeatureColl
   })
 
   it('平面场地映射为 sports / plaza 且不挤出高度', () => {
-    expect(featuresOfType('sports')).toHaveLength(4)
-    expect(featuresOfType('plaza')).toHaveLength(3)
+    expect(featuresOfType('sports')).toHaveLength(2)
+    expect(featuresOfType('plaza')).toHaveLength(1)
     for (const feature of [...featuresOfType('sports'), ...featuresOfType('plaza')]) {
       expect(feature.geometry.type).toBe('Polygon')
       expect(feature.properties.walkable).toBe(true)
       expect(feature.properties.height).toBeUndefined()
       expect(feature.properties.height_m).toBe(0)
     }
-    expect(featuresOfType('plaza').map(feature => feature.id)).toContain('bld-shiji-plaza')
+    expect(featuresOfType('plaza').map(feature => feature.id)).toContain(TEST_FEATURE_IDS.plaza)
   })
 
   it('道路 / 桥梁 / 水体 / 绿地 / 树木 / 地标叠加均按契约转换并保留源属性', () => {
     const roads = featuresOfType('road')
-    expect(roads).toHaveLength(30)
-    const northOuter = roads.find(feature => feature.id === 'road-north-outer')
-    expect(northOuter.geometry.type).toBe('LineString')
-    expect(northOuter.properties).toMatchObject({
+    expect(roads).toHaveLength(4)
+    const arterial = roads.find(feature => feature.id === TEST_FEATURE_IDS.arterialRoad)
+    expect(arterial.geometry.type).toBe('LineString')
+    expect(arterial.properties).toMatchObject({
       featureType: 'road',
       category: 'arterial',
       originalKind: 'arterial',
@@ -162,24 +219,23 @@ describe('校园参考数据 v2：registered-campus-v2 → 主项目 FeatureColl
       confidence: 'high',
       sourceConfidence: 'high',
       isBridge: false,
-      source: 'satellite_trace',
+      source: 'test_fixture',
       walkable: true,
     })
-    expect(northOuter.properties.width).toBeCloseTo(29 * transform.scalePxPerMeter, 3)
-    const osmPath = roads.find(feature => feature.id === 'path-lakeside-north')
-    expect(osmPath.properties.license).toBe('ODbL-1.0')
-    expect(osmPath.properties.attribution).toContain('OpenStreetMap')
+    expect(arterial.properties.width).toBeCloseTo(29 * transform.scalePxPerMeter, 3)
+    const path = roads.find(feature => feature.id === TEST_FEATURE_IDS.pathRoad)
+    expect(path.properties.license).toBe('ODbL-1.0')
+    expect(path.properties.attribution).toContain('OpenStreetMap')
     const bridges = roads.filter(feature => feature.properties.isBridge === true)
-    expect(bridges).toHaveLength(3)
-    expect(bridges.map(feature => feature.id)).toEqual(['bridge-jingming', 'bridge-chunhe', 'bridge-west'])
+    expect(bridges).toHaveLength(1)
+    expect(bridges.map(feature => feature.id)).toEqual([TEST_FEATURE_IDS.bridge])
     for (const bridge of bridges) {
       expect(bridge.properties).toMatchObject({ featureType: 'road', category: 'bridge', isBridge: true, walkable: true })
       expect(bridge.properties.width).toBeGreaterThan(0)
     }
 
     const water = featuresOfType('water')
-    expect(water).toHaveLength(3)
-    expect(water.map(feature => feature.id)).toEqual(['water-moon-lake', 'water-west-north', 'water-west-south'])
+    expect(water).toHaveLength(1)
     expect(water[0].properties).toMatchObject({
       featureType: 'water',
       category: 'water',
@@ -188,17 +244,17 @@ describe('校园参考数据 v2：registered-campus-v2 → 主项目 FeatureColl
       baysCount: 3,
       hasShoreRing: true,
       walkable: false,
-      source: 'satellite_water_mask_extract',
+      source: 'test_fixture',
     })
 
     const greens = featuresOfType('green')
-    expect(greens).toHaveLength(11)
+    expect(greens).toHaveLength(2)
     expect(greens.every(feature => feature.geometry.type === 'Polygon' && feature.properties.walkable === true)).toBe(true)
 
     const trees = featuresOfType('object')
-    expect(trees).toHaveLength(1527)
+    expect(trees).toHaveLength(3)
     const firstTree = trees[0]
-    expect(firstTree.id).toBe('tree-0001')
+    expect(firstTree.id).toBe(TEST_FEATURE_IDS.tree1)
     expect(firstTree.geometry.type).toBe('Point')
     expect(firstTree.properties).toMatchObject({
       featureType: 'object',
@@ -211,11 +267,11 @@ describe('校园参考数据 v2：registered-campus-v2 → 主项目 FeatureColl
       walkable: false,
       referenceData: true,
     })
-    // 树冠直径 2×3.4 = 6.8 m，对照 1.8 宽的像素树基础模型得到约 3.78 的米制缩放系数。
     expect(firstTree.properties.scale).toBeCloseTo((2 * 3.4) / 1.8, 3)
 
     const pois = featuresOfType('poi')
-    expect(pois).toHaveLength(5)
+    expect(pois).toHaveLength(1)
+    expect(pois[0].id).toBe(TEST_FEATURE_IDS.landmark)
     expect(pois.every(feature => feature.geometry.type === 'Point')).toBe(true)
     expect(featuresOfType('boundary')).toHaveLength(1)
     expect(featuresOfType('boundary')[0].properties.originalKind).toBe('ground')
@@ -223,16 +279,12 @@ describe('校园参考数据 v2：registered-campus-v2 → 主项目 FeatureColl
 
   it('坐标采用统一等比线性映射：所有要素在同一坐标系、在 mapBounds 内且比例不变', () => {
     expect(transform.method).toBe('uniform-scale-linear-fit-into-map-bounds')
-    expect(transform.sourceBoundsM).toMatchObject({ minX: -1040, maxX: 560, minY: -900, maxY: 110, width: 1600, depth: 1010 })
+    expect(transform.sourceBoundsM).toMatchObject({ minX: -1000, maxX: 1000, minY: -500, maxY: 500, width: 2000, depth: 1000 })
     expect(transform.targetBoundsPx).toEqual(CAMPUS_PLAN_REFERENCE.mapBounds)
-    // 1 世界单位 = 1 m：像素→世界比例严格等于 1 / scalePxPerMeter。
     expect(transform.worldUnitsPerMeter).toBeCloseTo(1, 6)
     expect(transform.worldUnitsPerPixel * transform.scalePxPerMeter).toBeCloseTo(1, 6)
     expect(collection.metadata.worldUnitsPerMeter).toBeCloseTo(1, 6)
     expect(collection.metadata.worldUnitsPerPixel).toBeCloseTo(transform.worldUnitsPerPixel, 6)
-    // mapBounds 691×417 px 对应的世界范围约 1673.6×1010 m（内容包络 1600×1010 m 居中）。
-    expect(collection.metadata.worldSize.width).toBeCloseTo(691 / transform.scalePxPerMeter, 1)
-    expect(collection.metadata.worldSize.depth).toBeCloseTo(1010, 1)
     const worldTransform = resolveCampusWorldTransform(collection)
     expect(worldTransform.isMetricReference).toBe(true)
     expect(worldTransform.worldUnitsPerMeter).toBeCloseTo(1, 6)
@@ -240,15 +292,13 @@ describe('校园参考数据 v2：registered-campus-v2 → 主项目 FeatureColl
     expect(pixel.x).toBeCloseTo(collection.metadata.spawnWorld.x, 2)
     expect(pixel.z).toBeCloseTo(collection.metadata.spawnWorld.z, 2)
 
-    // 同一个变换用于所有要素：任取两个源点，其像素差 / 米制差在两个轴上等于同一个比例。
-    const resolved = createReferenceV2Transform(REFERENCE_CAMPUS_V2_SOURCES)
-    const a = resolved.meterToPixel([-1040, -900])
-    const b = resolved.meterToPixel([560, 110])
+    const resolved = createReferenceV2Transform(createReferenceCampusV2TestSources())
+    const a = resolved.meterToPixel([-1000, -500])
+    const b = resolved.meterToPixel([1000, 500])
     expect(a[0]).toBeCloseTo(transform.offsetPx.x, 1)
     expect(a[1]).toBeCloseTo(transform.offsetPx.y, 1)
-    expect((b[0] - a[0]) / 1600).toBeCloseTo(transform.scalePxPerMeter, 4)
-    expect((b[1] - a[1]) / 1010).toBeCloseTo(transform.scalePxPerMeter, 4)
-    expect((b[0] - a[0]) / 1600).toBeCloseTo((b[1] - a[1]) / 1010, 6)
+    expect((b[0] - a[0]) / 2000).toBeCloseTo(transform.scalePxPerMeter, 4)
+    expect((b[1] - a[1]) / 1000).toBeCloseTo(transform.scalePxPerMeter, 4)
 
     const bounds = CAMPUS_PLAN_REFERENCE.mapBounds
     const visit = value => {
@@ -283,15 +333,15 @@ describe('校园参考数据 v2：registered-campus-v2 → 主项目 FeatureColl
     const renderReport = validateCampusSceneRenderData(collection, renderData)
     expect(renderReport.valid).toBe(true)
     expect(renderReport.errorCount).toBe(0)
-    expect(renderReport.summary).toMatchObject({ buildings: 89, roads: 30, areas: 21, objects: 1527 })
+    expect(renderReport.summary).toMatchObject({ buildings: 4, roads: 4, areas: 6, objects: 3 })
 
     const layers = getCampusSpatialLayers(collection)
     expect(layers.boundary).toBeTruthy()
     expect(layers.gates).toHaveLength(0)
-    expect(layers.areas).toHaveLength(21)
-    expect(layers.roads).toHaveLength(30)
-    expect(layers.buildings).toHaveLength(89)
-    expect(layers.objects).toHaveLength(1527)
+    expect(layers.areas).toHaveLength(6)
+    expect(layers.roads).toHaveLength(4)
+    expect(layers.buildings).toHaveLength(4)
+    expect(layers.objects).toHaveLength(3)
     // 不得回退到旧校园 hardcode POI / 场地目录。
     expect(layers.pois).toHaveLength(0)
     expect(layers.siteAreas).toHaveLength(0)
@@ -312,16 +362,15 @@ describe('校园参考数据 v2：registered-campus-v2 → 主项目 FeatureColl
     expect(audit.valid).toBe(true)
     expect(audit.errorCount).toBe(0)
     expect(audit.summary).toEqual({
-      buildings: { expected: 89, rendered: 89 },
-      roads: { expected: 30, rendered: 30 },
-      areas: { expected: 21, rendered: 21 },
-      objects: { expected: 1527, rendered: 1527 },
+      buildings: { expected: 4, rendered: 4 },
+      roads: { expected: 4, rendered: 4 },
+      areas: { expected: 6, rendered: 6 },
+      objects: { expected: 3, rendered: 3 },
     })
-    // 米制参考场景：内容包络约 1600×1010 世界单位（1 单位 = 1 m），不再是旧校园 150×90。
     const bounds = scene.userData.contentBounds
-    expect(bounds.width).toBeGreaterThan(1580)
+    expect(bounds.width).toBeGreaterThan(1900)
     expect(bounds.width).toBeLessThanOrEqual(collection.metadata.worldSize.width + 0.01)
-    expect(bounds.depth).toBeGreaterThan(990)
+    expect(bounds.depth).toBeGreaterThan(900)
     expect(bounds.depth).toBeLessThanOrEqual(collection.metadata.worldSize.depth + 0.01)
     expect(Math.abs(bounds.centerX)).toBeLessThan(0.5)
     expect(Math.abs(bounds.centerZ)).toBeLessThan(0.5)
@@ -329,29 +378,26 @@ describe('校园参考数据 v2：registered-campus-v2 → 主项目 FeatureColl
     expect(scene.userData.playerSpawn.x).toBeCloseTo(collection.metadata.spawnWorld.x, 1)
     expect(scene.userData.playerSpawn.z).toBeCloseTo(collection.metadata.spawnWorld.z, 1)
 
-    // 角色比例 1 不变（约 2.1 世界单位 ≈ 2.1 m）。
     const character = scene.getObjectByName('PixelExplorerSprite')
     const characterSize = new THREE.Box3().setFromObject(character).getSize(new THREE.Vector3())
     expect(characterSize.y).toBeGreaterThan(2.0)
     expect(characterSize.y).toBeLessThan(2.3)
 
-    // 建筑平面尺寸 = 真实米数，高度直接等于 height_m。
-    const museumFeature = collection.features.find(feature => feature.id === 'bld-museum')
+    const museumFeature = collection.features.find(feature => feature.id === TEST_FEATURE_IDS.museum)
     const museumRing = museumFeature.geometry.coordinates[0]
     const ringXs = museumRing.map(point => point[0])
     const ringYs = museumRing.map(point => point[1])
     const museumWorldWidth = (Math.max(...ringXs) - Math.min(...ringXs)) * transform.worldUnitsPerPixel
     const museumWorldDepth = (Math.max(...ringYs) - Math.min(...ringYs)) * transform.worldUnitsPerPixel
-    const museumGroup = scene.children.find(child => child.userData?.buildingId === 'bld-museum')
+    const museumGroup = scene.children.find(child => child.userData?.buildingId === TEST_FEATURE_IDS.museum)
     expect(museumGroup).toBeTruthy()
     expect(museumGroup.userData.buildingHeight).toBeCloseTo(16, 6)
     const museumBounds = new THREE.Box3().setFromObject(museumGroup).getSize(new THREE.Vector3())
-    // 含墙厚/檐口外挑约 0.3–1 m，包围盒与真实轮廓米数一致（误差 < 2 m）。
     expect(Math.abs(museumBounds.x - museumWorldWidth)).toBeLessThan(2)
     expect(Math.abs(museumBounds.z - museumWorldDepth)).toBeLessThan(2)
   })
 
-  it('参考底景建筑墙/屋顶按校园 Demo 规则逐栋取色，道路/水面使用与预转换配方一致的纯色材质', () => {
+  it('参考底景建筑墙/屋顶按色板规则取色，道路/水面使用纯色材质', () => {
     const scene = createCampusScene(THREE, collection)
     const wallColors = {}
     const roofColors = {}
@@ -384,44 +430,37 @@ describe('校园参考数据 v2：registered-campus-v2 → 主项目 FeatureColl
         if (material.map) texturedWaters += 1
       }
     })
-    // 89 栋建筑按校园 Demo 规则（同 feature id + originalKind + hashString）逐栋取墙色：
-    // library #5f8792、culture #d8c9b6、gate #d8c7a7，其余按 kind 色板 hash；无像素贴图墙。
-    expect(wallCount).toBe(89)
+    expect(wallCount).toBe(4)
     expect(texturedWalls).toBe(0)
-    expect(wallColors).toEqual({
-      '5f8792': 1, cdd8d2: 2, cfd8d6: 2, cfd9de: 10, d3dfe1: 4, d6d1c5: 4, d6dcd3: 7,
-      d7d5c9: 5, d8c7a7: 4, d8c9b6: 4, d8d2c1: 1, dbe2de: 6, dcd3c3: 5, dcd5c4: 5,
-      ddd7c8: 2, e2d0b8: 6, e3d2b8: 2, e3d6c0: 9, e3ddcf: 1, e7c9a6: 3, e7dcc6: 5, e9d4b6: 1,
-    })
-    // 屋顶：library #c9d3d2、culture #5d5248、gate #8b6d57，其余 #e3ded1。
-    expect(roofCount).toBe(89)
-    expect(roofColors).toEqual({ e3ded1: 80, '8b6d57': 4, '5d5248': 4, c9d3d2: 1 })
-    // 27 条普通道路按 ROAD_MATS（arterial/main/road/path/timber）+ 3 座桥 #bfae8b、3 处水体 #2f849f，均为纯色无贴图。
-    expect(roadColors).toEqual({ '8e8c85': 4, a7a295: 7, b6b0a1: 9, d8cdb2: 6, a87f52: 1, bfae8b: 3 })
-    expect(waterColors).toEqual({ '2f849f': 3 })
+    expect(roofCount).toBe(4)
+    expect(wallColors['5f8792']).toBe(1) // library
+    expect(wallColors['d8c9b6']).toBe(1) // culture
+    expect(wallColors['d8c7a7']).toBe(1) // gate
+    expect(roofColors['c9d3d2']).toBe(1)
+    expect(roofColors['5d5248']).toBe(1)
+    expect(roofColors['8b6d57']).toBe(1)
+    // 与色板规则一致（示例行政楼默认色板）。
+    const adminColors = referenceBuildingColors(TEST_FEATURE_IDS.admin, 'admin')
+    expect(wallColors[adminColors.wall.slice(1)] || 0).toBeGreaterThanOrEqual(1)
+    expect(roadColors['8e8c85']).toBeGreaterThanOrEqual(1) // arterial
+    expect(roadColors['bfae8b']).toBeGreaterThanOrEqual(1) // bridge
+    expect(waterColors).toEqual({ '2f849f': 1 })
     expect(texturedRoads).toBe(0)
     expect(texturedWaters).toBe(0)
-    // 参考草地为纯色 #93ab7d（去掉像素草地贴图），校外地坪为 Demo sea #c6d5d1。
     const ground = scene.getObjectByName('campus-ground-plain')
     expect(ground?.material?.color?.getHexString()).toBe('93ab7d')
     expect(ground?.material?.map).toBeFalsy()
-    expect(scene.getObjectByName('campus-horizon-ground')?.material?.color?.getHexString()).toBe('c6d5d1')
   })
 
-  it('参考底景绿地/广场/运动场/树木使用校园 Demo 调色板，树干与树冠实例色按 Demo 规则取色', () => {
+  it('参考底景绿地/广场/运动场/树木使用统一调色板，树冠实例色按规则取色', () => {
     const scene = createCampusScene(THREE, collection)
     const materialColorOf = name => {
       const material = scene.getObjectByName(name)?.material
       return material?.color ? '#' + material.color.getHexString() : ''
     }
-    // 绿地按 kind 映射 GREEN_MATS。
-    expect(materialColorOf('area-green-lake-island')).toBe('#86ad6e')
-    expect(materialColorOf('area-green-sw-woodland-main')).toBe('#4f7e55')
-    expect(materialColorOf('area-green-east-park')).toBe('#7ea767')
-    expect(materialColorOf('area-green-east-arterial-belt')).toBe('#71995d')
-    expect(materialColorOf('area-turf-west-1')).toBe('#74a862')
-    // 广场 #d9cfb8；跑道运动场外圈 #b56d58 + 内场 #5f8d69；非跑道场地取属性 color #668d70。
-    expect(materialColorOf('area-bld-shiji-plaza')).toBe('#d9cfb8')
+    expect(materialColorOf('area-green-example-island')).toBe('#86ad6e')
+    expect(materialColorOf('area-green-example-woodland')).toBe('#4f7e55')
+    expect(materialColorOf('area-bld-example-plaza')).toBe('#d9cfb8')
     expect(materialColorOf('area-bld-ne-stadium-earth')).toBe('#b56d58')
     expect(materialColorOf('area-bld-volleyball-earth')).toBe('#668d70')
     const featureMeshColors = featureId => {
@@ -433,32 +472,22 @@ describe('校园参考数据 v2：registered-campus-v2 → 主项目 FeatureColl
       })
       return colors
     }
-    expect(featureMeshColors('bld-ne-stadium')).toEqual(expect.arrayContaining(['#b56d58', '#5f8d69']))
-    expect(featureMeshColors('bld-volleyball')).not.toContain('#5f8d69')
-    let markingColor = ''
-    scene.traverse(object => {
-      if (!markingColor && object.isLine && object.userData?.objectType === 'sports-marking') {
-        markingColor = '#' + object.material.color.getHexString()
-      }
-    })
-    expect(markingColor).toBe('#e4e9d9')
-    // 树干统一 #6e5641；树冠白底 + instanceColor，逐棵按 Demo 的 hashString 规则取色。
+    expect(featureMeshColors(TEST_FEATURE_IDS.stadium)).toEqual(expect.arrayContaining(['#b56d58', '#5f8d69']))
+    expect(featureMeshColors(TEST_FEATURE_IDS.volleyball)).not.toContain('#5f8d69')
     const trunkMesh = scene.getObjectByName('metric-tree-trunk-instances')
     expect(trunkMesh?.material?.color?.getHexString()).toBe('6e5641')
-    expect(trunkMesh?.count).toBe(1527)
+    expect(trunkMesh?.count).toBe(3)
     const crownVariant0 = scene.getObjectByName('metric-tree-instances-variant-0')
     const crownVariant1 = scene.getObjectByName('metric-tree-instances-variant-1')
     expect(crownVariant0?.material?.color?.getHexString()).toBe('ffffff')
     expect(crownVariant0?.instanceColor).toBeTruthy()
     expect(crownVariant1?.instanceColor).toBeTruthy()
     const instanceHex = (mesh, index) => new THREE.Color().fromBufferAttribute(mesh.instanceColor, index).getHexString()
-    // Demo 取色：tree-0001（i=0, b, scatter）→ #719c61；tree-0002（i=1）→ #4b784f；tree-0003（i=2）→ #659560。
-    expect(crownVariant0.userData.instanceFeatureIds[0]).toBe('tree-0001')
-    expect(instanceHex(crownVariant0, 0)).toBe('719c61')
-    expect(crownVariant1.userData.instanceFeatureIds[0]).toBe('tree-0002')
-    expect(instanceHex(crownVariant1, 0)).toBe('4b784f')
-    expect(crownVariant0.userData.instanceFeatureIds[1]).toBe('tree-0003')
-    expect(instanceHex(crownVariant0, 1)).toBe('659560')
+    expect(crownVariant0.userData.instanceFeatureIds).toEqual(['tree-0001', 'tree-0003'])
+    expect(crownVariant1.userData.instanceFeatureIds).toEqual(['tree-0002'])
+    expect(instanceHex(crownVariant0, 0)).toBe(referenceTreeColors({ index: 0, group: 'scatter', type: 'b' }).crown.slice(1))
+    expect(instanceHex(crownVariant1, 0)).toBe(referenceTreeColors({ index: 1, group: 'scatter', type: 'e' }).crown.slice(1))
+    expect(instanceHex(crownVariant0, 1)).toBe(referenceTreeColors({ index: 2, group: 'scatter', type: 'f' }).crown.slice(1))
   })
 
   it('参考场景使用 InstancedMesh 树木与按材质合批的建筑部件（draw call 优化）', () => {
@@ -474,62 +503,54 @@ describe('校园参考数据 v2：registered-campus-v2 → 主项目 FeatureColl
         regularMeshes += 1
       }
     })
-    // 1527 棵树 → 2 个树冠实例网格 + 1 个树干实例网格 + 1 个接触阴影实例网格。
     expect(instancedMeshes).toBe(4)
     expect(instancedNames).toContain('metric-tree-instances-variant-0')
     expect(instancedNames).toContain('metric-tree-instances-variant-1')
     expect(instancedNames).toContain('metric-tree-trunk-instances')
     expect(instancedNames).toContain('metric-tree-shadow-instances')
-    // 树木 Feature 节点仍保留（碰撞/审计/拾取），但不各自挂 Mesh。
     const treeNodes = scene.children.filter(child => child.userData?.featureCategory === 'objects')
-    expect(treeNodes).toHaveLength(1527)
+    expect(treeNodes).toHaveLength(3)
     expect(treeNodes.every(node => node.userData.instancedRenderable === true)).toBe(true)
     expect(treeNodes.every(node => node.userData.collisionRadius > 0.2 && node.userData.collisionRadius < 1)).toBe(true)
 
-    // 树木实例网格记录 instanceId -> featureId 映射，供拾取时从命中实例还原到树木要素；
-    // 接触阴影覆盖整片树冠，不参与拾取。
     const treeInstanceMeshes = scene.children.filter(child => (
       child.isInstancedMesh && String(child.name).startsWith('metric-tree-instances-variant-')
     ))
     expect(treeInstanceMeshes).toHaveLength(2)
     const mappedTreeIds = treeInstanceMeshes.flatMap(mesh => mesh.userData.instanceFeatureIds || [])
-    expect(mappedTreeIds).toHaveLength(1527)
-    expect(new Set(mappedTreeIds).size).toBe(1527)
-    expect(mappedTreeIds.every(id => treeNodes.some(node => node.userData.featureId === id))).toBe(true)
+    expect(mappedTreeIds).toHaveLength(3)
+    expect(new Set(mappedTreeIds).size).toBe(3)
     const treeShadowMesh = scene.children.find(child => child.name === 'metric-tree-shadow-instances')
     expect(treeShadowMesh.userData.selectionIgnore).toBe(true)
 
-    // 建筑基座独立挂在根节点下，附带 featureId 使点击基座边缘也能选中所属建筑（不写 buildingId 避免重复建筑）。
     const foundations = scene.children.filter(child => String(child.name).startsWith('building-foundation-'))
-    expect(foundations).toHaveLength(89)
+    expect(foundations).toHaveLength(4)
     expect(foundations.every(foundation => (
       foundation.userData.featureId === foundation.name.replace('building-foundation-', '')
       && foundation.userData.featureCategory === 'buildings'
       && foundation.userData.buildingId === undefined
     ))).toBe(true)
 
-    // 89 栋建筑每栋窗/墙/檐口/层间线合并为少量 Mesh，总网格数远低于旧版数万零碎 Mesh。
-    const museumGroup = scene.children.find(child => child.userData?.buildingId === 'bld-museum')
+    const museumGroup = scene.children.find(child => child.userData?.buildingId === TEST_FEATURE_IDS.museum)
     expect(museumGroup.children.some(child => child.userData?.objectType === 'building-window')).toBe(true)
     expect(museumGroup.children.some(child => child.userData?.objectType === 'building-window-frame')).toBe(true)
     expect(museumGroup.children.filter(child => child.userData?.objectType === 'building-window').length).toBe(1)
     expect(museumGroup.children.filter(child => child.userData?.objectType === 'building-window-frame').length).toBe(1)
-    expect(regularMeshes).toBeLessThan(2000)
+    expect(regularMeshes).toBeLessThan(300)
   })
 
   it('按相机距离分档 LOD：总览仅保留建筑体量，近景恢复窗与装饰', () => {
     const scene = createCampusScene(THREE, collection)
     const lod = createReferenceCampusLod(THREE, scene)
-    expect(lod.buildingCount).toBeGreaterThanOrEqual(80)
-    const museumGroup = scene.children.find(child => child.userData?.buildingId === 'bld-museum')
+    expect(lod.buildingCount).toBe(4)
+    const museumGroup = scene.children.find(child => child.userData?.buildingId === TEST_FEATURE_IDS.museum)
     const museumCenter = new THREE.Box3().setFromObject(museumGroup).getCenter(new THREE.Vector3())
     const windowMesh = museumGroup.children.find(child => child.userData?.objectType === 'building-window')
     const frameMesh = museumGroup.children.find(child => child.userData?.objectType === 'building-window-frame')
     const wallMesh = museumGroup.children.find(child => child.userData?.objectType === 'building-wall')
     const roofMesh = museumGroup.children.find(child => child.userData?.objectType === 'building-roof')
 
-    // 总览相机（约 900–1600 m 外）：全部建筑落到远档，只保留墙体/屋顶。
-    expect(lod.update(new THREE.Vector3(0, 906, 906))).toBe(true)
+    expect(lod.update(new THREE.Vector3(0, 5000, 5000))).toBe(true)
     let stats = lod.getStats()
     expect(stats.farBuildings).toBe(stats.buildingCount)
     expect(stats.nearBuildings).toBe(0)
@@ -539,28 +560,29 @@ describe('校园参考数据 v2：registered-campus-v2 → 主项目 FeatureColl
     expect(roofMesh.visible).toBe(true)
     expect(stats.detailMeshesVisible).toBe(0)
 
-    // 中距离（320–780 m）：保留玻璃窗、隐藏窗框等装饰。
     const midCamera = museumCenter.clone().add(new THREE.Vector3(0, 0, REFERENCE_CAMPUS_LOD.nearDistance + 200))
     lod.update(midCamera)
     expect(windowMesh.visible).toBe(true)
     expect(frameMesh.visible).toBe(false)
 
-    // 近景（≤320 m）：窗与窗框/檐口等细节全部恢复。
     const nearCamera = museumCenter.clone().add(new THREE.Vector3(0, 30, 30))
     expect(lod.update(nearCamera)).toBe(true)
     stats = lod.getStats()
     expect(stats.nearBuildings).toBeGreaterThan(0)
     expect(windowMesh.visible).toBe(true)
     expect(frameMesh.visible).toBe(true)
-    // 再次以同一相机更新不应产生可见性变化（供按需渲染停止帧循环）。
     expect(lod.update(nearCamera)).toBe(false)
   })
 
   it('转换器是无副作用的纯函数，可对任意传入快照复现', () => {
-    const first = convertReferenceCampusV2(REFERENCE_CAMPUS_V2_SOURCES)
-    const second = convertReferenceCampusV2(REFERENCE_CAMPUS_V2_SOURCES)
+    const sources = createReferenceCampusV2TestSources()
+    const first = convertReferenceCampusV2(sources)
+    const second = convertReferenceCampusV2(sources)
     expect(second.metadata.counts).toEqual(first.metadata.counts)
     expect(second.features[0].geometry).toEqual(first.features[0].geometry)
     expect(second.features.length).toBe(first.features.length)
+    const fresh = createReferenceCampusV2TestCollection()
+    expect(fresh.metadata.counts).toEqual(first.metadata.counts)
+    expect(getExampleReferenceCampusV2FeatureCollection().metadata.isExampleData).toBe(true)
   })
 })

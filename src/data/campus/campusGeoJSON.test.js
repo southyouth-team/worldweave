@@ -7,7 +7,7 @@ import { getDefaultWalkable } from './walkability.js'
 
 describe('统一校园空间数据出口', () => {
   it('明确使用同一套参考图像像素坐标，不伪装成测绘坐标', () => {
-    expect(CAMPUS_SPATIAL_DATASET.coordinateSystem).toBe('NCGXY_REFERENCE_IMAGE_PIXEL')
+    expect(CAMPUS_SPATIAL_DATASET.coordinateSystem).toBe('REFERENCE_CAMPUS_IMAGE_PIXEL')
     expect(CAMPUS_SPATIAL_DATASET.coordinateUnit).toBe('pixel')
     expect(CAMPUS_SPATIAL_DATASET.accuracyNote).toContain('非测绘成果')
   })
@@ -27,7 +27,7 @@ describe('统一校园空间数据出口', () => {
     const collection = buildCampusGeoJSON()
     expect(collection.type).toBe('FeatureCollection')
     expect(collection.features).toHaveLength(
-      CAMPUS_AREAS.length + CAMPUS_ROAD_CENTERLINES.length + CAMPUS_BUILDING_FOOTPRINTS.length + 1 + CAMPUS_GATES.length + 96,
+      CAMPUS_AREAS.length + CAMPUS_ROAD_CENTERLINES.length + CAMPUS_BUILDING_FOOTPRINTS.length + 1 + CAMPUS_GATES.length + 6,
     )
     const ids = collection.features.map(feature => feature.id)
     expect(new Set(ids).size).toBe(ids.length)
@@ -35,7 +35,7 @@ describe('统一校园空间数据出口', () => {
     expect(collection.features.filter(feature => feature.properties.featureType === 'road')).toHaveLength(CAMPUS_ROAD_CENTERLINES.length)
   })
 
-  it('所有面几何闭合，中央湖区洞区作为内环保留', () => {
+  it('所有面几何闭合，示例水体洞区作为内环保留', () => {
     const collection = buildCampusGeoJSON()
     for (const feature of collection.features.filter(item => item.geometry.type === 'Polygon')) {
       for (const ring of feature.geometry.coordinates) {
@@ -43,7 +43,7 @@ describe('统一校园空间数据出口', () => {
         expect(ring[0]).toEqual(ring[ring.length - 1])
       }
     }
-    const lake = collection.features.find(feature => feature.id === 'central-lake')
+    const lake = collection.features.find(feature => feature.id === 'example-water')
     expect(lake.geometry.coordinates).toHaveLength(2)
   })
 
@@ -72,7 +72,7 @@ describe('统一校园空间数据出口', () => {
   it('将原场景环境装饰纳入统一 FeatureCollection，避免渲染器硬编码坐标', () => {
     const collection = buildCampusGeoJSON()
     const objects = collection.features.filter(feature => feature.properties.featureType === 'object')
-    expect(objects.length).toBe(96)
+    expect(objects.length).toBe(6)
     expect(objects.some(feature => feature.properties.objectType === 'tree')).toBe(true)
     expect(objects.some(feature => feature.properties.objectType === 'flower')).toBe(true)
     expect(objects.some(feature => feature.properties.objectType === 'bench')).toBe(true)
@@ -104,7 +104,7 @@ describe('统一校园空间数据出口', () => {
     const report = validateCampusGeoJSON()
     expect(report.valid).toBe(true)
     expect(report.errorCount).toBe(0)
-    expect(report.featureCount).toBe(CAMPUS_AREAS.length + CAMPUS_ROAD_CENTERLINES.length + CAMPUS_BUILDING_FOOTPRINTS.length + 1 + CAMPUS_GATES.length + 96)
+    expect(report.featureCount).toBe(CAMPUS_AREAS.length + CAMPUS_ROAD_CENTERLINES.length + CAMPUS_BUILDING_FOOTPRINTS.length + 1 + CAMPUS_GATES.length + 6)
   })
 
   it('质检能识别越界坐标、重复 ID 和无效道路宽度', () => {
@@ -170,7 +170,7 @@ describe('统一校园空间数据出口', () => {
   })
 
   it('POI 名称可追溯，未定位对象不得伪造坐标或建筑关联', () => {
-    expect(CAMPUS_POIS.length).toBeGreaterThanOrEqual(8)
+    expect(CAMPUS_POIS.length).toBeGreaterThanOrEqual(2)
     expect(CAMPUS_POIS.every(poi => poi.nameStatus === 'source-confirmed')).toBe(true)
     expect(CAMPUS_POIS.every(poi => poi.position === null && poi.buildingId === null && poi.locationStatus === 'pending')).toBe(true)
   })
@@ -242,7 +242,7 @@ describe('统一校园空间数据出口', () => {
     expect(collection.metadata.catalogue.pois).toEqual(CAMPUS_POIS)
     expect(collection.metadata.catalogue.siteAreas).toEqual(CAMPUS_SITE_AREAS)
     expect(collection.metadata.catalogue.pois.every(poi => poi.position === null || Array.isArray(poi.position))).toBe(true)
-    expect(collection.features.some(feature => feature.id === 'poi-zhiyuan-building')).toBe(false)
+    expect(collection.features.some(feature => feature.id === 'poi-example-building')).toBe(false)
     const layers = getCampusSpatialLayers(collection)
     expect(layers.pois).toEqual(CAMPUS_POIS)
     expect(layers.siteAreas).toEqual(CAMPUS_SITE_AREAS)

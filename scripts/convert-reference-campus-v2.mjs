@@ -2,13 +2,14 @@
 /**
  * 可复现的参考数据转换脚本：registered-campus-v2 → 主项目 FeatureCollection。
  *
- * 用法：
- *   node scripts/convert-reference-campus-v2.mjs
- *     （读取仓库内 src/data/campus/reference-v2/source/ 快照，打印转换摘要）
- *   node scripts/convert-reference-campus-v2.mjs --source E:/workspace/worldweave/src/data/registered-campus-v2
- *     （直接读取 demo 分支检出目录，用于核对上游数据）
- *   node scripts/convert-reference-campus-v2.mjs --out docs/validation/reference-campus-v2/converted-feature-collection.json
- *     （额外写出转换结果快照）
+ * 用法（真实源数据不入公开仓库，需本地私有目录提供）：
+ *   node scripts/convert-reference-campus-v2.mjs --source <私有源数据目录>
+ *     （读取私有目录中的 named-building-footprints-2026-v2.json + map-context-2026-v2.json）
+ *   node scripts/convert-reference-campus-v2.mjs --source <dir> --out server/.private-data/reference-campus-v2.json
+ *     （写出转换结果，供 server/scripts/seed-campus-reference.cjs 灌库）
+ *   node scripts/convert-reference-campus-v2.mjs --source <dir> --legacy server/.private-data/legacy-campus-data.json --out ...
+ *     （同时把旧版底图/台账真实数据挂到 metadata.legacyCampusData 一并入库）
+ *   可选：--dataset-name <name>、--spawn-feature-id <featureId>
  */
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import path from 'node:path'
@@ -24,6 +25,9 @@ function parseArgs(argv) {
     const arg = argv[index]
     if (arg === '--source') options.source = argv[++index]
     else if (arg === '--out') options.out = argv[++index]
+    else if (arg === '--legacy') options.legacy = argv[++index]
+    else if (arg === '--dataset-name') options.datasetName = argv[++index]
+    else if (arg === '--spawn-feature-id') options.spawnFeatureId = argv[++index]
     else if (arg === '--help' || arg === '-h') options.help = true
     else throw new Error('未知参数：' + arg)
   }
@@ -45,7 +49,7 @@ async function readFirstExisting(baseDir, names) {
 async function main() {
   const options = parseArgs(process.argv.slice(2))
   if (options.help) {
-    console.log('用法：node scripts/convert-reference-campus-v2.mjs [--source <registered-campus-v2 目录>] [--out <输出 json>]')
+    console.log('用法：node scripts/convert-reference-campus-v2.mjs --source <私有源数据目录> [--out <输出 json>] [--legacy <旧版数据 json>] [--dataset-name <名称>] [--spawn-feature-id <要素 ID>]')
     return
   }
   const sourceDir = path.resolve(options.source || path.join(repoRoot, 'src/data/campus/reference-v2/source'))
@@ -54,7 +58,13 @@ async function main() {
   const collection = convertReferenceCampusV2({
     buildingsGeoJSON: buildings.data,
     mapContext: context.data,
+    datasetName: options.datasetName,
+    spawnFeatureId: options.spawnFeatureId,
   })
+  if (options.legacy) {
+    const legacyPath = path.resolve(options.legacy)
+    collection.metadata.legacyCampusData = JSON.parse(await readFile(legacyPath, 'utf8'))
+  }
   const summary = {
     sourceDir,
     buildingsSource: path.basename(buildings.path),

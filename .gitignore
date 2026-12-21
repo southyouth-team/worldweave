@@ -9,3 +9,7 @@ public/__recovery__/
 .env.*
 !.env.example
 !.env.production.example
+
+# 真实参考校园源数据（仅本地保留用于灌库/重新生成，不再进入公开仓库）
+src/data/campus/reference-v2/source/
+server/.private-data/

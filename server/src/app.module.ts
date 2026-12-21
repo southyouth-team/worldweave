@@ -14,6 +14,7 @@ import { AuthModule } from './modules/auth/auth.module';
 import { PublishRequestsModule } from './modules/publish-requests/publish-requests.module';
 import { CollabModule } from './modules/collab/collab.module';
 import { EmailNotificationsModule } from './modules/email-notifications/email-notifications.module';
+import { CampusReferenceModule } from './modules/campus-reference/campus-reference.module';
 
 @Module({
   imports: [
@@ -58,6 +59,7 @@ import { EmailNotificationsModule } from './modules/email-notifications/email-no
     PublishRequestsModule,
     CollabModule,
     EmailNotificationsModule,
+    CampusReferenceModule,
   ],
 })
 export class AppModule {}

@@ -204,8 +204,8 @@ describe('AI 生成模型对齐参考建筑', () => {
     const areaMesh = new THREE.Mesh(new THREE.BoxGeometry(40, 0.05, 20), new THREE.MeshBasicMaterial())
     areaMesh.position.set(100, 0.025, -50)
     const areaGeometry = collectReferenceFeatureGeometry([areaMesh], {
-      featureId: 'bld-shiji-plaza',
-      info: { featureId: 'bld-shiji-plaza', name: '世纪广场', featureType: 'plaza', typeLabel: '广场' },
+      featureId: 'bld-example-plaza',
+      info: { featureId: 'bld-example-plaza', name: '示例广场', featureType: 'plaza', typeLabel: '广场' },
     })
     expect(areaGeometry.center).toMatchObject({ x: 100, z: -50 })
     expect(areaGeometry.size.width).toBeCloseTo(40, 3)

@@ -2,15 +2,15 @@ import { describe, expect, it } from 'vitest'
 import { CAMPUS_WORLD_MIN_SIZE, NCGXY_CAMPUS_LAYOUT, planCampusWorldExpansion } from './ncgxyCampusLayout.js'
 import { BUILTIN_ASSET_LABELS } from './builtinAssetAdapter.js'
 
-describe('南工校园示例布局', () => {
-  it('包含三个核心地标与足够的道路/绿化', () => {
+describe('示例校园占位布局', () => {
+  it('包含三个示例地标与少量示例道路/绿化设施', () => {
     const keys = NCGXY_CAMPUS_LAYOUT.map(item => `${item.category}:${item.objectType}`)
     expect(keys).toContain('campus:east-gate')
     expect(keys).toContain('campus:zhiyuan-building')
     expect(keys).toContain('campus:sports-field')
     expect(keys.filter(key => key.startsWith('road:'))).toHaveLength(6)
-    expect(keys.filter(key => key === 'vegetation:tree').length).toBeGreaterThanOrEqual(6)
-    expect(keys.filter(key => key === 'facility:lamp').length).toBeGreaterThanOrEqual(4)
+    expect(keys.filter(key => key === 'vegetation:tree').length).toBeGreaterThanOrEqual(2)
+    expect(keys.filter(key => key === 'facility:lamp').length).toBeGreaterThanOrEqual(2)
   })
 
   it('所有条目都是内置素材库里存在的素材，且都有名称与坐标', () => {
@@ -25,7 +25,7 @@ describe('南工校园示例布局', () => {
     }
   })
 
-  it('布局落在扩展后的世界范围内，大门在南侧、操场在东侧', () => {
+  it('布局落在扩展后的世界范围内，示例大门在南侧、示例操场在东侧', () => {
     for (const item of NCGXY_CAMPUS_LAYOUT) {
       expect(Math.abs(item.x)).toBeLessThanOrEqual(125)
       expect(Math.abs(item.z)).toBeLessThanOrEqual(100)
@@ -37,11 +37,11 @@ describe('南工校园示例布局', () => {
     expect(field.x).toBeGreaterThan(gate.x)
   })
 
-  it('中轴大道沿南北向（旋转 90°），主路沿东西向', () => {
-    const mainRoads = NCGXY_CAMPUS_LAYOUT.filter(item => item.name === '主入口大道')
+  it('示例主路沿南北向（旋转 90°），示例横路沿东西向', () => {
+    const mainRoads = NCGXY_CAMPUS_LAYOUT.filter(item => item.name === '示例主路')
     expect(mainRoads).toHaveLength(2)
     for (const road of mainRoads) expect(road.ry).toBeCloseTo(Math.PI / 2, 6)
-    const crossRoads = NCGXY_CAMPUS_LAYOUT.filter(item => item.name === '东西主路')
+    const crossRoads = NCGXY_CAMPUS_LAYOUT.filter(item => item.name === '示例横路')
     expect(crossRoads).toHaveLength(2)
     for (const road of crossRoads) expect(road.ry).toBe(0)
   })

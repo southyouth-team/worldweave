@@ -1,5 +1,4 @@
-import buildingsGeoJSON from './source/named-building-footprints-2026-v2.json'
-import mapContext from './source/map-context-2026-v2.json'
+import { getExampleReferenceCampusV2FeatureCollection } from './exampleReferenceCampusV2.js'
 import {
   convertReferenceCampusV2,
   createReferenceV2Transform,
@@ -18,29 +17,44 @@ export {
   REFERENCE_CAMPUS_V2_ACCURACY_NOTE,
 }
 
-// 主项目内随仓库保存的 registered-campus-v2 原始快照（只读副本），
-// 转换脚本与运行时模块共同读取这一份数据，保证离线可复现。
-export const REFERENCE_CAMPUS_V2_SOURCES = Object.freeze({
-  buildingsGeoJSON,
-  mapContext,
-})
+let activeCollection = null
 
-let cachedCollection = null
+/**
+ * 设置当前运行时使用的参考校园 FeatureCollection。
+ * 由 loadReferenceCampusV2() 在从后端接口加载（或降级）后写入。
+ */
+export function setReferenceCampusV2FeatureCollection(collection) {
+  activeCollection = collection && collection.type === 'FeatureCollection' ? collection : null
+}
 
-/** 返回转换后的主项目 FeatureCollection（懒加载并缓存）。 */
+/**
+ * 返回当前参考校园 FeatureCollection。
+ * 尚未异步加载时回退到仓库内置的最小示例数据，避免页面崩溃。
+ */
 export function getReferenceCampusV2FeatureCollection() {
-  if (!cachedCollection) {
-    cachedCollection = convertReferenceCampusV2(REFERENCE_CAMPUS_V2_SOURCES)
-  }
-  return cachedCollection
+  return activeCollection || getExampleReferenceCampusV2FeatureCollection()
+}
+
+export function hasActiveReferenceCampusV2FeatureCollection() {
+  return activeCollection !== null
+}
+
+/** 测试用：清理运行时激活的数据集。 */
+export function resetReferenceCampusV2ActiveCollection() {
+  activeCollection = null
 }
 
 /** 首页/报告使用的参考数据统计摘要。 */
 export function getReferenceCampusV2Summary() {
-  return getReferenceCampusV2FeatureCollection().metadata.counts
+  return getReferenceCampusV2FeatureCollection().metadata?.counts || {}
 }
 
 /** 首页底部状态栏文案（标注参考数据、非测绘）。 */
 export function formatReferenceCampusV2StatusText(counts = getReferenceCampusV2Summary()) {
-  return `参考数据（非测绘）：${counts.buildings} 栋建筑 + ${counts.gatesAsBuildingBlocks} 个校门 · ${counts.roads} 条道路 · ${counts.bridges} 座桥 · ${counts.waterBodies} 处水体 · ${counts.greens} 处绿地 · ${counts.trees} 棵树`
+  const source = counts && typeof counts === 'object' ? counts : {}
+  const count = key => {
+    const value = Number(source[key])
+    return Number.isFinite(value) ? value : 0
+  }
+  return `参考数据（非测绘）：${count('buildings')} 栋建筑 + ${count('gatesAsBuildingBlocks')} 个校门 · ${count('roads')} 条道路 · ${count('bridges')} 座桥 · ${count('waterBodies')} 处水体 · ${count('greens')} 处绿地 · ${count('trees')} 棵树`
 }

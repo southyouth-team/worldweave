@@ -18,13 +18,11 @@ import {
   resolveCampusWorldTransform,
 } from './campusLayout.js'
 
-describe('南昌工学院像素校园主空间底图', () => {
-  it('使用 2026 校园平面图的图像坐标基准', () => {
+describe('示例校园底图占位数据与坐标换算', () => {
+  it('使用示例参考图像的图像坐标基准', () => {
     expect(CAMPUS_PLAN_REFERENCE.image).toMatchObject({ width: 1000, height: 500 })
-    expect(CAMPUS_PLAN_REFERENCE.image).toMatchObject({
-      publishedAt: '2026-08-28',
-      sourcePageUrl: 'https://app.gaokaozhitongche.com/newsguide/h/Rg1KJO0N',
-    })
+    expect(CAMPUS_PLAN_REFERENCE.image.source).toContain('示例')
+    expect(CAMPUS_PLAN_REFERENCE.image.sourcePageUrl).toBeNull()
     const center = mapPixelToWorld(
       (CAMPUS_PLAN_REFERENCE.mapBounds.left + CAMPUS_PLAN_REFERENCE.mapBounds.right) / 2,
       (CAMPUS_PLAN_REFERENCE.mapBounds.top + CAMPUS_PLAN_REFERENCE.mapBounds.bottom) / 2,
@@ -35,8 +33,9 @@ describe('南昌工学院像素校园主空间底图', () => {
     expect(CAMPUS_PLAN_REFERENCE.worldDepth).toBeLessThan(100)
   })
 
-  it('包含全校主要组团的建筑轮廓，而不是少量样板楼', () => {
-    expect(CAMPUS_BUILDING_FOOTPRINTS.length).toBeGreaterThanOrEqual(45)
+  it('仓库仅保留最小示例建筑占位数据', () => {
+    expect(CAMPUS_BUILDING_FOOTPRINTS.length).toBeGreaterThanOrEqual(2)
+    expect(CAMPUS_BUILDING_FOOTPRINTS.length).toBeLessThanOrEqual(5)
     const ids = CAMPUS_BUILDING_FOOTPRINTS.map(item => item.id)
     expect(new Set(ids).size).toBe(ids.length)
     expect(CAMPUS_BUILDING_FOOTPRINTS.every(item => item.confidence === 'low')).toBe(true)
@@ -54,16 +53,17 @@ describe('南昌工学院像素校园主空间底图', () => {
     }
   })
 
-  it('中央湖区保留可步行岛屿，并将出生点放在校园陆地区域', () => {
-    const centralLake = CAMPUS_AREAS.find(area => area.id === 'central-lake')
-    expect(centralLake?.holes).toHaveLength(1)
-    expect(centralLake.holes[0].length).toBeGreaterThanOrEqual(3)
+  it('示例水体保留可步行岛屿洞区，并将出生点放在示例陆地区域', () => {
+    const exampleWater = CAMPUS_AREAS.find(area => area.id === 'example-water')
+    expect(exampleWater?.holes).toHaveLength(1)
+    expect(exampleWater.holes[0].length).toBeGreaterThanOrEqual(3)
     const [spawnX, spawnY] = CAMPUS_PLAYER_SPAWN_PIXEL
     expect(spawnX).toBeGreaterThan(CAMPUS_PLAN_REFERENCE.mapBounds.left)
     expect(spawnX).toBeLessThan(CAMPUS_PLAN_REFERENCE.mapBounds.right)
     expect(spawnY).toBeGreaterThan(CAMPUS_PLAN_REFERENCE.mapBounds.top)
     expect(spawnY).toBeLessThan(CAMPUS_PLAN_REFERENCE.mapBounds.bottom)
-    expect(centralLake.polygon.some(([x, y]) => Math.hypot(x - spawnX, y - spawnY) < 20)).toBe(false)
+    expect(exampleWater.polygon.some(([x, y]) => Math.hypot(x - spawnX, y - spawnY) < 20)).toBe(false)
+    expect(pointInCampusArea([spawnX, spawnY], exampleWater)).toBe(false)
     for (const field of CAMPUS_AREAS.filter(area => area.type === 'sports' && area.rect)) {
       const [left, top, right, bottom] = field.rect
       expect(spawnX > left && spawnX < right && spawnY > top && spawnY < bottom).toBe(false)
@@ -85,12 +85,12 @@ describe('南昌工学院像素校园主空间底图', () => {
   })
 
   it('道路中心线和宽度可转换为统一的 Three.js 世界空间数据', () => {
-    const road = CAMPUS_ROAD_CENTERLINES.find(item => item.id === 'north-perimeter-road')
+    const road = CAMPUS_ROAD_CENTERLINES.find(item => item.id === 'example-main-road')
     const worldRoad = mapRoadToWorld(road)
     expect(worldRoad.id).toBe(road.id)
     expect(worldRoad.points).toEqual(mapPolylineToWorld(road.points))
     expect(worldRoad.points).toHaveLength(road.points.length)
-    expect(worldRoad.width).toBeCloseTo(15 * (CAMPUS_PLAN_REFERENCE.worldWidth / 691))
+    expect(worldRoad.width).toBeCloseTo(12 * (CAMPUS_PLAN_REFERENCE.worldWidth / 691))
     expect(mapRoadToWorld({ id: 'unknown-road', points: [[153, 49], [844, 466]] }).width).toBeCloseTo(12 * (CAMPUS_PLAN_REFERENCE.worldWidth / 691))
     expect(mapRoadToWorld(null)).toBeNull()
   })
@@ -116,13 +116,13 @@ describe('南昌工学院像素校园主空间底图', () => {
       }
     }
   })
-  it('区域命中检测会排除中央湖区内部的岛屿洞区', () => {
-    const centralLake = CAMPUS_AREAS.find(area => area.id === 'central-lake')
-    const islandPoint = [540, 230]
-    const waterPoint = [470, 220]
-    expect(pointInCampusPolygon(islandPoint, centralLake.holes[0])).toBe(true)
-    expect(pointInCampusArea(islandPoint, centralLake)).toBe(false)
-    expect(pointInCampusArea(waterPoint, centralLake)).toBe(true)
+  it('区域命中检测会排除示例水体内部的岛屿洞区', () => {
+    const exampleWater = CAMPUS_AREAS.find(area => area.id === 'example-water')
+    const islandPoint = [210, 120]
+    const waterPoint = [185, 95]
+    expect(pointInCampusPolygon(islandPoint, exampleWater.holes[0])).toBe(true)
+    expect(pointInCampusArea(islandPoint, exampleWater)).toBe(false)
+    expect(pointInCampusArea(waterPoint, exampleWater)).toBe(true)
   })
 
   it('检测角色圆形碰撞体与多边形边界的相交，而不只检测采样点是否在内部', () => {

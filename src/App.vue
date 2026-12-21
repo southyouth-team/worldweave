@@ -34,7 +34,8 @@ const BuildingFootprintEditor = defineAsyncComponent(() => import('./components/
 import { loadCampusSceneData } from './three/scene/loadCampusSceneData.js'
 import { createSceneDocument } from './three/scene/sceneDocument.js'
 import { CAMPUS_BUILDING_FOOTPRINTS } from './data/campus/campusLayout.js'
-import { formatReferenceCampusV2StatusText, getReferenceCampusV2FeatureCollection } from './data/campus/reference-v2/referenceCampusV2.js'
+import { formatReferenceCampusV2StatusText } from './data/campus/reference-v2/referenceCampusV2.js'
+import { loadReferenceCampusV2 } from './data/campus/reference-v2/loadReferenceCampusV2.js'
 import { isReferenceCampusSnapshot } from './three/world/campus/campusReferenceSandbox.js'
 import { expandIndoorBuilding } from './three/indoor/indoorBuildingDefinitions.js'
 
@@ -566,12 +567,17 @@ onMounted(async () => {
   window.addEventListener('storage', onHomepagePublishStorage)
   try {
     // 首页 3D 内容优先来自 MVP 发布：世界区块、环境参数与模型都从发布快照恢复；
-    // 没有发布数据（含无后端）时，默认渲染转换后的校园参考数据 v2（非测绘），不再加载任何旧校园内容。
-    const publishedSnapshot = await loadGlobalPublishedSnapshot({ apiBase: API_BASE })
+    // 没有发布数据（含无后端）时，默认渲染后端接口下发的校园参考数据 v2（非测绘）；
+    // 参考数据加载失败/为空时 loadReferenceCampusV2 会自动降级到仓库内置最小示例数据。
+    // 参考数据加载必须在初始化引擎/构建底景前完成。
+    const [publishedSnapshot, referenceLoad] = await Promise.all([
+      loadGlobalPublishedSnapshot({ apiBase: API_BASE }),
+      loadReferenceCampusV2({ apiBase: API_BASE }),
+    ])
     const publishedWorld = publishedSnapshot?.world || null
     // 由参考校园沙盒发布的快照仍保留参考校园底景，只把发布模型与环境叠加到首页；旧空白沙盒发布快照沿用空白世界。
     const publishedReferenceWorld = Boolean(publishedSnapshot && isReferenceCampusSnapshot(publishedSnapshot))
-    const referenceFeatureCollection = !publishedSnapshot || publishedReferenceWorld ? getReferenceCampusV2FeatureCollection() : null
+    const referenceFeatureCollection = !publishedSnapshot || publishedReferenceWorld ? referenceLoad.dataset : null
     const worldBounds = {
       width: Number(publishedWorld?.chunkSize?.width) > 0 ? Number(publishedWorld.chunkSize.width) : 54,
       depth: Number(publishedWorld?.chunkSize?.depth) > 0 ? Number(publishedWorld.chunkSize.depth) : 42,
@@ -613,8 +619,12 @@ onMounted(async () => {
     }, engineOptions)
     await engine.init()
     if (referenceFeatureCollection) {
-      referenceCampusInfo.value = formatReferenceCampusV2StatusText()
-      console.info('[ReferenceCampus] 首页已加载校园参考数据 v2（参考数据，非测绘）', referenceFeatureCollection.metadata.counts)
+      referenceCampusInfo.value = formatReferenceCampusV2StatusText(referenceFeatureCollection.metadata?.counts)
+      console.info(
+        '[ReferenceCampus] 首页已加载校园参考数据 v2（参考数据，非测绘）',
+        referenceFeatureCollection.metadata?.counts,
+        referenceLoad.isFallback ? '（仓库内置示例/降级数据）' : '（来自后端接口）',
+      )
     }
     if (publishedWorld && !publishedReferenceWorld) {
       const restoredWorld = engine.restoreSandboxWorld?.(publishedWorld)

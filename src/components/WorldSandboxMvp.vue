@@ -66,12 +66,14 @@ import {
   diffSnapshotChunks,
 } from '../collab/sharedWorkspace.js'
 import { collectSnapshotReferenceFeatureOverrides } from '../three/engine/referenceFeatureEdit.js'
-import { formatReferenceCampusV2StatusText, getReferenceCampusV2FeatureCollection } from '../data/campus/reference-v2/referenceCampusV2.js'
+import { formatReferenceCampusV2StatusText } from '../data/campus/reference-v2/referenceCampusV2.js'
+import { loadReferenceCampusV2 } from '../data/campus/reference-v2/loadReferenceCampusV2.js'
 import { REFERENCE_SANDBOX_SCENE_TYPE, isReferenceCampusSnapshot } from '../three/world/campus/campusReferenceSandbox.js'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001/api/v1'
 const DEV_USER_ID = import.meta.env.VITE_DEV_USER_ID || 'map-editor-local'
-const referenceFeatureInfoIndex = buildCampusFeatureInfoIndex(getReferenceCampusV2FeatureCollection())
+// 参考底景要素索引在异步加载参考校园 dataset 完成后构建（见 onMounted）。
+const referenceFeatureInfoIndex = shallowRef(new Map())
 const viewport = ref(null)
 const proceduralModelEditorRef = ref(null)
 const selectedName = ref('')
@@ -204,7 +206,7 @@ const selectedFailedTaskError = computed(() => {
 const sceneResourceItems = computed(() => buildSceneResourceItems(
   objects.value,
   id => engine?.getSandboxModel?.(id) || null,
-  referenceFeatureInfoIndex,
+  referenceFeatureInfoIndex.value,
 ))
 const globalAssistantObjects = computed(() => {
   const categories = new Map(sceneResourceItems.value.map(item => [String(item.id), item]))
@@ -228,7 +230,7 @@ const globalAssistantObjects = computed(() => {
       sourceKind: 'workspace-model',
     }
   })
-  const referenceRoads = [...referenceFeatureInfoIndex.values()]
+  const referenceRoads = [...referenceFeatureInfoIndex.value.values()]
     .filter(info => info?.featureType === 'road')
     .map(info => ({
       id: 'reference-feature:' + info.featureId,
@@ -248,12 +250,12 @@ const globalAssistantObjects = computed(() => {
 })
 const globalAssistantSceneSummary = computed(() => {
   const referenceFeatureCounts = {}
-  for (const info of referenceFeatureInfoIndex.values()) {
+  for (const info of referenceFeatureInfoIndex.value.values()) {
     const key = String(info?.featureType || info?.category || 'other')
     referenceFeatureCounts[key] = (referenceFeatureCounts[key] || 0) + 1
   }
   return {
-    referenceFeatureCount: referenceFeatureInfoIndex.size,
+    referenceFeatureCount: referenceFeatureInfoIndex.value.size,
     referenceFeatureCounts,
   }
 })
@@ -418,7 +420,7 @@ const sandboxViewMode = ref('free')
 const sandboxFirstPerson = ref(false)
 const isReferenceCampusScene = true
 const SANDBOX_SCENE_TYPE = REFERENCE_SANDBOX_SCENE_TYPE
-const referenceCampusStatusText = ref(formatReferenceCampusV2StatusText())
+const referenceCampusStatusText = ref('')
 function selectSandboxViewMode(mode) {
   if (!['free', '2.5d', '3d'].includes(mode)) return
   if (engine?.setViewMode?.(mode) === false) return
@@ -4889,8 +4891,12 @@ onMounted(async () => {
   loadMyPublishRequests()
   window.addEventListener('keydown', onSandboxHotkey)
   try {
-    const referenceFeatureCollection = getReferenceCampusV2FeatureCollection()
-    referenceCampusStatusText.value = formatReferenceCampusV2StatusText()
+    // 编辑台打开时先异步加载参考底景数据（来自后端接口；失败/空数据自动降级到仓库内置示例），
+    // 再构建只读要素信息索引与初始化引擎。
+    const referenceLoad = await loadReferenceCampusV2({ apiBase: API_BASE })
+    const referenceFeatureCollection = referenceLoad.dataset
+    referenceFeatureInfoIndex.value = buildCampusFeatureInfoIndex(referenceFeatureCollection)
+    referenceCampusStatusText.value = formatReferenceCampusV2StatusText(referenceFeatureCollection.metadata?.counts)
     engine = createCampusEngine(viewport.value, {
       onReady: () => {
         worldState.value = engine?.getSandboxWorldState?.() || null
@@ -4922,7 +4928,11 @@ onMounted(async () => {
     })
     await engine.init()
     if (disposed) return
-    console.info('[ReferenceCampus] 沙盒已加载校园参考数据 v2（参考数据，非测绘）', referenceFeatureCollection.metadata.counts)
+    console.info(
+      '[ReferenceCampus] 沙盒已加载校园参考数据 v2（参考数据，非测绘）',
+      referenceFeatureCollection.metadata?.counts,
+      referenceLoad.isFallback ? '（仓库内置示例/降级数据）' : '（来自后端接口）',
+    )
     if (showPhysicsDiagnostics) {
       const refreshDiagnostics = () => {
         physicsDiagnostics.value = engine?.getPhysicsDiagnostics?.() || null

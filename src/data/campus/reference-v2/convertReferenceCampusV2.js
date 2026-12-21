@@ -5,7 +5,7 @@ import { CAMPUS_PLAN_REFERENCE } from '../campusLayout.js'
  *
  * Demo 数据是 campus-local 米制（x=东、y=南）。主项目 createCampusScene 的既有渲染/碰撞
  * 链路（mapPixelToWorld、campusGeoJSON 校验、编辑器）统一以 1000×500 参考图像素系
- * （NCGXY_REFERENCE_IMAGE_PIXEL，mapBounds 153/49/844/466）为坐标基础。
+ * （REFERENCE_CAMPUS_IMAGE_PIXEL，mapBounds 153/49/844/466）为坐标基础。
  *
  * 为避免在渲染端引入第二套坐标系，这里对所有要素使用同一个二维线性变换：
  *   - 取全部待转换几何的 campus-local 米制包络；
@@ -415,7 +415,7 @@ function convertLandmarkOverlay(item, transform) {
 /**
  * 将 demo v2 建筑 GeoJSON + 景观上下文 JSON 转为 WorldWeave 主项目 FeatureCollection。
  */
-export function convertReferenceCampusV2({ buildingsGeoJSON, mapContext, transform } = {}) {
+export function convertReferenceCampusV2({ buildingsGeoJSON, mapContext, transform, datasetName, spawnFeatureId } = {}) {
   if (!buildingsGeoJSON || buildingsGeoJSON.type !== 'FeatureCollection' || !Array.isArray(buildingsGeoJSON.features)) {
     throw new Error('参考数据缺少有效的建筑 FeatureCollection')
   }
@@ -450,12 +450,22 @@ export function convertReferenceCampusV2({ buildingsGeoJSON, mapContext, transfo
     seenIds.add(feature.id)
   }
 
-  // 跟随视角默认出生点：取世纪广场中心（开阔铺装场地），避免沿用主项目旧校园的固定像素点
-  // 落在参考数据建筑间隙中被第三人称镜头遮挡。
-  const spawnPlaza = buildingsGeoJSON.features.find(feature => feature.id === 'bld-shiji-plaza')
+  // 跟随视角默认出生点：取广场中心（开阔铺装场地），避免沿用旧校园固定像素点
+  // 落在参考数据建筑间隙中被第三人称镜头遮挡。可通过 spawnFeatureId 指定具体广场要素。
+  const spawnPlaza = (spawnFeatureId
+    ? buildingsGeoJSON.features.find(feature => feature.id === spawnFeatureId)
+    : null)
+    || buildingsGeoJSON.features.find(feature => feature.properties?.kind === 'plaza' && Array.isArray(feature.properties?.centroid_local_m))
+    || buildingsGeoJSON.features.find(feature => feature.properties?.kind === 'plaza')
+  const spawnFallbackMetricM = [
+    round((resolvedTransform.sourceBoundsM.minX + resolvedTransform.sourceBoundsM.maxX) / 2, 3),
+    round((resolvedTransform.sourceBoundsM.minY + resolvedTransform.sourceBoundsM.maxY) / 2, 3),
+  ]
   const spawnMetricM = Array.isArray(spawnPlaza?.properties?.centroid_local_m)
     ? spawnPlaza.properties.centroid_local_m
-    : [-545, -588]
+    : (Array.isArray(spawnPlaza?.geometry?.coordinates?.[0]?.[0])
+      ? spawnPlaza.geometry.coordinates[0][0]
+      : spawnFallbackMetricM)
   const spawnPixel = meterToPixel(spawnMetricM)
 
   const mapBounds = CAMPUS_PLAN_REFERENCE.mapBounds
@@ -489,9 +499,9 @@ export function convertReferenceCampusV2({ buildingsGeoJSON, mapContext, transfo
 
   const metadata = {
     id: REFERENCE_CAMPUS_V2_DATASET_ID,
-    name: '南昌工学院校园参考数据 v2（registered-campus-v2）',
+    name: datasetName || mapContext.datasetName || '参考校园数据 v2（registered-campus-v2）',
     version: '2.0.0',
-    coordinateSystem: 'NCGXY_REFERENCE_IMAGE_PIXEL',
+    coordinateSystem: 'REFERENCE_CAMPUS_IMAGE_PIXEL',
     coordinateUnit: 'pixel',
     width: CAMPUS_PLAN_REFERENCE.image.width,
     height: CAMPUS_PLAN_REFERENCE.image.height,
@@ -517,7 +527,7 @@ export function convertReferenceCampusV2({ buildingsGeoJSON, mapContext, transfo
       unit: 'metre',
       x: 'east',
       y: 'south',
-      originWgs84: mapContext.coordinateSystem?.originWgs84 || [115.755, 28.61],
+      originWgs84: mapContext.coordinateSystem?.originWgs84 || null,
       note: mapContext.coordinateSystem?.note || '',
       crsNote: buildingsGeoJSON.crsNote || '',
     },
@@ -539,17 +549,17 @@ export function convertReferenceCampusV2({ buildingsGeoJSON, mapContext, transfo
       formula: 'pixel = offsetPx + (metric - originMetricM) * scalePxPerMeter; world = (pixel - mapCenterPx) * worldUnitsPerPixel; worldUnitsPerPixel = 1 / scalePxPerMeter (1 世界单位 = 1 m); heightWorld = height_m * worldUnitsPerMeter * verticalDisplayScale(1.0); road.width = width_m * scalePxPerMeter',
     },
     counts,
-    // 主项目 createCampusScene 读取该像素点作为角色初始位置（参考场景取世纪广场中心）。
+    // 主项目 createCampusScene 读取该像素点作为角色初始位置（参考数据广场中心）。
     spawnPixel,
     spawnMetricM: [...spawnMetricM],
     spawnWorld,
-    spawnNote: '角色初始位置为世纪广场中心（参考数据地标，非测绘定位）；spawnPixel 为参考图像素系，spawnMetricM 为 campus-local 米制，spawnWorld 为按「1 世界单位 = 1 m」换算后的 Three.js 世界坐标。',
+    spawnNote: '角色初始位置为参考数据广场地标中心（非测绘定位）；spawnPixel 为参考图像素系，spawnMetricM 为 campus-local 米制，spawnWorld 为按「1 世界单位 = 1 m」换算后的 Three.js 世界坐标。',
     sources: [
       ...(mapContext.sources || []),
       {
         id: 'registered-campus-v2-buildings',
         title: 'named-building-footprints-2026-v2.geojson',
-        role: '85 栋建筑 + 4 个校门门楼 + 7 个平面场地（3 广场 + 4 运动场）',
+        role: `${counts.buildings} 栋建筑 + ${counts.gatesAsBuildingBlocks} 个校门门楼 + ${counts.plazas + counts.sportsFields} 个平面场地（${counts.plazas} 广场 + ${counts.sportsFields} 运动场）`,
       },
     ],
     methodNotes: {
@@ -559,14 +569,14 @@ export function convertReferenceCampusV2({ buildingsGeoJSON, mapContext, transfo
       context: 'water → water；greens → green；roads → road（width = width_m × scalePxPerMeter，渲染世界宽度 = width_m）；bridges → road（category=bridge, isBridge=true）；trees → object/objectType=tree（保留 crownRadiusM / heightM，渲染端按真实米制尺寸生成树冠/树干）；landmarkOverlays → poi（不渲染，仅目录/点位参考）；ground → boundary',
       confidence: '主项目只接受 low/medium/high；medium-high → medium，low-medium → low，原始值保留在 sourceConfidence',
       verificationStatus: '全部为 unverified（参考数据，未经现场核验）；原始 review_status / pending_confirmation 保留在对应要素',
-      renderHints: '建筑按 kind 选择主项目模板/墙面色板并设置 windowDensity=0.35 控制 89 个参考体块的立面窗格网格数量；createCampusScene 对参考数据集启用米制建筑细部比例与合批渲染（窗/墙/线脚合并、树木 InstancedMesh）；原始 color/floors/height_m 仍完整保留',
-      terrainNote: '水体 shore 浅滩环与 bays 子湾未单独输出几何（保留 bay 计数与 hasShoreRing 标记；完整原始几何见 source/map-context-2026-v2.json）',
+      renderHints: `建筑按 kind 选择主项目模板/墙面色板并设置 windowDensity=0.35 控制 ${counts.buildingLayerFeatures} 个参考体块的立面窗格网格数量；createCampusScene 对参考数据集启用米制建筑细部比例与合批渲染（窗/墙/线脚合并、树木 InstancedMesh）；原始 color/floors/height_m 仍完整保留`,
+      terrainNote: '水体 shore 浅滩环与 bays 子湾未单独输出几何（保留 bay 计数与 hasShoreRing 标记；完整原始几何保留在私有源数据快照中，不进入公开仓库）',
     },
     limitations: [
       '参考数据，非测绘成果；第三方影像/开放数据/手绘图逐栋目视对账，存在 ±2–5 m 或更大的轮廓近似误差。',
       '高度/层数为 estimated_placeholder 展示占位，不代表实测楼高。',
-      '28 个源要素 pending_confirmation 标记保留，需校方/主人确认。',
-      '两段环湖/环岛步道几何来自 OSM（ODbL-1.0，© OpenStreetMap contributors），对应要素保留 license/attribution 字段。',
+      `${counts.pendingConfirmation} 个源要素 pending_confirmation 标记保留，需校方/主人确认。`,
+      '部分步道几何来自 OSM（ODbL-1.0，© OpenStreetMap contributors），对应要素保留 license/attribution 字段。',
       '主项目像素渲染为示意风格（程序化建筑/树木占位体块），不代表真实外观。',
     ],
     catalogue: {

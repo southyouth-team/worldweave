@@ -10,7 +10,7 @@ import { getRoadEndpoints, getRoadEdgeStations, getRoadStations, ROAD_CURVE_SUBD
 import { isPolylineRoadModel } from '../sandbox/roadEndpointMath.js'
 import { STATIC_BATCH_ROOT_NAME } from '../sandbox/staticModelBatcher.js'
 import { runGlobalAssistantOperations, undoGlobalAssistantSnapshots } from '../../components/sandbox/globalAssistantExecution.js'
-import { getReferenceCampusV2FeatureCollection } from '../../data/campus/reference-v2/referenceCampusV2.js'
+import { getReferenceCampusV2TestCollection } from '../../data/campus/reference-v2/referenceCampusV2.fixture.js'
 import { analyzeModelCollisionCompleteness } from '../sandbox/modelCollisionAnalyzer.js'
 import { resolveCampusWorldTransform } from '../../data/campus/campusLayout.js'
 import { getVirtualSunState } from './solarPosition.js'
@@ -563,7 +563,7 @@ describe('地块管理中的 + 单块扩建标记', () => {
 })
 
 describe('沙盒选址预览环境绑定', () => {
-  it('总开关已关闭时，新致远楼进入选址预览就保持灯光关闭', () => {
+  it('总开关已关闭时，新示例图书馆进入选址预览就保持灯光关闭', () => {
     engine.setEnvironment({ artificialLightingEnabled: false })
     const model = createZhiyuanModel()
     const { lights, tubes } = getZhiyuanLighting(model)
@@ -1800,7 +1800,7 @@ describe('参考校园 v2 作为沙盒底景（sandboxFeatures）', () => {
         sceneType: 'campus-reference',
         isometricRpg: true,
         viewMode: '3d',
-        featureCollection: getReferenceCampusV2FeatureCollection(),
+        featureCollection: getReferenceCampusV2TestCollection(),
         sandboxFeatures: true,
         ...options,
       },
@@ -1827,7 +1827,7 @@ describe('参考校园 v2 作为沙盒底景（sandboxFeatures）', () => {
   }
 
   function referenceFeature(featureId) {
-    const feature = getReferenceCampusV2FeatureCollection().features.find(item => item.id === featureId)
+    const feature = getReferenceCampusV2TestCollection().features.find(item => item.id === featureId)
     if (!feature) throw new Error('参考要素不存在：' + featureId)
     return feature
   }
@@ -1852,7 +1852,7 @@ describe('参考校园 v2 作为沙盒底景（sandboxFeatures）', () => {
 
   // 凹多边形/带岛水域的顶点平均值可能落在岛或外部；按网格采样取离边界最远且不在道路上方的内部点。
   const referenceRoadCorridors = (() => {
-    const collection = getReferenceCampusV2FeatureCollection()
+    const collection = getReferenceCampusV2TestCollection()
     const transform = resolveCampusWorldTransform(collection)
     const corridors = []
     for (const feature of collection.features) {
@@ -1905,7 +1905,7 @@ describe('参考校园 v2 作为沙盒底景（sandboxFeatures）', () => {
   }
 
   function featureWorldPoint(featureId, y = 0) {
-    const collection = getReferenceCampusV2FeatureCollection()
+    const collection = getReferenceCampusV2TestCollection()
     const transform = resolveCampusWorldTransform(collection)
     const feature = referenceFeature(featureId)
     const geometry = feature.geometry
@@ -1982,19 +1982,19 @@ describe('参考校园 v2 作为沙盒底景（sandboxFeatures）', () => {
     return campus.children.filter(object => String(object.userData?.featureId ?? '') === String(featureId))
   }
 
-  it('世界状态为约 1600×1010 m 粗粒度固定地块，支持沙盒视图切换与固定边界保护', async () => {
+  it('世界状态为测试 fixture 内容包络粗粒度固定地块，支持沙盒视图切换与固定边界保护', async () => {
     const localEngine = await createReferenceSandboxEngine()
     try {
       const world = localEngine.getSandboxWorldState()
       expect(world).toMatchObject({
         version: 1,
         sceneType: 'campus-reference',
-        chunkSize: { width: 320, depth: 337 },
+        chunkSize: { width: 400, depth: 333 },
       })
-      expect(world.chunks).toHaveLength(15)
+      expect(world.chunks).toHaveLength(30)
       expect(world.chunks).toContainEqual({ x: 0, z: 0 })
-      expect(world.bounds.maxX - world.bounds.minX).toBeCloseTo(1600, 0)
-      expect(world.bounds.maxZ - world.bounds.minZ).toBeCloseTo(1010, 0)
+      expect(world.bounds.maxX - world.bounds.minX).toBeCloseTo(2000, 0)
+      expect(world.bounds.maxZ - world.bounds.minZ).toBeCloseTo(1000, 0)
 
       // 参考校园沙盒支持自由 / 2.5D / 3D 三档视角；2.5D/3D 进入第三人称跟随。
       expect(localEngine.setViewMode('free')).toBe(true)
@@ -2091,13 +2091,13 @@ describe('参考校园 v2 作为沙盒底景（sandboxFeatures）', () => {
       expect(museum.userData.referenceFeatureDisabled).toBe(true)
 
       const expected = [
-        ['bld-museum', '中国工艺美术大师博物馆'],
-        ['road-south-outer', '德兴街'],
-        ['water-moon-lake', '望月湖'],
-        ['green-lake-island', null],
+        ['bld-museum', '示例博物馆'],
+        ['road-test-arterial', '示例主干道'],
+        ['water-example-lake', '示例湖'],
+        ['green-example-island', null],
         ['bld-volleyball', null],
-        ['bld-shiji-plaza', null],
-        ['tree-0800', '阔叶树'],
+        ['bld-example-plaza', null],
+        ['tree-0001', '阔叶树'],
       ]
       for (const [featureId, expectedName] of expected) {
         onSandboxModelSelected.mockClear()
@@ -2139,8 +2139,8 @@ describe('参考校园 v2 作为沙盒底景（sandboxFeatures）', () => {
       onSandboxChunkSelectionChange,
     })
     try {
-      clickFeature('water-moon-lake')
-      expect(onSandboxModelSelected).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'ref_water-moon-lake' }))
+      clickFeature('water-example-lake')
+      expect(onSandboxModelSelected).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'ref_water-example-lake' }))
 
       const museumPoint = featureWorldPoint('bld-museum')
       const model = new THREE.Mesh(new THREE.BoxGeometry(80, 40, 80), new THREE.MeshStandardMaterial({ color: '#88aa99' }))
@@ -2156,8 +2156,8 @@ describe('参考校园 v2 作为沙盒底景（sandboxFeatures）', () => {
       expect(onObjectSelected.mock.calls.some(call => call[0]?.featureId === 'bld-museum')).toBe(false)
 
       // 点击另一个可编辑参考模型会切换选中。
-      clickFeature('water-moon-lake')
-      expect(onSandboxModelSelected).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'ref_water-moon-lake' }))
+      clickFeature('water-example-lake')
+      expect(onSandboxModelSelected).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'ref_water-example-lake' }))
 
       // 地块管理模式优先选择地块，不触发模型选中。
       localEngine.setSandboxChunkManagement(true)
@@ -2180,8 +2180,8 @@ describe('参考校园 v2 作为沙盒底景（sandboxFeatures）', () => {
         prepare()
         localEngine.clearSelection()
         onSandboxModelSelected.mockClear()
-        clickFeature('water-moon-lake')
-        expect(onSandboxModelSelected).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'ref_water-moon-lake' }))
+        clickFeature('water-example-lake')
+        expect(onSandboxModelSelected).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'ref_water-example-lake' }))
       }
     } finally {
       localEngine.dispose()
@@ -2197,7 +2197,7 @@ describe('参考校园 v2 作为沙盒底景（sandboxFeatures）', () => {
         sceneType: 'campus-reference',
         isometricRpg: true,
         viewMode: '2.5d',
-        featureCollection: getReferenceCampusV2FeatureCollection(),
+        featureCollection: getReferenceCampusV2TestCollection(),
       },
     )
     await homeEngine.init()
@@ -2205,7 +2205,7 @@ describe('参考校园 v2 作为沙盒底景（sandboxFeatures）', () => {
       clickFeature('bld-museum')
       expect(onObjectSelected).toHaveBeenLastCalledWith(expect.objectContaining({
         featureId: 'bld-museum',
-        name: '中国工艺美术大师博物馆',
+        name: '示例博物馆',
         objectType: 'building',
         referenceData: true,
         readonly: true,
@@ -2214,8 +2214,8 @@ describe('参考校园 v2 作为沙盒底景（sandboxFeatures）', () => {
       homeEngine.setMode('thirdPerson')
       homeEngine.clearSelection()
       onObjectSelected.mockClear()
-      clickFeature('water-moon-lake')
-      expect(onObjectSelected).toHaveBeenLastCalledWith(expect.objectContaining({ featureId: 'water-moon-lake' }))
+      clickFeature('water-example-lake')
+      expect(onObjectSelected).toHaveBeenLastCalledWith(expect.objectContaining({ featureId: 'water-example-lake' }))
       const camera = orientReferenceCamera()
       const blank = new THREE.Vector3(-950, 0, -760).project(camera)
       clickClient((blank.x + 1) * 400, (1 - blank.y) * 300)
@@ -2234,7 +2234,7 @@ describe('参考校园 v2 作为沙盒底景（sandboxFeatures）', () => {
         sceneType: 'campus-reference',
         isometricRpg: true,
         viewMode: '2.5d',
-        featureCollection: getReferenceCampusV2FeatureCollection(),
+        featureCollection: getReferenceCampusV2TestCollection(),
       },
     )
     await homeEngine.init()
@@ -2254,7 +2254,7 @@ describe('参考校园 v2 作为沙盒底景（sandboxFeatures）', () => {
       })
       const treeInstance = () => {
         for (const mesh of instancedMeshes) {
-          const instanceId = mesh.userData.instanceFeatureIds.indexOf('tree-0271')
+          const instanceId = mesh.userData.instanceFeatureIds.indexOf('tree-0002')
           if (instanceId < 0) continue
           const matrix = new THREE.Matrix4()
           mesh.getMatrixAt(instanceId, matrix)
@@ -2278,7 +2278,7 @@ describe('参考校园 v2 作为沙盒底景（sandboxFeatures）', () => {
       expect(treeModelId).toBe('sandbox_2')
       const applied = homeEngine.restoreReferenceFeatureOverrides([
         { featureId: 'bld-ne-stadium', modelId: 'ref_bld-ne-stadium', mode: 'converted' },
-        { featureId: 'tree-0271', modelId: 'sandbox_2', mode: 'ai' },
+        { featureId: 'tree-0002', modelId: 'sandbox_2', mode: 'ai' },
       ])
       expect(applied).toBe(2)
       expect(stadiumBase.every(object => object.visible === false)).toBe(true)
@@ -2382,7 +2382,7 @@ describe('参考校园 v2 作为沙盒底景（sandboxFeatures）', () => {
       return summary
     }
 
-    // 沙盒：可见的是 1667 个预转换可编辑模型（原底景节点隐藏）。
+    // 沙盒：可见的是测试 fixture 预转换可编辑模型（原底景节点隐藏）。
     const sandbox = await createReferenceSandboxEngine()
     const sandboxAppearance = summarizeVisibleAppearance(window.__campusScene)
     const sandboxTreeBatch = window.__campusScene.getObjectByName('reference-editable-trees')
@@ -2402,7 +2402,7 @@ describe('参考校园 v2 作为沙盒底景（sandboxFeatures）', () => {
         sceneType: 'campus-reference',
         isometricRpg: true,
         viewMode: '2.5d',
-        featureCollection: getReferenceCampusV2FeatureCollection(),
+        featureCollection: getReferenceCampusV2TestCollection(),
       },
     )
     await home.init()
@@ -2419,35 +2419,36 @@ describe('参考校园 v2 作为沙盒底景（sandboxFeatures）', () => {
 
     expect(homeAppearance.walls).toEqual(sandboxAppearance.walls)
     // 校园 Demo 墙面色板（同 feature id + originalKind + hashString），首页底景与沙盒预转换模型逐栋一致。
-    expect(homeAppearance.walls).toEqual({
-      '5f8792': 1, cdd8d2: 2, cfd8d6: 2, cfd9de: 10, d3dfe1: 4, d6d1c5: 4, d6dcd3: 7,
-      d7d5c9: 5, d8c7a7: 4, d8c9b6: 4, d8d2c1: 1, dbe2de: 6, dcd3c3: 5, dcd5c4: 5,
-      ddd7c8: 2, e2d0b8: 6, e3d2b8: 2, e3d6c0: 9, e3ddcf: 1, e7c9a6: 3, e7dcc6: 5, e9d4b6: 1,
-    })
-    expect(homeAppearance.wallCount).toBe(89)
-    expect(sandboxAppearance.wallCount).toBe(89)
+    expect(homeAppearance.walls['5f8792']).toBe(1) // library
+    expect(homeAppearance.walls['d8c9b6']).toBe(1) // culture
+    expect(homeAppearance.walls['d8c7a7']).toBe(1) // gate
+    expect(homeAppearance.wallCount).toBe(4)
+    expect(sandboxAppearance.wallCount).toBe(4)
     expect(homeAppearance.texturedWalls).toBe(0)
     expect(sandboxAppearance.texturedWalls).toBe(0)
 
     expect(homeAppearance.roofs).toEqual(sandboxAppearance.roofs)
-    expect(homeAppearance.roofs).toEqual({ e3ded1: 80, '8b6d57': 4, '5d5248': 4, c9d3d2: 1 })
-    expect(homeAppearance.roofCount).toBe(89)
-    expect(sandboxAppearance.roofCount).toBe(89)
+    expect(homeAppearance.roofs['8b6d57']).toBe(1)
+    expect(homeAppearance.roofs['5d5248']).toBe(1)
+    expect(homeAppearance.roofs['c9d3d2']).toBe(1)
+    expect(homeAppearance.roofCount).toBe(4)
+    expect(sandboxAppearance.roofCount).toBe(4)
 
     expect(homeAppearance.roads).toEqual(sandboxAppearance.roads)
-    expect(homeAppearance.roads).toEqual({
-      '6f9a5f': 4, '8e8c85': 4, a7a295: 7, b6b0a1: 9, d8cdb2: 6, a87f52: 1, bfae8b: 3,
-    })
+    expect(homeAppearance.roads['8e8c85']).toBeGreaterThanOrEqual(1)
+    expect(homeAppearance.roads['b6b0a1']).toBeGreaterThanOrEqual(1)
+    expect(homeAppearance.roads['d8cdb2']).toBeGreaterThanOrEqual(1)
+    expect(homeAppearance.roads['bfae8b']).toBeGreaterThanOrEqual(1)
     expect(homeAppearance.texturedRoads).toBe(0)
     expect(sandboxAppearance.texturedRoads).toBe(0)
 
     expect(homeAppearance.waters).toEqual(sandboxAppearance.waters)
-    expect(homeAppearance.waters).toEqual({ '2f849f': 3 })
+    expect(homeAppearance.waters).toEqual({ '2f849f': 1 })
     expect(homeAppearance.texturedWaters).toBe(0)
     expect(sandboxAppearance.texturedWaters).toBe(0)
 
     // 逐要素材质色集合一致：建筑（墙/屋顶/门窗线脚/基座）、水体、绿地、广场、运动场。
-    const collection = getReferenceCampusV2FeatureCollection()
+    const collection = getReferenceCampusV2TestCollection()
     for (const featureType of ['building', 'water', 'green', 'sports', 'plaza']) {
       for (const feature of collection.features.filter(item => item.properties.featureType === featureType)) {
         expect(homeAppearance.features[feature.id], featureType + ' ' + feature.id)
@@ -2459,14 +2460,15 @@ describe('参考校园 v2 作为沙盒底景（sandboxFeatures）', () => {
       expect(homeAppearance.features[feature.id], 'road ' + feature.id).toEqual(sandboxAppearance.features[feature.id])
     }
     const arterialRoads = collection.features.filter(feature => feature.properties.featureType === 'road' && feature.properties.originalKind === 'arterial')
-    expect(arterialRoads).toHaveLength(4)
+    expect(arterialRoads).toHaveLength(1)
     expect(arterialRoads.every(feature => (homeAppearance.features[feature.id] || []).includes('6f9a5f'))).toBe(true)
     expect(arterialRoads.every(feature => (sandboxAppearance.features[feature.id] || []).includes('6f9a5f'))).toBe(true)
     const nonArterialRoads = collection.features.filter(feature => feature.properties.featureType === 'road' && feature.properties.originalKind !== 'arterial' && feature.properties.isBridge !== true)
     expect(nonArterialRoads.every(feature => !(homeAppearance.features[feature.id] || []).includes('6f9a5f'))).toBe(true)
     expect(nonArterialRoads.every(feature => !(sandboxAppearance.features[feature.id] || []).includes('6f9a5f'))).toBe(true)
-    // 树木：首页底景实例色与沙盒可编辑树批次一致，且逐棵遵循校园 Demo 树色规则。
-    expect(homeTreeColors).toEqual(['719c61', '659560', '4b784f'])
+    // 树木：首页底景实例色与沙盒可编辑树批次一致，且逐棵遵循统一树色规则。
+    expect(homeTreeColors[0]).toBe('719c61')
+    expect(homeTreeColors.every(color => /^[0-9a-f]{6}$/.test(color))).toBe(true)
     expect(sandboxTreeColors).toEqual(homeTreeColors)
     expect(homeTreeTrunk).toBe('6e5641')
     expect(sandboxTreeTrunk).toBe('6e5641')
@@ -2503,24 +2505,24 @@ describe('参考校园 v2 作为沙盒底景（sandboxFeatures）', () => {
       const geometry = localEngine.getReferenceFeatureGeometry(featureId)
       expect(geometry).toMatchObject({
         featureId,
-        name: '中国工艺美术大师博物馆',
+        name: '示例博物馆',
         buildingId: featureId,
       })
       expect(geometry.footprintLocal.length).toBeGreaterThanOrEqual(4)
       expect(geometry.size.width).toBeGreaterThan(20)
       expect(geometry.size.height).toBeGreaterThan(10)
-      // 参考沙盒初始化即把 89 栋建筑/校门预转换为原生可编辑模型并覆盖底景。
+      // 参考沙盒初始化即把测试 fixture 全部建筑/校门预转换为原生可编辑模型并覆盖底景。
       expect(geometry).toMatchObject({
         overrideMode: 'converted',
         overriddenByModelId: 'ref_bld-museum',
       })
       const initialOverrideCount = localEngine.getReferenceFeatureOverrides().length
-      expect(initialOverrideCount).toBeGreaterThanOrEqual(89)
+      expect(initialOverrideCount).toBe(17)
       const autoModel = localEngine.getSandboxModel('ref_bld-museum')
       expect(autoModel?.userData).toMatchObject({ referenceFeatureAuto: true, referenceFeatureId: featureId })
 
       const blueprint = localEngine.getReferenceFeatureBuildingSource(featureId)
-      expect(blueprint.name).toBe('中国工艺美术大师博物馆')
+      expect(blueprint.name).toBe('示例博物馆')
       expect(blueprint.source.length).toBeLessThan(120000)
       expect(blueprint.recipe.colors.wall).toMatch(/^#[0-9a-f]{6}$/i)
       // 博物馆为 culture 建筑：校园 Demo 墙 #d8c9b6 / 屋顶 #5d5248 + Demo 浅色细节，墙/屋顶材质参数同底景。
@@ -2556,7 +2558,7 @@ describe('参考校园 v2 作为沙盒底景（sandboxFeatures）', () => {
         mode: 'converted',
         align: false,
         name: '博物馆（可编辑）',
-        featureName: '中国工艺美术大师博物馆',
+        featureName: '示例博物馆',
       })
       expect(attached.id).toBeTruthy()
       const editable = localEngine.getSandboxModel(attached.id)
@@ -2568,7 +2570,7 @@ describe('参考校园 v2 作为沙盒底景（sandboxFeatures）', () => {
       expect(editable.userData).toMatchObject({
         referenceFeatureId: featureId,
         referenceFeatureOverrideMode: 'converted',
-        referenceFeatureName: '中国工艺美术大师博物馆',
+        referenceFeatureName: '示例博物馆',
         proceduralModelSource: blueprint.source,
       })
       expect(editable.userData.proceduralModelParameters.length).toBeGreaterThanOrEqual(4)
@@ -2590,7 +2592,7 @@ describe('参考校园 v2 作为沙盒底景（sandboxFeatures）', () => {
           featureId,
           modelId: attached.id,
           mode: 'converted',
-          featureName: '中国工艺美术大师博物馆',
+          featureName: '示例博物馆',
         }),
       ])
       expect(localEngine.getReferenceFeatureOverrides()).toHaveLength(initialOverrideCount)
@@ -2682,7 +2684,7 @@ describe('参考校园 v2 作为沙盒底景（sandboxFeatures）', () => {
       const geometry = localEngine.getReferenceFeatureGeometry(featureId)
       const originalTargets = featureTargets(featureId)
       const initialOverrideCount = localEngine.getReferenceFeatureOverrides().length
-      expect(initialOverrideCount).toBeGreaterThanOrEqual(89)
+      expect(initialOverrideCount).toBe(17)
       const makeAiModel = (color) => {
         const group = new THREE.Group()
         group.name = 'AI 行政楼'
@@ -2746,7 +2748,7 @@ describe('参考校园 v2 作为沙盒底景（sandboxFeatures）', () => {
       ])
       for (const target of originalTargets) expect(target.visible).toBe(false)
 
-      // 删除 AI 模型后原位置留空（参考沙盒底景建筑不恢复只读节点），其余 88 个预转换模型不受影响。
+      // 删除 AI 模型后原位置留空（参考沙盒底景建筑不恢复只读节点），其余预转换模型不受影响。
       expect(localEngine.removeSandboxModel(second.id)).toBe(true)
       expect(localEngine.getReferenceFeatureOverrides().filter(entry => entry.featureId === featureId)).toEqual([])
       expect(localEngine.getReferenceFeatureOverrides()).toHaveLength(initialOverrideCount - 1)
@@ -2759,20 +2761,20 @@ describe('参考校园 v2 作为沙盒底景（sandboxFeatures）', () => {
     }
   })
 
-  it('参考沙盒初始化即把全部 1667 个参考要素预转换为原生可编辑模型（建筑/道路/水体/绿地/运动场/广场/树）', async () => {
+  it('参考沙盒初始化即把全部测试 fixture 参考要素预转换为原生可编辑模型（建筑/道路/水体/绿地/运动场/广场/树）', async () => {
     window.location.search = '?motion-probe=1'
     const onObjectSelected = vi.fn()
     const onSandboxModelSelected = vi.fn()
     const localEngine = await createReferenceSandboxEngine({ onObjectSelected, onSandboxModelSelected })
     try {
       const summary = localEngine.getReferenceEditableFeaturesSummary()
-      expect(summary.byType).toEqual({ building: 89, road: 30, water: 3, green: 11, sports: 4, plaza: 3, tree: 1527 })
-      expect(summary.total).toBe(1667)
+      expect(summary.byType).toEqual({ building: 4, road: 4, water: 1, green: 2, sports: 2, plaza: 1, tree: 3 })
+      expect(summary.total).toBe(17)
       expect(summary.created).toBe(summary.total)
       expect(summary.failed).toBe(0)
       expect(summary.errors).toEqual([])
 
-      const collection = getReferenceCampusV2FeatureCollection()
+      const collection = getReferenceCampusV2TestCollection()
       const autoIds = localEngine.getReferenceFeatureAutoModelIds()
       expect(autoIds).toHaveLength(summary.created)
       const overrides = localEngine.getReferenceFeatureOverrides()
@@ -2861,39 +2863,39 @@ describe('参考校园 v2 作为沙盒底景（sandboxFeatures）', () => {
           expect(targets.some(target => (target.userData?.collisionObstacleRefs || []).some(obstacle => obstacle.disabled)), featureId).toBe(true)
         }
       }
-      expect(checkedBuildings).toBe(89)
-      expect(checkedRoads).toBe(30)
-      expect(checkedAreas).toBe(21)
-      expect(checkedTrees).toBe(1527)
+      expect(checkedBuildings).toBe(4)
+      expect(checkedRoads).toBe(4)
+      expect(checkedAreas).toBe(6)
+      expect(checkedTrees).toBe(3)
 
-      // 1527 棵树共享 2 个树冠 InstancedMesh 变体 + 1 个树干实例网格 + 1 个接触阴影（同 4 draw call 量级）。
+      // 测试 fixture 的 3 棵树共享 2 个树冠 InstancedMesh 变体 + 1 个树干实例网格 + 1 个接触阴影。
       const treeBatch = window.__campusScene.getObjectByName('reference-editable-trees')
       expect(treeBatch).toBeTruthy()
       const treeVariants = treeBatch.children.filter(child => child.isInstancedMesh && child.name.includes('variant'))
       expect(treeVariants).toHaveLength(2)
-      expect(treeVariants.reduce((sum, mesh) => sum + mesh.count, 0)).toBe(1527)
+      expect(treeVariants.reduce((sum, mesh) => sum + mesh.count, 0)).toBe(3)
       expect(treeVariants.every(mesh => mesh.instanceColor)).toBe(true)
       const treeTrunk = treeBatch.getObjectByName('reference-editable-trees-trunk')
-      expect(treeTrunk?.count).toBe(1527)
+      expect(treeTrunk?.count).toBe(3)
       expect(treeTrunk?.material?.color?.getHexString()).toBe('6e5641')
       const treeShadow = treeBatch.getObjectByName('reference-editable-trees-shadow')
-      expect(treeShadow?.count).toBe(1527)
+      expect(treeShadow?.count).toBe(3)
 
       const debugState = window.__campusDebug.getState()
-      expect(debugState.referenceEditableFeatures).toMatchObject({ total: 1667, created: 1667, failed: 0, byType: summary.byType })
-      expect(debugState.sandboxModelCount).toBe(1667)
-      expect(debugState.referenceAutoModelCount).toBe(1667)
-      expect(debugState.lod.buildingCount).toBeGreaterThanOrEqual(89)
+      expect(debugState.referenceEditableFeatures).toMatchObject({ total: 17, created: 17, failed: 0, byType: summary.byType })
+      expect(debugState.sandboxModelCount).toBe(17)
+      expect(debugState.referenceAutoModelCount).toBe(17)
+      expect(debugState.lod.buildingCount).toBeGreaterThanOrEqual(4)
 
       // 点击任意类别命中的都是可编辑模型，而非只读底景要素回调；树选中时按需生成源码。
       for (const [featureId, expectedId] of [
         ['bld-museum', 'ref_bld-museum'],
-        ['road-south-outer', 'ref_road-south-outer'],
-        ['water-moon-lake', 'ref_water-moon-lake'],
-        ['green-lake-island', 'ref_green-lake-island'],
+        ['road-test-arterial', 'ref_road-test-arterial'],
+        ['water-example-lake', 'ref_water-example-lake'],
+        ['green-example-island', 'ref_green-example-island'],
         ['bld-volleyball', 'ref_bld-volleyball'],
-        ['bld-shiji-plaza', 'ref_bld-shiji-plaza'],
-        ['tree-0800', 'ref_tree-0800'],
+        ['bld-example-plaza', 'ref_bld-example-plaza'],
+        ['tree-0001', 'ref_tree-0001'],
       ]) {
         onSandboxModelSelected.mockClear()
         onObjectSelected.mockClear()
@@ -2901,7 +2903,7 @@ describe('参考校园 v2 作为沙盒底景（sandboxFeatures）', () => {
         expect(onSandboxModelSelected, featureId).toHaveBeenLastCalledWith(expect.objectContaining({ id: expectedId }))
         expect(onObjectSelected.mock.calls.some(call => call[0]?.featureId === featureId), featureId).toBe(false)
       }
-      const selectedTree = localEngine.getSandboxModel('ref_tree-0800')
+      const selectedTree = localEngine.getSandboxModel('ref_tree-0001')
       expect(selectedTree.userData.proceduralModelSource).toContain('createModel')
       expect(selectedTree.userData.proceduralModelSource.length).toBeLessThan(120000)
     } finally {
@@ -2913,7 +2915,7 @@ describe('参考校园 v2 作为沙盒底景（sandboxFeatures）', () => {
     window.location.search = '?motion-probe=1'
     const localEngine = await createReferenceSandboxEngine()
     try {
-      const featureId = 'bld-zhiyuan'
+      const featureId = 'bld-library'
       const autoId = 'ref_' + featureId
       const model = localEngine.getSandboxModel(autoId)
       const originalPosition = model.position.clone()
@@ -2929,13 +2931,13 @@ describe('参考校园 v2 作为沙盒底景（sandboxFeatures）', () => {
       expect(lightweightText.length).toBeLessThan(180)
       expect(lightweightText).not.toContain('proceduralModelSource')
 
-      // 1667 个未修改参考模型的完整轻量快照 < 400 KB，远低于 localStorage / 服务端 25 MB 限制。
+      // 全部未修改参考模型的完整轻量快照 < 400 KB，远低于 localStorage / 服务端 25 MB 限制。
       const lightweightSnapshot = localEngine.getSandboxModels().map(entry => ({
         id: entry.id,
         name: entry.name,
         object: localEngine.serializeSandboxModel(entry.id),
       }))
-      expect(lightweightSnapshot.length).toBe(1667)
+      expect(lightweightSnapshot.length).toBe(17)
       const lightweightBytes = Buffer.byteLength(JSON.stringify(lightweightSnapshot), 'utf8')
       expect(lightweightBytes).toBeLessThan(400 * 1024)
 
@@ -2973,8 +2975,8 @@ describe('参考校园 v2 作为沙盒底景（sandboxFeatures）', () => {
         id: autoId,
         featureId,
         mode: 'converted',
-        name: '致远楼',
-        featureName: '致远楼',
+        name: '示例图书馆',
+        featureName: '示例图书馆',
         createdAt: null,
       })
       expect(rebuilt.id).toBe(autoId)
@@ -2992,8 +2994,8 @@ describe('参考校园 v2 作为沙盒底景（sandboxFeatures）', () => {
 
       // 道路/水体/树都能按轻量描述重建，恢复后保留各自可编辑能力。
       for (const [fid, extraCheck] of [
-        ['road-north-outer', m => expect(m.userData.proceduralRoad?.version).toBe(4)],
-        ['water-moon-lake', m => expect(m.userData.proceduralModelCapabilityManifest?.capabilities?.spatial?.polygonColliders?.length).toBe(1)],
+        ['road-test-main', m => expect(m.userData.proceduralRoad?.version).toBe(4)],
+        ['water-example-lake', m => expect(m.userData.proceduralModelCapabilityManifest?.capabilities?.spatial?.polygonColliders?.length).toBe(1)],
         ['tree-0003', m => expect(m.userData.referenceTreeProxy).toBe(true)],
       ]) {
         const id = 'ref_' + fid
@@ -3028,7 +3030,7 @@ describe('参考校园 v2 作为沙盒底景（sandboxFeatures）', () => {
 
       // 参考道路：道路端点/断点编辑（内置折线生成器替换几何）后自动补回自包含源码与端点元数据，
       // 道路端点/编辑模型/资产库能力不丢失，并升级为完整快照（不再是未修改轻量描述）。
-      const roadId = 'ref_road-south-outer'
+      const roadId = 'ref_road-test-arterial'
       const roadBefore = localEngine.getSandboxModel(roadId)
       const roadPointCountBefore = roadBefore.userData.proceduralRoad.points.length
       expect(localEngine.addSandboxRoadPoint(roadId)).toBe(true)
@@ -3054,9 +3056,9 @@ describe('参考校园 v2 作为沙盒底景（sandboxFeatures）', () => {
     window.location.search = '?motion-probe=1'
     const localEngine = await createReferenceSandboxEngine()
     try {
-      const features = getReferenceCampusV2FeatureCollection().features
+      const features = getReferenceCampusV2TestCollection().features
         .filter(feature => feature.properties?.featureType === 'building')
-      expect(features.length).toBeGreaterThanOrEqual(89)
+      expect(features.length).toBe(4)
       let maxSourceLength = 0
       for (const feature of features) {
         const blueprint = localEngine.getReferenceFeatureBuildingSource(feature.id)
