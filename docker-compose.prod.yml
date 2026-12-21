@@ -103,6 +103,7 @@ services:
         max-file: "3"
     environment:
       DOMAIN: ${DOMAIN:?请在 .env.production 设置 DOMAIN}
+      TLS_ISSUER: ${TLS_ISSUER:-}
     ports:
       - "80:80"
       - "443:443"
