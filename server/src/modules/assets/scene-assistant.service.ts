@@ -12,6 +12,7 @@ type SceneObjectSummary = {
   editable: boolean;
   procedural: boolean;
   hasSpatialCapabilities: boolean;
+  sourceKind: string;
   position: { x: number; y: number; z: number } | null;
 };
 
@@ -75,6 +76,7 @@ export class SceneAssistantService {
         editable: item.editable === true,
         procedural: item.procedural === true,
         hasSpatialCapabilities: item.hasSpatialCapabilities === true,
+        sourceKind: typeof item.sourceKind === 'string' ? item.sourceKind.slice(0, 40) : 'workspace-model',
         position: item.position && typeof item.position === 'object'
           ? {
               x: Number.isFinite(Number((item.position as Record<string, unknown>).x)) ? Number((item.position as Record<string, unknown>).x) : 0,
