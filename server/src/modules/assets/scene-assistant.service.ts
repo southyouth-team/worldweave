@@ -186,7 +186,7 @@ export class SceneAssistantService {
       throw new ServiceUnavailableException('全局 AI 返回内容不是有效 JSON，未生成执行计划');
     }
 
-    const editableById = new Map(editableObjects.map(item => [item.id, item]));
+    const editableById = new Map<string, SceneObjectSummary>(editableObjects.map(item => [item.id, item] as const));
     const operations: Array<{ targetId: string; targetName: string; instruction: string; reason: string }> = [];
     const seen = new Set<string>();
     const rejectedTargets: string[] = [];
