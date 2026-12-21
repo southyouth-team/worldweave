@@ -71,6 +71,14 @@ export class SceneAssistantService {
       if (count) referenceFeatureCounts[key.slice(0, 80)] = count;
     }
     const sceneSummary: SceneSummary = { referenceFeatureCount, referenceFeatureCounts };
+    const rawHistory = Array.isArray(body.conversationHistory) ? body.conversationHistory.slice(-12) : [];
+    const conversationHistory = rawHistory
+      .filter((item: unknown) => item && typeof item === 'object')
+      .map((item: Record<string, unknown>) => ({
+        role: item.role === 'assistant' ? 'assistant' : item.role === 'user' ? 'user' : '',
+        content: typeof item.content === 'string' ? item.content.trim().slice(0, 2000) : '',
+      }))
+      .filter((item: { role: string; content: string }) => Boolean(item.role && item.content));
     const editableObjects = sceneObjects.filter(item => item.editable && item.procedural);
     const systemPrompt = [
       '你是 WorldWeave 的全局 AI 管理助手。你只能分析用户提供的场景对象清单，并制定可执行的批量模型编辑计划；你不能声称已经修改或保存了场景。',
@@ -88,6 +96,7 @@ export class SceneAssistantService {
       response_format: { type: 'json_object' },
       messages: [
         { role: 'system', content: systemPrompt },
+        ...conversationHistory,
         {
           role: 'user',
           content: JSON.stringify({
