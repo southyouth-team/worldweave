@@ -780,6 +780,7 @@ async function runGlobalAssistantOperations(operations) {
     const targetName = current?.name || operation?.targetName || targetId
     if (!current || !source || !targetId || typeof operation?.instruction !== 'string' || !operation.instruction.trim()) {
       results.push({ targetId, targetName, success: false, error: '目标已不存在或不具备可编辑程序化源码' })
+      globalAssistantExecution.value = { busy: true, status: '已处理 ' + results.length + ' / ' + operations.length + ' 项…', results: [...results] }
       continue
     }
     const snapshot = {
@@ -862,6 +863,11 @@ async function runGlobalAssistantOperations(operations) {
       results.push({ targetId, targetName, success: true })
     } catch (error) {
       results.push({ targetId, targetName, success: false, error: error?.message || '模型修改失败' })
+    }
+    globalAssistantExecution.value = {
+      busy: true,
+      status: '已处理 ' + results.length + ' / ' + operations.length + ' 项：' + targetName,
+      results: [...results],
     }
   }
   if (snapshots.length) {
