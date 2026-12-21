@@ -7,8 +7,9 @@ const props = defineProps({
   sceneSummary: { type: Object, default: () => ({ referenceFeatureCount: 0, referenceFeatureCounts: {} }) },
   execution: { type: Object, default: () => ({ busy: false, status: '', results: [] }) },
   canUndo: { type: Boolean, default: false },
+  minimized: { type: Boolean, default: false },
 })
-const emit = defineEmits(['close', 'execute', 'undo'])
+const emit = defineEmits(['close', 'minimize', 'execute', 'undo'])
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001/api/v1'
 const draft = ref('')
 const sending = ref(false)
@@ -133,13 +134,13 @@ function execute() {
 </script>
 
 <template>
-  <aside class="global-scene-assistant" role="dialog" aria-label="全局 AI 管理助手">
+  <aside v-show="!minimized" class="global-scene-assistant" role="dialog" aria-label="全局 AI 管理助手">
     <header class="global-scene-assistant__head">
       <div>
         <strong>全局 AI 管理助手</strong>
         <span>管理员专属 · 场景级分析与批量编辑</span>
       </div>
-      <button type="button" aria-label="关闭全局 AI 助手" @click="emit('close')">×</button>
+      <div class="global-scene-assistant__head-actions"><button type="button" aria-label="最小化全局 AI 助手" title="收起为悬浮球" @click="emit('minimize')">−</button><button type="button" aria-label="关闭全局 AI 助手" title="关闭" @click="emit('close')">×</button></div>
     </header>
 
     <div class="global-scene-assistant__scope">
@@ -213,11 +214,14 @@ function execute() {
 .global-scene-assistant {
   position: absolute;
   z-index: 42;
-  top: 76px;
-  bottom: 42px;
-  left: 314px;
-  width: min(390px, calc(100vw - 660px));
-  min-width: 300px;
+  top: auto;
+  right: 16px;
+  bottom: 46px;
+  left: auto;
+  width: min(390px, calc(100vw - 32px));
+  height: min(720px, calc(100vh - 112px));
+  max-height: calc(100vh - 112px);
+  min-width: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -233,7 +237,8 @@ function execute() {
 .global-scene-assistant__head strong,.global-scene-assistant__head span { display:block; }
 .global-scene-assistant__head strong { font-size:14px; }
 .global-scene-assistant__head span { margin-top:3px; color:#6b8175; font-size:11px; }
-.global-scene-assistant__head button { width:28px; height:28px; border:0; border-radius:8px; background:transparent; color:#5e7569; font-size:20px; cursor:pointer; }
+.global-scene-assistant__head-actions { display:flex; align-items:center; gap:4px; flex:none; }
+.global-scene-assistant__head-actions button { width:28px; height:28px; border:0; border-radius:8px; background:transparent; color:#5e7569; font-size:20px; cursor:pointer; }
 .global-scene-assistant__scope { display:flex; flex-wrap:wrap; gap:6px; padding:9px 14px; border-bottom:1px solid #e7ece6; }
 .global-scene-assistant__scope span { padding:4px 7px; border-radius:6px; background:#edf3ee; color:#536b5e; }
 .global-scene-assistant__messages { flex:1; min-height:90px; overflow:auto; display:grid; align-content:start; gap:10px; padding:13px; }
@@ -266,7 +271,5 @@ function execute() {
 .global-scene-assistant__composer button { height:34px; padding:0 13px; border:0; border-radius:8px; background:#cdebdc; color:#174e3a; font:inherit; font-weight:700; cursor:pointer; }
 .global-scene-assistant__composer button:disabled { opacity:.45; cursor:not-allowed; }
 .global-scene-assistant__footnote { flex:none; margin:0; padding:8px 12px 10px; border-top:1px solid #edf0eb; color:#718579; font-size:10px; line-height:1.5; }
-@media (max-width: 1320px) { .global-scene-assistant { left:280px; width:min(370px,calc(100vw - 610px)); } }
-@media (max-width: 1080px) { .global-scene-assistant { left:250px; width:min(350px,calc(100vw - 570px)); } }
-@media (max-width: 860px) { .global-scene-assistant { left:232px; width:min(330px,calc(100vw - 500px)); } }
+@media (max-width: 600px) { .global-scene-assistant { right:8px; bottom:38px; width:calc(100vw - 16px); height:min(76vh,680px); max-height:calc(100vh - 90px); } }
 </style>
