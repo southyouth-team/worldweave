@@ -32,6 +32,10 @@ async function submit() {
   draft.value = ''
   error.value = ''
   plan.value = null
+  const conversationHistory = messages.value
+    .filter(item => item.role === 'user' || item.role === 'assistant')
+    .slice(-12)
+    .map(item => ({ role: item.role, content: item.text }))
   append('user', message)
   sending.value = true
   try {
@@ -39,7 +43,7 @@ async function submit() {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message, sceneObjects: props.sceneObjects, sceneSummary: props.sceneSummary }),
+      body: JSON.stringify({ message, sceneObjects: props.sceneObjects, sceneSummary: props.sceneSummary, conversationHistory }),
     })
     const payload = await response.json().catch(() => ({}))
     if (!response.ok) throw new Error(payload.message || '全局 AI 规划失败：HTTP ' + response.status)
@@ -115,7 +119,7 @@ function execute() {
           {{ item.targetName }}：{{ item.success ? '已应用' : '失败' }}<span v-if="item.error"> · {{ item.error }}</span>
         </li>
       </ul>
-      <button v-if="canUndo && !execution.busy" type="button" @click="emit('undo')">撤销最近一次批量修改</button>
+      <button v-if="canUndo && !execution.busy" type="button" @click="emit('undo')">撤销最近一次批量修改（本次会话）</button>
     </section>
 
     <p v-if="error" class="global-scene-assistant__error">{{ error }}</p>
