@@ -427,6 +427,9 @@ export class InputController {
       if (hit.point.y > highestReachableY) continue
       const normalMatrix = new this.THREE.Matrix3().getNormalMatrix(hit.object.matrixWorld)
       const normal = hit.face.normal.clone().applyMatrix3(normalMatrix).normalize()
+      // A declared support mesh may come from older/AI-authored geometry with inverted winding.
+      // The ray is cast from above, so orient its hit normal upward before slope validation.
+      if (normal.y < 0) normal.negate()
       if (!includeSteepSurfaces && normal.y < maxSlopeCos) continue
       return hit
     }
