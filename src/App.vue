@@ -788,6 +788,7 @@ onBeforeUnmount(() => {
         <button class="virtual-key sprint-key" aria-label="下降" @pointerdown.prevent="setMoveKey('control', true)" @pointerup="setMoveKey('control', false)" @pointercancel="setMoveKey('control', false)" @pointerleave="setMoveKey('control', false)">下降</button>
       </template>
       <button class="virtual-key sprint-key" aria-label="加速移动" @pointerdown.prevent="setMoveKey('shift', true)" @pointerup="setMoveKey('shift', false)" @pointercancel="setMoveKey('shift', false)" @pointerleave="setMoveKey('shift', false)">加速</button>
+      <button v-if="transportMode !== 'walk' && transportMode !== 'fly'" class="virtual-key sprint-key" aria-label="刹车" @pointerdown.prevent="setMoveKey('b', true)" @pointerup="setMoveKey('b', false)" @pointercancel="setMoveKey('b', false)" @pointerleave="setMoveKey('b', false)">刹车</button>
       <div v-if="viewMode === '3d'" class="look-hint">滑动右侧区域转动视角</div>
     </div>
 
@@ -820,15 +821,30 @@ onBeforeUnmount(() => {
           <div class="control-row"><kbd>重置视角</kbd><span>回到初始构图</span></div>
         </template>
         <template v-else-if="activeMode === 'thirdPerson'">
-          <div class="control-row"><kbd>W A S D</kbd><span>控制角色移动</span></div>
+          <div class="control-row"><kbd>W A S D</kbd><span>{{ transportMode === 'fly' ? '控制飞行方向' : '控制角色移动' }}</span></div>
+          <template v-if="transportMode === 'fly'">
+            <div class="control-row"><kbd>Space / Ctrl</kbd><span>上升 / 下降</span></div>
+            <div class="control-row"><kbd>Shift</kbd><span>加速飞行</span></div>
+          </template>
+          <template v-else>
+            <div class="control-row"><kbd>Shift</kbd><span>加速移动</span></div>
+            <div v-if="transportMode !== 'walk'" class="control-row"><kbd>B</kbd><span>车辆制动</span></div>
+          </template>
           <div class="control-row"><kbd>拖动</kbd><span>{{ viewMode === '2.5d' ? '固定斜俯视，不可旋转' : '调整观察角度' }}</span></div>
           <div v-if="viewMode === '3d'" class="control-row"><kbd>V</kbd><span>切换第一/第三人称</span></div>
           <div class="control-row"><kbd>滚轮</kbd><span>调整跟随距离</span></div>
         </template>
         <template v-else-if="activeMode === 'firstPerson'">
-          <div class="control-row"><kbd>W A S D</kbd><span>前后左右移动</span></div>
+          <div class="control-row"><kbd>W A S D</kbd><span>{{ transportMode === 'fly' ? '控制飞行方向' : '前后左右移动' }}</span></div>
           <div class="control-row"><kbd>鼠标</kbd><span>控制视线方向</span></div>
-          <div class="control-row"><kbd>Shift</kbd><span>加速移动</span></div>
+          <template v-if="transportMode === 'fly'">
+            <div class="control-row"><kbd>Space / Ctrl</kbd><span>上升 / 下降</span></div>
+            <div class="control-row"><kbd>Shift</kbd><span>加速飞行</span></div>
+          </template>
+          <template v-else>
+            <div class="control-row"><kbd>Shift</kbd><span>加速移动</span></div>
+            <div v-if="transportMode !== 'walk'" class="control-row"><kbd>B</kbd><span>车辆制动</span></div>
+          </template>
           <div class="control-row"><kbd>V</kbd><span>切换第一/第三人称</span></div>
           <div class="control-row"><kbd>Esc</kbd><span>退出鼠标控制</span></div>
         </template>

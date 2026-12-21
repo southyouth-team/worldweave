@@ -114,6 +114,25 @@ describe('InputController transport modes', () => {
     expect(collisionWorld.move).not.toHaveBeenCalled()
     expect(cameraRig.updateThirdPersonDesired).toHaveBeenCalled()
   })
+
+  it('keeps the Rapier character synchronized during flight and restores gravity on exit', () => {
+    const { controller, cameraRig } = createController()
+    const positions = []
+    controller.physicsRuntime = {
+      setKinematicCharacterPosition: vi.fn((id, position) => { positions.push({ id, ...position }); return true }),
+      getKinematicCharacterState: vi.fn(() => ({ translation: { x: 0, y: 0, z: 0 }, grounded: false, stepCount: 0 })),
+    }
+    controller.physicsCharacterId = 'sandbox:player'
+    controller.setTransportMode('fly')
+    controller.keys.add('space')
+    controller.update(0.5)
+    expect(cameraRig.player.y).toBeCloseTo(8.7)
+    expect(positions.at(-1)).toMatchObject({ id: 'sandbox:player', y: 7 })
+    expect(controller.motor.flightMode).toBe(true)
+    controller.setTransportMode('walk')
+    expect(controller.motor.flightMode).toBe(false)
+    expect(controller.grounded).toBe(false)
+  })
 })
 
 describe('InputController physics synchronization', () => {
@@ -728,6 +747,16 @@ describe('InputController jump and stuck reset', () => {
 })
 
 describe('InputController movement backend isolation', () => {
+  it('allows flight when Rapier is unavailable because flight bypasses ground physics', () => {
+    const { controller, cameraRig, collisionWorld } = createController()
+    controller.setMovementBackend('rapier')
+    controller.setTransportMode('fly')
+    controller.keys.add('space')
+    controller.update(0.5)
+    expect(cameraRig.player.y).toBeGreaterThan(1.7)
+    expect(collisionWorld.move).not.toHaveBeenCalled()
+  })
+
   it('does not fall back to CollisionWorld when Rapier is required but unavailable', () => {
     const { controller, cameraRig, collisionWorld } = createController()
     controller.setMovementBackend('rapier')

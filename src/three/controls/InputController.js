@@ -295,7 +295,13 @@ export class InputController {
 
   setTransportMode(mode) {
     if (!['walk', 'bicycle', 'scooter', 'shuttle', 'fly'].includes(mode)) return false
+    const wasFlying = this.transportMode === 'fly'
     this.transportMode = mode
+    this.motor.flightMode = mode === 'fly'
+    if (mode === 'fly' || wasFlying) {
+      this.motor.reset({ grounded: false })
+      this.syncPhysicsCharacterPosition()
+    }
     this.keys.clear()
     this.onMovementInput?.()
     return true
@@ -498,7 +504,7 @@ export class InputController {
     if ((this.mode === 'overview' && !this.freeCameraMovementEnabled) || !this.movementEnabled) return
     // Blank-sandbox MVP is Rapier-authoritative. Never silently fall back to the
     // legacy CollisionWorld/raycast solver if its physics runtime is unavailable.
-    if (this.movementBackend === 'rapier' && !this.physicsRuntime) return
+    if (this.movementBackend === 'rapier' && !this.physicsRuntime && this.transportMode !== 'fly') return
     const useRapier = this.movementBackend === 'rapier' || (this.movementBackend === 'auto' && Boolean(this.physicsRuntime))
     const forward = (this.keys.has('w') || this.keys.has('arrowup') ? 1 : 0) - (this.keys.has('s') || this.keys.has('arrowdown') ? 1 : 0)
     const strafe = (this.keys.has('d') || this.keys.has('arrowright') ? 1 : 0) - (this.keys.has('a') || this.keys.has('arrowleft') ? 1 : 0)
@@ -519,6 +525,8 @@ export class InputController {
         player.x += dx
         player.y = Math.max(1, player.y + dy)
         player.z += dz
+        // Keep Rapier's kinematic character aligned while flight bypasses ground collision.
+        this.syncPhysicsCharacterPosition()
         if (this.mode === 'thirdPerson') this.cameraRig.updateThirdPersonDesired()
         else if (this.mode === 'firstPerson') this.cameraRig.updateFirstPersonDesired()
       }

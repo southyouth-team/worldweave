@@ -11,6 +11,9 @@ export class TransportVisualRuntime {
     this.body = anchor.getObjectByName('player-body')
     this.originalBodyVisible = this.body?.visible !== false
     this.groups = new Map()
+    this.wheels = []
+    this.wheelSpinAxis = new this.THREE.Vector3(1, 0, 0)
+    this.wheelSpinQuaternion = new this.THREE.Quaternion()
     this.disposed = false
     this.groups.set('bicycle', this.createBicycle())
     this.groups.set('scooter', this.createScooter())
@@ -57,6 +60,7 @@ export class TransportVisualRuntime {
     group.position.set(x, y, z)
     group.rotation.z = Math.PI / 2
     parent.add(group)
+    this.wheels.push({ group, radius, name })
     this.mesh(new this.THREE.CylinderGeometry(radius, radius, 0.13, 12), tire, group, [0, 0, 0], name + '-tire')
     this.mesh(new this.THREE.CylinderGeometry(radius * 0.58, radius * 0.58, 0.145, 10), rim, group, [0, 0, 0], name + '-rim')
     return group
@@ -126,6 +130,21 @@ export class TransportVisualRuntime {
     return group
   }
 
+  update({ dx = 0, dz = 0 } = {}) {
+    if (this.disposed || !['bicycle', 'scooter', 'shuttle'].includes(this.mode)) return false
+    const vehicle = this.groups.get(this.mode)
+    if (!vehicle?.visible) return false
+    const travelDistance = Math.hypot(Number(dx) || 0, Number(dz) || 0)
+    if (travelDistance <= 0.0001) return false
+    vehicle.rotation.y = Math.atan2(dx, dz)
+    for (const wheel of this.wheels) {
+      if (!wheel.name.startsWith(`${this.mode}-`)) continue
+      this.wheelSpinQuaternion.setFromAxisAngle(this.wheelSpinAxis, -travelDistance / Math.max(wheel.radius, 0.01))
+      wheel.group.quaternion.premultiply(this.wheelSpinQuaternion)
+    }
+    return true
+  }
+
   setMode(mode) {
     if (!['walk', 'bicycle', 'scooter', 'shuttle', 'fly'].includes(mode)) return false
     if (this.disposed) return false
@@ -147,6 +166,7 @@ export class TransportVisualRuntime {
       this.anchor.remove(group)
     }
     this.groups.clear()
+    this.wheels.length = 0
     if (this.body) this.body.visible = this.originalBodyVisible
   }
 }

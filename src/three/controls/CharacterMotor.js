@@ -23,6 +23,7 @@ export class CharacterMotor {
     this.lastPhysicsStepCount = 0
     this.movementEnabled = true
     this.mode = 'thirdPerson'
+    this.flightMode = false
   }
 
   setPhysicsRuntime(runtime, id = null) {
@@ -65,6 +66,19 @@ export class CharacterMotor {
     if (!this.physicsRuntime || !this.physicsCharacterId) return false
     const state = this.physicsRuntime.getKinematicCharacterState?.(this.physicsCharacterId)
     if (!state) return false
+
+    if (this.flightMode) {
+      this.horizontalVelocity = { x: 0, z: 0 }
+      this.verticalVelocity = 0
+      this.jumpActive = false
+      this.jumpRequested = false
+      this.jumpLaunched = false
+      this.jumpWasAirborne = false
+      this.jumpBufferRemaining = 0
+      this.physicsRuntime.setKinematicCharacterVelocity(this.physicsCharacterId, { x: 0, y: 0, z: 0 })
+      this.physicsRuntime.setKinematicCharacterAcceleration?.(this.physicsCharacterId, { x: 0, y: 0, z: 0 })
+      return true
+    }
 
     const canMove = this.movementEnabled && (this.mode !== 'overview' || this.horizontalVelocity.x !== 0 || this.horizontalVelocity.z !== 0)
     const groundedBeforeStep = state.grounded === true

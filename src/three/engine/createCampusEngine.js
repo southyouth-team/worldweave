@@ -6821,6 +6821,7 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
       // Use the rendered character-anchor displacement as the presentation signal.
       // It is already interpolated by PhysicsRuntime and therefore matches what the user sees.
       const movementSpeed = Math.hypot(dx, dz) / Math.max(delta, 0.001)
+      transportVisualRuntime?.update({ dx, dz })
       // Movement intent preserves restrained feedback while blocked; actual rendered travel drives gait cadence.
       const movementIntent = input?.hasMovementInput?.() === true
       const moving = movementIntent || movementSpeed > 0.08

@@ -132,6 +132,20 @@ describe('CharacterMotor', () => {
     expect(motor.jumpActive).toBe(true)
   })
 
+  it('suppresses gravity and jump commands while transport flight mode is active', () => {
+    const { motor, physicsRuntime } = createMotor()
+    motor.flightMode = true
+    motor.jumpActive = true
+    motor.jumpRequested = true
+    motor.verticalVelocity = 8
+    motor.beforeFixedStep({ delta: 1 / 60 })
+    expect(physicsRuntime.setKinematicCharacterVelocity).toHaveBeenCalledWith('sandbox:player', { x: 0, y: 0, z: 0 })
+    expect(physicsRuntime.setKinematicCharacterAcceleration).toHaveBeenCalledWith('sandbox:player', { x: 0, y: 0, z: 0 })
+    expect(motor.verticalVelocity).toBe(0)
+    expect(motor.jumpActive).toBe(false)
+    expect(motor.jumpRequested).toBe(false)
+  })
+
   it('keeps grounded vertical velocity at zero so Rapier does not jam on flat ground', () => {
     const { motor, physicsRuntime } = createMotor()
     // 实测（tools/repro-fix-sweep.mjs）：着地时持续 vy=-2 会让 Rapier 角色控制器
