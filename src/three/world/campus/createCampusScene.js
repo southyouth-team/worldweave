@@ -71,17 +71,22 @@ export function createCampusScene(THREE, featureCollection = null, visualAssets 
     parent.add(mesh)
     return mesh
   }
-  function addGroundPatch(name, rect, material, y = 0.015, featureId = null) {
+  function addGroundPatch(name, rect, material, y = 0.015, featureId = null, options = {}) {
     const bounds = mapRectToWorld(rect)
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(bounds.width, 0.08, bounds.depth), material)
     mesh.name = name
     mesh.position.set(bounds.x, y, bounds.z)
     mesh.receiveShadow = true
     if (featureId !== null) { mesh.userData.featureId = featureId; mesh.userData.featureCategory = 'areas' }
+    if (options.walkable === true) {
+      mesh.userData.supportsStanding = true
+      mesh.userData.walkable = true
+      mesh.userData.supportSurfaceId = 'area:' + String(featureId || name)
+    }
     root.add(mesh)
     return mesh
   }
-  function addPolygon(name, polygon, material, y = 0.08, holes = [], featureId = null) {
+  function addPolygon(name, polygon, material, y = 0.08, holes = [], featureId = null, options = {}) {
     if (!Array.isArray(polygon) || polygon.length < 3) return null
     const points = polygon.map(([px, py]) => {
       const point = mapPixelToWorld(px, py)
@@ -103,6 +108,11 @@ export function createCampusScene(THREE, featureCollection = null, visualAssets 
     mesh.position.y = y
     mesh.receiveShadow = true
     if (featureId !== null) { mesh.userData.featureId = featureId; mesh.userData.featureCategory = 'areas' }
+    if (options.walkable === true) {
+      mesh.userData.supportsStanding = true
+      mesh.userData.walkable = true
+      mesh.userData.supportSurfaceId = 'area:' + String(featureId || name)
+    }
     root.add(mesh)
     return mesh
   }
@@ -119,6 +129,9 @@ export function createCampusScene(THREE, featureCollection = null, visualAssets 
   // 放在土壤底板顶面上方，保证斜视时底板外仍有连续地面填充。
   horizonGround.position.y = 0.001
   horizonGround.receiveShadow = true
+  horizonGround.userData.supportsStanding = true
+  horizonGround.userData.walkable = true
+  horizonGround.userData.supportSurfaceId = 'campus:horizon-ground'
   root.add(horizonGround)
   // 参考校园草地为 Demo 纯色 #93ab7d（去掉像素草地贴图）；旧校园仍铺像素纹理。
   const ground = new THREE.Mesh(
@@ -129,6 +142,9 @@ export function createCampusScene(THREE, featureCollection = null, visualAssets 
   ground.rotation.x = -Math.PI / 2
   ground.position.y = 0.015
   ground.receiveShadow = true
+  ground.userData.supportsStanding = true
+  ground.userData.walkable = true
+  ground.userData.supportSurfaceId = 'campus:ground'
   root.add(ground)
 
   const border = new THREE.LineSegments(
@@ -177,7 +193,7 @@ export function createCampusScene(THREE, featureCollection = null, visualAssets 
       } else if (area.type === 'sports') polygonMaterial = mats.sports
       else if (area.type === 'plaza' || areaFeatureType === 'plaza') polygonMaterial = mats.plaza || mats.pathEdge
       else if (areaFeatureType === 'green') polygonMaterial = mats.greenArea || mats.grassPlain
-      addPolygon('area-' + area.id, area.polygon, polygonMaterial, 0.025, area.holes, area.id)
+      addPolygon('area-' + area.id, area.polygon, polygonMaterial, 0.025, area.holes, area.id, { walkable: area.walkable !== false })
       continue
     }
     if (!area.rect) continue
@@ -193,8 +209,8 @@ export function createCampusScene(THREE, featureCollection = null, visualAssets 
       const fieldMaterial = isMetricReference
         ? referenceMaterial(sportsColors.field, { roughness: referencePalette.sports.roughness })
         : mats.grassPlain
-      if (area.polygon?.length >= 3) addPolygon('area-' + area.id + '-earth', area.polygon, earthMaterial, 0.035, area.holes, area.id)
-      else addGroundPatch('area-' + area.id + '-earth', area.rect, earthMaterial, 0.035, area.id)
+      if (area.polygon?.length >= 3) addPolygon('area-' + area.id + '-earth', area.polygon, earthMaterial, 0.035, area.holes, area.id, { walkable: area.walkable !== false })
+      else addGroundPatch('area-' + area.id + '-earth', area.rect, earthMaterial, 0.035, area.id, { walkable: area.walkable !== false })
       const bounds = mapRectToWorld(area.rect)
       const inset = new THREE.Mesh(new THREE.BoxGeometry(bounds.width - 0.9, 0.035, bounds.depth - 0.9), insetMaterial)
       inset.position.set(bounds.x, 0.09, bounds.z)
@@ -205,6 +221,11 @@ export function createCampusScene(THREE, featureCollection = null, visualAssets 
       field.position.set(bounds.x, 0.12, bounds.z)
       field.userData.featureId = area.id
       field.userData.featureCategory = 'areas'
+      if (area.walkable !== false) {
+        field.userData.supportsStanding = true
+        field.userData.walkable = true
+        field.userData.supportSurfaceId = 'area:' + area.id + ':field'
+      }
       root.add(field)
     } else if (area.type !== 'building-cluster') {
       const patchMaterial = isMetricReference
@@ -212,7 +233,7 @@ export function createCampusScene(THREE, featureCollection = null, visualAssets 
           ? referenceMaterial(referencePlazaColor(area.properties), { roughness: referencePalette.plaza.roughness })
           : area.properties?.featureType === 'green' ? referenceGreenMaterialFor(area) : mats.referenceGround)
         : mats.grassPlain
-      addGroundPatch('area-' + area.id, area.rect, patchMaterial, 0.025, area.id)
+      addGroundPatch('area-' + area.id, area.rect, patchMaterial, 0.025, area.id, { walkable: area.walkable !== false })
     }
   }
 
@@ -258,7 +279,7 @@ export function createCampusScene(THREE, featureCollection = null, visualAssets 
 
   // 道路采用硬边像素铺装：底层路缘 + 内层路面，避免圆管道路破坏等距像素风格。
   // 同一条道路的连续板块合并为单个网格，保持原有分层造型同时显著降低 draw call。
-  function addPixelRoadLayer(roadId, sampledPoints, width, height, y, material, suffix) {
+  function addPixelRoadLayer(roadId, sampledPoints, width, height, y, material, suffix, options = {}) {
     const geometries = []
     const rotation = new THREE.Quaternion()
     const position = new THREE.Vector3()
@@ -287,6 +308,11 @@ export function createCampusScene(THREE, featureCollection = null, visualAssets 
     slab.name = 'pixel-road-' + suffix + '-' + roadId
     slab.userData.featureId = roadId
     slab.userData.featureCategory = 'roads'
+    if (suffix === 'surface' && options.walkable === true) {
+      slab.userData.supportsStanding = true
+      slab.userData.walkable = true
+      slab.userData.supportSurfaceId = 'road:' + String(roadId)
+    }
     slab.receiveShadow = true
     root.add(slab)
     return slab
@@ -335,7 +361,7 @@ export function createCampusScene(THREE, featureCollection = null, visualAssets 
       surfaceMaterial = isBridge ? (mats.stoneLight || mats.path) : mats.path
     }
     const surfaceTop = 0.025 + 0.12 * heightFactor + surfaceHeight
-    addPixelRoadLayer(road.id, sampledPoints, roadWidth, surfaceHeight, surfaceTop, surfaceMaterial, 'surface')
+    addPixelRoadLayer(road.id, sampledPoints, roadWidth, surfaceHeight, surfaceTop, surfaceMaterial, 'surface', { walkable: road.walkable !== false })
     // 校园 Demo 的 arterial 主干道额外绘制中央绿化带（#6f9a5f；宽度 = 路宽 16%，上限约 4.3 m）。
     if (isMetricReference && !isBridge && (roadProps.originalKind || roadProps.kind) === 'arterial') {
       const medianWidth = Math.min(roadWidth * 0.16, 0.56 / 0.13)
