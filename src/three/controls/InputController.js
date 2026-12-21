@@ -45,7 +45,10 @@ export class InputController {
     this.movementEnabled = true
     this.freeCameraMovementEnabled = false
     this.inputSystem = new CharacterInputSystem({
-      onJump: () => this.jumpPlayer(),
+      onJump: () => {
+        if (this.transportMode === 'fly') this.keys.add('space')
+        else this.jumpPlayer()
+      },
       onReset: () => this.resetPosition(),
       onInputChange: () => this.onMovementInput?.(),
       onClearInput: () => { this.jumpBufferRemaining = 0 },
@@ -508,7 +511,7 @@ export class InputController {
       const horizontalSpeed = (this.keys.has('shift') ? 36 : 22) * delta
       const dx = (Math.sin(yaw) * forward - Math.cos(yaw) * strafe) / length * horizontalSpeed
       const dz = (Math.cos(yaw) * forward + Math.sin(yaw) * strafe) / length * horizontalSpeed
-      const vertical = (this.keys.has('space') || this.keys.has('r') ? 1 : 0) - (this.keys.has('control') || this.keys.has('f') ? 1 : 0)
+      const vertical = (this.keys.has('space') ? 1 : 0) - (this.keys.has('control') || this.keys.has('f') ? 1 : 0)
       const dy = vertical * (this.keys.has('shift') ? 24 : 14) * delta
       if (dx || dy || dz) {
         const player = this.cameraRig.player

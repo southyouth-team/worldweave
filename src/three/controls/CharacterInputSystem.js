@@ -2,9 +2,9 @@ function normalizeInputKey(eventOrKey) {
   const event = typeof eventOrKey === 'object' && eventOrKey !== null ? eventOrKey : null
   const code = String(event?.code || '')
   const codeMap = {
-    KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd', KeyR: 'r',
+    KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd', KeyR: 'r', KeyF: 'f', KeyB: 'b',
     ArrowUp: 'arrowup', ArrowDown: 'arrowdown', ArrowLeft: 'arrowleft', ArrowRight: 'arrowright',
-    ShiftLeft: 'shift', ShiftRight: 'shift', Space: 'space',
+    ShiftLeft: 'shift', ShiftRight: 'shift', Space: 'space', ControlLeft: 'control', ControlRight: 'control',
   }
   if (codeMap[code]) return codeMap[code]
   const key = String(event ? event.key : eventOrKey || '').toLowerCase()
@@ -39,7 +39,7 @@ export class CharacterInputSystem {
         event.preventDefault?.()
         return
       }
-      if (!['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'].includes(key)) return
+      if (!['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift', 'control', 'f', 'b'].includes(key)) return
       this.keys.add(key)
       this.onInputChange?.()
       event.preventDefault?.()
