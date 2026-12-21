@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
+import { buildSceneAssistantBatches, filterSceneAssistantObjects } from './editorUx.js'
 
 const props = defineProps({
   sceneObjects: { type: Array, default: () => [] },
@@ -41,52 +42,71 @@ async function submit() {
   append('user', message)
   sending.value = true
   try {
-    const roadTask = /道路|路面|公路|主干道|次干道|柏油|沥青|穿模|路基|路缘/.test(message)
-    const candidates = roadTask
-      ? props.sceneObjects.filter(item => item.category === 'road' || String(item.typeLabel || '').startsWith('道路') || String(item.objectType || '').startsWith('道路'))
-      : props.sceneObjects
-    const batchSize = 60
-    const batches = []
-    for (let index = 0; index < candidates.length; index += batchSize) {
-      batches.push(candidates.slice(index, index + batchSize))
+    const candidates = filterSceneAssistantObjects(props.sceneObjects, message)
+    const batches = buildSceneAssistantBatches(candidates, 60)
+    const aggregate = {
+      reply: '',
+      scopeSummary: '',
+      operations: [],
+      warnings: [],
+      requiresConfirmation: false,
+      complete: true,
+      coverage: {
+        targetCount: candidates.length,
+        analyzedCount: 0,
+        failedCount: 0,
+        totalBatches: batches.length,
+        successfulBatches: 0,
+        uneditableCount: candidates.filter(item => !item.editable || !item.procedural).length,
+      },
     }
-    if (!batches.length) batches.push([])
-    const aggregate = { reply: '', scopeSummary: '', operations: [], warnings: [], requiresConfirmation: false }
     const seenOperations = new Set()
     for (let index = 0; index < batches.length; index += 1) {
-      const response = await fetch(API_BASE + '/admin/scene-assistant/plan', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: batches.length > 1 ? message + '（场景清单第 ' + (index + 1) + ' / ' + batches.length + ' 批；只分析本批对象）' : message,
-          sceneObjects: batches[index],
-          sceneSummary: index === 0 ? props.sceneSummary : { referenceFeatureCount: 0, referenceFeatureCounts: {} },
-          conversationHistory,
-        }),
-      })
-      const payload = await response.json().catch(() => ({}))
-      if (!response.ok) throw new Error(payload.message || '第 ' + (index + 1) + ' 批全局 AI 规划失败：HTTP ' + response.status)
-      if (payload.reply) aggregate.reply = payload.reply
-      if (payload.scopeSummary && !aggregate.scopeSummary.includes(payload.scopeSummary)) {
-        aggregate.scopeSummary += (aggregate.scopeSummary ? '；' : '') + payload.scopeSummary
+      try {
+        const response = await fetch(API_BASE + '/admin/scene-assistant/plan', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: batches.length > 1 ? message + '（场景清单第 ' + (index + 1) + ' / ' + batches.length + ' 批；只分析本批对象）' : message,
+            sceneObjects: batches[index],
+            sceneSummary: props.sceneSummary,
+            conversationHistory,
+          }),
+        })
+        const payload = await response.json().catch(() => ({}))
+        if (!response.ok) throw new Error(payload.message || 'HTTP ' + response.status)
+        aggregate.coverage.analyzedCount += batches[index].length
+        aggregate.coverage.successfulBatches += 1
+        if (payload.reply) aggregate.reply = payload.reply
+        if (payload.scopeSummary && !aggregate.scopeSummary.includes(payload.scopeSummary)) {
+          aggregate.scopeSummary += (aggregate.scopeSummary ? '；' : '') + payload.scopeSummary
+        }
+        for (const operation of Array.isArray(payload.operations) ? payload.operations : []) {
+          const id = String(operation?.targetId || '')
+          if (!id || seenOperations.has(id)) continue
+          seenOperations.add(id)
+          if (aggregate.operations.length < 100) aggregate.operations.push(operation)
+        }
+        for (const warning of Array.isArray(payload.warnings) ? payload.warnings : []) {
+          if (!aggregate.warnings.includes(warning)) aggregate.warnings.push(warning)
+        }
+        append('assistant', '已完成场景清单分析批次 ' + (index + 1) + ' / ' + batches.length + '。')
+      } catch (cause) {
+        aggregate.complete = false
+        aggregate.coverage.failedCount += batches[index].length
+        aggregate.warnings.push('第 ' + (index + 1) + ' / ' + batches.length + ' 批分析失败：' + (cause?.message || '未知错误'))
+        append('assistant', '场景清单批次 ' + (index + 1) + ' / ' + batches.length + ' 失败；继续处理后续批次。')
       }
-      for (const operation of Array.isArray(payload.operations) ? payload.operations : []) {
-        const id = String(operation?.targetId || '')
-        if (!id || seenOperations.has(id)) continue
-        seenOperations.add(id)
-        if (aggregate.operations.length < 100) aggregate.operations.push(operation)
-      }
-      for (const warning of Array.isArray(payload.warnings) ? payload.warnings : []) {
-        if (!aggregate.warnings.includes(warning)) aggregate.warnings.push(warning)
-      }
-      append('assistant', '已完成场景清单分析批次 ' + (index + 1) + ' / ' + batches.length + '。')
     }
     if (candidates.some(item => item.sourceKind === 'reference-feature')) {
-      aggregate.warnings.push('参考校园道路目前仅提供只读要素元数据；尚未接入道路网格级碰撞/支撑面检测和底景持久化改造，不能据此确认穿模状态或直接更换柏油材质。')
+      aggregate.warnings.push('只读参考要素可以参与名称和类别盘点，但当前没有底景网格级碰撞检测和持久化编辑能力。')
     }
-    if (aggregate.operations.length >= 100) aggregate.warnings.push('本次执行计划最多保留 100 项操作，剩余候选目标未纳入计划。')
-    aggregate.requiresConfirmation = aggregate.operations.length > 0
+    if (aggregate.operations.length >= 100) aggregate.warnings.push('本次计划最多保留 100 项操作；如需处理更多目标，请按区域或类型拆分任务。')
+    if (!aggregate.complete) {
+      aggregate.warnings.push('本次分析未完整覆盖全部目标。为避免部分结果被误当成完整计划，当前禁止批量执行；请重新提交任务重试失败批次。')
+    }
+    aggregate.requiresConfirmation = aggregate.complete && aggregate.operations.length > 0
     plan.value = aggregate
     append('assistant', '已完成 ' + candidates.length + ' 个相关对象的分批盘点（' + batches.length + ' 批）。' + (aggregate.reply || '请查看汇总结果和限制说明。'))
   } catch (cause) {
@@ -134,7 +154,7 @@ function execute() {
         <strong>执行计划预览</strong>
         <span>{{ plan.operations?.length || 0 }} 项操作</span>
       </div>
-      <p v-if="plan.scopeSummary">{{ plan.scopeSummary }}</p>
+      <p v-if="plan.scopeSummary">{{ plan.scopeSummary }}</p>\n      <p v-if="plan.coverage">覆盖情况：已分析 {{ plan.coverage.analyzedCount }} / {{ plan.coverage.targetCount }} 个对象，成功 {{ plan.coverage.successfulBatches }} / {{ plan.coverage.totalBatches }} 批；不可编辑 {{ plan.coverage.uneditableCount }} 个。</p>
       <ol v-if="plan.operations?.length">
         <li v-for="operation in plan.operations" :key="operation.targetId">
           <b>{{ operation.targetName || objectById.get(operation.targetId)?.name || operation.targetId }}</b>
@@ -142,11 +162,11 @@ function execute() {
           <small v-if="operation.reason">{{ operation.reason }}</small>
         </li>
       </ol>
-      <div v-if="plan.warnings?.length" class="global-scene-assistant__warnings">
+      <p v-if="!plan.complete" class="global-scene-assistant__warnings">分析覆盖不完整，已禁用批量执行。</p>\n      <div v-if="plan.warnings?.length" class="global-scene-assistant__warnings">
         <p v-for="warning in plan.warnings" :key="warning">{{ warning }}</p>
       </div>
       <button
-        v-if="plan.operations?.length"
+        v-if="plan.operations?.length && plan.requiresConfirmation"
         type="button"
         class="global-scene-assistant__execute"
         :disabled="execution.busy"
