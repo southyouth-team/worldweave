@@ -154,6 +154,28 @@ export function collectModelSupportSurfaces(root, ownerId) {
 
   const result = []
   const registeredMeshes = new Set()
+
+  // Reference-campus roads are converted from read-only GeoJSON features into
+  // editable models. Older/AI-replaced models may not carry the explicit mesh
+  // marker, so recover the deck from the stable road-surface component contract.
+  if (root.userData?.referenceSceneFeatureKind === 'road') {
+    root.traverse(part => {
+      if (part.userData?.componentId !== 'road-surface' || !part.traverse) return
+      part.traverse(mesh => {
+        if (!mesh?.isMesh || !mesh.geometry?.getAttribute?.('position')) return
+        for (let current = mesh; current; current = current.parent) {
+          if (current.visible === false) return
+        }
+        mesh.userData = {
+          ...(mesh.userData || {}),
+          supportsStanding: true,
+          walkable: true,
+          supportSurfaceId: mesh.userData?.supportSurfaceId || 'reference-road:surface',
+        }
+      })
+    })
+  }
+
   for (const declaration of (Array.isArray(declarations) ? declarations : [])) {
     if (!declaration || declaration.enabled === false || declaration.shape !== 'mesh'
       || typeof declaration.targetPartId !== 'string') continue
