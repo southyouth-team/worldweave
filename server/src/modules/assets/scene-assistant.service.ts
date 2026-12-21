@@ -73,11 +73,13 @@ export class SceneAssistantService {
     const sceneSummary: SceneSummary = { referenceFeatureCount, referenceFeatureCounts };
     const rawHistory = Array.isArray(body.conversationHistory) ? body.conversationHistory.slice(-12) : [];
     const conversationHistory = rawHistory
-      .filter((item: unknown) => item && typeof item === 'object')
-      .map((item: Record<string, unknown>) => ({
-        role: item.role === 'assistant' ? 'assistant' : item.role === 'user' ? 'user' : '',
-        content: typeof item.content === 'string' ? item.content.trim().slice(0, 2000) : '',
-      }))
+      .map((raw: unknown) => {
+        const item = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {};
+        return {
+          role: item.role === 'assistant' ? 'assistant' : item.role === 'user' ? 'user' : '',
+          content: typeof item.content === 'string' ? item.content.trim().slice(0, 2000) : '',
+        };
+      })
       .filter((item: { role: string; content: string }) => Boolean(item.role && item.content));
     const editableObjects = sceneObjects.filter(item => item.editable && item.procedural);
     const systemPrompt = [
