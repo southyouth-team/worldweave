@@ -1,0 +1,20 @@
+import { Body, Controller, Post, UseGuards } from '@nestjs/common';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { SessionAuthGuard } from '../auth/session-auth.guard';
+import { Roles } from '../auth/roles.decorator';
+import { RolesGuard } from '../auth/roles.guard';
+import { SceneAssistantService } from './scene-assistant.service';
+
+@ApiTags('admin')
+@Controller('admin/scene-assistant')
+@UseGuards(SessionAuthGuard, RolesGuard)
+@Roles('admin')
+export class SceneAssistantController {
+  constructor(private readonly service: SceneAssistantService) {}
+
+  @Post('plan')
+  @ApiOperation({ summary: '管理员全局场景 AI 助手：分析场景对象并生成待确认的批量编辑计划' })
+  createPlan(@Body() body: unknown) {
+    return this.service.createPlan(body);
+  }
+}
