@@ -768,6 +768,17 @@ function applyGlobalAssistantPlan(plan) {
   if (!operations.length) return
   void runGlobalAssistantOperations(operations)
 }
+async function requestGlobalAssistantModification(payload) {
+  const response = await fetch(API_BASE + '/admin/scene-assistant/execute', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+  const body = await response.json().catch(() => ({}))
+  if (!response.ok) throw new Error(body.message || '管理员全局模型修改失败：HTTP ' + response.status)
+  return body.data || body.result || body
+}
 async function runGlobalAssistantOperations(operations) {
   globalAssistantExecution.value = { busy: true, status: '正在按计划逐个生成并校验候选模型…', results: [] }
   const snapshots = []
@@ -793,7 +804,8 @@ async function runGlobalAssistantOperations(operations) {
     }
     try {
       const values = { ...(userData.proceduralModelParameterValues || {}) }
-      const result = await requestProceduralModification({
+      const result = await requestGlobalAssistantModification({
+        targetId,
         source,
         instruction: operation.instruction,
         objectType: userData.proceduralModelConfig?.objectType || '独立 3D 模型',
@@ -802,6 +814,7 @@ async function runGlobalAssistantOperations(operations) {
         parts: userData.proceduralModelParts || [],
         environmentBindings: userData.proceduralModelEnvironmentBindings || [],
         modelCapabilityManifest: userData.proceduralModelCapabilityManifest || null,
+        geometryDiagnostics: userData.proceduralModelGeometryDiagnostics || null,
       })
       const previousControl = userData.proceduralModelCapabilityControlDocument || null
       let replacement = await executeProceduralModel(result.generatedCode, {
