@@ -319,6 +319,7 @@ public/                   favicon、manifest、静态数据
 | `POST` | `/api/v1/collab/workspace` | 按改动地块保存共享世界（版本冲突返回 409） |
 | `POST` | `/api/v1/admin/collab/force-unlock` | 管理员强制解锁并写审计日志 |
 | `POST` | `/api/v1/admin/scene-assistant/plan` | 管理员全局 AI 场景分析与批量编辑计划（仅规划，不直接写入场景） |
+| `POST` | `/api/v1/admin/scene-assistant/execute` | 管理员确认后执行单个批量模型修改任务，返回候选源码供前端隔离构建 |
 | `GET` / `PUT` | `/api/v1/admin/email-settings` | 读取 / 保存邮件通知配置（密码不回传） |
 | `POST` | `/api/v1/admin/email-settings/test` | 发送测试邮件 |
 | `GET` | `/api/v1/admin/email-settings/log` | 最近邮件发送记录 |
