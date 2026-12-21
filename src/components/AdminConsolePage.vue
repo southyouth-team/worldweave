@@ -22,6 +22,7 @@
           <button :class="{ active: view === 'users' }" @click="setView('users')">团队成员</button>
           <button :class="{ active: view === 'settings' }" @click="setView('settings')">站点设置</button>
           <button :class="{ active: view === 'email' }" @click="setView('email')">邮件通知</button>
+          <a href="/world-sandbox-mvp?assistant=global">全局 AI 管理助手</a>
           <button :class="{ active: view === 'about' }" @click="setView('about')">关于</button>
         </nav>
         <div class="admin-account">
