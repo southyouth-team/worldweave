@@ -8,8 +8,11 @@ describe('SceneAssistantService', () => {
     jest.restoreAllMocks();
   });
 
-  function createService(values: Record<string, string>) {
-    return new SceneAssistantService({ get: (key: string) => values[key] } as never);
+  function createService(values: Record<string, string>, imageGeneration = { modifyProceduralObjectFromInstruction: jest.fn() }) {
+    return new SceneAssistantService(
+      { get: (key: string) => values[key] } as never,
+      imageGeneration as never,
+    );
   }
 
   const sceneObjects = [
@@ -54,6 +57,33 @@ describe('SceneAssistantService', () => {
     ]);
     expect(result.warnings).toContain('AI 返回了不在可编辑清单内的目标，系统已自动剔除。');
     expect(result.requiresConfirmation).toBe(true);
+  });
+
+  it('delegates a single approved operation to the procedural model editor', async () => {
+    const modify = jest.fn().mockResolvedValue({ generatedCode: 'export function createModel() {}' });
+    const service = createService({}, { modifyProceduralObjectFromInstruction: modify });
+    const result = await service.executeOperation({
+      targetId: 'road-1',
+      source: 'export function createModel(THREE) { return new THREE.Group(); }',
+      instruction: '补齐道路支撑面',
+      objectType: '道路模型',
+      parameters: [],
+      parameterValues: {},
+      parts: [],
+      environmentBindings: [],
+      modelCapabilityManifest: { version: 1 },
+    });
+    expect(modify).toHaveBeenCalledTimes(1);
+    expect(modify.mock.calls[0][4]).toBe('');
+    expect(result).toMatchObject({ targetId: 'road-1', generatedCode: 'export function createModel() {}' });
+  });
+
+  it('rejects an invalid target or missing source before model editing', async () => {
+    const service = createService({});
+    await expect(service.executeOperation({ targetId: '', source: 'source', instruction: '修改' }))
+      .rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.executeOperation({ targetId: 'road-1', source: '', instruction: '修改' }))
+      .rejects.toBeInstanceOf(BadRequestException);
   });
 
   it('requires a configured vision chat model', async () => {
