@@ -199,7 +199,7 @@ const sceneResourceItems = computed(() => buildSceneResourceItems(
 ))
 const globalAssistantObjects = computed(() => {
   const categories = new Map(sceneResourceItems.value.map(item => [String(item.id), item]))
-  return objects.value.map(entry => {
+  const workspaceObjects = objects.value.map(entry => {
     const id = String(entry?.id || '')
     const model = id ? engine?.getSandboxModel?.(id) : null
     const data = model?.userData || {}
@@ -216,8 +216,26 @@ const globalAssistantObjects = computed(() => {
       procedural: Boolean(source),
       position: model ? { x: model.position.x, y: model.position.y, z: model.position.z } : null,
       hasSpatialCapabilities: Boolean(data.proceduralModelCapabilityManifest?.capabilities?.spatial),
+      sourceKind: 'workspace-model',
     }
   })
+  const referenceRoads = [...referenceFeatureInfoIndex.values()]
+    .filter(info => info?.featureType === 'road')
+    .map(info => ({
+      id: 'reference-feature:' + info.featureId,
+      name: info.name || info.featureId,
+      category: 'road',
+      typeLabel: info.typeLabel || '道路',
+      featureId: info.featureId,
+      objectType: info.typeLabel || '道路',
+      editable: false,
+      procedural: false,
+      position: null,
+      hasSpatialCapabilities: false,
+      sourceKind: 'reference-feature',
+    }))
+  const knownIds = new Set(workspaceObjects.map(item => item.id))
+  return [...workspaceObjects, ...referenceRoads.filter(item => !knownIds.has(item.id))]
 })
 const globalAssistantSceneSummary = computed(() => {
   const referenceFeatureCounts = {}
@@ -764,7 +782,7 @@ function toggleGlobalAssistant() {
 }
 function applyGlobalAssistantPlan(plan) {
   if (!isAdmin.value || globalAssistantExecution.value.busy || !engine) return
-  const operations = Array.isArray(plan?.operations) ? plan.operations.slice(0, 20) : []
+  const operations = Array.isArray(plan?.operations) ? plan.operations.slice(0, 100) : []
   if (!operations.length) return
   void runGlobalAssistantOperations(operations)
 }
