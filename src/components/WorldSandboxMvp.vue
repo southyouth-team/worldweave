@@ -3825,7 +3825,7 @@ async function handleParameterChange(payload) {
 function expandWorld(direction) {
   if (!engine) return false
   if (isReferenceCampusScene) {
-    message.value = '参考校园底景范围固定（约 1600 × 1010 m），不支持扩建地块'
+    message.value = '参考校园请在「地块管理」中点击地块边缘的「+」单块扩建周边空地块'
     return false
   }
   const expanded = engine.expandSandboxWorld(direction, 1)
@@ -4677,7 +4677,7 @@ async function applySandboxSnapshot(snapshot, { sourceLabel = '本地' } = {}) {
   if (snapshot.world) {
     const restoredWorld = engine.restoreSandboxWorld(snapshot.world)
     if (!restoredWorld) {
-      // 参考校园底景固定：旧版 54×42 空白沙盒世界字段无法套用，但快照中的模型与环境仍可叠加到参考校园。
+      // 参考校园：旧版 54×42 空白沙盒世界字段或非法参考世界字段无法套用，但快照中的模型与环境仍可叠加到参考校园。
       if (isReferenceCampusScene) {
         console.info('[WorldSandbox] 快照的世界区块与参考校园底景不兼容，已忽略世界区块，仅恢复模型与环境')
       } else {
@@ -5237,7 +5237,7 @@ onBeforeUnmount(() => {
             <span></span><button type="button" @click="expandWorld('south')">南</button><span></span>
           </div>
         </div>
-        <p v-else class="ctx__note">参考校园底景范围固定（约 1600 × 1010 m），不支持扩建；请在校园范围内选址。</p>
+        <p v-else class="ctx__note">参考校园原底景地块固定；如需在校园外选址，请先在地块管理中点击地块边缘的「+」扩建空地块。</p>
       </section>
       <div class="ctx__bar">
         <button type="button" class="ctx__primary" :disabled="!placement.candidateLocked || placement.blocked" @click="confirmPlacement">确认落地</button>
@@ -5318,7 +5318,7 @@ onBeforeUnmount(() => {
       <div class="world-mvp__chunk-manager-head">
         <div>
           <b>地块管理已开启</b>
-          <span v-if="isReferenceCampusScene">参考校园为固定米制底景，按 5×3 粗粒度地块（约 320×337 m/块）显示；点击地面选择地块，Ctrl / Shift / Cmd 可多选。底景固定，不可回收或扩建。</span>
+          <span v-if="isReferenceCampusScene">参考校园为米制底景，原始 15 块粗粒度地块（约 320×337 m/块）受保护不可回收；点击地块边缘的「+」可单块扩建周边空地块（只增加空间，不移动已有内容），新增空地块可回收（有占用时不可）。点击地面选择地块，Ctrl / Shift / Cmd 可多选。</span>
           <span v-else>直接点击沙盒地面选择地块；Ctrl / Shift / Cmd 点击可多选。场景模型保持显示。</span>
         </div>
         <div class="world-mvp__chunk-manager-actions">
@@ -5339,7 +5339,7 @@ onBeforeUnmount(() => {
           <strong>{{ worldSizeText }}</strong>
         </div>
         <div class="world-mvp__chunk-manager-expand-actions">
-          <span v-if="isReferenceCampusScene">参考校园底景范围固定（1 世界单位 = 1 m），不支持扩建地块。</span>
+          <span v-if="isReferenceCampusScene">点击地块边缘的「+」可扩建空地块（单块，只增加空间，不移动已有内容）；新增空地块可回收（有模型、玩家或碰撞占用时不可），原始 15 块底景地块受保护不可回收。</span>
           <span v-else>点击地块边缘的 + 即可朝该方向扩建（只增加空间，不移动已有模型）</span>
         </div>
       </div>

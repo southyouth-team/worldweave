@@ -1,11 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import {
   REFERENCE_SANDBOX_ANCHOR_CHUNK,
+  REFERENCE_SANDBOX_MAX_CHUNKS,
   REFERENCE_SANDBOX_SCENE_TYPE,
+  addReferenceSandboxChunk,
+  canAddReferenceSandboxChunk,
   createReferenceSandboxWorldState,
   isReferenceCampusSnapshot,
   isReferenceSandboxWorldState,
+  isValidReferenceSandboxWorldState,
+  normalizeReferenceSandboxWorldState,
   referenceSandboxChunkAtPoint,
+  removeReferenceSandboxChunk,
 } from './campusReferenceSandbox.js'
 import { modelChunkKey } from '../../../collab/sharedWorkspace.js'
 
@@ -85,5 +91,98 @@ describe('参考校园 v2 沙盒世界描述', () => {
     expect(keys).toEqual(['-1:-1', '1:1', '0:0'])
     // 位于参考世界外的模型仍能落入相邻地块键（用于协作锁，不生成实体地块）。
     expect(modelChunkKey({ object: { object: { position: [900, 0, 0] } } }, world)).toBe('3:0')
+  })
+
+  it('可向初始参考地块四邻单块扩建空地块，并同步扩展 bounds', () => {
+    const base = createReferenceSandboxWorldState(referenceBounds)
+    expect(canAddReferenceSandboxChunk(base, 3, 0)).toBe(true)
+    expect(canAddReferenceSandboxChunk(base, 0, 2)).toBe(true)
+    // 已存在的参考底景地块、不相邻、越界、非整数均不可添加。
+    expect(canAddReferenceSandboxChunk(base, 0, 0)).toBe(false)
+    expect(canAddReferenceSandboxChunk(base, 2, 0)).toBe(false)
+    expect(canAddReferenceSandboxChunk(base, 5, 5)).toBe(false)
+    expect(canAddReferenceSandboxChunk(base, 51, 0)).toBe(false)
+    expect(canAddReferenceSandboxChunk(base, 3.5, 0)).toBe(false)
+
+    const expanded = addReferenceSandboxChunk(base, 3, 0, referenceBounds)
+    expect(expanded.chunks).toHaveLength(base.chunks.length + 1)
+    expect(expanded.chunks).toContainEqual({ x: 3, z: 0 })
+    expect(expanded.chunkSize).toEqual(base.chunkSize)
+    expect(expanded.bounds).toEqual({ ...base.bounds, maxX: 1120 })
+    expect(isReferenceSandboxWorldState(expanded)).toBe(true)
+    expect(isValidReferenceSandboxWorldState(expanded, referenceBounds)).toBe(true)
+    expect(addReferenceSandboxChunk(expanded, 3, 0, referenceBounds)).toBeNull()
+
+    // 可连续从新增地块继续扩建。
+    const twice = addReferenceSandboxChunk(expanded, 4, 0, referenceBounds)
+    expect(twice.chunks).toHaveLength(base.chunks.length + 2)
+    expect(twice.bounds.maxX).toBe(1440)
+
+    // 扩展后的 world 中，坐标点可命中新增地块，仍可交给 referenceSandboxChunkAtPoint 选中。
+    expect(referenceSandboxChunkAtPoint({ x: 900, z: 0 }, expanded)).toEqual({ x: 3, z: 0 })
+    expect(referenceSandboxChunkAtPoint({ x: 1500, z: 0 }, expanded)).toBeNull()
+
+    // 只有新增地块可移除；初始参考地块受保护。
+    expect(removeReferenceSandboxChunk(expanded, 3, 0, referenceBounds)).toEqual(base)
+    expect(removeReferenceSandboxChunk(expanded, 2, 0, referenceBounds)).toBeNull()
+    expect(removeReferenceSandboxChunk(expanded, 4, 0, referenceBounds)).toBeNull()
+    expect(removeReferenceSandboxChunk(base, 3, 0, referenceBounds)).toBeNull()
+  })
+
+  it('校验恢复世界：必须包含初始参考地块、合法额外地块与锚点，超过 2500 块拒绝', () => {
+    const base = createReferenceSandboxWorldState(referenceBounds)
+    expect(normalizeReferenceSandboxWorldState(base, referenceBounds)).toEqual(base)
+
+    const expanded = addReferenceSandboxChunk(base, 3, 0, referenceBounds)
+    expect(normalizeReferenceSandboxWorldState(expanded, referenceBounds)).toEqual(expanded)
+
+    const missingBaseChunk = base.chunks.find(chunk => !(chunk.x === 0 && chunk.z === 0))
+    expect(normalizeReferenceSandboxWorldState({
+      ...base,
+      chunks: base.chunks.filter(chunk => chunk !== missingBaseChunk),
+    }, referenceBounds)).toBeNull()
+    expect(normalizeReferenceSandboxWorldState({
+      ...base,
+      chunks: base.chunks.filter(chunk => !(chunk.x === 0 && chunk.z === 0)),
+    }, referenceBounds)).toBeNull()
+    expect(normalizeReferenceSandboxWorldState({
+      ...base,
+      chunks: [...base.chunks, { x: 0, z: 0 }],
+    }, referenceBounds)).toBeNull()
+    expect(normalizeReferenceSandboxWorldState({
+      ...base,
+      chunks: [...base.chunks, { x: 51, z: 0 }],
+    }, referenceBounds)).toBeNull()
+    expect(normalizeReferenceSandboxWorldState({
+      ...base,
+      chunks: [...base.chunks, { x: 0.5, z: 0 }],
+    }, referenceBounds)).toBeNull()
+    expect(normalizeReferenceSandboxWorldState({
+      ...base,
+      chunkSize: { width: 54, depth: 42 },
+    }, referenceBounds)).toBeNull()
+    expect(normalizeReferenceSandboxWorldState({ ...base, sceneType: 'blank-sandbox' }, referenceBounds)).toBeNull()
+    expect(normalizeReferenceSandboxWorldState({ ...base, version: 2 }, referenceBounds)).toBeNull()
+    expect(normalizeReferenceSandboxWorldState(null, referenceBounds)).toBeNull()
+
+    // 达到 2500 块上限后继续扩建被拒绝。
+    const chunks = base.chunks.map(chunk => ({ ...chunk }))
+    const seen = new Set(chunks.map(chunk => chunk.x + ':' + chunk.z))
+    const reservedNeighbor = { x: 3, z: 0 }
+    for (let z = -50; z <= 50 && chunks.length < REFERENCE_SANDBOX_MAX_CHUNKS; z += 1) {
+      for (let x = -50; x <= 50 && chunks.length < REFERENCE_SANDBOX_MAX_CHUNKS; x += 1) {
+        if (x === reservedNeighbor.x && z === reservedNeighbor.z) continue
+        const key = x + ':' + z
+        if (seen.has(key)) continue
+        seen.add(key)
+        chunks.push({ x, z })
+      }
+    }
+    const fullState = { ...base, chunks }
+    expect(fullState.chunks).toHaveLength(REFERENCE_SANDBOX_MAX_CHUNKS)
+    expect(isReferenceSandboxWorldState(fullState)).toBe(true)
+    expect(canAddReferenceSandboxChunk(fullState, reservedNeighbor.x, reservedNeighbor.z)).toBe(false)
+    expect(addReferenceSandboxChunk(fullState, reservedNeighbor.x, reservedNeighbor.z, referenceBounds)).toBeNull()
+    expect(normalizeReferenceSandboxWorldState({ ...fullState, chunks: [...chunks, { x: 3, z: 0 }] }, referenceBounds)).toBeNull()
   })
 })

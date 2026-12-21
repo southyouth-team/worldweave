@@ -138,6 +138,39 @@ describe('共享世界快照差异', () => {
     expect(diff.chunks).toEqual(['1:1'])
     expect(diff.modelChanges).toEqual({ added: [], removed: [], modified: ['ref_tree-0001'] })
   })
+
+  it('带扩建地块的参考世界仍按 chunkSize 归属模型地块，扩建/回收世界变更归到 __world__', () => {
+    const baseWorld = {
+      version: 1,
+      sceneType: 'campus-reference',
+      chunkSize: { width: 320, depth: 337 },
+      chunks: [{ x: 0, z: 0 }],
+      bounds: { minX: -800, maxX: 800, minZ: -505, maxZ: 505 },
+    }
+    const expandedWorld = {
+      ...baseWorld,
+      chunks: [...baseWorld.chunks, { x: 3, z: 0 }],
+      bounds: { minX: -800, maxX: 1120, minZ: -505, maxZ: 505 },
+    }
+    const addedOnExtension = model('added', 900, 10, '扩建地块模型')
+    expect(modelChunkKey(addedOnExtension, expandedWorld)).toBe('3:0')
+    const before = snapshot([], { world: baseWorld, sceneType: 'campus-reference' })
+    const after = snapshot([addedOnExtension], { world: expandedWorld, sceneType: 'campus-reference' })
+    const diff = diffSnapshotChunks(before, after)
+    expect(diff.chunks).toEqual(['3:0', '__world__'])
+    expect(diff.worldChanged).toBe(true)
+    expect(diff.modelChanges).toEqual({ added: ['added'], removed: [], modified: [] })
+    expect(presenceChunkForModel(after, 'added')).toBe('3:0')
+
+    // 仅回收新增地块（无模型变化）仍通过 __world__ 锁同步世界结构。
+    const reclaimed = diffSnapshotChunks(after, snapshot([addedOnExtension], {
+      world: baseWorld,
+      sceneType: 'campus-reference',
+    }))
+    expect(reclaimed.chunks).toEqual(['__world__'])
+    expect(reclaimed.worldChanged).toBe(true)
+    expect(reclaimed.modelChanges).toEqual({ added: [], removed: [], modified: [] })
+  })
 })
 
 describe('协作 API 客户端', () => {

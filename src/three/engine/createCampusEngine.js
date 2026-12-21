@@ -10,9 +10,12 @@ import { createReferenceCampusLod } from '../world/campus/campusReferenceLod.js'
 import { createRpgSampleScene } from '../world/campus/createRpgSampleScene.js'
 import { createBlankSandboxScene } from '../world/campus/createBlankSandboxScene.js'
 import {
+  addReferenceSandboxChunk,
   createReferenceSandboxWorldState,
-  isReferenceSandboxWorldState,
+  normalizeReferenceSandboxWorldState,
   referenceSandboxChunkAtPoint,
+  referenceSandboxChunkExtent,
+  removeReferenceSandboxChunk,
 } from '../world/campus/campusReferenceSandbox.js'
 import { CameraRig } from '../camera/CameraRig.js'
 import { TransformControls } from 'three/addons/controls/TransformControls.js'
@@ -291,6 +294,12 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
   let chunkManagementActive = false
   let chunkManagementPreviousCameraMode = null
   let selectedSandboxChunkKeys = new Set()
+  // 参考校园可编辑世界：初始参考地块（按 contentBounds 生成，真实校园 15 块）受保护 + 可扩建/回收额外地块。
+  let referenceSandboxWorld = null
+  let referenceBaseWalkableBounds = null
+  let referenceBaseChunkKeys = new Set()
+  let referenceSandboxGroundGroup = null
+  const referenceSandboxGroundChunks = new Map()
   let selectedGeneratedAsset = null
   let generatedAssetSequence = 0
   let navigationVisualGroup = null
@@ -772,9 +781,28 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     }
   }
 
+  function cloneSandboxWorldState(state) {
+    if (!state || typeof state !== 'object') return null
+    return {
+      version: state.version,
+      ...(state.sceneType ? { sceneType: state.sceneType } : {}),
+      chunkSize: { ...(state.chunkSize || {}) },
+      chunks: (Array.isArray(state.chunks) ? state.chunks : []).map(chunk => ({
+        x: Number(chunk.x),
+        z: Number(chunk.z),
+      })),
+      bounds: { ...(state.bounds || {}) },
+    }
+  }
+
   function getSandboxWorldState() {
     if (isBlankSandbox) return campus?.userData?.getWorldState?.() || null
-    if (isReferenceSandbox) return createReferenceSandboxWorldState(campus?.userData?.contentBounds || null)
+    if (isReferenceSandbox) {
+      if (!referenceSandboxWorld) {
+        referenceSandboxWorld = createReferenceSandboxWorldState(campus?.userData?.contentBounds || null)
+      }
+      return cloneSandboxWorldState(referenceSandboxWorld)
+    }
     return null
   }
 
@@ -812,7 +840,9 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
 
   function focusSandboxOverview() {
     if (!sandboxFeaturesEnabled || !cameraRig) return false
-    const bounds = isBlankSandbox ? campus?.userData?.sampleBounds : campus?.userData?.contentBounds
+    const bounds = isBlankSandbox || isReferenceSandbox
+      ? campus?.userData?.sampleBounds || campus?.userData?.contentBounds
+      : campus?.userData?.contentBounds
     if (!bounds) return false
     const width = Math.max(20, Number(bounds.width) || 54)
     const depth = Math.max(20, Number(bounds.depth) || 42)
@@ -892,7 +922,183 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     sandboxExpandMarkers = null
   }
 
-  // 参考校园固定世界：地块管理绘制粗粒度地块网格（约 5×3 = 15 块）与选中覆盖层，不提供扩建 + 标记。
+  function createReferenceSandboxGroundChunk(chunkX, chunkZ, chunkWidth, chunkDepth) {
+    if (!referenceSandboxGroundGroup) return
+    const key = chunkX + ':' + chunkZ
+    if (referenceSandboxGroundChunks.has(key)) return
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(chunkWidth, chunkDepth),
+      new THREE.MeshStandardMaterial({ color: '#93ab7d', roughness: 0.96, metalness: 0 }),
+    )
+    ground.name = 'sandbox-reference-ground-chunk-' + key
+    ground.rotation.x = -Math.PI / 2
+    ground.position.set(chunkX * chunkWidth, 0.02, chunkZ * chunkDepth)
+    ground.receiveShadow = true
+    ground.userData.worldChunk = { x: chunkX, z: chunkZ, width: chunkWidth, depth: chunkDepth }
+    ground.userData.supportsStanding = true
+    ground.userData.walkable = true
+    ground.userData.supportSurfaceId = 'sandbox-reference-chunk:' + key
+    ground.userData.referenceSandboxChunk = { x: chunkX, z: chunkZ }
+    referenceSandboxGroundGroup.add(ground)
+    const border = new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.PlaneGeometry(chunkWidth, chunkDepth)),
+      new THREE.LineBasicMaterial({ color: '#6f8f63', transparent: true, opacity: 0.85 }),
+    )
+    border.name = 'sandbox-reference-ground-border-' + key
+    border.rotation.x = -Math.PI / 2
+    border.position.set(chunkX * chunkWidth, 0.035, chunkZ * chunkDepth)
+    border.raycast = () => {}
+    referenceSandboxGroundGroup.add(border)
+    const ownerId = 'sandbox-reference-ground:' + key
+    referenceSandboxGroundChunks.set(key, { ground, border, ownerId })
+    collisionWorld?.addSupportSurface?.({
+      ownerId,
+      surfaceId: 'sandbox-reference-chunk:' + key,
+      supportsStanding: true,
+      walkable: true,
+      meshes: [ground],
+    })
+  }
+
+  function disposeReferenceSandboxGroundChunk(key) {
+    const entry = referenceSandboxGroundChunks.get(key)
+    if (!entry) return
+    referenceSandboxGroundGroup?.remove(entry.ground, entry.border)
+    entry.ground.geometry?.dispose?.()
+    entry.ground.material?.dispose?.()
+    entry.border.geometry?.dispose?.()
+    entry.border.material?.dispose?.()
+    collisionWorld?.removeSupportSurfacesByOwner?.(entry.ownerId)
+    referenceSandboxGroundChunks.delete(key)
+  }
+
+  // 若恢复/回收后玩家不再位于任何现存地块（或超出收缩后的可走边界），就近移到仍可走的地块内。
+  function keepReferencePlayerInsideWorld(regions, walkableBounds) {
+    const player = cameraRig?.player
+    if (!player || !walkableBounds) return false
+    const inBounds = player.x >= walkableBounds.minX && player.x <= walkableBounds.maxX
+      && player.z >= walkableBounds.minZ && player.z <= walkableBounds.maxZ
+    if (inBounds && (!collisionWorld || collisionWorld.isInsideWalkableRegions?.(player.x, player.z) !== false)) return false
+    const radius = Number(collisionWorld?.radius) || 0.62
+    let best = null
+    let bestDistance = Infinity
+    const consider = region => {
+      const minX = Math.max(region.minX, walkableBounds.minX) + radius
+      const maxX = Math.min(region.maxX, walkableBounds.maxX) - radius
+      const minZ = Math.max(region.minZ, walkableBounds.minZ) + radius
+      const maxZ = Math.min(region.maxZ, walkableBounds.maxZ) - radius
+      if (maxX < minX || maxZ < minZ) return
+      const x = Math.max(minX, Math.min(maxX, player.x))
+      const z = Math.max(minZ, Math.min(maxZ, player.z))
+      if (collisionWorld?.isInsideWalkableRegions && !collisionWorld.isInsideWalkableRegions(x, z)) return
+      const distance = Math.hypot(x - player.x, z - player.z)
+      if (distance < bestDistance) {
+        bestDistance = distance
+        best = { x, z }
+      }
+    }
+    for (const region of regions) consider(region)
+    if (!best) {
+      const spawn = campus?.userData?.playerSpawn
+      if (spawn && Number.isFinite(Number(spawn.x)) && Number.isFinite(Number(spawn.z))) {
+        best = { x: Number(spawn.x), z: Number(spawn.z) }
+      }
+    }
+    if (!best) return false
+    player.x = best.x
+    player.z = best.z
+    if (cameraRig?.mode === 'thirdPerson') cameraRig.updateThirdPersonDesired?.()
+    else if (cameraRig?.mode === 'firstPerson') cameraRig.updateFirstPersonDesired?.()
+    return true
+  }
+
+  // 参考校园世界同步：新增地块生成可见地面/可站立面/支持面，回收地块移除地面；
+  // 同时重算世界边界（总览相机与选址范围）、可行走边界与按地块的可行走区域。
+  function syncReferenceSandboxWorldScene() {
+    if (!isReferenceSandbox || !referenceSandboxWorld) return
+    const state = referenceSandboxWorld
+    const chunkWidth = Number(state.chunkSize?.width)
+    const chunkDepth = Number(state.chunkSize?.depth)
+    if (!(chunkWidth > 0) || !(chunkDepth > 0)) return
+    const currentKeys = new Set()
+    for (const chunk of state.chunks) {
+      const x = Number(chunk.x)
+      const z = Number(chunk.z)
+      const key = x + ':' + z
+      currentKeys.add(key)
+      if (referenceBaseChunkKeys.has(key)) continue
+      if (!referenceSandboxGroundChunks.has(key)) createReferenceSandboxGroundChunk(x, z, chunkWidth, chunkDepth)
+    }
+    for (const key of Array.from(referenceSandboxGroundChunks.keys())) {
+      if (!currentKeys.has(key)) disposeReferenceSandboxGroundChunk(key)
+    }
+    // 相机总览/选址世界范围：覆盖世界 bounds 与全部现存地块（含初始粗粒度网格外沿）。
+    const worldBounds = {
+      minX: Number(state.bounds?.minX), maxX: Number(state.bounds?.maxX),
+      minZ: Number(state.bounds?.minZ), maxZ: Number(state.bounds?.maxZ),
+    }
+    for (const chunk of state.chunks) {
+      const extent = referenceSandboxChunkExtent(chunk, state.chunkSize)
+      if (!extent) continue
+      worldBounds.minX = Math.min(worldBounds.minX, extent.minX)
+      worldBounds.maxX = Math.max(worldBounds.maxX, extent.maxX)
+      worldBounds.minZ = Math.min(worldBounds.minZ, extent.minZ)
+      worldBounds.maxZ = Math.max(worldBounds.maxZ, extent.maxZ)
+    }
+    if (campus?.userData) {
+      campus.userData.sampleBounds = {
+        width: worldBounds.maxX - worldBounds.minX,
+        depth: worldBounds.maxZ - worldBounds.minZ,
+        centerX: (worldBounds.minX + worldBounds.maxX) / 2,
+        centerZ: (worldBounds.minZ + worldBounds.maxZ) / 2,
+      }
+    }
+    const walkable = campus?.userData?.walkableBounds
+    const baseWalkable = referenceBaseWalkableBounds
+    if (!walkable || !baseWalkable) return
+    const baseRegion = {
+      minX: baseWalkable.minX, maxX: baseWalkable.maxX,
+      minZ: baseWalkable.minZ, maxZ: baseWalkable.maxZ,
+    }
+    const regions = [baseRegion]
+    const nextWalkable = { ...baseRegion }
+    for (const chunk of state.chunks) {
+      const extent = referenceSandboxChunkExtent(chunk, state.chunkSize)
+      if (!extent) continue
+      regions.push(extent)
+      // 初始参考地块不改变原有可行走边界，只有额外地块扩大/收缩可行走范围；
+      // 可行走区域仍包含全部现存地块，保证从底景到相邻新增地块连续可走。
+      if (referenceBaseChunkKeys.has(chunk.x + ':' + chunk.z)) continue
+      nextWalkable.minX = Math.min(nextWalkable.minX, extent.minX)
+      nextWalkable.maxX = Math.max(nextWalkable.maxX, extent.maxX)
+      nextWalkable.minZ = Math.min(nextWalkable.minZ, extent.minZ)
+      nextWalkable.maxZ = Math.max(nextWalkable.maxZ, extent.maxZ)
+    }
+    walkable.minX = nextWalkable.minX
+    walkable.maxX = nextWalkable.maxX
+    walkable.minZ = nextWalkable.minZ
+    walkable.maxZ = nextWalkable.maxZ
+    collisionWorld?.setWalkableRegions?.(regions)
+    keepReferencePlayerInsideWorld(regions, walkable)
+  }
+
+  function initializeReferenceSandboxWorld() {
+    const contentBounds = campus?.userData?.contentBounds || null
+    referenceSandboxWorld = createReferenceSandboxWorldState(contentBounds)
+    referenceBaseChunkKeys = new Set(referenceSandboxWorld.chunks.map(chunk => chunk.x + ':' + chunk.z))
+    const walkable = campus?.userData?.walkableBounds
+    referenceBaseWalkableBounds = walkable ? {
+      minX: walkable.minX, maxX: walkable.maxX,
+      minZ: walkable.minZ, maxZ: walkable.maxZ,
+    } : null
+    referenceSandboxGroundGroup = new THREE.Group()
+    referenceSandboxGroundGroup.name = 'sandbox-reference-ground-chunks'
+    campus?.add(referenceSandboxGroundGroup)
+    syncReferenceSandboxWorldScene()
+  }
+
+  // 参考校园：地块管理绘制粗粒度地块网格（约 5×3 = 15 块）与选中覆盖层，
+  // 并在现存地块四邻空缺处显示与空白沙盒一致的「+」单块扩建标记。
   function buildReferenceChunkOverlay(state) {
     const chunkWidth = Number(state?.chunkSize?.width)
     const chunkDepth = Number(state?.chunkSize?.depth)
@@ -954,6 +1160,52 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     outline.renderOrder = 900
     outline.raycast = () => {}
     sandboxExpandMarkers.add(outline)
+    // 四邻空缺的「+」扩建标记：与空白沙盒一致的透明命中面 + 白色细线网格/中心加号。
+    const existing = new Set(chunks.map(chunk => Number(chunk.x) + ':' + Number(chunk.z)))
+    const specs = []
+    const seen = new Set()
+    const neighbors = [
+      [1, 0, 'east'], [-1, 0, 'west'], [0, 1, 'south'], [0, -1, 'north'],
+    ]
+    for (const chunk of chunks) {
+      for (const [dx, dz, direction] of neighbors) {
+        const chunkX = Number(chunk.x) + dx
+        const chunkZ = Number(chunk.z) + dz
+        const key = chunkX + ':' + chunkZ
+        if (existing.has(key) || seen.has(key)) continue
+        if (Math.abs(chunkX) > 50 || Math.abs(chunkZ) > 50) continue
+        seen.add(key)
+        specs.push({ chunkX, chunkZ, direction, x: chunkX * chunkWidth, z: chunkZ * chunkDepth })
+      }
+    }
+    const centerY = 0.12
+    for (const spec of specs) {
+      const hitPlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(chunkWidth, chunkDepth),
+        new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }),
+      )
+      hitPlane.name = 'sandbox-expand-hit-' + spec.chunkX + '-' + spec.chunkZ
+      hitPlane.rotation.x = -Math.PI / 2
+      hitPlane.position.set(spec.x, centerY, spec.z)
+      hitPlane.userData.expandDirection = spec.direction
+      hitPlane.userData.expandChunk = { x: spec.chunkX, z: spec.chunkZ }
+      sandboxExpandMarkers.add(hitPlane)
+    }
+    if (specs.length) {
+      const expandPositions = []
+      buildExpandOutline(expandPositions, specs, chunkWidth, chunkDepth, centerY)
+      const expandGeometry = new THREE.BufferGeometry()
+      expandGeometry.setAttribute('position', new THREE.Float32BufferAttribute(expandPositions, 3))
+      const expandOutline = new THREE.LineSegments(
+        expandGeometry,
+        new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.95, depthTest: false }),
+      )
+      expandOutline.name = 'sandbox-reference-expand-outline'
+      expandOutline.frustumCulled = false
+      expandOutline.renderOrder = 901
+      expandOutline.raycast = () => {}
+      sandboxExpandMarkers.add(expandOutline)
+    }
     scene.add(sandboxExpandMarkers)
     requestFrame()
   }
@@ -1028,8 +1280,9 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     pointerNdc.set(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1)
     raycaster.setFromCamera(pointerNdc, cameraRig.camera)
     const hits = raycaster.intersectObjects(sandboxExpandMarkers.children, false)
-    if (!hits.length) return false
-    const marker = hits[0].object
+    const hit = hits.find(item => item.object?.userData?.expandChunk)
+    if (!hit) return false
+    const marker = hit.object
     const target = marker.userData.expandChunk
     if (!target || !addSandboxWorldChunk(target.x, target.z)) return false
     callbacks.onSandboxChunkSelectionChange?.({
@@ -1160,10 +1413,9 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     return true
   }
 
-  function expandSandboxWorld(direction, count = 1) {
-    if (!isBlankSandbox || !campus?.userData?.expandWorld) return false
-    const expanded = campus.userData.expandWorld(direction, count)
-    if (!expanded) return false
+  // 世界地块变化后的统一收尾：同步可走范围/碰撞边界（walkableBounds 在被就地修改，
+  // CollisionWorld 与 InputController 持有同一对象引用）、相机最远距离、地块网格与回调。
+  function syncSandboxBoundsAfterWorldChange({ focusOverview = false } = {}) {
     syncSandboxWalkableChunks()
     // walkableBounds is mutated in place, so CollisionWorld and InputController retain
     // the same authoritative bounds object without replacing their references.
@@ -1174,10 +1426,17 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     }
     const world = getSandboxPlacementWorldBounds()
     if (cameraRig?.orbit) cameraRig.orbit.maxDistance = Math.max(1200, Math.max(world.width, world.depth) * 4)
-    if (cameraRig?.mode === 'overview') focusSandboxOverview()
+    if (focusOverview && cameraRig?.mode === 'overview') focusSandboxOverview()
     refreshSandboxExpandMarkers()
     callbacks.onSandboxWorldChange?.(getSandboxWorldState())
     requestFrame()
+  }
+
+  function expandSandboxWorld(direction, count = 1) {
+    if (!isBlankSandbox || !campus?.userData?.expandWorld) return false
+    const expanded = campus.userData.expandWorld(direction, count)
+    if (!expanded) return false
+    syncSandboxBoundsAfterWorldChange({ focusOverview: true })
     return true
   }
 
@@ -1248,44 +1507,29 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
 
   // 单块扩建：只添加指定相邻地块（与四邻「+」标记对应），不整行/整列扩展。
   function addSandboxWorldChunk(chunkX, chunkZ) {
+    if (isReferenceSandbox) {
+      const nextState = addReferenceSandboxChunk(
+        referenceSandboxWorld || getSandboxWorldState(),
+        chunkX,
+        chunkZ,
+        campus?.userData?.contentBounds || null,
+      )
+      if (!nextState) return false
+      referenceSandboxWorld = nextState
+      syncReferenceSandboxWorldScene()
+      syncSandboxBoundsAfterWorldChange()
+      return true
+    }
     if (!isBlankSandbox || !campus?.userData?.addWorldChunk) return false
     if (!campus.userData.addWorldChunk(chunkX, chunkZ)) return false
-    syncSandboxWalkableChunks()
-    if (collisionWorld) collisionWorld.bounds = campus.userData.walkableBounds
-    if (input) {
-      input.bounds = campus.userData.walkableBounds
-      if (input.collisionWorld) input.collisionWorld.bounds = campus.userData.walkableBounds
-    }
-    const world = getSandboxPlacementWorldBounds()
-    if (cameraRig?.orbit) cameraRig.orbit.maxDistance = Math.max(1200, Math.max(world.width, world.depth) * 4)
-    refreshSandboxExpandMarkers()
-    callbacks.onSandboxWorldChange?.(getSandboxWorldState())
-    requestFrame()
+    syncSandboxBoundsAfterWorldChange()
     return true
   }
 
-  function removeSandboxWorldChunk(chunkX, chunkZ) {
-    if (isReferenceSandbox) {
-      const x = Number(chunkX), z = Number(chunkZ)
-      if (!Number.isInteger(x) || !Number.isInteger(z)) return { ok: false, reason: 'invalid-chunk' }
-      if (x === 0 && z === 0) return { ok: false, reason: 'origin-anchor', blockers: ['参考校园整校地块受保护'] }
-      const state = getSandboxWorldState()
-      if (state?.chunks?.some(item => item.x === x && item.z === z)) {
-        return { ok: false, reason: 'reference-protected', blockers: ['参考校园底景固定，不支持回收地块'] }
-      }
-      return { ok: false, reason: 'chunk-not-found' }
-    }
-    if (!isBlankSandbox || !campus?.userData?.removeWorldChunk) {
-      return { ok: false, reason: 'unsupported-world' }
-    }
-    const x = Number(chunkX), z = Number(chunkZ)
-    if (!Number.isInteger(x) || !Number.isInteger(z)) return { ok: false, reason: 'invalid-chunk' }
-    if (x === 0 && z === 0) return { ok: false, reason: 'origin-anchor', blockers: ['初始中心区块'] }
-    const worldState = getSandboxWorldState()
-    const chunk = worldState?.chunks?.find(item => item.x === x && item.z === z)
-    if (!chunk) return { ok: false, reason: 'chunk-not-found' }
-    const width = Number(worldState.chunkSize?.width)
-    const depth = Number(worldState.chunkSize?.depth)
+  // 地块占用检测：玩家、沙盒模型、碰撞障碍与可站立面。
+  function collectSandboxChunkOccupancyBlockers(x, z, worldState, options = {}) {
+    const width = Number(worldState?.chunkSize?.width)
+    const depth = Number(worldState?.chunkSize?.depth)
     const minWorldX = x * width - width / 2
     const maxWorldX = x * width + width / 2
     const minWorldZ = z * depth - depth / 2
@@ -1309,8 +1553,13 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
         blockers.push(owner?.name || '已登记的碰撞区域')
       }
     }
+    const ignoredOwners = new Set(options.ignoreSupportSurfaceOwners || [])
+    const ignoredSurfaceIds = new Set(options.ignoreSupportSurfaceIds || [])
     for (const surface of collisionWorld?.supportSurfaces || []) {
+      if (ignoredOwners.has(String(surface.ownerId || ''))) continue
       for (const mesh of surface.meshes || []) {
+        const meshSurfaceId = String(mesh?.userData?.supportSurfaceId || '')
+        if (ignoredSurfaceIds.has(meshSurfaceId)) continue
         mesh.updateWorldMatrix?.(true, true)
         const surfaceBounds = new THREE.Box3().setFromObject(mesh)
         if (!surfaceBounds.isEmpty() && surfaceBounds.min.x < maxWorldX && surfaceBounds.max.x > minWorldX
@@ -1321,47 +1570,71 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
         }
       }
     }
-    const uniqueBlockers = [...new Set(blockers)]
-    if (uniqueBlockers.length) return { ok: false, reason: 'occupied', blockers: uniqueBlockers }
-    if (!campus.userData.removeWorldChunk(x, z)) return { ok: false, reason: 'cannot-remove-chunk' }
-    syncSandboxWalkableChunks()
-    if (collisionWorld) collisionWorld.bounds = campus.userData.walkableBounds
-    if (input) {
-      input.bounds = campus.userData.walkableBounds
-      if (input.collisionWorld) input.collisionWorld.bounds = campus.userData.walkableBounds
+    return [...new Set(blockers)]
+  }
+
+  function removeReferenceSandboxWorldChunk(chunkX, chunkZ) {
+    const x = Number(chunkX)
+    const z = Number(chunkZ)
+    if (!Number.isInteger(x) || !Number.isInteger(z)) return { ok: false, reason: 'invalid-chunk' }
+    const state = getSandboxWorldState()
+    if (!state) return { ok: false, reason: 'unsupported-world' }
+    if (x === 0 && z === 0) return { ok: false, reason: 'origin-anchor', blockers: ['参考校园整校地块受保护'] }
+    if (!state.chunks.some(item => item.x === x && item.z === z)) return { ok: false, reason: 'chunk-not-found' }
+    // 初始参考校园底景地块始终受保护，不可回收；只有扩建的新增地块可回收。
+    if (referenceBaseChunkKeys.has(x + ':' + z)) {
+      return { ok: false, reason: 'reference-protected', blockers: ['参考校园底景固定，不可回收'] }
     }
-    const world = getSandboxPlacementWorldBounds()
-    if (cameraRig?.orbit) cameraRig.orbit.maxDistance = Math.max(1200, Math.max(world.width, world.depth) * 4)
-    if (cameraRig?.mode === 'overview') focusSandboxOverview()
-    refreshSandboxExpandMarkers()
-    callbacks.onSandboxWorldChange?.(getSandboxWorldState())
-    requestFrame()
+    const blockers = collectSandboxChunkOccupancyBlockers(x, z, state, {
+      ignoreSupportSurfaceOwners: ['sandbox-reference-ground:' + x + ':' + z],
+      ignoreSupportSurfaceIds: ['campus:horizon-ground'],
+    })
+    if (blockers.length) return { ok: false, reason: 'occupied', blockers }
+    const nextState = removeReferenceSandboxChunk(state, x, z, campus?.userData?.contentBounds || null)
+    if (!nextState) return { ok: false, reason: 'cannot-remove-chunk' }
+    referenceSandboxWorld = nextState
+    selectedSandboxChunkKeys.delete(x + ':' + z)
+    syncReferenceSandboxWorldScene()
+    syncSandboxBoundsAfterWorldChange({ focusOverview: true })
+    return { ok: true, world: getSandboxWorldState() }
+  }
+
+  function removeSandboxWorldChunk(chunkX, chunkZ) {
+    if (isReferenceSandbox) return removeReferenceSandboxWorldChunk(chunkX, chunkZ)
+    if (!isBlankSandbox || !campus?.userData?.removeWorldChunk) {
+      return { ok: false, reason: 'unsupported-world' }
+    }
+    const x = Number(chunkX), z = Number(chunkZ)
+    if (!Number.isInteger(x) || !Number.isInteger(z)) return { ok: false, reason: 'invalid-chunk' }
+    if (x === 0 && z === 0) return { ok: false, reason: 'origin-anchor', blockers: ['初始中心区块'] }
+    const worldState = getSandboxWorldState()
+    const chunk = worldState?.chunks?.find(item => item.x === x && item.z === z)
+    if (!chunk) return { ok: false, reason: 'chunk-not-found' }
+    const blockers = collectSandboxChunkOccupancyBlockers(x, z, worldState)
+    if (blockers.length) return { ok: false, reason: 'occupied', blockers }
+    if (!campus.userData.removeWorldChunk(x, z)) return { ok: false, reason: 'cannot-remove-chunk' }
+    selectedSandboxChunkKeys.delete(x + ':' + z)
+    syncSandboxBoundsAfterWorldChange({ focusOverview: true })
     return { ok: true, world: getSandboxWorldState() }
   }
 
   function restoreSandboxWorld(state) {
     if (isReferenceSandbox) {
-      // 参考校园底景固定，仅接受由参考校园生成的快照世界字段；旧版 54×42 空白沙盒世界字段返回 false 由调用方决定忽略。
-      if (!isReferenceSandboxWorldState(state)) return false
-      callbacks.onSandboxWorldChange?.(getSandboxWorldState())
-      requestFrame()
+      // 参考校园世界恢复：必须保留初始参考底景地块，只允许附加合法的扩建地块；
+      // 旧版 54×42 空白沙盒世界字段返回 false 由调用方决定忽略。
+      const normalized = normalizeReferenceSandboxWorldState(state, campus?.userData?.contentBounds || null)
+      if (!normalized) return false
+      referenceSandboxWorld = normalized
+      const existingKeys = new Set(normalized.chunks.map(chunk => chunk.x + ':' + chunk.z))
+      selectedSandboxChunkKeys = new Set(Array.from(selectedSandboxChunkKeys).filter(key => existingKeys.has(key)))
+      syncReferenceSandboxWorldScene()
+      syncSandboxBoundsAfterWorldChange({ focusOverview: true })
       return true
     }
     if (!isBlankSandbox || !campus?.userData?.restoreWorldState || !state) return false
     const restored = campus.userData.restoreWorldState(state)
     if (!restored) return false
-    syncSandboxWalkableChunks()
-    if (collisionWorld) collisionWorld.bounds = campus.userData.walkableBounds
-    if (input) {
-      input.bounds = campus.userData.walkableBounds
-      if (input.collisionWorld) input.collisionWorld.bounds = campus.userData.walkableBounds
-    }
-    const world = getSandboxPlacementWorldBounds()
-    if (cameraRig?.orbit) cameraRig.orbit.maxDistance = Math.max(1200, Math.max(world.width, world.depth) * 4)
-    if (cameraRig?.mode === 'overview') focusSandboxOverview()
-    refreshSandboxExpandMarkers()
-    callbacks.onSandboxWorldChange?.(getSandboxWorldState())
-    requestFrame()
+    syncSandboxBoundsAfterWorldChange({ focusOverview: true })
     return true
   }
 
@@ -1388,7 +1661,7 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     const probes = Array.isArray(state?.footprintProbes) && state.footprintProbes.length
       ? state.footprintProbes
       : [bounds]
-    if (isBlankSandbox) {
+    if (isBlankSandbox || isReferenceSandbox) {
       const worldState = getSandboxWorldState()
       const width = Number(worldState?.chunkSize?.width)
       const depth = Number(worldState?.chunkSize?.depth)
@@ -1401,7 +1674,11 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
           const maxChunkZ = Math.floor((probe.max.z + depth / 2 - 0.001) / depth)
           for (let x = minChunkX; x <= maxChunkX; x += 1) {
             for (let z = minChunkZ; z <= maxChunkZ; z += 1) {
-              if (!existing.has(x + ':' + z)) return '该位置包含已回收的地块'
+              if (!existing.has(x + ':' + z)) {
+                return isReferenceSandbox
+                  ? '该位置不在现有地块范围内，请先在地块管理中扩建周边空地块'
+                  : '该位置包含已回收的地块'
+              }
             }
           }
         }
@@ -5364,6 +5641,8 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
       syncSandboxWalkableChunks()
       physicsRuntime = await PhysicsRuntime.create()
       syncSandboxPhysicsWorld()
+    } else if (isReferenceSandbox) {
+      initializeReferenceSandboxWorld()
     }
     for (const { object, polygons } of buildingWallSets) {
       object.userData.collisionObstacleStart = collisionWorld.obstacles.length
@@ -7964,9 +8243,9 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     input?.resetPosition(spawn || { x: 0, z: 14 })
 
     if (cameraRig?.mode === 'overview') {
-      // 总览只重置当前投影下的取景，不切换相机模式；优先按实际校园内容包络居中。
-      const bounds = isBlankSandbox
-        ? campus?.userData.sampleBounds
+      // 总览只重置当前投影下的取景，不切换相机模式；沙盒优先按当前地块世界范围居中。
+      const bounds = sandboxFeaturesEnabled
+        ? campus?.userData.sampleBounds || campus?.userData.contentBounds
         : campus?.userData.contentBounds
       if (bounds) {
         cameraRig.focusBounds(bounds.width, bounds.depth, bounds.centerX, bounds.centerZ)

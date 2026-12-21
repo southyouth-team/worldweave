@@ -144,7 +144,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         </div>
         <div class="sd__stat">
           <span>地块数量</span>
-          <strong>{{ chunkCount }} 块{{ isReferenceCampusScene ? '（固定参考区域）' : '' }}</strong>
+          <strong>{{ chunkCount }} 块{{ isReferenceCampusScene ? '（参考底景 + 扩建）' : '' }}</strong>
         </div>
         <div class="sd__stat">
           <span>场景模型</span>
@@ -157,7 +157,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         <div class="sd__info">
           <p>底景为校园参考数据 v2（与首页一致，1 世界单位 = 1 m；参考数据，非测绘）。</p>
           <p v-if="referenceCampusStatusText">{{ referenceCampusStatusText }}</p>
-          <p>沙盒模型、环境与协作快照叠加在参考校园之上；参考校园范围固定（约 1600 × 1010 m），地块管理按 5×3 粗粒度区域（约 320×337 m/块）显示，所有地块受保护，不可回收或扩建。</p>
+          <p>沙盒模型、环境与协作快照叠加在参考校园之上；原始底景按 5×3 粗粒度区域（约 320×337 m/块，共 15 块）覆盖约 1600 × 1010 m 校园，原底景地块受保护，不可回收。地块管理中点击地块边缘的「+」可单块扩建周边空地块（只增加空间，不移动已有内容）；新增空地块可回收（有玩家、模型或碰撞占用时不可）。</p>
         </div>
       </template>
 
