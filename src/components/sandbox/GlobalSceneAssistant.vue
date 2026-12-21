@@ -108,7 +108,7 @@ async function submit() {
     }
     aggregate.requiresConfirmation = aggregate.complete && aggregate.operations.length > 0
     plan.value = aggregate
-    append('assistant', '已完成 ' + candidates.length + ' 个相关对象的分批盘点（' + batches.length + ' 批）。' + (aggregate.reply || '请查看汇总结果和限制说明。'))
+    append('assistant', '已完成 ' + aggregate.coverage.analyzedCount + ' / ' + candidates.length + ' 个相关对象的分批盘点（' + aggregate.coverage.successfulBatches + ' / ' + batches.length + ' 批）。' + (aggregate.reply || '请查看汇总结果和限制说明。'))
   } catch (cause) {
     error.value = cause?.message || '全局 AI 请求失败'
     append('assistant', '本次分析未完成：' + error.value)
