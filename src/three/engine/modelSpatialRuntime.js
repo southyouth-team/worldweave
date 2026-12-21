@@ -181,16 +181,31 @@ export function collectModelSupportSurfaces(root, ownerId) {
 
   // Built-in/procedural roads expose their continuous top deck directly on the
   // actual Mesh. They must remain walkable without requiring an AI-authored
-  // spatial.surfaces manifest.
+  // spatial.surfaces manifest. Infer the deck for older serialized road models
+  // too, whose userData predates the explicit support-surface marker.
+  const isProceduralRoad = Boolean(
+    root.userData?.proceduralRoad || root.userData?.builtinAssetRef?.category === 'road',
+  )
   const taggedMeshes = new Map()
   root.traverse(object => {
     if (!object?.isMesh || registeredMeshes.has(object)) return
     const data = object.userData || {}
-    if (data.supportsStanding !== true || data.walkable !== true) return
+    const roadFeature = data.roadFeature
+    const legacyRoadDeck = isProceduralRoad && roadFeature && (
+      Number.isFinite(Number(roadFeature.topY)) || /-polyline-surface$/.test(String(object.name || ''))
+    )
+    if (!(data.supportsStanding === true && data.walkable === true) && !legacyRoadDeck) return
     const position = object.geometry?.getAttribute?.('position')
     if (!position || position.count < 3) return
     for (let current = object; current; current = current.parent) {
       if (current.visible === false) return
+    }
+    // Mark inferred legacy decks before static batching; the batcher preserves
+    // these Mesh references while the live CollisionWorld registry owns them.
+    if (legacyRoadDeck) {
+      data.supportsStanding = true
+      data.walkable = true
+      data.supportSurfaceId = data.supportSurfaceId || 'procedural-road:surface'
     }
     const surfaceId = String(data.supportSurfaceId || data.roadSurfaceId || 'model:walkable-surface')
     const meshes = taggedMeshes.get(surfaceId) || []
