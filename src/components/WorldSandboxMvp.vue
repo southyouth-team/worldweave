@@ -219,6 +219,17 @@ const globalAssistantObjects = computed(() => {
     }
   })
 })
+const globalAssistantSceneSummary = computed(() => {
+  const referenceFeatureCounts = {}
+  for (const info of referenceFeatureInfoIndex.values()) {
+    const key = String(info?.featureType || info?.category || 'other')
+    referenceFeatureCounts[key] = (referenceFeatureCounts[key] || 0) + 1
+  }
+  return {
+    referenceFeatureCount: referenceFeatureInfoIndex.size,
+    referenceFeatureCounts,
+  }
+})
 const environmentPillLabel = computed(() => formatEnvironmentPillLabel(time.value, timeEnabled.value))
 
 function compactNumber(value) {
@@ -846,6 +857,7 @@ async function runGlobalAssistantOperations(operations) {
         throw new Error('引擎拒绝替换目标模型，原模型保持不变')
       }
       objectsById.set(targetId, replacement)
+      if (String(selected?.userData?.sandboxModelId || '') === targetId) selected = replacement
       snapshots.push(snapshot)
       results.push({ targetId, targetName, success: true })
     } catch (error) {
@@ -892,6 +904,7 @@ async function undoGlobalAssistantBatch() {
       restored.updateMatrixWorld(true)
       if (!engine.replaceSandboxModel(snapshot.id, restored, { name: snapshot.name })) throw new Error('引擎拒绝恢复历史模型')
       objectsById.set(snapshot.id, restored)
+      if (String(selected?.userData?.sandboxModelId || '') === snapshot.id) selected = restored
       results.push({ targetId: snapshot.id, targetName: snapshot.name, success: true })
     } catch (error) {
       results.push({ targetId: snapshot.id, targetName: snapshot.name, success: false, error: error?.message || '恢复失败' })
@@ -5352,6 +5365,7 @@ onBeforeUnmount(() => {
     <GlobalSceneAssistant
       v-if="isAdmin && globalAssistantOpen"
       :scene-objects="globalAssistantObjects"
+      :scene-summary="globalAssistantSceneSummary"
       :execution="globalAssistantExecution"
       :can-undo="globalAssistantHistory.length > 0"
       @close="globalAssistantOpen = false"
