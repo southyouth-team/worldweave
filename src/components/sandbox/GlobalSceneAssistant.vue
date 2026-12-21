@@ -154,7 +154,8 @@ function execute() {
         <strong>执行计划预览</strong>
         <span>{{ plan.operations?.length || 0 }} 项操作</span>
       </div>
-      <p v-if="plan.scopeSummary">{{ plan.scopeSummary }}</p>\n      <p v-if="plan.coverage">覆盖情况：已分析 {{ plan.coverage.analyzedCount }} / {{ plan.coverage.targetCount }} 个对象，成功 {{ plan.coverage.successfulBatches }} / {{ plan.coverage.totalBatches }} 批；不可编辑 {{ plan.coverage.uneditableCount }} 个。</p>
+      <p v-if="plan.scopeSummary">{{ plan.scopeSummary }}</p>
+      <p v-if="plan.coverage">覆盖情况：已分析 {{ plan.coverage.analyzedCount }} / {{ plan.coverage.targetCount }} 个对象，成功 {{ plan.coverage.successfulBatches }} / {{ plan.coverage.totalBatches }} 批；不可编辑 {{ plan.coverage.uneditableCount }} 个。</p>
       <ol v-if="plan.operations?.length">
         <li v-for="operation in plan.operations" :key="operation.targetId">
           <b>{{ operation.targetName || objectById.get(operation.targetId)?.name || operation.targetId }}</b>
@@ -162,7 +163,8 @@ function execute() {
           <small v-if="operation.reason">{{ operation.reason }}</small>
         </li>
       </ol>
-      <p v-if="!plan.complete" class="global-scene-assistant__warnings">分析覆盖不完整，已禁用批量执行。</p>\n      <div v-if="plan.warnings?.length" class="global-scene-assistant__warnings">
+      <p v-if="!plan.complete" class="global-scene-assistant__warnings">分析覆盖不完整，已禁用批量执行。</p>
+      <div v-if="plan.warnings?.length" class="global-scene-assistant__warnings">
         <p v-for="warning in plan.warnings" :key="warning">{{ warning }}</p>
       </div>
       <button
