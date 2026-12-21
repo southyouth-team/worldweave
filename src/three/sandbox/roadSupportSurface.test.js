@@ -78,6 +78,23 @@ describe('procedural road support surfaces', () => {
     expect(meshes[0].userData.walkable).toBe(true)
   })
 
+  it('restores support metadata for previously saved polyline roads', () => {
+    const road = createPolylineRoadModel(THREE, {
+      objectType: 'concrete-road',
+      width: 4,
+      points: [{ x: 0, z: 0, hw: 2 }, { x: 0, z: 12, hw: 2 }],
+    })
+    const deck = road.getObjectByName('concrete-road-polyline-surface')
+    delete deck.userData.supportsStanding
+    delete deck.userData.walkable
+    delete deck.userData.supportSurfaceId
+
+    const surfaces = collectModelSupportSurfaces(road, 'legacy-polyline-road')
+
+    expect(deck.userData.walkable).toBe(true)
+    expect(surfaces.flatMap(item => item.meshes)).toContain(deck)
+  })
+
   it('does not promote untagged road decoration to support geometry', () => {
     const road = createProceduralRoadModel(THREE, {
       objectType: 'asphalt-road',
