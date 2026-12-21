@@ -15,6 +15,7 @@ import {
   pointInCampusArea,
   pointInCampusPolygon,
   circleIntersectsCampusPolygon,
+  resolveCampusWorldTransform,
 } from './campusLayout.js'
 
 describe('南昌工学院像素校园主空间底图', () => {
@@ -130,6 +131,38 @@ describe('南昌工学院像素校园主空间底图', () => {
     expect(circleIntersectsCampusPolygon([7, 20], 2.1, footprint)).toBe(false)
     expect(circleIntersectsCampusPolygon([20, 20], 1, footprint)).toBe(true)
     expect(circleIntersectsCampusPolygon([8, 20], -1, footprint)).toBe(false)
+  })
+
+  it('resolveCampusWorldTransform 默认沿用旧校园 150 宽换算，并支持参考数据集声明 1 世界单位 = 1 m', () => {
+    const legacy = resolveCampusWorldTransform(null)
+    expect(legacy.isMetricReference).toBe(false)
+    expect(legacy.worldUnitsPerPixel).toBeCloseTo(CAMPUS_PLAN_REFERENCE.worldWidth / 691, 8)
+    expect(legacy.worldWidth).toBeCloseTo(CAMPUS_PLAN_REFERENCE.worldWidth, 6)
+    expect(legacy.worldDepth).toBeCloseTo(CAMPUS_PLAN_REFERENCE.worldDepth, 6)
+    const legacyPoint = legacy.pixelToWorld(420, 315)
+    expect(legacyPoint).toEqual(mapPixelToWorld(420, 315))
+    expect(legacy.rectToWorld([153, 49, 844, 466]).width).toBeCloseTo(mapRectToWorld([153, 49, 844, 466]).width, 8)
+
+    const scalePxPerMeter = 417 / 1010
+    const metricCollection = {
+      metadata: {
+        bounds: { ...CAMPUS_PLAN_REFERENCE.mapBounds },
+        coordinateTransform: {
+          scalePxPerMeter,
+          worldUnitsPerPixel: 1 / scalePxPerMeter,
+          worldUnitsPerMeter: 1,
+        },
+      },
+    }
+    const metric = resolveCampusWorldTransform(metricCollection)
+    expect(metric.isMetricReference).toBe(true)
+    expect(metric.worldUnitsPerPixel).toBeCloseTo(1 / scalePxPerMeter, 8)
+    expect(metric.worldDepth).toBeCloseTo(1010, 4)
+    expect(metric.worldWidth).toBeCloseTo(691 / scalePxPerMeter, 2)
+    // 100 px 差距对应 100 / pxPerMeter 米 = 同样数值的世界单位。
+    const a = metric.pixelToWorld(300, 200)
+    const b = metric.pixelToWorld(400, 200)
+    expect(b.x - a.x).toBeCloseTo(100 / scalePxPerMeter, 6)
   })
 
 })

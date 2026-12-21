@@ -189,7 +189,8 @@ function loadSnapshot(snapshot) {
   const loader = new THREE.ObjectLoader()
   const models = Array.isArray(snapshot.models) ? snapshot.models : []
   for (const item of models) {
-    if (!item?.object) continue
+    // 未修改的参考要素使用轻量描述（referenceModel），预览中跳过（完整发布回放由首页参考底景承担）。
+    if (!item?.object || item.referenceModel) continue
     try {
       const model = loader.parse(item.object)
       model.name = item.name || model.name || '模型'

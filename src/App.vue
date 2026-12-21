@@ -5,6 +5,7 @@ import { createCampusEngine } from './three/engine/createCampusEngine.js'
 import { loadGlobalPublishedSnapshot, HOMEPAGE_SNAPSHOT_KEY } from './components/sandbox/homepageSnapshot.js'
 import { applyTextPlates } from './three/sandbox/textPlateRuntime.js'
 import { WEATHER_MODES } from './three/engine/weatherRuntime.js'
+import { collectSnapshotReferenceFeatureOverrides } from './three/engine/referenceFeatureEdit.js'
 import BrandLogo from './components/BrandLogo.vue'
 import { applyDocumentBranding, loadSiteSettings, siteSettings } from './site/siteSettings.js'
 import { PROJECT } from './site/projectInfo.js'
@@ -33,6 +34,8 @@ const BuildingFootprintEditor = defineAsyncComponent(() => import('./components/
 import { loadCampusSceneData } from './three/scene/loadCampusSceneData.js'
 import { createSceneDocument } from './three/scene/sceneDocument.js'
 import { CAMPUS_BUILDING_FOOTPRINTS } from './data/campus/campusLayout.js'
+import { formatReferenceCampusV2StatusText, getReferenceCampusV2FeatureCollection } from './data/campus/reference-v2/referenceCampusV2.js'
+import { isReferenceCampusSnapshot } from './three/world/campus/campusReferenceSandbox.js'
 import { expandIndoorBuilding } from './three/indoor/indoorBuildingDefinitions.js'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001/api/v1'
@@ -380,6 +383,8 @@ function openSandboxEditor() {
 
 // 首页基本信息：发布世界的模型数、地块数与发布时间。
 const publishedInfo = ref(null)
+// 无发布数据/无后端时，首页默认渲染校园参考数据 v2（非测绘）。
+const referenceCampusInfo = ref('')
 const helpOpen = ref(false)
 
 function formatPublishedAt(value) {
@@ -523,7 +528,8 @@ function restorePublishedSandboxModels(snapshot) {
   let restored = 0
   for (const item of snapshot.models) {
     try {
-      if (!item?.object) continue
+      // 未修改的参考要素使用轻量描述（referenceModel），首页参考底景已原生呈现，跳过重建避免 1667 个警告。
+      if (!item?.object || item.referenceModel) continue
       const model = loader.parse(item.object)
       model.name = item.name || model.name || '已发布模型'
       applyTextPlates(THREE, model)
@@ -552,14 +558,20 @@ onMounted(async () => {
   window.addEventListener('popstate', handleBrowserNavigation)
   window.addEventListener('storage', onHomepagePublishStorage)
   try {
-    // 首页 3D 内容全部来自 MVP 发布：世界区块、环境参数与模型都从发布快照恢复；
-    // 没有发布数据时使用 MVP 默认空白世界，不再加载任何旧校园内容。
+    // 首页 3D 内容优先来自 MVP 发布：世界区块、环境参数与模型都从发布快照恢复；
+    // 没有发布数据（含无后端）时，默认渲染转换后的校园参考数据 v2（非测绘），不再加载任何旧校园内容。
     const publishedSnapshot = await loadGlobalPublishedSnapshot({ apiBase: API_BASE })
     const publishedWorld = publishedSnapshot?.world || null
+    // 由参考校园沙盒发布的快照仍保留参考校园底景，只把发布模型与环境叠加到首页；旧空白沙盒发布快照沿用空白世界。
+    const publishedReferenceWorld = Boolean(publishedSnapshot && isReferenceCampusSnapshot(publishedSnapshot))
+    const referenceFeatureCollection = !publishedSnapshot || publishedReferenceWorld ? getReferenceCampusV2FeatureCollection() : null
     const worldBounds = {
       width: Number(publishedWorld?.chunkSize?.width) > 0 ? Number(publishedWorld.chunkSize.width) : 54,
       depth: Number(publishedWorld?.chunkSize?.depth) > 0 ? Number(publishedWorld.chunkSize.depth) : 42,
     }
+    const engineOptions = referenceFeatureCollection
+      ? { sceneType: 'campus-reference', isometricRpg: true, viewMode: viewMode.value, featureCollection: referenceFeatureCollection }
+      : { sceneType: 'blank-sandbox', isometricRpg: true, viewMode: viewMode.value, worldBounds }
     engine = createCampusEngine(viewport.value, {
       onObjectSelected: (object) => { selectedObject.value = object },
       onIndoorPromptChange: (state) => { indoorPrompt.value = state?.visible ? state : null },
@@ -591,15 +603,30 @@ onMounted(async () => {
         errorMessage.value = error?.message || '三维场景初始化失败'
         loading.value = false
       },
-    }, { sceneType: 'blank-sandbox', isometricRpg: true, viewMode: viewMode.value, worldBounds })
+    }, engineOptions)
     await engine.init()
-    if (publishedWorld) {
+    if (referenceFeatureCollection) {
+      referenceCampusInfo.value = formatReferenceCampusV2StatusText()
+      console.info('[ReferenceCampus] 首页已加载校园参考数据 v2（参考数据，非测绘）', referenceFeatureCollection.metadata.counts)
+    }
+    if (publishedWorld && !publishedReferenceWorld) {
       const restoredWorld = engine.restoreSandboxWorld?.(publishedWorld)
       if (!restoredWorld) console.warn('[HomepageSnapshot] 世界区块恢复失败，保留默认区块')
+    }
+    if (publishedReferenceWorld) {
+      console.info('[ReferenceCampus] 已发布快照基于参考校园底景，首页保留参考校园并叠加发布模型')
     }
     if (publishedSnapshot) {
       const restored = restorePublishedSandboxModels(publishedSnapshot)
       console.info('[HomepageSnapshot] 首页已加载发布内容，模型数：' + restored)
+      // 发布快照里被修改/替换过的参考要素（建筑/道路/水体/运动场/树等）带有底景覆盖关系：
+      // 恢复发布模型后要隐藏原参考底景（并停用其碰撞），否则底景原件会和发布模型重叠，
+      // 例如编辑器里改好的东北体育场跑道会被底景原运动场盖在下面看不见。
+      if (referenceFeatureCollection) {
+        const overrides = collectSnapshotReferenceFeatureOverrides(publishedSnapshot)
+        const applied = engine.restoreReferenceFeatureOverrides?.(overrides) ?? 0
+        if (overrides.length) console.info('[HomepageSnapshot] 已应用发布快照的底景覆盖：' + applied + '/' + overrides.length)
+      }
       applyPublishedSandboxEnvironment(publishedSnapshot)
       publishedInfo.value = {
         chunks: Array.isArray(publishedWorld?.chunks) ? publishedWorld.chunks.length : 1,
@@ -693,13 +720,14 @@ onBeforeUnmount(() => {
 
     <footer class="world-dock">
       <section class="dock-info">
-        <span class="dock-state"><span class="status-dot"></span>{{ publishedInfo ? '已发布世界' : '尚未发布' }}</span>
-        <strong class="dock-title">{{ publishedInfo ? '三维世界' : '空白世界' }}</strong>
+        <span class="dock-state"><span class="status-dot"></span>{{ publishedInfo ? '已发布世界' : referenceCampusInfo ? '校园参考数据 · 非测绘' : '尚未发布' }}</span>
+        <strong class="dock-title">{{ publishedInfo ? '三维世界' : referenceCampusInfo ? '校园参考场景 v2' : '空白世界' }}</strong>
         <span v-if="publishedInfo" class="dock-meta">
           {{ publishedInfo.chunks }} 个地块，{{ publishedInfo.models }} 个模型<template v-if="publishedInfo.publishedAtText"> · 更新于 {{ publishedInfo.publishedAtText }}</template>
         </span>
-        <a v-else-if="!currentUser" class="dock-link" href="/join">申请加入团队，发布你的世界</a>
-        <button v-else-if="currentUser.role !== 'admin'" class="dock-link" @click="openSandboxEditor">进入编辑世界，发布你的世界</button>
+        <span v-else-if="referenceCampusInfo" class="dock-meta">{{ referenceCampusInfo }}</span>
+        <a v-if="!publishedInfo && !currentUser" class="dock-link" href="/join">申请加入团队，发布你的世界</a>
+        <button v-else-if="!publishedInfo && currentUser.role !== 'admin'" class="dock-link" @click="openSandboxEditor">进入编辑世界，发布你的世界</button>
       </section>
       <div class="dock-controls">
         <div class="dock-group-wrap">
@@ -834,7 +862,8 @@ onBeforeUnmount(() => {
     <aside v-if="selectedObject && !showEditor" style="position:absolute;right:24px;top:110px;z-index:12;min-width:190px;padding:14px 16px;background:rgba(255,255,255,.94);border:1px solid #d7ded7;border-radius:6px;color:#34443b;box-shadow:0 8px 24px rgba(30,50,40,.12)">
       <div style="font-size:10px;letter-spacing:1px;color:#7a887e">{{ selectedObject.interaction ? '已选中室内交互对象' : '已选中对象' }}</div>
       <strong style="display:block;margin-top:8px;font-size:13px">{{ selectedObject.name }}</strong>
-      <div style="margin-top:7px;font-size:10px;color:#6d7b71">类型：{{ selectedObject.objectType || '未分类' }}</div>
+      <div style="margin-top:7px;font-size:10px;color:#6d7b71">类型：{{ selectedObject.typeLabel || selectedObject.objectType || '未分类' }}<span v-if="selectedObject.kind && selectedObject.kind !== selectedObject.objectType">（{{ selectedObject.kind }}）</span></div>
+      <div v-if="selectedObject.confidence" style="margin-top:4px;font-size:10px;color:#6d7b71">置信度：{{ selectedObject.confidence }}<span v-if="selectedObject.sourceConfidence">（源 {{ selectedObject.sourceConfidence }}）</span></div>
       <template v-if="selectedObject.interaction">
         <div style="margin-top:7px;font-size:10px;color:#6d7b71">所属房间：{{ selectedObject.interaction.roomName }}</div>
         <div style="margin-top:4px;font-size:10px;color:#6d7b71">对象 ID：{{ selectedObject.interaction.id }}</div>
@@ -843,6 +872,8 @@ onBeforeUnmount(() => {
         <p style="margin:9px 0 0;font-size:11px;line-height:1.6;color:#526257">{{ selectedObject.interaction.description }}</p>
       </template>
       <div v-else style="margin-top:4px;font-size:10px;color:#6d7b71">对象 ID：{{ selectedObject.featureId || selectedObject.buildingId || selectedObject.name }}</div>
+      <p v-if="!selectedObject.interaction && selectedObject.description" style="margin:9px 0 0;font-size:10px;line-height:1.6;color:#526257">{{ selectedObject.description }}</p>
+      <div v-if="selectedObject.referenceData" style="margin-top:7px;font-size:10px;color:#8a5a1f">参考数据 · 非测绘 · 只读</div>
       <template v-if="selectedSceneObject?.type === 'building'">
         <label style="display:block;margin-top:12px;font-size:10px;color:#6d7b71">建筑楼层</label>
         <input v-model.number="selectedSceneObject.properties.floors" type="number" min="1" max="200" step="1" @change="engine?.updateSceneObject(selectedSceneObject)" style="width:100%;margin-top:5px;padding:6px;border:1px solid #d7ded7;border-radius:4px">

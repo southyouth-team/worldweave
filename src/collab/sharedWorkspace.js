@@ -12,11 +12,20 @@ function chunkSize(world) {
 }
 
 function readPosition(model) {
-  const position = model?.object?.object?.position ?? model?.object?.position
+  const root = model?.object?.object ?? model?.object
+  const position = root?.position
   if (Array.isArray(position)) {
     return { x: Number(position[0]) || 0, z: Number(position[2]) || 0 }
   }
-  return { x: Number(position?.x) || 0, z: Number(position?.z) || 0 }
+  if (position && typeof position === 'object') {
+    return { x: Number(position.x) || 0, z: Number(position.z) || 0 }
+  }
+  // three r180 Object3D.toJSON 仅序列化 matrix（列主序 16 元素，平移分量在 12/14）。
+  const matrix = root?.matrix
+  if (Array.isArray(matrix) && matrix.length >= 16) {
+    return { x: Number(matrix[12]) || 0, z: Number(matrix[14]) || 0 }
+  }
+  return { x: 0, z: 0 }
 }
 
 export function modelChunkKey(model, world) {
@@ -37,13 +46,13 @@ function stableJson(value) {
 }
 
 export function diffSnapshotChunks(previous, next) {
-  const before = new Map()
-  const after = new Map()
+  const beforeModels = new Map()
+  const afterModels = new Map()
   for (const model of previous?.models || []) {
-    if (model?.id !== undefined && model?.id !== null) before.set(String(model.id), model)
+    if (model?.id !== undefined && model?.id !== null) beforeModels.set(String(model.id), model)
   }
   for (const model of next?.models || []) {
-    if (model?.id !== undefined && model?.id !== null) after.set(String(model.id), model)
+    if (model?.id !== undefined && model?.id !== null) afterModels.set(String(model.id), model)
   }
   const world = next?.world || previous?.world
   const added = []
@@ -51,8 +60,8 @@ export function diffSnapshotChunks(previous, next) {
   const modified = []
   const chunks = new Set()
 
-  for (const [id, model] of after) {
-    const old = before.get(id)
+  for (const [id, model] of afterModels) {
+    const old = beforeModels.get(id)
     if (!old) {
       added.push(id)
       chunks.add(modelChunkKey(model, world))
@@ -63,21 +72,38 @@ export function diffSnapshotChunks(previous, next) {
     chunks.add(modelChunkKey(old, world))
     chunks.add(modelChunkKey(model, world))
   }
-  for (const [id, model] of before) {
-    if (after.has(id)) continue
+  for (const [id, model] of beforeModels) {
+    if (afterModels.has(id)) continue
     removed.push(id)
     chunks.add(modelChunkKey(model, world))
   }
 
   const worldChanged = stableJson(previous?.world) !== stableJson(next?.world)
   const environmentChanged = stableJson(previous?.environment) !== stableJson(next?.environment)
+  const referenceFeatureOverridesChanged = stableJson(previous?.referenceFeatureOverrides) !== stableJson(next?.referenceFeatureOverrides)
   if (worldChanged || environmentChanged) chunks.add(WORLD_LOCK_KEY)
+  if (referenceFeatureOverridesChanged) {
+    // 覆盖关系总是伴随模型增删改；同时把它绑定到对应模型地块，确保仅覆盖记录变化也会同步。
+    const overrideModelIds = new Set()
+    for (const entry of [...(previous?.referenceFeatureOverrides || []), ...(next?.referenceFeatureOverrides || [])]) {
+      if (entry?.modelId !== undefined && entry?.modelId !== null) overrideModelIds.add(String(entry.modelId))
+    }
+    let addedModelChunk = false
+    for (const id of overrideModelIds) {
+      const beforeModel = beforeModels.get(id)
+      const afterModel = afterModels.get(id)
+      if (beforeModel) { chunks.add(modelChunkKey(beforeModel, world)); addedModelChunk = true }
+      if (afterModel) { chunks.add(modelChunkKey(afterModel, world)); addedModelChunk = true }
+    }
+    if (!addedModelChunk) chunks.add(WORLD_LOCK_KEY)
+  }
 
   return {
     chunks: Array.from(chunks).sort(),
     modelChanges: { added: added.sort(), removed: removed.sort(), modified: modified.sort() },
     worldChanged,
     environmentChanged,
+    referenceFeatureOverridesChanged,
   }
 }
 

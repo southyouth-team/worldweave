@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import * as THREE from 'three'
-import { CAMPUS_BUILDING_ASSET_CATALOG, CAMPUS_BUILDING_TEMPLATES, drawPixelBuildingPreview, selectBuildingEntranceEdge, getBuildingFloorLayout, createGableRoofVertices, getGableRoofLayout, normalizeBuildingParameters, validateBuildingFootprint, getFacadeWindowPositions, createPixelBuilding } from './campusAssetLibrary.js'
+import { CAMPUS_BUILDING_ASSET_CATALOG, CAMPUS_BUILDING_TEMPLATES, drawPixelBuildingPreview, selectBuildingEntranceEdge, getBuildingFloorLayout, createGableRoofVertices, getGableRoofLayout, normalizeBuildingParameters, validateBuildingFootprint, getFacadeWindowPositions, createPixelBuilding, createCampusMaterials, createMetricTreeCrownGeometry, createMetricTreeTrunkGeometry, getMetricTreeCollisionRadius } from './campusAssetLibrary.js'
 
 describe('shared campus building assets', () => {
   it('creates a ridge-based gable roof for a convex rectangular footprint', () => {
@@ -173,5 +173,85 @@ describe('shared campus building assets', () => {
 
   it('rejects invalid canvas geometry', () => {
     expect(() => drawPixelBuildingPreview({}, { x: 0, y: 0, width: 0, height: 4, tileSize: 16 })).toThrow('建筑二维预览参数无效')
+  })
+
+  it('keeps legacy campus palette colors while providing reference Demo palette materials', () => {
+    const materials = createCampusMaterials(THREE)
+    // 旧校园像素色板保持不变。
+    expect(materials.grassPlain.color.getHexString()).toBe('87a966')
+    expect(materials.wallCream.color.getHexString()).toBe('e7d2a5')
+    expect(materials.roofRed.color.getHexString()).toBe('a85f4e')
+    expect(materials.waterShallow.color.getHexString()).toBe('91d0c0')
+    expect(materials.leaf.color.getHexString()).toBe('4f8050')
+    expect(materials.leafLight.color.getHexString()).toBe('79a65b')
+    expect(materials.leafDark.color.getHexString()).toBe('365f45')
+    expect(materials.trunk.color.getHexString()).toBe('806044')
+    // 参考底景（校园 Demo 配色）纯色路/水材质与预转换配方 surfaceColor / waterColor 保持一致。
+    expect(materials.pathPlain.color.getHexString()).toBe('b6b0a1')
+    expect(materials.pathPlain.map).toBeFalsy()
+    expect(materials.waterPlain.color.getHexString()).toBe('2f849f')
+    expect(materials.waterPlain.map).toBeFalsy()
+    expect(materials.referenceGround.color.getHexString()).toBe('93ab7d')
+    expect(materials.referenceHorizon.color.getHexString()).toBe('c6d5d1')
+    expect(materials.referenceShore.color.getHexString()).toBe('cbbf9c')
+    expect(materials.referenceRoadArterial.color.getHexString()).toBe('8e8c85')
+    expect(materials.referenceRoadMain.color.getHexString()).toBe('a7a295')
+    expect(materials.referenceRoadRoad.color.getHexString()).toBe('b6b0a1')
+    expect(materials.referenceRoadPath.color.getHexString()).toBe('d8cdb2')
+    expect(materials.referenceRoadTimber.color.getHexString()).toBe('a87f52')
+    expect(materials.referenceRoadCurb.color.getHexString()).toBe('cfc5ae')
+    expect(materials.referenceRoadMedian.color.getHexString()).toBe('6f9a5f')
+    expect(materials.referenceBridgeSurface.color.getHexString()).toBe('bfae8b')
+    expect(materials.referenceBridgeCurb.color.getHexString()).toBe('9c8c6f')
+    expect(materials.referenceWindow.color.getHexString()).toBe('6f9ca5')
+    expect(materials.referenceWindowTrim.color.getHexString()).toBe('f0ece1')
+    expect(materials.referenceTreeTrunk.color.getHexString()).toBe('6e5641')
+  })
+
+  it('supports metric-scale reference buildings beyond the legacy 80 m height clamp and batches parts', () => {
+    const materials = createCampusMaterials(THREE)
+    const building = createPixelBuilding(THREE, {
+      width: 46,
+      depth: 92,
+      height: 96,
+      floors: 24,
+      template: '图书馆',
+      materials,
+      metricScale: true,
+      label: 'metric-library-test',
+    })
+    expect(building.userData.buildingHeight).toBeCloseTo(96, 6)
+    const windowMeshes = building.children.filter(child => child.userData.objectType === 'building-window')
+    const frameMeshes = building.children.filter(child => child.userData.objectType === 'building-window-frame')
+    expect(windowMeshes).toHaveLength(1)
+    expect(frameMeshes).toHaveLength(1)
+    expect(windowMeshes[0].userData.lodTier).toBe('window')
+    expect(frameMeshes[0].userData.lodTier).toBe('detail')
+    expect(windowMeshes[0].castShadow).toBe(false)
+    const wallMeshes = building.children.filter(child => child.userData.objectType === 'building-wall')
+    expect(wallMeshes).toHaveLength(1)
+    expect(wallMeshes[0].castShadow).toBe(true)
+    // 合并后的建筑部件数量远小于逐窗/逐段 Mesh 的旧实现。
+    expect(building.children.length).toBeLessThan(20)
+  })
+
+  it('builds metric tree crown and trunk unit geometries for per-tree instance colors', () => {
+    const crown0 = createMetricTreeCrownGeometry(THREE, 0)
+    const crown1 = createMetricTreeCrownGeometry(THREE, 1)
+    const trunk = createMetricTreeTrunkGeometry(THREE)
+    // 树冠按三层盒体合并（每盒 24 顶点），树干单独一个盒体；颜色由实例色提供。
+    expect(crown0.attributes.position.count).toBe(3 * 24)
+    expect(crown1.attributes.position.count).toBe(3 * 24)
+    expect(trunk.attributes.position.count).toBe(24)
+    expect(crown0.attributes.color).toBeFalsy()
+    crown0.computeBoundingBox()
+    trunk.computeBoundingBox()
+    // 单位几何：冠幅直径 2（crownRadius=1），树高约 1（height=1）。
+    expect(crown0.boundingBox.max.x).toBeCloseTo(1, 5)
+    expect(crown0.boundingBox.min.x).toBeCloseTo(-1, 5)
+    expect(crown0.boundingBox.max.y).toBeCloseTo(0.995, 5)
+    expect(trunk.boundingBox.max.y).toBeCloseTo(0.46, 5)
+    expect(getMetricTreeCollisionRadius(3.4)).toBeGreaterThan(0.25)
+    expect(getMetricTreeCollisionRadius(3.4)).toBeLessThan(0.45)
   })
 })

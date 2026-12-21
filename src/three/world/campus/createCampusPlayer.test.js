@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
-import { createCampusPlayer } from './createCampusPlayer.js'
+import { createCampusPlayer, REFERENCE_PLAYER_LOCOMOTION } from './createCampusPlayer.js'
 
 describe('createCampusPlayer gender variants', () => {
   it('女性体型：躯干更窄、肩部更收、后发更长；默认男性保持原尺寸', () => {
@@ -80,5 +80,21 @@ describe('createCampusPlayer locomotion presentation', () => {
     update.call(player, true, 2 / 60, 0, 0, 0.42, false)
 
     expect(player.userData.gaitPhase).toBeGreaterThan(firstPhase)
+  })
+
+  it('accepts engine/PlayerCharacterRuntime argument order (running, gaitRate, airborne) and metric cadence', () => {
+    const player = createCampusPlayer(THREE, { locomotion: REFERENCE_PLAYER_LOCOMOTION })
+    const update = player.userData.updateAnimation
+    update.call(player, false, 0)
+    // 引擎调用顺序：moving, seconds, dx, dz, running, gaitRate, airborne。
+    update.call(player, true, 1 / 60, 0, 0, false, 1, false)
+    const walkAdvance = player.userData.gaitPhase - 0.85
+    expect(walkAdvance).toBeCloseTo((REFERENCE_PLAYER_LOCOMOTION.walkSpeed / REFERENCE_PLAYER_LOCOMOTION.walkStride) * 2 * Math.PI / 60, 6)
+
+    const runner = createCampusPlayer(THREE, { locomotion: REFERENCE_PLAYER_LOCOMOTION })
+    runner.userData.updateAnimation.call(runner, false, 0)
+    runner.userData.updateAnimation.call(runner, true, 1 / 60, 0, 0, true, 1, false)
+    const runAdvance = runner.userData.gaitPhase - 0.85
+    expect(runAdvance).toBeCloseTo((REFERENCE_PLAYER_LOCOMOTION.runSpeed / REFERENCE_PLAYER_LOCOMOTION.runStride) * 2 * Math.PI / 60, 6)
   })
 })

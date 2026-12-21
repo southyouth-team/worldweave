@@ -48,7 +48,37 @@ describe('共享世界快照差异', () => {
       chunks: [],
       worldChanged: false,
       environmentChanged: false,
+      referenceFeatureOverridesChanged: false,
     })
+  })
+
+  it('参考底景覆盖记录变化会绑定到对应模型地块，缺失模型时落到 __world__', () => {
+    const keep = model('keep', 0, 0)
+    const before = snapshot([keep])
+    const after = snapshot([keep], {
+      referenceFeatureOverrides: [{
+        featureId: 'bld-museum',
+        modelId: 'keep',
+        mode: 'converted',
+        name: '博物馆（可编辑）',
+        featureName: '中国工艺美术大师博物馆',
+        createdAt: '2026-12-20T00:00:00.000Z',
+      }],
+    })
+    const diff = diffSnapshotChunks(before, after)
+    expect(diff).toMatchObject({
+      chunks: ['0:0'],
+      referenceFeatureOverridesChanged: true,
+      modelChanges: { added: [], removed: [], modified: [] },
+      worldChanged: false,
+      environmentChanged: false,
+    })
+
+    const orphan = snapshot([keep], {
+      referenceFeatureOverrides: [{ featureId: 'bld-museum', modelId: 'missing', mode: 'ai' }],
+    })
+    expect(diffSnapshotChunks(before, orphan).chunks).toEqual(['__world__'])
+    expect(diffSnapshotChunks(after, structuredClone(after)).chunks).toEqual([])
   })
 
   it('为选中的模型给出在线状态地块，没有模型时退回当前地块', () => {
@@ -56,6 +86,57 @@ describe('共享世界快照差异', () => {
     expect(presenceChunkForModel(value, 'a')).toBe('0:0')
     expect(presenceChunkForModel(value, 'missing')).toBe('0:0')
     expect(presenceChunkForModel(value, 'missing', '3:4')).toBe('3:4')
+  })
+
+  it('three r180 仅含 matrix 的序列化模型按矩阵平移分量归入参考校园粗粒度地块', () => {
+    const world = {
+      version: 1,
+      sceneType: 'campus-reference',
+      chunkSize: { width: 320, depth: 337 },
+      chunks: [{ x: 0, z: 0 }],
+    }
+    const matrixOnly = {
+      id: 'sandbox_1',
+      name: '立方体 1',
+      // 平移分量 x=205, y=0.012, z=348 写入列主序 matrix[12]/matrix[14]。
+      object: {
+        metadata: { version: 4.7 },
+        object: { matrix: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 205, 0.012, 348, 1] },
+      },
+    }
+    expect(modelChunkKey(matrixOnly, world)).toBe('1:1')
+    const withPosition = {
+      ...matrixOnly,
+      object: { ...matrixOnly.object, object: { ...matrixOnly.object.object, position: [205, 0.012, 348] } },
+    }
+    expect(modelChunkKey(withPosition, world)).toBe('1:1')
+  })
+
+  it('未修改参考模型的轻量描述（只有 ID/位置/featureId）仍按位置分块，修改后升级为完整模型触发对应地块同步', () => {
+    const world = {
+      version: 1,
+      sceneType: 'campus-reference',
+      chunkSize: { width: 320, depth: 337 },
+      chunks: [{ x: 0, z: 0 }],
+    }
+    const lightweight = {
+      id: 'ref_tree-0001',
+      name: '阔叶树',
+      object: { position: [205, 0, 348] },
+      referenceModel: { version: 1, featureId: 'tree-0001' },
+    }
+    expect(modelChunkKey(lightweight, world)).toBe('1:1')
+    const before = snapshot([lightweight], { world, sceneType: 'campus-reference', referenceCampusEditableBuildings: true })
+    expect(diffSnapshotChunks(before, structuredClone(before)).chunks).toEqual([])
+    const modified = {
+      id: 'ref_tree-0001',
+      name: '阔叶树',
+      object: { metadata: { version: 4.7 }, object: { name: '阔叶树', position: [210, 0, 348], userData: { referenceFeatureId: 'tree-0001' } } },
+    }
+    const after = snapshot([modified], { world, sceneType: 'campus-reference', referenceCampusEditableBuildings: true })
+    const diff = diffSnapshotChunks(before, after)
+    expect(diff.chunks).toEqual(['1:1'])
+    expect(diff.modelChanges).toEqual({ added: [], removed: [], modified: ['ref_tree-0001'] })
   })
 })
 

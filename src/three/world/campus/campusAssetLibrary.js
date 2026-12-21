@@ -1,5 +1,12 @@
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { REFERENCE_CAMPUS_PALETTE } from './referenceCampusPalette.js'
+
 // 等距像素风校园像素资产工坊：所有素材均为程序化原创占位资产，可被后续 GLB/Sprite 资源替换。
 export function createCampusMaterials(THREE) {
+  const referencePalette = REFERENCE_CAMPUS_PALETTE
+  const referenceBuilding = referencePalette.building
+  const referenceDetails = referenceBuilding.details
+  const referenceTrees = referencePalette.trees
   const makePixelTexture = (base, accents, seed = 1) => {
     if (typeof document === 'undefined') return null
     const canvas = document.createElement('canvas')
@@ -41,8 +48,15 @@ export function createCampusMaterials(THREE) {
     grass: material('#ffffff', { map: grassTexture }),
     grassPlain: material('#87a966'),
     path: material('#ffffff', { map: pathTexture }),
+    // 参考数据预转换道路/水体配方使用校园 Demo 纯色；参考底景同步使用纯色材质，
+    // 避免首页底景带像素贴图而沙盒预转换模型为纯色导致两页外观不一致。旧校园仍使用带贴图的 path / water。
+    pathPlain: material(referencePalette.roads.road, { roughness: referencePalette.roads.roughness, side: THREE.DoubleSide }),
     pathEdge: material('#c9c2ad'),
     water: material('#ffffff', { map: waterTexture, roughness: 0.38, metalness: 0 }),
+    waterPlain: material(referencePalette.water.surface, {
+      roughness: referencePalette.water.surfaceRoughness,
+      metalness: referencePalette.water.surfaceMetalness,
+    }),
     waterShallow: material('#91d0c0', { roughness: 0.38 }),
     waterEdge: material('#e8d7a7'),
     wall: material('#ffffff', { map: wallTexture }),
@@ -70,8 +84,81 @@ export function createCampusMaterials(THREE) {
     flowerYellow: material('#edc66e'),
     flowerWhite: material('#f3e7c8'),
     sports: material('#bd9d76'),
+    // 旧校园平面场地（广场铺装 / 绿地）；参考校园使用下方「校园 Demo」配色材质。
+    plaza: material('#d6cbb4'),
+    greenArea: material('#6f9354'),
     outline: material('#5b5141'),
+    // ---- 参考校园「校园 Demo」配色材质（米制参考底景专用；旧校园仍使用上方像素色板） ----
+    referenceGround: material(referencePalette.ground.campus, { roughness: 0.96 }),
+    referenceHorizon: material(referencePalette.ground.horizon, { roughness: 1 }),
+    referenceShore: material(referencePalette.water.shore, { roughness: referencePalette.water.shoreRoughness }),
+    referenceWaterRipple: material(referencePalette.water.ripple, { roughness: referencePalette.water.rippleRoughness }),
+    referenceRoadCurb: material(referencePalette.roads.curb, { roughness: referencePalette.roads.curbRoughness }),
+    referenceRoadMedian: material(referencePalette.roads.median, { roughness: referencePalette.roads.medianRoughness }),
+    referenceRoadArterial: material(referencePalette.roads.arterial, { roughness: referencePalette.roads.roughness }),
+    referenceRoadMain: material(referencePalette.roads.main, { roughness: referencePalette.roads.roughness }),
+    referenceRoadRoad: material(referencePalette.roads.road, { roughness: referencePalette.roads.roughness }),
+    referenceRoadPath: material(referencePalette.roads.path, { roughness: referencePalette.roads.pathRoughness }),
+    referenceRoadTimber: material(referencePalette.roads.timber, { roughness: referencePalette.roads.roughness }),
+    referenceBridgeSurface: material(referencePalette.bridge.surface, { roughness: referencePalette.bridge.surfaceRoughness }),
+    referenceBridgeCurb: material(referencePalette.bridge.curb, { roughness: referencePalette.bridge.curbRoughness }),
+    referenceGreenWoodland: material(referencePalette.green.woodland, { roughness: 0.94 }),
+    referenceGreenIsland: material(referencePalette.green.island, { roughness: 0.93 }),
+    referenceGreenGarden: material(referencePalette.green.garden, { roughness: 0.94 }),
+    referenceGreenGreenbelt: material(referencePalette.green.greenbelt, { roughness: 0.94 }),
+    referenceGreenTurf: material(referencePalette.green.turf, { roughness: 0.9 }),
+    referenceGreenDefault: material(referencePalette.green.default, { roughness: 0.94 }),
+    referenceWindow: material(referenceDetails.window, {
+      roughness: referenceDetails.windowRoughness,
+      metalness: referenceDetails.windowMetalness,
+    }),
+    referenceWindowTrim: material(referenceDetails.trim),
+    referenceDoor: material(referenceDetails.door),
+    referenceStone: material(referenceDetails.stone),
+    referenceStoneLight: material(referenceDetails.stoneLight),
+    referenceTreeTrunk: material(referenceTrees.trunk, { roughness: referenceTrees.trunkRoughness }),
+    referenceTreeCrown: material('#ffffff', { roughness: referenceTrees.crownRoughness }),
   }
+}
+
+/**
+ * 参考校园米制树冠单位几何（3 层树冠合并为 1 个几何，颜色由 InstancedMesh instanceColor 提供）：
+ * 单位几何按 crownRadius=1（冠幅直径 2）、height=1 建模，实例矩阵按
+ * (crownRadiusM, heightM, crownRadiusM) 缩放即得到真实米制尺寸（1 世界单位 = 1 m）。
+ * 树冠/树干分开实例化，使每棵树能按校园 Demo 的树型色板取色（instanceColor 只染树冠），
+ * 树干统一使用 Demo 树干色 #6e5641，底景与沙盒可编辑树批次共用这两个单位几何。
+ */
+export function createMetricTreeCrownGeometry(THREE, variant) {
+  // 各层冠幅/冠高/中心高度比例沿用旧像素树（最大冠幅 1.8、总高约 3.1）的相对造型。
+  const layers = variant % 2 ? [
+    [0.75, 0.46, 0.50],
+    [0.86, 0.40, 0.68],
+    [0.58, 0.34, 0.86],
+  ] : [
+    [0.83, 0.37, 0.50],
+    [1.0, 0.32, 0.68],
+    [0.72, 0.27, 0.86],
+  ]
+  const geometries = layers.map(([widthRatio, heightRatio, centerRatio]) => {
+    const geometry = new THREE.BoxGeometry(2 * widthRatio, heightRatio, 2 * widthRatio)
+    geometry.translate(0, centerRatio, 0)
+    return geometry
+  })
+  const merged = mergeGeometries(geometries, false)
+  geometries.forEach(geometry => geometry.dispose())
+  return merged
+}
+
+export function createMetricTreeTrunkGeometry(THREE) {
+  const geometry = new THREE.BoxGeometry(0.11, 0.46, 0.11)
+  geometry.translate(0, 0.23, 0)
+  return geometry
+}
+
+export function getMetricTreeCollisionRadius(crownRadiusM) {
+  const crownRadius = Number(crownRadiusM) > 0 ? Number(crownRadiusM) : 3
+  const trunkWidth = Math.max(0.22, Math.min(0.6, crownRadius * 0.11))
+  return Math.max(0.26, trunkWidth * 0.75)
 }
 
 export function addPixelTree(THREE, parent, x, z, scale = 1, variant = 0, mats) {
@@ -372,7 +459,7 @@ export function validateBuildingFootprint(points = []) {
  * 根据立面净长度计算窗户中心位置。
  * 以窗框实际宽度控制最小间距，密度只影响数量，不允许窗户互相穿插。
  */
-export function getFacadeWindowPositions(edgeLength, windowWidth, density = 1, reservedCenter = null, reservedHalfWidth = 0, requestedCount = null) {
+export function getFacadeWindowPositions(edgeLength, windowWidth, density = 1, reservedCenter = null, reservedHalfWidth = 0, requestedCount = null, maxCount = 12) {
   const length = Number(edgeLength)
   const width = Number(windowWidth)
   const factor = Number(density)
@@ -384,7 +471,8 @@ export function getFacadeWindowPositions(edgeLength, windowWidth, density = 1, r
   if (!physicalCapacity) return []
   const safeDensity = Number.isFinite(factor) ? Math.max(0.1, Math.min(3, factor)) : 1
   const requested = Number(requestedCount)
-  const count = Math.min(12, physicalCapacity, Number.isFinite(requested) && requested > 0 ? Math.max(1, Math.round(requested)) : Math.max(1, Math.round(physicalCapacity * safeDensity)))
+  const safeMaxCount = Number.isFinite(maxCount) && maxCount > 0 ? Math.floor(maxCount) : 12
+  const count = Math.min(safeMaxCount, physicalCapacity, Number.isFinite(requested) && requested > 0 ? Math.max(1, Math.round(requested)) : Math.max(1, Math.round(physicalCapacity * safeDensity)))
   const positions = Array.from({ length: count }, (_, index) => (
     margin + usableLength * (index + 0.5) / count
   ))
@@ -403,7 +491,7 @@ export function normalizeBuildingParameters(preset = {}, overrides = {}) {
     const number = value !== '' && value !== null && value !== undefined ? Number(value) : NaN
     return Number.isFinite(number) ? Math.min(max, Math.max(min, number)) : fallback
   }
-  const height = read('height', Number(preset.height) || 4, 1, 80)
+  const height = read('height', Number(preset.height) || 4, 1, 200)
   const floors = Math.min(
     Math.max(1, Math.floor(read('floors', Number(preset.floors) || 1, 1, 30))),
     Math.max(1, Math.floor(height / 0.8)),
@@ -435,8 +523,9 @@ export function selectBuildingEntranceEdge(edges = [], requestedIndex = null) {
 export function createPixelBuilding(THREE, options = {}) {
   const {
     footprint, width = 8, depth = 5, height,
-    materials, wallMaterial, template = '教学楼', facadeStyle = 'modern', hasBalconies = false, balconyFloors = [], columnCount = 0, roofColor = 'roofRed', facadeSections = 1, hasArcade = false, podiumFloors = 0, windowColumns = null,
+    materials, wallMaterial, roofMaterial: customRoofMaterial, template = '教学楼', facadeStyle = 'modern', hasBalconies = false, balconyFloors = [], columnCount = 0, roofColor = 'roofRed', facadeSections = 1, hasArcade = false, podiumFloors = 0, windowColumns = null,
     label = 'Campus Building', confidence = 'unverified', entranceEdgeIndex = null, floors, height: customHeight, roofStyle: customRoofStyle, roofRise: customRoofRise, windowDensity: customWindowDensity, windowWidth: customWindowWidth, windowHeight: customWindowHeight, doorWidth: customDoorWidth,
+    metricScale = false,
   } = options
   const basePreset = CAMPUS_BUILDING_TEMPLATES[template] || CAMPUS_BUILDING_TEMPLATES['教学楼']
   const hasNumericOverride = value => value !== '' && value !== null && value !== undefined && Number.isFinite(Number(value))
@@ -452,11 +541,70 @@ export function createPixelBuilding(THREE, options = {}) {
     roofStyle: customRoofStyle,
   })
   const buildingHeight = preset.height
+  // 参考场景（1 世界单位 = 1 m）：建筑高度是真实米数，模板中按旧 3–5 单位体量设计的窗/屋顶细部
+  // 需按楼层高度与建筑高度重新定比例，避免 16–96 m 的楼体上出现缩微窗洞和贴地屋顶。
+  const metricBuilding = metricScale === true
+  const basePresetHeight = Math.max(1, Number(basePreset.height) || 4)
+  const basePresetFloors = Math.max(1, Number(basePreset.floors) || 1)
+  const basePresetFloorHeight = Math.max(0.5, basePresetHeight / basePresetFloors)
+  const templateWindowHeight = Math.max(0.2, Number(basePreset.windowHeight) || 0.6)
+  const templateWindowWidth = Math.max(0.2, Number(basePreset.windowWidth) || 0.48)
+  const requestedFloors = hasNumericOverride(floors) ? floors : preset.floors
+  const metricFloorHeight = buildingHeight / Math.max(1, Math.min(30, Math.floor(Number(requestedFloors) || 1)))
+  const metricWindowHeightRatio = Math.max(0.12, Math.min(0.62, templateWindowHeight / basePresetFloorHeight))
+  const metricRoofRise = metricBuilding && !hasNumericOverride(customRoofRise)
+    ? Math.max(0.1, Math.min(buildingHeight * 0.35, buildingHeight * ((Number(basePreset.roofRise) || 0) / basePresetHeight)))
+    : null
   const facadeMaterial = wallMaterial || materials[preset.wall] || materials.wall
   const group = new THREE.Group()
   group.name = label
   group.userData.assetStyle = 'isometric-pixel-campus'
   group.userData.confidence = confidence
+  // 米制参考建筑（89 栋、每栋数十至数百扇窗）：把同材质部件（墙体/窗框/玻璃/檐口/层间线）
+  // 合并为每栋 5–6 个 Mesh，避免数万个小 Mesh 的 draw call 拖垮首页。
+  // 旧校园/编辑器预览不启用 metricScale，保持原有逐段 Mesh 结构。
+  const metricBatches = metricBuilding ? new Map() : null
+  const queueMetricBox = (key, material, objectType, size, position, rotationY = 0) => {
+    if (!metricBatches) return
+    const geometry = new THREE.BoxGeometry(size[0], size[1], size[2])
+    const matrix = new THREE.Matrix4().compose(
+      new THREE.Vector3(position.x, position.y, position.z),
+      new THREE.Quaternion().setFromEuler(new THREE.Euler(0, rotationY, 0)),
+      new THREE.Vector3(1, 1, 1),
+    )
+    geometry.applyMatrix4(matrix)
+    let batch = metricBatches.get(key)
+    if (!batch) {
+      batch = {
+        material,
+        objectType,
+        geometries: [],
+        // 'window'：中距离保留、远距离隐藏；'detail'：仅近景显示。核心体量（墙体/屋顶）不带 lodTier，始终可见。
+        lodTier: key === 'windowGlass' ? 'window' : key === 'wall' ? null : 'detail',
+      }
+      metricBatches.set(key, batch)
+    }
+    batch.geometries.push(geometry)
+  }
+  const flushMetricBatches = () => {
+    if (!metricBatches) return
+    for (const batch of metricBatches.values()) {
+      if (!batch.geometries.length) continue
+      const merged = batch.geometries.length > 1
+        ? mergeGeometries(batch.geometries, false)
+        : batch.geometries[0]
+      if (batch.geometries.length > 1) batch.geometries.forEach(geometry => geometry.dispose())
+      if (!merged) continue
+      const mesh = new THREE.Mesh(merged, batch.material)
+      mesh.userData.objectType = batch.objectType
+      if (batch.lodTier) mesh.userData.lodTier = batch.lodTier
+      // 细节/窗格不投射阴影：阴影由墙体与屋顶产生，LOD 切换无需重算阴影贴图。
+      mesh.castShadow = batch.lodTier === null
+      mesh.receiveShadow = true
+      group.add(mesh)
+    }
+    metricBatches.clear()
+  }
   const shape = footprint && typeof footprint.getPoints === 'function' ? footprint : new THREE.Shape([
     new THREE.Vector2(-width / 2, -depth / 2),
     new THREE.Vector2(width / 2, -depth / 2),
@@ -487,12 +635,18 @@ export function createPixelBuilding(THREE, options = {}) {
   const addWallSegment = (edge, from, to, height = buildingHeight, centerY = buildingHeight / 2) => {
     const segmentLength = Math.hypot(to.x - from.x, to.y - from.y)
     if (segmentLength < 0.08 || height < 0.08) return
+    const rotationY = Math.atan2(edge.dy, edge.dx)
+    const position = { x: (from.x + to.x) / 2, y: centerY, z: -(from.y + to.y) / 2 }
+    if (metricBuilding) {
+      queueMetricBox('wall', facadeMaterial, 'building-wall', [segmentLength, height, wallThickness], position, rotationY)
+      return
+    }
     const wallSegment = new THREE.Mesh(
       new THREE.BoxGeometry(segmentLength, height, wallThickness),
       facadeMaterial,
     )
-    wallSegment.position.set((from.x + to.x) / 2, centerY, -(from.y + to.y) / 2)
-    wallSegment.rotation.y = Math.atan2(edge.dy, edge.dx)
+    wallSegment.position.set(position.x, position.y, position.z)
+    wallSegment.rotation.y = rotationY
     wallSegment.castShadow = true
     wallSegment.receiveShadow = true
     wallSegment.userData.objectType = 'building-wall'
@@ -543,7 +697,7 @@ export function createPixelBuilding(THREE, options = {}) {
 
   // 屋面始终从 footprint 三角剖分生成：边界顶点严格落在墙顶，凹多边形不会被外接矩形填平。
   const roofStyle = preset.roofStyle || 'flat'
-  const roofRise = Math.max(0, Number(preset.roofRise || 0))
+  const roofRise = metricRoofRise !== null ? metricRoofRise : Math.max(0, Number(preset.roofRise || 0))
   const roofPoints = shape.extractPoints(1)
   const contour = roofPoints.shape.filter((point, index, points) => (
     index === 0 || point.distanceTo(points[index - 1]) > 0.001
@@ -580,7 +734,9 @@ export function createPixelBuilding(THREE, options = {}) {
   const roofGeometry = new THREE.BufferGeometry()
   roofGeometry.setAttribute('position', new THREE.Float32BufferAttribute(roofPositions, 3))
   roofGeometry.computeVertexNormals()
-  const roofMaterial = actualRoofStyle === 'glass' ? materials.window : (materials[roofColor] || materials.roof)
+  // 参考建筑由调用方传入每栋独立的屋顶材质（校园 Demo 屋顶色），玻璃顶建筑也使用该材质；
+  // 旧校园/编辑器预览未传 roofMaterial 时保持原模板逻辑。
+  const roofMaterial = customRoofMaterial || (actualRoofStyle === 'glass' ? materials.window : (materials[roofColor] || materials.roof))
   const roof = new THREE.Mesh(roofGeometry, roofMaterial)
   roof.castShadow = true
   roof.receiveShadow = true
@@ -612,6 +768,7 @@ export function createPixelBuilding(THREE, options = {}) {
         beam.position.set((a.x + b.x) / 2, buildingHeight + 0.12, -(a.y + b.y) / 2)
         beam.rotation.y = Math.atan2(dy, dx)
         beam.userData.objectType = 'building-roof-frame'
+        if (metricBuilding) beam.userData.lodTier = 'detail'
         group.add(beam)
       })
     })
@@ -624,14 +781,16 @@ export function createPixelBuilding(THREE, options = {}) {
     index === 0 || point.distanceTo(points[index - 1]) > 0.001
   ))
   if (outline.length > 2 && outline[0].distanceTo(outline[outline.length - 1]) < 0.001) outline.pop()
-  const windowWidth = Math.max(0.28, Number(preset.windowWidth || 0.48))
-  const requestedFloors = hasNumericOverride(floors) ? floors : preset.floors
-  const floorLayout = getBuildingFloorLayout(buildingHeight, requestedFloors ?? 1, preset.windowHeight)
+  const metricWindowHeightInput = metricBuilding ? metricFloorHeight * metricWindowHeightRatio : preset.windowHeight
+  const floorLayout = getBuildingFloorLayout(buildingHeight, requestedFloors ?? 1, metricWindowHeightInput)
   group.userData.floorCount = floorLayout.floors
   group.userData.floorHeight = floorLayout.floorHeight
   group.userData.buildingHeight = buildingHeight
   group.userData.buildingTemplate = template
   const windowHeight = floorLayout.windowHeight
+  const windowWidth = metricBuilding
+    ? Math.max(0.5, Math.min(4, windowHeight * (templateWindowWidth / templateWindowHeight)))
+    : Math.max(0.28, Number(preset.windowWidth || 0.48))
   const area = outline.reduce((sum, point, index) => {
     const next = outline[(index + 1) % outline.length]
     return sum + point.x * next.y - next.x * point.y
@@ -648,8 +807,10 @@ export function createPixelBuilding(THREE, options = {}) {
   if (entranceEdge.length >= doorWidth * 1.6) {
     const normalX = area >= 0 ? entranceEdge.dy / entranceEdge.length : -entranceEdge.dy / entranceEdge.length
     const normalZ = area >= 0 ? entranceEdge.dx / entranceEdge.length : -entranceEdge.dx / entranceEdge.length
-    const centerX = (entranceEdge.point.x + entranceEdge.next.x) / 2 + normalX * 0.07
-    const centerZ = -(entranceEdge.point.y + entranceEdge.next.y) / 2 + normalZ * 0.07
+    // 米制参考建筑墙厚 0.28 m：把门/窗放到外墙面之外，避免门扇与窗玻璃埋进墙体（legacy 保持原偏移）。
+    const doorNormalOffset = metricBuilding ? wallThickness / 2 + 0.035 : 0.07
+    const centerX = (entranceEdge.point.x + entranceEdge.next.x) / 2 + normalX * doorNormalOffset
+    const centerZ = -(entranceEdge.point.y + entranceEdge.next.y) / 2 + normalZ * doorNormalOffset
     const angle = Math.atan2(entranceEdge.dy, entranceEdge.dx)
     const doorFrame = new THREE.Mesh(
       new THREE.BoxGeometry(doorWidth + 0.18, doorHeight + 0.16, 0.12),
@@ -664,6 +825,11 @@ export function createPixelBuilding(THREE, options = {}) {
     door.position.copy(doorFrame.position)
     door.rotation.y = angle
     door.userData.objectType = 'building-entrance'
+    doorFrame.userData.objectType = 'building-entrance-frame'
+    if (metricBuilding) {
+      doorFrame.userData.lodTier = 'detail'
+      door.userData.lodTier = 'detail'
+    }
     group.add(doorFrame, door)
 
     // 入口雨棚沿选定立面法线向外挑出，避免悬空或脱离不规则建筑墙面。
@@ -678,6 +844,7 @@ export function createPixelBuilding(THREE, options = {}) {
     )
     canopy.rotation.y = angle
     canopy.userData.objectType = 'building-entrance-canopy'
+    if (metricBuilding) canopy.userData.lodTier = 'detail'
     group.add(canopy)
     group.userData.entrance = { edgeIndex: entranceEdge.index, width: doorWidth, height: doorHeight, source: entranceEdgeIndex !== null && entranceEdgeIndex !== undefined && entranceEdgeIndex !== '' && Number.isInteger(Number(entranceEdgeIndex)) && Number(entranceEdgeIndex) >= 0 && Number(entranceEdgeIndex) < edges.length ? 'configured' : 'auto' }
   }
@@ -695,33 +862,40 @@ export function createPixelBuilding(THREE, options = {}) {
       index === entranceEdge.index ? edgeLength / 2 : null,
       reservedHalfWidth,
       windowColumns,
+      metricBuilding ? 24 : 12,
     )
     if (!windowPositions.length) return
     // shape 坐标的 Y 对应世界 -Z；根据多边形绕序计算外法线。
     const normalX = area >= 0 ? dy / edgeLength : -dy / edgeLength
     const normalZ = area >= 0 ? dx / edgeLength : -dx / edgeLength
     const angle = Math.atan2(dy, dx)
+    const windowNormalOffset = metricBuilding ? wallThickness / 2 + 0.045 : 0.055
     windowPositions.forEach((distanceAlongEdge) => {
       const t = distanceAlongEdge / edgeLength
-      const centerX = point.x + dx * t + normalX * 0.055
-      const centerZ = -(point.y + dy * t) + normalZ * 0.055
+      const centerX = point.x + dx * t + normalX * windowNormalOffset
+      const centerZ = -(point.y + dy * t) + normalZ * windowNormalOffset
       floorLayout.windowCenters.forEach((centerY, floorIndex) => {
-        const frame = new THREE.Mesh(
-          new THREE.BoxGeometry(windowWidth + 0.12, windowHeight + 0.12, 0.075),
-          materials.windowTrim,
-        )
-        frame.position.set(centerX, centerY, centerZ)
-        frame.rotation.y = angle
-        const glass = new THREE.Mesh(
-          new THREE.BoxGeometry(windowWidth, windowHeight, 0.085),
-          materials.window,
-        )
-        glass.position.copy(frame.position)
-        glass.rotation.y = angle
-        frame.userData.floor = floorIndex + 1
-        glass.userData.floor = floorIndex + 1
-        group.add(frame, glass)
-        if (hasBalconies && floorIndex > 0 && (!Array.isArray(balconyFloors) || !balconyFloors.length || balconyFloors.includes(floorIndex + 1))) {
+        if (metricBuilding) {
+          queueMetricBox('windowFrame', materials.windowTrim, 'building-window-frame', [windowWidth + 0.12, windowHeight + 0.12, 0.075], { x: centerX, y: centerY, z: centerZ }, angle)
+          queueMetricBox('windowGlass', materials.window, 'building-window', [windowWidth, windowHeight, 0.085], { x: centerX, y: centerY, z: centerZ }, angle)
+        } else {
+          const frame = new THREE.Mesh(
+            new THREE.BoxGeometry(windowWidth + 0.12, windowHeight + 0.12, 0.075),
+            materials.windowTrim,
+          )
+          frame.position.set(centerX, centerY, centerZ)
+          frame.rotation.y = angle
+          const glass = new THREE.Mesh(
+            new THREE.BoxGeometry(windowWidth, windowHeight, 0.085),
+            materials.window,
+          )
+          glass.position.copy(frame.position)
+          glass.rotation.y = angle
+          frame.userData.floor = floorIndex + 1
+          glass.userData.floor = floorIndex + 1
+          group.add(frame, glass)
+        }
+        if (!metricBuilding && hasBalconies && floorIndex > 0 && (!Array.isArray(balconyFloors) || !balconyFloors.length || balconyFloors.includes(floorIndex + 1))) {
           const balcony = new THREE.Mesh(new THREE.BoxGeometry(windowWidth + 0.62, 0.12, 0.72), materials.stoneLight || materials.windowTrim)
           balcony.position.set(centerX + normalX * 0.34, centerY - windowHeight * 0.58, centerZ + normalZ * 0.34)
           balcony.rotation.y = angle
@@ -786,16 +960,22 @@ export function createPixelBuilding(THREE, options = {}) {
   // 檐口沿 footprint 每条边生成，收口建筑墙顶，避免矩形檐口越界。
   edges.forEach((edge) => {
     if (edge.length < 0.2) return
+    const position = {
+      x: (edge.point.x + edge.next.x) / 2,
+      y: buildingHeight - 0.035,
+      z: -(edge.point.y + edge.next.y) / 2,
+    }
+    const rotationY = Math.atan2(edge.dy, edge.dx)
+    if (metricBuilding) {
+      queueMetricBox('cornice', materials.windowTrim, 'building-cornice', [edge.length + 0.08, 0.16, 0.16], position, rotationY)
+      return
+    }
     const cornice = new THREE.Mesh(
       new THREE.BoxGeometry(edge.length + 0.08, 0.16, 0.16),
       materials.windowTrim,
     )
-    cornice.position.set(
-      (edge.point.x + edge.next.x) / 2,
-      buildingHeight - 0.035,
-      -(edge.point.y + edge.next.y) / 2,
-    )
-    cornice.rotation.y = Math.atan2(edge.dy, edge.dx)
+    cornice.position.set(position.x, position.y, position.z)
+    cornice.rotation.y = rotationY
     cornice.userData.objectType = 'building-cornice'
     group.add(cornice)
   })
@@ -814,6 +994,7 @@ export function createPixelBuilding(THREE, options = {}) {
         ridge.position.set((start.x + end.x) / 2, buildingHeight + roofRise + 0.035, -(start.y + end.y) / 2)
         ridge.rotation.y = Math.atan2(end.y - start.y, end.x - start.x)
         ridge.userData.objectType = 'building-roof-ridge'
+        if (metricBuilding) ridge.userData.lodTier = 'detail'
         group.add(ridge)
       }
     }
@@ -825,18 +1006,32 @@ export function createPixelBuilding(THREE, options = {}) {
       if (edge.length < 0.2) return
       const centerX = (edge.point.x + edge.next.x) / 2
       const centerZ = -(edge.point.y + edge.next.y) / 2
+      const rotationY = Math.atan2(edge.dy, edge.dx)
+      if (metricBuilding) {
+        queueMetricBox('floorBand', materials.windowTrim, 'building-floor-band', [edge.length, 0.055, 0.09], { x: centerX, y: bandY, z: centerZ }, rotationY)
+        return
+      }
       const band = new THREE.Mesh(
         new THREE.BoxGeometry(edge.length, 0.055, 0.09),
         materials.windowTrim,
       )
       band.position.set(centerX, bandY, centerZ)
-      band.rotation.y = Math.atan2(edge.dy, edge.dx)
+      band.rotation.y = rotationY
       band.userData.objectType = 'building-floor-band'
       group.add(band)
     })
   })
+  flushMetricBatches()
   group.traverse((object) => {
-    if (object.isMesh) { object.castShadow = true; object.receiveShadow = true }
+    if (!object.isMesh) return
+    if (metricBuilding) {
+      const isDetail = object.userData.lodTier === 'detail' || object.userData.lodTier === 'window'
+      object.castShadow = !isDetail
+      object.receiveShadow = true
+    } else {
+      object.castShadow = true
+      object.receiveShadow = true
+    }
   })
   return group
 }

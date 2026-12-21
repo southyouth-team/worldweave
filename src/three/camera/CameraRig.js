@@ -7,6 +7,14 @@ export class CameraRig {
     // 沙盒构建总览不受 2.5D 固定方位约束；人物探索镜头仍由 player 跟随逻辑独立驱动。
     this.freeOverviewAvailable = Boolean(options.freeOverview)
     this.freeOverviewActive = this.freeOverviewAvailable
+    // 米制参考场景（1 世界单位 = 1 m）：总览跨度约 1600 m，需动态适配裁剪面、Orbit 距离与跟随视野；
+    // 旧校园 / blank-sandbox 不传 metricScene，保持原有 150 宽世界的参数不变。
+    this.metricScene = Boolean(options.metricScene)
+    // 米制跟随视野：2.5D 正交纵向约 30 m（角色 2.1 m 约占屏高 3–4%，接近旧校园跟随视角观感）、
+    // 3D 跟随距离约 28 m，人物与 10–15 m 级建筑/道路可同屏。
+    this.followVisibleHeight = Number(options.followVisibleHeight) > 0 ? Number(options.followVisibleHeight) : 30
+    this.sceneSpan = 190
+    this.overviewHeight = 145
     // 展示投影与相机操控模式分离：2.5D 使用正交投影，3D 使用透视投影。
     this.viewMode = options.viewMode === '3d' ? '3d' : '2.5d'
     this.domElement = domElement
@@ -19,7 +27,8 @@ export class CameraRig {
     this.perspectiveCamera = new THREE.PerspectiveCamera(48, 1, 0.5, 3200)
     // 首次进入时也必须尊重 URL/应用指定的投影模式，不能先创建正交相机再等待用户切换。
     this.camera = this.viewMode === '3d' ? this.perspectiveCamera : this.overviewCamera
-    this.camera.position.set(0, 145, 145)
+    // 默认总览从校园北侧（北门一侧）看向南侧：北门在屏幕下方前景，屏幕上方为南。
+    this.camera.position.set(0, 145, -145)
     this.target = new THREE.Vector3(0, 0, 0)
     // 2.5D 与 3D 总览各自维护平移中心，切换投影不串用另一视角的拖拽结果。
     this.overviewTargets = {
@@ -35,8 +44,9 @@ export class CameraRig {
     // 宝可梦式 2.5D：固定世界方位的高位斜俯视，镜头只跟随玩家位置，不绕到玩家背后。
     // thirdPitch 为相对水平面的仰角；1.08 rad 约等于 62° 向下观察。
     this.thirdPitch = this.viewMode === '2.5d' ? 1.08 : 0.32
-    this.thirdDistance = this.viewMode === '2.5d' ? 34 : 15
-    this.fixed2dYaw = 0
+    this.thirdDistance = this.defaultThirdDistance(this.viewMode)
+    // 2.5D 跟随与总览方位一致：相机在玩家北侧朝南俯视，屏幕上方为南；W 朝屏幕上方（南）移动。
+    this.fixed2dYaw = Math.PI
     this.firstYaw = 0
     this.firstPitch = -0.12
     this.player = new THREE.Vector3(0, 1.7, 24)
@@ -97,8 +107,14 @@ export class CameraRig {
     this.applyIsometricOrientation()
   }
 
+  defaultThirdDistance(viewMode = this.viewMode) {
+    if (viewMode === '2.5d') return 34
+    return this.metricScene ? 28 : 15
+  }
+
   applyIsometricOrientation() {
-    this.camera.position.set(0, 145, 145)
+    // 从校园北侧（北门一侧）看向南侧，与参考校园 Demo 默认鸟瞰朝向一致。
+    this.camera.position.set(0, 145, -145)
     this.camera.lookAt(0, 0, 0)
     this.currentPosition.copy(this.camera.position)
     this.currentTarget.set(0, 0, 0)
@@ -122,6 +138,7 @@ export class CameraRig {
     this.orbit.maxZoom = this.freeOverviewActive ? 8 : 2.8
     this.orbit.minDistance = this.freeOverviewActive ? 4 : 24
     this.orbit.maxDistance = this.freeOverviewActive ? 1200 : 190
+    this.applyOrbitSpanLimits()
     this.orbit.target.set(0, 0, 0)
     this.orbit.enabled = this.mode === 'overview'
     // 普通校园 2.5D 总览保持固定方位；沙盒自由总览和 3D 总览允许旋转观察。
@@ -134,6 +151,38 @@ export class CameraRig {
     if (this.orbit.touches) {
       this.orbit.touches.ONE = this.viewMode === '3d' || this.freeOverviewActive ? this.THREE.TOUCH.ROTATE : this.THREE.TOUCH.PAN
       this.orbit.touches.TWO = this.THREE.TOUCH.DOLLY_PAN
+    }
+  }
+
+  // 米制参考场景按总览跨度设置 Orbit 距离/正交缩放上限，避免 190 的最大距离把 1600 m 校园总览拉回近景。
+  applyOrbitSpanLimits(span = this.sceneSpan) {
+    const safeSpan = Number.isFinite(span) && span > 0 ? span : 190
+    if (this.metricScene) {
+      this.sceneSpan = safeSpan
+      if (!this.orbit) return
+      this.orbit.minDistance = this.freeOverviewActive ? 4 : Math.max(12, Math.min(60, safeSpan * 0.02))
+      this.orbit.maxDistance = Math.max(1200, safeSpan * 3)
+      this.orbit.minZoom = this.freeOverviewActive ? 0.12 : 0.55
+      this.orbit.maxZoom = Math.max(2.8, safeSpan / 40)
+      return
+    }
+    this.sceneSpan = safeSpan
+  }
+
+  // 米制参考场景相机裁剪面：总览距离可达千米级，近裁剪面需随距离抬升以保持深度精度（避免地面层 z-fighting），
+  // 远裁剪面覆盖最远缩放距离与校园半径。
+  updateCameraClipping(distance) {
+    if (!this.metricScene) return
+    const span = Math.max(190, Number.isFinite(this.sceneSpan) ? this.sceneSpan : 190)
+    const far = Math.max(3200, span * 6, distance * 4 + 600)
+    const near = Math.max(0.1, Math.min(120, distance * 0.03))
+    for (const camera of [this.overviewCamera, this.perspectiveCamera]) {
+      if (!camera) continue
+      if (Math.abs(camera.near - near) > 1e-4 || Math.abs(camera.far - far) > 1e-3) {
+        camera.near = near
+        camera.far = far
+        camera.updateProjectionMatrix()
+      }
     }
   }
 
@@ -171,7 +220,7 @@ export class CameraRig {
       this.transitioningToOverview = true
       const overviewTarget = this.overviewTargets[this.viewMode] || new this.THREE.Vector3()
       this.desiredTarget.copy(overviewTarget)
-      this.desiredPosition.set(overviewTarget.x, overviewTarget.y + 145, overviewTarget.z + 145)
+      this.desiredPosition.set(overviewTarget.x, overviewTarget.y + this.overviewHeight, overviewTarget.z - this.overviewHeight)
     } else {
       const targetCamera = mode === 'firstPerson' || this.viewMode === '3d'
         ? this.perspectiveCamera
@@ -184,11 +233,11 @@ export class CameraRig {
       if (mode === 'thirdPerson') {
         if (this.viewMode === '2.5d') {
           this.thirdPitch = 1.08
-          this.thirdDistance = 34
+          this.thirdDistance = this.defaultThirdDistance('2.5d')
           this.thirdYaw = this.fixed2dYaw
         } else {
           this.thirdPitch = 0.32
-          this.thirdDistance = 15
+          this.thirdDistance = this.defaultThirdDistance('3d')
         }
       }
       if (mode === 'thirdPerson') {
@@ -204,7 +253,8 @@ export class CameraRig {
           this.firstYaw = this.thirdYaw + Math.PI
           this.firstPitch = -this.thirdPitch
         } else {
-          this.firstYaw = Math.PI
+          // 与从北门一侧朝南看的默认总览朝向一致，进入第一人称时面向南侧校园。
+          this.firstYaw = 0
           this.firstPitch = -0.12
         }
         this.updateFirstPersonDesired()
@@ -261,9 +311,9 @@ export class CameraRig {
         this.overviewCamera.top = halfHeight
         this.overviewCamera.bottom = -halfHeight
         this.resetOverviewZoom()
-        // 2.5D 总览固定为北向上、45° 斜俯视；只继承观察中心，不继承 3D 相机姿态。
-        const fixedDistance = Math.max(145, this.overviewSpan * 1.1)
-        targetCamera.position.set(nextOverviewTarget.x, fixedDistance, nextOverviewTarget.z + fixedDistance)
+        // 2.5D 总览固定为南向上（从北门一侧朝南看）、45° 斜俯视；只继承观察中心，不继承 3D 相机姿态。
+        const fixedDistance = Math.max(145, this.overviewHeight)
+        targetCamera.position.set(nextOverviewTarget.x, fixedDistance, nextOverviewTarget.z - fixedDistance)
       } else if (previousCamera.isOrthographicCamera) {
         visibleHeight = (previousCamera.top - previousCamera.bottom) / previousCamera.zoom
         const perspectiveDistance = visibleHeight / (2 * Math.tan(this.THREE.MathUtils.degToRad(targetCamera.fov) / 2))
@@ -279,7 +329,7 @@ export class CameraRig {
       targetCamera.quaternion.copy(previousQuaternion)
       if (this.mode === 'thirdPerson') {
         this.thirdPitch = viewMode === '2.5d' ? 1.08 : 0.32
-        this.thirdDistance = viewMode === '2.5d' ? 34 : 15
+        this.thirdDistance = this.defaultThirdDistance(viewMode)
         if (viewMode === '2.5d') this.thirdYaw = this.fixed2dYaw
       }
     }
@@ -312,9 +362,16 @@ export class CameraRig {
     )
     this.desiredTarget.set(this.player.x, this.player.y + 0.7, this.player.z)
     if (this.viewMode === '2.5d' && this.camera === this.overviewCamera) {
-      // 固定斜俯视使用正交投影，默认纵向视野约 48 个世界单位，接近经典宝可梦地图的取景密度。
-      // 镜头空间距离与地图缩放解耦，避免改变俯仰角时人物比例忽大忽小。
-      this.overviewCamera.zoom = Math.max(2.2, Math.min(5.2, 190 / 48 / (this.thirdDistance / 34)))
+      if (this.metricScene) {
+        // 米制参考场景：正交跟随视野按真实米制定标（默认纵向约 30 m），不随总览跨度（~1160 m）放大，
+        // 保证 2.1 m 角色与 16 m 建筑在跟随视角下比例可读、人物大小与旧校园视觉密度接近。
+        const visibleHeight = Math.max(8, this.followVisibleHeight * (this.thirdDistance / 34))
+        this.overviewCamera.zoom = Math.max(0.05, Math.min(500, this.overviewSpan / visibleHeight))
+      } else {
+        // 固定斜俯视使用正交投影，默认纵向视野约 48 个世界单位，接近经典宝可梦地图的取景密度。
+        // 镜头空间距离与地图缩放解耦，避免改变俯仰角时人物比例忽大忽小。
+        this.overviewCamera.zoom = Math.max(2.2, Math.min(5.2, 190 / 48 / (this.thirdDistance / 34)))
+      }
       this.overviewCamera.updateProjectionMatrix()
     }
   }
@@ -347,7 +404,10 @@ export class CameraRig {
   }
 
   zoomThird(delta) {
-    this.thirdDistance = Math.max(this.viewMode === '2.5d' ? 24 : 6, Math.min(this.viewMode === '2.5d' ? 46 : 32, this.thirdDistance + delta * 0.012))
+    const [minDistance, maxDistance] = this.metricScene
+      ? (this.viewMode === '2.5d' ? [18, 60] : [6, 60])
+      : (this.viewMode === '2.5d' ? [24, 46] : [6, 32])
+    this.thirdDistance = Math.max(minDistance, Math.min(maxDistance, this.thirdDistance + delta * 0.012))
     this.updateThirdPersonDesired()
   }
 
@@ -385,6 +445,10 @@ export class CameraRig {
   }
 
   update(delta) {
+    if (this.metricScene) {
+      const target = this.mode === 'overview' ? this.orbit?.target : this.desiredTarget
+      if (target) this.updateCameraClipping(this.camera.position.distanceTo(target))
+    }
     if (this.mode === 'overview' && !this.transitioningToOverview) {
       // 拖拽模型时连 OrbitControls 的阻尼更新也暂停，避免残余惯性继续推动镜头。
       if (this.orbitInteractionSuppressed) return false
@@ -428,6 +492,9 @@ export class CameraRig {
     const targetX = Number.isFinite(centerX) ? centerX : 0
     const targetZ = Number.isFinite(centerZ) ? centerZ : 0
     this.overviewSpan = span
+    this.sceneSpan = span
+    // 米制参考场景 span≈1160 → 约 906 m 总览距离；旧校园 / 沙盒保持原 145 世界单位不变。
+    this.overviewHeight = this.metricScene ? Math.max(145, span * 0.78) : 145
     this.overviewCamera.left = -span * aspect / 2
     this.overviewCamera.right = span * aspect / 2
     this.overviewCamera.top = span / 2
@@ -435,8 +502,11 @@ export class CameraRig {
     this.resetOverviewZoom()
     this.mode = 'overview'
     this.activateCamera(this.getOverviewCamera())
+    this.applyOrbitSpanLimits(span)
     this.desiredTarget.set(targetX, 0, targetZ)
-    this.desiredPosition.set(targetX, span * 0.78, targetZ + span * 0.78)
+    // 总览相机始终从目标北侧（-Z）俯视，北门位于前景下方、屏幕上方为南。
+    this.desiredPosition.set(targetX, span * 0.78, targetZ - span * 0.78)
+    this.updateCameraClipping(this.desiredPosition.distanceTo(this.desiredTarget))
     // 首次按校园内容包络聚焦时，同步初始化两套视角中心；后续用户平移互不覆盖。
     this.overviewTargets['2.5d'].set(targetX, 0, targetZ)
     this.overviewTargets['3d'].set(targetX, 0, targetZ)

@@ -1,9 +1,27 @@
+// 旧校园 / 沙盒沿用 9 / 18 世界单位每秒的既有步速与步幅。
+export const DEFAULT_PLAYER_LOCOMOTION = Object.freeze({
+  walkSpeed: 9,
+  runSpeed: 18,
+  walkStride: 3.2,
+  runStride: 5.5,
+})
+
+// 米制参考场景（1 世界单位 = 1 m）：2.1 单位角色按真实步速行走/奔跑（约 3 / 6 m/s）。
+export const REFERENCE_PLAYER_LOCOMOTION = Object.freeze({
+  walkSpeed: 3,
+  runSpeed: 6,
+  walkStride: 1.8,
+  runStride: 3,
+})
+
 // 低多边形像素风校园角色：使用真实 3D 体块和关节动画，不再依赖始终朝向相机的 Sprite。
 export function createCampusPlayer(THREE, options = {}) {
   const root = new THREE.Group()
   root.name = 'PixelExplorerSprite'
   root.userData.objectType = 'player-character'
   root.userData.displayName = '校园探索者'
+  const locomotion = { ...DEFAULT_PLAYER_LOCOMOTION, ...(options.locomotion || {}) }
+  root.userData.locomotion = locomotion
 
   const material = (color, roughness = 1) => new THREE.MeshStandardMaterial({
     color,
@@ -129,7 +147,19 @@ export function createCampusPlayer(THREE, options = {}) {
     object.castShadow = true
     object.receiveShadow = true
   })
-  root.userData.updateAnimation = function updateAnimation(moving, seconds, dx = 0, dz = 0, gaitRate = 1, running = false) {
+  root.userData.updateAnimation = function updateAnimation(moving, seconds, dx = 0, dz = 0, arg5 = 1, arg6 = false, _airborne = false) {
+    // 兼容两种调用约定：
+    // - createCampusPlayer 直接调用 / 单测：(gaitRate, running)
+    // - 引擎与 PlayerCharacterRuntime：(running, gaitRate, airborne)
+    let gaitRate = 1
+    let running = false
+    if (typeof arg5 === 'boolean') {
+      running = arg5
+      gaitRate = Number(arg6) || 1
+    } else {
+      gaitRate = arg5
+      running = Boolean(arg6)
+    }
     const target = this
     const find = name => target.getObjectByName(name)
     const targetBody = find('player-body')
@@ -152,8 +182,8 @@ export function createCampusPlayer(THREE, options = {}) {
       // Keep one presentation clock for both moving and blocked states.
       // Render-frame displacement is intentionally not accumulated here: tiny interpolated
       // position deltas can quantize between frames and make the limbs appear to pause/jump.
-      const strideLength = running ? 5.5 : 3.2
-      const nominalSpeed = running ? 18 : 9
+      const strideLength = running ? locomotion.runStride : locomotion.walkStride
+      const nominalSpeed = running ? locomotion.runSpeed : locomotion.walkSpeed
       const normalizedRate = Math.max(0.35, Math.min(1.5, Number(gaitRate) || 0.42))
       const cycleRadiansPerSecond = (nominalSpeed / strideLength) * Math.PI * 2
       const phaseAdvance = frameDelta * cycleRadiansPerSecond * normalizedRate

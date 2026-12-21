@@ -1,18 +1,26 @@
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { createCampusScene } from '../world/campus/createCampusScene.js'
+import { buildCampusFeatureInfoIndex } from '../world/campus/campusFeatureInfo.js'
 import { ShadowSystem } from './ShadowSystem.js'
 import { MotionProbe, extractMotionStalls } from '../diagnostics/MotionProbe.js'
 import { advanceFrameTiming } from './FrameTiming.js'
 import { createCampusSceneRenderData, auditCampusSceneFeatureCoverage, validateCampusBuildingModels, auditCampusBuildingModelGeometry, createCampusBuildingAssetInventory } from '../world/campus/campusSceneData.js'
+import { createReferenceCampusLod } from '../world/campus/campusReferenceLod.js'
 import { createRpgSampleScene } from '../world/campus/createRpgSampleScene.js'
 import { createBlankSandboxScene } from '../world/campus/createBlankSandboxScene.js'
+import {
+  createReferenceSandboxWorldState,
+  isReferenceSandboxWorldState,
+  referenceSandboxChunkAtPoint,
+} from '../world/campus/campusReferenceSandbox.js'
 import { CameraRig } from '../camera/CameraRig.js'
 import { TransformControls } from 'three/addons/controls/TransformControls.js'
 import { InputController } from '../controls/InputController.js'
 import { PlayerCharacterRuntime } from '../characters/PlayerCharacterRuntime.js'
 import { createPlayerPresetModel, getPlayerPreset } from '../characters/playerPresets.js'
 import { snapPlacementCenter } from '../sandbox/placementSnap.js'
+import { bakeParametricGeometriesForSerialization } from '../sandbox/geometrySerializationBake.js'
 import { CollisionWorld } from '../physics/CollisionWorld.js'
 import { PhysicsRuntime } from '../physics/PhysicsRuntime.js'
 import { getVirtualSunState } from './solarPosition.js'
@@ -40,11 +48,35 @@ import { clonePlacedSandboxModel, disposeSandboxMaterial } from './sandboxModelL
 import { batchStaticModel, explainBatching, resolveStaticBatchPartId } from '../sandbox/staticModelBatcher.js'
 import { createIndoorFloor, getStairTraversalPoints, getStairStepHeight, isAtStairLanding, getIndoorInteractionPrompt, planIndoorFloorRoute } from '../indoor/indoorScene.js'
 import { indoorBuildingDefinitions, validateIndoorBuilding, createIndoorBuildingFromFootprint, transformIndoorFootprint } from '../indoor/indoorBuildingDefinitions.js'
-import { CAMPUS_PLAYER_SPAWN_PIXEL, mapPixelToWorld } from '../../data/campus/campusLayout.js'
+import { CAMPUS_PLAYER_SPAWN_PIXEL, mapPixelToWorld, resolveCampusWorldTransform } from '../../data/campus/campusLayout.js'
+import { DEFAULT_PLAYER_LOCOMOTION, REFERENCE_PLAYER_LOCOMOTION } from '../world/campus/createCampusPlayer.js'
 import { roadNetworkToMultiPolygon } from '../../editor/campusEditorDocument.js'
 import { fromCampusFeatureCollection, toCampusFeatureCollection } from '../../editor/campusFeatureCollection.js'
 import { mapEditorPointToCalibratedWorld } from '../../editor/campusMapCalibration.js'
-import { createCampusMaterials, createPixelBuilding, validateBuildingFootprint } from '../world/campus/campusAssetLibrary.js'
+import {
+  createCampusMaterials, createPixelBuilding,
+  createMetricTreeCrownGeometry, createMetricTreeTrunkGeometry, validateBuildingFootprint,
+} from '../world/campus/campusAssetLibrary.js'
+import { REFERENCE_CAMPUS_PALETTE } from '../world/campus/referenceCampusPalette.js'
+import { buildReferenceBuildingProceduralSource, createReferenceBuildingModel } from '../world/campus/referenceBuildingProceduralSource.js'
+import { buildReferenceFeatureBasePrompt } from '../world/campus/referenceBuildingPrompt.js'
+import { buildReferenceSceneFeaturePolygonColliders } from '../world/campus/referenceSceneFeatureModelCore.js'
+import { buildReferenceSceneFeatureProceduralSource, createReferenceSceneFeatureModel } from '../world/campus/referenceSceneFeatureProceduralSource.js'
+import {
+  buildReferenceAreaRecipe,
+  buildReferenceRoadRecipe,
+  buildReferenceRoadRecipeFromModel,
+  buildReferenceSceneFeatureRecipe,
+  buildReferenceTreeRecipe,
+} from '../world/campus/referenceSceneFeatureRecipes.js'
+import { analyzeModelCollisionCompleteness } from '../sandbox/modelCollisionAnalyzer.js'
+import { createCapabilityControlDocument } from '../sandbox/capabilityControl.js'
+import {
+  alignGeneratedModelToReference,
+  collectReferenceBuildingRecipe,
+  collectReferenceFeatureGeometry,
+  normalizeReferenceFeatureOverrideEntry,
+} from './referenceFeatureEdit.js'
 import { disposeOwnedGeometry } from '../world/proceduralGeometry.js'
 import { createBuiltinSandboxModel } from '../sandbox/builtinAssetAdapter.js'
 import {
@@ -105,7 +137,22 @@ function getObjectLocalBounds(THREE, root) {
 
 export function createCampusEngine(container, callbacks = {}, options = {}) {
   const isBlankSandbox = options.sceneType === 'blank-sandbox'
+  // 沙盒页也可把校园参考数据 v2 作为固定底景（sceneType='campus-reference' + sandboxFeatures=true）：
+  // 底景、碰撞、出生点、相机、雾、阴影、步速沿用首页参考场景，仅额外开放沙盒模型/地块/角色覆盖层能力。
+  const isReferenceSandbox = !isBlankSandbox
+    && options.sceneType === 'campus-reference'
+    && options.sandboxFeatures === true
+  const sandboxFeaturesEnabled = isBlankSandbox || isReferenceSandbox
   const isRpgSample = options.sceneType === 'rpg-sample' || isBlankSandbox
+  // 参考数据 v2 的场景换算（1 世界单位 = 1 m）由 dataset metadata 声明；旧校园/沙盒回落 150 宽世界。
+  // 碰撞、资产审计、出生点、步速、雾距、灯光/阴影都读取同一份换算。
+  const datasetWorldTransform = resolveCampusWorldTransform(options.featureCollection || null)
+  const isMetricReference = datasetWorldTransform.isMetricReference
+  // 参考校园（米制参考数据）的晴天光照/背景/后处理向校园 Demo（5180 页面 day 预设）靠拢；
+  // 旧校园、RPG 样板与空白沙盒保持原像素色板与 NoToneMapping。
+  const referenceEnvironment = isMetricReference ? REFERENCE_CAMPUS_PALETTE.environment : null
+  const playerLocomotion = isMetricReference ? REFERENCE_PLAYER_LOCOMOTION : DEFAULT_PLAYER_LOCOMOTION
+  const fogDistanceScale = isMetricReference ? datasetWorldTransform.worldScale : 1
   let renderer
   let scene
   let campus
@@ -155,10 +202,20 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
   let lastPhysicsStepResult = null
   let initialized = false
   let selectedFeatureObject = null
+  let selectedFeatureId = null
+  let selectedFeatureHighlight = null
+  let selectedFeatureInfo = null
+  let campusFeatureInfoById = new Map()
+  let treeInstanceIndex = new Map()
+  let sandboxPointerModelHit = false
   let selectedIndoorObject = null
   let rpgPreviewGroup = null
   // 远景地面跟随当前相机的水平位置，避免低俯仰角下有限平面边缘进入视野。
   let activeHorizonGround = null
+  let referenceLod = null
+  let renderedFrameCount = 0
+  let engineReadyAtMs = null
+  let campusDebugApi = null
   let editorPreviewActive = false
   let loadedBuildingModels = []
   let buildingModelsLoadPromise = null
@@ -171,6 +228,30 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
   let generatedAssetsGroup = null
   const generatedAssets = new Map()
   const sandboxModels = new Map()
+  // 参考校园底景建筑 -> 沙盒模型覆盖映射（预转换/AI 重做后隐藏原底景并停用其碰撞；随快照持久化）。
+  const referenceFeatureOverrides = new Map()
+  // 参考沙盒中，底景要素节点默认永久隐藏（由可编辑模型呈现）；删除模型不恢复只读底景。
+  const referenceFeatureObstructionIds = new Set()
+  let referenceBulkSeeding = false
+  let referenceEditableFeaturesInitialized = false
+  let referenceEditableFeaturesSummary = null
+  const referenceEntranceWorldScratch = new THREE.Vector3()
+  // 参考校园全部要素 -> 可编辑模型的数据索引（初始化时从 FeatureCollection / 空间图层建立）。
+  let referenceFeatureCollectionById = new Map()
+  const referenceObjectIndexById = new Map()
+  let referenceSpatialLayersCache = null
+  let referenceFeatureTargetsCache = null
+  // 1527 棵参考树的 InstancedMesh 代理渲染（逻辑模型仍逐个存在于 sandboxModels，可独立编辑）。
+  let referenceTreeProxyGroup = null
+  const referenceTreeBatch = {
+    group: null,
+    meshes: [null, null],
+    trunkMesh: null,
+    shadowMesh: null,
+    variantModelIds: [[], []],
+    shadowModelIds: [],
+    records: new Map(), // sandboxModelId -> { variant, index, trunkIndex, shadowIndex, active }
+  }
   const sandboxInteractionIndex = createSandboxInteractionIndex(THREE)
   const sandboxWaterVolumes = new Map()
   const modelAnimationRuntime = createModelAnimationRuntime({
@@ -444,6 +525,20 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
   }
   let directionalLight = null
   let hemisphereLight = null
+  // 平行光/阴影相机取景配置：旧校园保持原 ±100 阴影范围；米制参考场景按校园内容包络整体覆盖。
+  let directionalLightRig = {
+    centerX: 0,
+    centerZ: 0,
+    lightDistance: 90,
+    shadowHalfExtent: 100,
+    shadowFar: 320,
+    shadowNear: 0.5,
+  }
+  let directionalLightDirection = [-55, 90, 45]
+  let overviewShadowRig = null
+  // 跟随/第一人称阴影相机只需覆盖玩家周边（±160 m，2048 贴图约 0.16 m/texel），
+  // 比整座 1600 m 校园覆盖更清晰，也能在阴影 pass 中视锥裁剪掉远处建筑/树。
+  const FOLLOW_SHADOW_HALF_EXTENT = 160
   let skyRuntime = null
   let rainField = null
   let cloudLayer = null
@@ -561,9 +656,10 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.012)
     const point = new THREE.Vector3()
     if (!raycaster.ray.intersectPlane(ground, point)) return
-    // 沙盒样板有效地面约为 54 × 42；边界按场景空间限制，避免资产落到场景外。
-    point.x = THREE.MathUtils.clamp(point.x, -26 + 0.5, 26 - 0.5)
-    point.z = THREE.MathUtils.clamp(point.z, -20 + 0.5, 20 - 0.5)
+    // 放置边界跟随当前场景范围：空白沙盒 54×42，参考校园为约 1600×1010 m。
+    const world = getSandboxPlacementWorldBounds()
+    point.x = THREE.MathUtils.clamp(point.x, world.centerX - world.width / 2 + 0.5, world.centerX + world.width / 2 - 0.5)
+    point.z = THREE.MathUtils.clamp(point.z, world.centerZ - world.depth / 2 + 0.5, world.centerZ + world.depth / 2 - 0.5)
     placementState.instance.position.set(point.x, 0.012, point.z)
     updateGeneratedAssetObstacle(placementState.instance)
     requestFrame()
@@ -666,7 +762,9 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
   }
 
   function getSandboxWorldState() {
-    return isBlankSandbox ? campus?.userData?.getWorldState?.() || null : null
+    if (isBlankSandbox) return campus?.userData?.getWorldState?.() || null
+    if (isReferenceSandbox) return createReferenceSandboxWorldState(campus?.userData?.contentBounds || null)
+    return null
   }
 
   function getPhysicsDiagnostics() {
@@ -702,8 +800,8 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
   }
 
   function focusSandboxOverview() {
-    if (!isBlankSandbox || !cameraRig) return false
-    const bounds = campus?.userData?.sampleBounds
+    if (!sandboxFeaturesEnabled || !cameraRig) return false
+    const bounds = isBlankSandbox ? campus?.userData?.sampleBounds : campus?.userData?.contentBounds
     if (!bounds) return false
     const width = Math.max(20, Number(bounds.width) || 54)
     const depth = Math.max(20, Number(bounds.depth) || 42)
@@ -714,6 +812,27 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
       cameraRig.orbit.minDistance = 4
       cameraRig.orbit.maxDistance = Math.max(1200, Math.max(width, depth) * 4)
     }
+    return true
+  }
+
+  // 左侧场景资源点选后尽量把相机聚焦到该模型；只调整观察相机，不改动任何物理或数据。
+  function focusSandboxModel(id) {
+    if (!sandboxFeaturesEnabled || !cameraRig) return false
+    const model = sandboxModels.get(String(id ?? ''))
+    if (!model) return false
+    const target = model.userData?.referenceTreeProxy
+      ? model.getObjectByName('reference-tree-selection-marker') || model
+      : model
+    target.updateWorldMatrix(true, true)
+    const box = new THREE.Box3().setFromObject(target)
+    if (box.isEmpty()) return false
+    const size = box.getSize(new THREE.Vector3())
+    const center = box.getCenter(new THREE.Vector3())
+    const spanWidth = Math.max(size.x, size.z, 12) * 1.7
+    const spanDepth = Math.max(size.z, size.x, 12) * 1.7
+    setMode('overview')
+    cameraRig.focusBounds(spanWidth, spanDepth, center.x, center.z)
+    requestFrame()
     return true
   }
 
@@ -762,14 +881,84 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     sandboxExpandMarkers = null
   }
 
+  // 参考校园固定世界：地块管理绘制粗粒度地块网格（约 5×3 = 15 块）与选中覆盖层，不提供扩建 + 标记。
+  function buildReferenceChunkOverlay(state) {
+    const chunkWidth = Number(state?.chunkSize?.width)
+    const chunkDepth = Number(state?.chunkSize?.depth)
+    const chunks = state?.chunks
+    if (!(chunkWidth > 0) || !(chunkDepth > 0) || !Array.isArray(chunks) || !chunks.length) return
+    sandboxExpandMarkers = new THREE.Group()
+    sandboxExpandMarkers.name = 'sandbox-reference-chunk-overlay'
+    const halfWidth = chunkWidth / 2
+    const halfDepth = chunkDepth / 2
+    const edgeSeen = new Set()
+    const positions = []
+    for (const chunk of chunks) {
+      const chunkX = Number(chunk.x) * chunkWidth
+      const chunkZ = Number(chunk.z) * chunkDepth
+      const corners = [
+        [chunkX - halfWidth, chunkZ - halfDepth],
+        [chunkX + halfWidth, chunkZ - halfDepth],
+        [chunkX + halfWidth, chunkZ + halfDepth],
+        [chunkX - halfWidth, chunkZ + halfDepth],
+      ]
+      const edges = [[0, 1], [1, 2], [2, 3], [3, 0]]
+      for (const [a, b] of edges) {
+        const [ax, az] = corners[a]
+        const [bx, bz] = corners[b]
+        const key = (ax < bx || (ax === bx && az <= bz))
+          ? `${ax},${az}|${bx},${bz}`
+          : `${bx},${bz}|${ax},${az}`
+        if (edgeSeen.has(key)) continue
+        edgeSeen.add(key)
+        positions.push(ax, 0.09, az, bx, 0.09, bz)
+      }
+      const key = chunk.x + ':' + chunk.z
+      if (!selectedSandboxChunkKeys.has(key)) continue
+      const fill = new THREE.Mesh(
+        new THREE.PlaneGeometry(Math.max(1, chunkWidth - 0.16), Math.max(1, chunkDepth - 0.16)),
+        new THREE.MeshBasicMaterial({
+          color: '#9bd8a6',
+          transparent: true,
+          opacity: 0.26,
+          depthWrite: false,
+          depthTest: false,
+          side: THREE.DoubleSide,
+        }),
+      )
+      fill.name = 'sandbox-reference-chunk-fill-' + key
+      fill.rotation.x = -Math.PI / 2
+      fill.position.set(chunkX, 0.065, chunkZ)
+      fill.renderOrder = 899
+      fill.raycast = () => {}
+      sandboxExpandMarkers.add(fill)
+    }
+    const geometry = new THREE.BufferGeometry()
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+    const outline = new THREE.LineSegments(
+      geometry,
+      new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.92, depthTest: false }),
+    )
+    outline.name = 'sandbox-reference-chunk-outline'
+    outline.renderOrder = 900
+    outline.raycast = () => {}
+    sandboxExpandMarkers.add(outline)
+    scene.add(sandboxExpandMarkers)
+    requestFrame()
+  }
+
   function refreshSandboxExpandMarkers() {
     clearSandboxExpandMarkers()
-    if (!chunkManagementActive || !scene || !isBlankSandbox) return
+    if (!chunkManagementActive || !scene || !sandboxFeaturesEnabled) return
     const state = getSandboxWorldState()
     const chunkWidth = Number(state?.chunkSize?.width)
     const chunkDepth = Number(state?.chunkSize?.depth)
     const chunks = state?.chunks
     if (!(chunkWidth > 0) || !(chunkDepth > 0) || !Array.isArray(chunks)) return
+    if (isReferenceSandbox) {
+      buildReferenceChunkOverlay(state)
+      return
+    }
     const existing = new Set(chunks.map(chunk => chunk.x + ':' + chunk.z))
     // 每个已有地块的四邻空缺各生成一个「+」；同一空缺只保留一个标记
     const specs = []
@@ -845,7 +1034,7 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
   }
 
   function setSandboxChunkManagement(enabled) {
-    if (!isBlankSandbox) return false
+    if (!sandboxFeaturesEnabled) return false
     const nextEnabled = Boolean(enabled)
     if (nextEnabled && !chunkManagementActive) {
       chunkManagementPreviousCameraMode = cameraRig?.mode || 'thirdPerson'
@@ -853,6 +1042,7 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
       input?.setMode('overview')
     }
     chunkManagementActive = nextEnabled
+    if (nextEnabled) updateShadowRigForView()
     if (!chunkManagementActive) selectedSandboxChunkKeys.clear()
     if (chunkManagementActive) {
       input?.setMovementEnabled(false)
@@ -864,8 +1054,9 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
       const restoreMode = chunkManagementPreviousCameraMode || 'thirdPerson'
       if (cameraRig?.mode !== restoreMode) cameraRig?.setMode(restoreMode)
       input?.setMode(restoreMode)
-      input?.setMovementEnabled(restoreMode !== 'overview' || isBlankSandbox)
+      input?.setMovementEnabled(restoreMode !== 'overview' || sandboxFeaturesEnabled)
       chunkManagementPreviousCameraMode = null
+      updateShadowRigForView()
     }
     campus?.userData?.setChunkManagementState?.(chunkManagementActive, Array.from(selectedSandboxChunkKeys))
     refreshSandboxExpandMarkers()
@@ -881,11 +1072,18 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
   }
 
   function setSandboxChunkSelection(chunks) {
-    if (!isBlankSandbox) return false
+    if (!sandboxFeaturesEnabled) return false
     selectedSandboxChunkKeys = new Set((Array.isArray(chunks) ? chunks : []).map(item => {
       if (typeof item === 'string') return item
       return Number.isInteger(Number(item?.x)) && Number.isInteger(Number(item?.z)) ? Number(item.x) + ':' + Number(item.z) : ''
     }).filter(Boolean))
+    if (isReferenceSandbox) {
+      // 参考校园只允许选择网格内真实存在的粗粒度地块。
+      const state = getSandboxWorldState()
+      const existing = new Set((state?.chunks || []).map(chunk => chunk.x + ':' + chunk.z))
+      selectedSandboxChunkKeys = new Set(Array.from(selectedSandboxChunkKeys).filter(key => existing.has(key)))
+      refreshSandboxExpandMarkers()
+    }
     campus?.userData?.setChunkManagementState?.(chunkManagementActive, Array.from(selectedSandboxChunkKeys))
     requestFrame()
     return true
@@ -904,6 +1102,29 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     raycaster.setFromCamera(pointerNdc, cameraRig.camera)
     const point = raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3())
     if (!point) return false
+    if (isReferenceSandbox) {
+      const chunk = referenceSandboxChunkAtPoint({ x: point.x, z: point.z }, state)
+      const key = chunk ? chunk.x + ':' + chunk.z : ''
+      if (!chunk) {
+        if (!event.ctrlKey && !event.metaKey && !event.shiftKey) selectedSandboxChunkKeys.clear()
+      } else if (event.ctrlKey || event.metaKey || event.shiftKey) {
+        if (selectedSandboxChunkKeys.has(key)) selectedSandboxChunkKeys.delete(key)
+        else selectedSandboxChunkKeys.add(key)
+      } else {
+        selectedSandboxChunkKeys = new Set([key])
+      }
+      refreshSandboxExpandMarkers()
+      callbacks.onSandboxChunkSelectionChange?.({
+        active: true,
+        chunks: Array.from(selectedSandboxChunkKeys, item => {
+          const [chunkX, chunkZ] = item.split(':').map(Number)
+          return { x: chunkX, z: chunkZ }
+        }),
+        ...(chunk ? { primary: { ...chunk } } : {}),
+      })
+      requestFrame()
+      return true
+    }
     const x = Math.round(point.x / width)
     const z = Math.round(point.z / depth)
     const key = x + ':' + z
@@ -1033,6 +1254,16 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
   }
 
   function removeSandboxWorldChunk(chunkX, chunkZ) {
+    if (isReferenceSandbox) {
+      const x = Number(chunkX), z = Number(chunkZ)
+      if (!Number.isInteger(x) || !Number.isInteger(z)) return { ok: false, reason: 'invalid-chunk' }
+      if (x === 0 && z === 0) return { ok: false, reason: 'origin-anchor', blockers: ['参考校园整校地块受保护'] }
+      const state = getSandboxWorldState()
+      if (state?.chunks?.some(item => item.x === x && item.z === z)) {
+        return { ok: false, reason: 'reference-protected', blockers: ['参考校园底景固定，不支持回收地块'] }
+      }
+      return { ok: false, reason: 'chunk-not-found' }
+    }
     if (!isBlankSandbox || !campus?.userData?.removeWorldChunk) {
       return { ok: false, reason: 'unsupported-world' }
     }
@@ -1098,6 +1329,13 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
   }
 
   function restoreSandboxWorld(state) {
+    if (isReferenceSandbox) {
+      // 参考校园底景固定，仅接受由参考校园生成的快照世界字段；旧版 54×42 空白沙盒世界字段返回 false 由调用方决定忽略。
+      if (!isReferenceSandboxWorldState(state)) return false
+      callbacks.onSandboxWorldChange?.(getSandboxWorldState())
+      requestFrame()
+      return true
+    }
     if (!isBlankSandbox || !campus?.userData?.restoreWorldState || !state) return false
     const restored = campus.userData.restoreWorldState(state)
     if (!restored) return false
@@ -1258,6 +1496,67 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     return sandboxRoadEditor
   }
 
+  // 参考道路经端点/断点编辑后，replaceSandboxModel 产物来自内置折线道路生成器（没有程序化源码）。
+  // 这里按编辑后的 proceduralRoad 端点补回自包含源码与元数据，保证编辑模型/参数/AI/资产库继续可用。
+  function readRoadPartColor(model, componentId) {
+    let color = ''
+    model?.traverse?.(object => {
+      if (color || !object?.isMesh) return
+      if (object.parent?.userData?.componentId !== componentId) return
+      const hex = object.material?.color?.getHexString?.()
+      if (hex) color = '#' + hex
+    })
+    return color
+  }
+
+  function finalizeCommittedRoadEdit(id, previous) {
+    const replacement = sandboxModels.get(String(id))
+    if (!replacement) return false
+    if (typeof replacement.userData?.proceduralModelSource === 'string' && replacement.userData.proceduralModelSource.trim()) return true
+    const previousRoad = previous?.userData?.proceduralRoad || null
+    const recipe = buildReferenceRoadRecipeFromModel(replacement, {
+      featureId: previous?.userData?.referenceFeatureId || '',
+      name: replacement.name || previous?.name || '',
+      isBridge: previous?.userData?.referenceRoadIsBridge === true,
+      // 端点/断点编辑重建配方时沿用原参考道路（校园 Demo 配色）的路面/路缘/中央绿化带颜色。
+      surfaceColor: readRoadPartColor(previous, 'road-surface'),
+      curbColor: readRoadPartColor(previous, 'road-curb'),
+      medianColor: previousRoad?.medianColor || '',
+    })
+    if (!recipe) return false
+    if (previous?.userData?.referenceRoadIsBridge === true) recipe.isBridge = true
+    const template = createReferenceSceneFeatureModel(recipe, {})
+    const preserved = { ...(replacement.userData || {}) }
+    replacement.userData = {
+      ...template.userData,
+      ...preserved,
+      proceduralModelSource: template.userData.proceduralModelSource,
+      proceduralModelParameters: template.userData.proceduralModelParameters,
+      proceduralModelParts: template.userData.proceduralModelParts,
+      proceduralModelPartsSource: template.userData.proceduralModelPartsSource,
+      proceduralModelEnvironmentBindings: template.userData.proceduralModelEnvironmentBindings,
+      proceduralModelCapabilityManifest: template.userData.proceduralModelCapabilityManifest,
+      proceduralModelCapabilityManifestSource: template.userData.proceduralModelCapabilityManifestSource,
+      proceduralModelCapabilityControlDocument: template.userData.proceduralModelCapabilityControlDocument,
+      proceduralModelParameterValues: template.userData.proceduralModelParameterValues,
+      proceduralModelConfig: {
+        ...template.userData.proceduralModelConfig,
+        ...(preserved.referenceFeatureId ? { sourceFeatureId: preserved.referenceFeatureId } : {}),
+        ...(preserved.referenceFeatureName ? { sourceFeatureName: preserved.referenceFeatureName } : {}),
+      },
+      sandboxFootprintPolygon: template.userData.sandboxFootprintPolygon,
+      referenceRoadIsBridge: recipe.isBridge === true,
+      proceduralRoad: preserved.proceduralRoad || template.userData.proceduralRoad,
+      builtinAssetRef: preserved.builtinAssetRef || template.userData.builtinAssetRef,
+    }
+    template.traverse(object => {
+      object.geometry?.dispose?.()
+      if (Array.isArray(object.material)) object.material.forEach(material => material?.dispose?.())
+      else object.material?.dispose?.()
+    })
+    return true
+  }
+
   function commitSandboxRoadEdit(current, solution) {
     const id = String(current.userData.sandboxModelId)
     const ref = current.userData.builtinAssetRef
@@ -1278,6 +1577,7 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
         },
       })
       if (!accepted) return { ok: false, reason: '道路提交失败' }
+      finalizeCommittedRoadEdit(id, current)
       cameraRig?.setOrbitInteractionEnabled?.(false)
       return { ok: true, replacement: sandboxModels.get(id) }
     }
@@ -1299,6 +1599,7 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
           },
         })
         if (!accepted) return { ok: false, reason: '道路提交失败' }
+      finalizeCommittedRoadEdit(id, current)
         cameraRig?.setOrbitInteractionEnabled?.(false)
         return { ok: true, replacement: sandboxModels.get(id) }
       }
@@ -1322,6 +1623,7 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
           },
         })
         if (!accepted) return { ok: false, reason: '道路提交失败' }
+      finalizeCommittedRoadEdit(id, current)
         cameraRig?.setOrbitInteractionEnabled?.(false)
         return { ok: true, replacement: sandboxModels.get(id) }
       }
@@ -1347,6 +1649,7 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
         },
       })
       if (!accepted) return { ok: false, reason: '道路提交失败' }
+      finalizeCommittedRoadEdit(id, current)
       cameraRig?.setOrbitInteractionEnabled?.(false)
       return { ok: true, replacement: sandboxModels.get(id) }
     }
@@ -1364,6 +1667,7 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
       },
     })
     if (!accepted) return { ok: false, reason: '道路提交失败' }
+      finalizeCommittedRoadEdit(id, current)
     // replaceSandboxModel 会经选择流程恢复轨道控制；端点模式仍处于激活状态时需重新锁定。
     cameraRig?.setOrbitInteractionEnabled?.(false)
     return { ok: true, replacement: sandboxModels.get(id) }
@@ -1436,6 +1740,7 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
       },
     })
     if (!accepted) return false
+    finalizeCommittedRoadEdit(String(id), model)
     const current = sandboxModels.get(String(id))
     reattachRoadEditor(id, current)
     selectSandboxModel(String(id))
@@ -1466,6 +1771,7 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
       },
     })
     if (!accepted) return false
+    finalizeCommittedRoadEdit(String(id), model)
     reattachRoadEditor(id, sandboxModels.get(String(id)))
     selectSandboxModel(String(id))
     cameraRig?.setOrbitInteractionEnabled?.(false)
@@ -1512,6 +1818,7 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
       },
     })
     if (!accepted) return false
+    finalizeCommittedRoadEdit(String(id), model)
     reattachRoadEditor(id, sandboxModels.get(String(id)))
     selectSandboxModel(String(id))
     cameraRig?.setOrbitInteractionEnabled?.(false)
@@ -1920,7 +2227,13 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     restoreSandboxPlacementGhost(state)
     model.visible = true
     if (existing) {
+      const moved = model.position.distanceTo(state.originalPosition) > 1e-6
+        || model.rotation.x !== state.originalRotation.x || model.rotation.y !== state.originalRotation.y || model.rotation.z !== state.originalRotation.z
+        || model.scale.x !== state.originalScale.x || model.scale.y !== state.originalScale.y || model.scale.z !== state.originalScale.z
+      if (moved) markReferenceModelModified(model)
       refreshSandboxModelSpatial(model)
+      referenceLod?.refreshRoot(model)
+      syncReferenceTreeBatchModel(model)
       selectSandboxModel(id)
     } else {
       scene.remove(model)
@@ -1962,6 +2275,7 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
   }
 
   function onSandboxPointerDown(event) {
+    sandboxPointerModelHit = false
     if (chunkManagementActive || event.button !== 0 || sandboxPlacementState || !renderer || !cameraRig || sandboxTransform?.dragging) return
     const rect = renderer.domElement.getBoundingClientRect()
     if (!rect.width || !rect.height) return
@@ -1969,6 +2283,33 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     raycaster.setFromCamera(pointerNdc, cameraRig.camera)
     const roots = Array.from(sandboxModels.values())
     const hit = raycaster.intersectObjects(roots, true).find(item => item.object.visible)
+    // 参考树由 InstancedMesh 按需实例渲染：用 instanceId -> 逻辑模型 ID 映射选中单棵可编辑树。
+    let treeHit = null
+    let treeModelId = null
+    if (referenceTreeBatch.group?.visible !== false) {
+      for (const mesh of referenceTreeBatch.meshes) {
+        if (!mesh || mesh.count <= 0) continue
+        const hits = raycaster.intersectObject(mesh, false)
+        for (const candidate of hits) {
+          const id = mesh.userData.instanceModelIds?.[candidate.instanceId]
+          if (!id) continue
+          const record = referenceTreeBatch.records.get(String(id))
+          const candidateModel = sandboxModels.get(String(id))
+          if (!record?.active || !candidateModel?.userData?.referenceTreeProxy) continue
+          if (!treeHit || candidate.distance < treeHit.distance) {
+            treeHit = candidate
+            treeModelId = String(id)
+          }
+          break
+        }
+      }
+    }
+    if (treeHit && (!hit || treeHit.distance < hit.distance)) {
+      sandboxPointerModelHit = true
+      selectSandboxModel(treeModelId)
+      callbacks.onSandboxPartSelected?.(null)
+      return
+    }
     if (!hit) {
       selectSandboxModel(null)
       return
@@ -1976,6 +2317,12 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     let root = hit.object
     while (root && !root.userData?.sandboxModelId) root = root.parent
     const modelId = root?.userData?.sandboxModelId || null
+    if (!modelId) {
+      selectSandboxModel(null)
+      return
+    }
+    // 记录本次按下命中了沙盒模型：抬起时保持模型选中，不再把模型背后的底景要素选出来。
+    sandboxPointerModelHit = true
     selectSandboxModel(modelId)
     let part = hit.object
     // 合批 mesh 不再带 componentId，先按命中面还原源部件，再退回祖先回溯。
@@ -2045,7 +2392,16 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     if (options.position) model.position.set(Number(options.position.x) || 0, Number(options.position.y) || 0, Number(options.position.z) || 0)
     else if (cameraRig?.player) model.position.set(cameraRig.player.x + 3, 0, cameraRig.player.z + 3)
     model.traverse(object => { if (object.isMesh) { object.castShadow = true; object.receiveShadow = true } })
-    scene.add(model)
+    if (model.userData?.referenceTreeProxy) {
+      // 逻辑树代理不进入渲染场景树（由 InstancedMesh 统一渲染），避免 1527×2 个节点拖慢每帧场景遍历。
+      if (!referenceTreeProxyGroup) {
+        referenceTreeProxyGroup = new THREE.Group()
+        referenceTreeProxyGroup.name = 'reference-tree-proxy-models'
+      }
+      referenceTreeProxyGroup.add(model)
+    } else {
+      scene.add(model)
+    }
     sandboxModels.set(id, model)
     refreshSandboxModelSpatial(model)
     // ObjectLoader 恢复后以持久化世界状态重建灯光/材质等运行时属性。
@@ -2054,12 +2410,13 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     applySandboxEnvironmentBindings(model)
     // 静态装饰 mesh 按材质合批，把数百个 draw call 降到材质数量级；部件子树受保护不参与。
     batchStaticModel(model)
+    referenceLod?.addRoot(model)
     registerSandboxModelAnimation(model)
-    if (isAnyStretchableRoadModel(model)) rebuildSandboxRoadJunctions()
-    selectSandboxModel(id)
+    if (!referenceBulkSeeding && isAnyStretchableRoadModel(model)) rebuildSandboxRoadJunctions()
+    if (options.select !== false) selectSandboxModel(id)
     invalidateShadowMap()
     requestFrame()
-    callbacks.onSandboxModelsChange?.(getSandboxModels())
+    if (options.deferCallback !== true) callbacks.onSandboxModelsChange?.(getSandboxModels())
     return id
   }
 
@@ -2094,7 +2451,34 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     const key = String(id)
     const model = sandboxModels.get(key)
     if (!model) return null
-    return modelAnimationRuntime.serializeModel(key) || model.toJSON()
+    // 未修改的参考建筑模型只保存轻量描述（featureId/位置/覆盖元信息），恢复时按配方重建；
+    // 修改/替换过的模型（referenceFeatureAuto 已清除）走完整序列化，保留全部编辑结果。
+    const featureId = String(model.userData?.referenceFeatureId || '').trim()
+    if (isReferenceSandbox && model.userData?.referenceFeatureAuto === true && featureId) {
+      model.updateMatrix()
+      // 极简轻量描述：1667 个未修改参考模型仅保存 ID/位置/featureId；名称、覆盖关系、类型在恢复时
+      // 从参考数据与 snapshot 外层 models[].name 推导，避免完整源码/几何进入快照。
+      return {
+        object: { position: model.position.toArray() },
+        referenceModel: { version: 1, featureId },
+      }
+    }
+    // 快照保存走 Object3D.toJSON → ObjectLoader 恢复：参数化几何（ShapeGeometry / BoxGeometry /
+    // ExtrudeGeometry 等）的 toJSON 只保存构造参数，会丢掉 geometry.rotateX/translate/scale 烘焙进
+    // 顶点的变换（内置素材的庑殿顶、跑道环、水景面等保存重载后会变形或立起来）。序列化前统一烘焙为
+    // 普通 BufferGeometry，让顶点随 attributes 原样往返；渲染外观不变。
+    bakeParametricGeometriesForSerialization(THREE, model)
+    const serialized = modelAnimationRuntime.serializeModel(key) || model.toJSON()
+    // three r180 的 Object3D.toJSON 只写 matrix、不写 position/rotation/scale；
+    // 协作地块分组与旧读取逻辑按 position 判定模型所属地块，这里补充根节点位置数组（矩阵仍作为反序列化权威）。
+    const root = serialized?.object && typeof serialized.object === 'object' && !Array.isArray(serialized.object)
+      ? serialized.object
+      : serialized
+    if (root && typeof root === 'object' && !Array.isArray(root) && root.position === undefined) {
+      model.updateMatrix()
+      root.position = model.position.toArray()
+    }
+    return serialized
   }
 
   function getPlayerPosition() {
@@ -2107,7 +2491,18 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     const current = sandboxModels.get(String(id))
     if (!current || sandboxPlacementState?.model === current || !replacement?.isObject3D || replacement.parent) return false
     if (activeSandboxInterior?.modelId === String(id)) return false
+    // 参考底景覆盖身份属于实例：AI 修改/重建几何时保留，避免替换后丢失与底景的覆盖关系。
+    const referenceFeatureMeta = {}
+    for (const key of ['referenceFeatureId', 'referenceFeatureOverrideMode', 'referenceFeatureName', 'referenceFeaturePrompt']) {
+      if (current.userData?.[key] !== undefined && replacement.userData?.[key] === undefined && metadata.userData?.[key] === undefined) {
+        referenceFeatureMeta[key] = current.userData[key]
+      }
+    }
+    const preservedEntrance = current.userData?.indoorEntrance
+      ? JSON.parse(JSON.stringify(current.userData.indoorEntrance))
+      : null
     replacement.userData = {
+      ...referenceFeatureMeta,
       ...(replacement.userData || {}),
       ...(metadata.userData || {}),
       // 实例运行状态与局部环境覆盖属于实例，不应因 AI 重建几何而丢失。
@@ -2117,6 +2512,14 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
       sandboxModelId: String(id),
       isSandboxModel: true,
     }
+    if (preservedEntrance && !replacement.userData.indoorEntrance) {
+      replacement.userData.indoorEntrance = preservedEntrance
+    }
+    // 任何几何/参数/能力修改都视为已修改模型：清除“未修改轻量持久化”标记，确保完整存档。
+    // 仅参考树代理“按需物化”（打开编辑器预览/复制前）保留未修改标记，取消编辑仍走轻量快照。
+    const preserveReferenceAuto = metadata.preserveReferenceAuto === true && current.userData?.referenceFeatureAuto === true
+    if (preserveReferenceAuto) replacement.userData.referenceFeatureAuto = true
+    else delete replacement.userData.referenceFeatureAuto
     replacement.name = metadata.name || current.name || replacement.name
     const transform = metadata.transform
     if (transform) {
@@ -2141,7 +2544,8 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
       replacement.scale.copy(current.scale)
     }
     replacement.traverse(object => { if (object.isMesh) { object.castShadow = true; object.receiveShadow = true } })
-    const parent = current.parent || scene
+    const keepAsTreeProxy = replacement.userData?.referenceTreeProxy === true && referenceTreeProxyGroup
+    const parent = keepAsTreeProxy ? referenceTreeProxyGroup : scene
     parent.add(replacement)
     removeSandboxModelSpatialRegistration(id)
     sandboxModels.set(String(id), replacement)
@@ -2154,9 +2558,14 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     if (isAnyStretchableRoadModel(replacement)) rebuildSandboxRoadJunctions()
     const wasSelected = sandboxSelectedModel === current
     if (wasSelected) sandboxSelectedModel = replacement
+    if (current.userData?.referenceTreeProxy) deactivateReferenceTreeBatchModel(current)
     current.parent?.remove(current)
     disposeObjectGroup(current)
     if (wasSelected) selectSandboxModel(id)
+    referenceLod?.removeRoot(current)
+    referenceLod?.addRoot(replacement)
+    if (replacement.userData?.referenceTreeProxy) activateReferenceTreeBatchModel(replacement)
+    refreshCameraObstructionRoots()
     invalidateShadowMap()
     requestFrame()
     callbacks.onSandboxModelsChange?.(getSandboxModels())
@@ -2212,10 +2621,16 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     sandboxSelectedModel = model || null
     clearSandboxSelectionHelper()
     if (sandboxSelectedModel) {
+      ensureReferenceSceneFeatureSource(sandboxSelectedModel)
       if (isAnyStretchableRoadModel(sandboxSelectedModel)) {
         sandboxSelectionHelper = createRoadSelectionOutline(sandboxSelectedModel)
       } else {
-        sandboxSelectionHelper = new THREE.BoxHelper(sandboxSelectedModel, '#a5c9b1')
+        // 参考树逻辑模型本体无网格，选中框基于隐藏的包围标记（随模型变换同步更新）。
+        const selectionTarget = sandboxSelectedModel.userData?.referenceTreeProxy
+          ? sandboxSelectedModel.getObjectByName('reference-tree-selection-marker') || sandboxSelectedModel
+          : sandboxSelectedModel
+        selectionTarget.updateWorldMatrix(true, false)
+        sandboxSelectionHelper = new THREE.BoxHelper(selectionTarget, '#a5c9b1')
         sandboxSelectionHelper.material.depthTest = false
         sandboxSelectionHelper.material.transparent = true
         sandboxSelectionHelper.material.opacity = 0.95
@@ -2227,6 +2642,8 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     // 选中与精细调整分离：单击只更新选择，不自动挂载 Gizmo，也不接管相机。
     sandboxTransform?.detach()
     cameraRig?.setOrbitInteractionEnabled?.(true)
+    // 模型与参考底景要素互斥：选中沙盒模型时清除底景要素高亮与选中面板。
+    if (sandboxSelectedModel) clearFeatureSelection()
     callbacks.onSandboxModelSelected?.(sandboxSelectedModel ? {
       id: sandboxSelectedModel.userData.sandboxModelId,
       name: sandboxSelectedModel.name,
@@ -2286,11 +2703,17 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     if (!model || sandboxPlacementState?.model === model || activeSandboxInterior?.modelId === String(id)) return false
     const wasRoad = isAnyStretchableRoadModel(model)
     if (sandboxSelectedModel === model) selectSandboxModel(null)
+    if (model.userData?.referenceTreeProxy) deactivateReferenceTreeBatchModel(model)
     sandboxModels.delete(String(id))
+    referenceLod?.removeRoot(model)
     removeSandboxModelSpatialRegistration(id)
     model.parent?.remove(model)
     disposeObjectGroup(model)
+    // 参考沙盒中底景建筑由可编辑模型独占呈现：删除模型后保留原底景隐藏，不恢复只读建筑；
+    // 非参考场景（旧流程）仍恢复原底景视觉与碰撞。
+    releaseReferenceFeatureOverrideForModel(id)
     if (wasRoad) rebuildSandboxRoadJunctions()
+    refreshCameraObstructionRoots()
     invalidateShadowMap()
     callbacks.onSandboxModelsChange?.(getSandboxModels())
     requestFrame()
@@ -2301,6 +2724,13 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
   function getSandboxModelState(id) {
     const model = sandboxModels.get(String(id))
     return model ? { ...(model.userData.worldState || {}) } : null
+  }
+
+  // 未修改的参考建筑模型使用轻量快照；一旦位置/旋转/缩放/参数/能力变化就升级为完整存档。
+  function markReferenceModelModified(model) {
+    if (!model?.userData?.referenceFeatureAuto) return false
+    delete model.userData.referenceFeatureAuto
+    return true
   }
 
   // 所有程序化 Transform 修改统一经过此入口，保证世界矩阵、碰撞体、支撑面和阴影同步。
@@ -2328,7 +2758,10 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     // TransformControls 已经先修改了 Object3D；即使传入值与当前值相同，也必须刷新空间注册。
     if (!hasValidTransformInput) return true
     model.updateMatrixWorld(true)
+    if (changed) markReferenceModelModified(model)
     refreshSandboxModelSpatial(model)
+    referenceLod?.refreshRoot(model)
+    syncReferenceTreeBatchModel(model)
     if (isAnyStretchableRoadModel(model)) rebuildSandboxRoadJunctions()
     if (sandboxSelectedModel === model) sandboxSelectionHelper?.update()
     invalidateShadowMap()
@@ -2413,6 +2846,7 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
       return state ? { ...result, targetModelId, state } : { ok: false, reason: 'state-update-failed' }
     }
     targetModel.updateWorldMatrix(true, true)
+    markReferenceModelModified(targetModel)
     refreshSandboxModelSpatial(targetModel)
     invalidateShadowMap()
     requestFrame()
@@ -2425,6 +2859,7 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     const previous = { ...(model.userData.worldState || {}) }
     const next = { ...previous, ...patch }
     model.userData.worldState = next
+    markReferenceModelModified(model)
     applyWorldStateBindings(model, next)
     applySandboxLightingState(model, next)
     // Door/hinge state can change movement collision without rebuilding the model.
@@ -2439,6 +2874,7 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     const model = sandboxModels.get(String(id))
     if (!model || typeof variable !== 'string' || !variable) return false
     model.userData.environmentOverrides = { ...(model.userData.environmentOverrides || {}), [variable]: value }
+    markReferenceModelModified(model)
     applySandboxEnvironmentBindings(model)
     invalidateShadowMap()
     requestFrame()
@@ -2452,6 +2888,7 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     if (!Object.prototype.hasOwnProperty.call(overrides, variable)) return false
     delete overrides[variable]
     model.userData.environmentOverrides = overrides
+    markReferenceModelModified(model)
     applySandboxEnvironmentBindings(model)
     invalidateShadowMap()
     requestFrame()
@@ -2461,14 +2898,923 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
   function duplicateSandboxModel(id) {
     const source = sandboxModels.get(String(id))
     if (!source || sandboxPlacementState) return null
-    // 动画模型从动画前静态基准重建副本，避免把当前动画姿态或控制器运行时节点烘焙进新模型。
-    const baseline = modelAnimationRuntime.serializeModel(String(id))
-    const copy = clonePlacedSandboxModel(source, baseline)
-    if (!baseline) copy.userData = { ...source.userData }
+    let copy
+    if (source.userData?.referenceTreeProxy && source.userData.referenceTreeRecipe) {
+      // 参考树逻辑代理无网格：复制时按需物化为普通完整树模型（副本不继承覆盖身份）。
+      copy = createReferenceSceneFeatureModel({ ...source.userData.referenceTreeRecipe }, {})
+      copy.position.copy(source.position)
+      copy.rotation.copy(source.rotation)
+      copy.scale.copy(source.scale)
+    } else {
+      // 动画模型从动画前静态基准重建副本，避免把当前动画姿态或控制器运行时节点烘焙进新模型。
+      const baseline = modelAnimationRuntime.serializeModel(String(id))
+      copy = clonePlacedSandboxModel(source, baseline)
+      if (!baseline) copy.userData = { ...source.userData }
+    }
     copy.position.x += 3
     copy.name = source.name + ' 副本'
     delete copy.userData.sandboxModelId
+    // 副本是普通沙盒模型，不再继承底景覆盖身份、自动标记与入口元数据（副本必须是完整序列化模型）。
+    for (const key of [
+      'referenceFeatureId', 'referenceFeatureOverrideMode', 'referenceFeatureName', 'referenceFeaturePrompt',
+      'referenceFeatureAuto', 'indoorEntrance', 'referenceTreeProxy', 'referenceTreeRecipe',
+    ]) {
+      delete copy.userData[key]
+    }
     return addSandboxModel(copy, { name: copy.name, position: copy.position })
+  }
+
+  // ---- 参考校园底景建筑 -> 可编辑沙盒模型覆盖 ----
+  function hasDisabledReferenceFeatureAncestor(object) {
+    let node = object
+    while (node && node !== campus) {
+      if (node.userData?.referenceFeatureDisabled === true) return true
+      node = node.parent
+    }
+    return false
+  }
+
+  function refreshCameraObstructionRoots() {
+    if (!cameraRig?.setObstructionObjects) return
+    const referenceModelRoots = []
+    for (const entry of referenceFeatureOverrides.values()) {
+      if (!referenceFeatureObstructionIds.has(entry.featureId)) continue
+      const model = sandboxModels.get(entry.modelId)
+      if (model) referenceModelRoots.push(model)
+    }
+    cameraRig.setObstructionObjects([...cameraObstacleRoots, ...loadedBuildingModels, ...referenceModelRoots])
+  }
+
+  function findReferenceFeatureOverrideByModelId(modelId) {
+    const key = String(modelId ?? '')
+    if (!key) return null
+    for (const entry of referenceFeatureOverrides.values()) {
+      if (entry.modelId === key) return entry
+    }
+    return null
+  }
+
+  function restoreReferenceFeatureOverride(featureId) {
+    const fid = String(featureId ?? '')
+    const entry = referenceFeatureOverrides.get(fid)
+    if (!entry) return false
+    // 参考沙盒预转换方案：原底景建筑节点永久隐藏、碰撞停用，由可编辑模型独占呈现，
+    // 删除/替换模型时只解除覆盖记录，不把只读底景重新显示出来。
+    const revealReferenceBackground = !isReferenceSandbox
+    if (revealReferenceBackground) {
+      for (const hidden of entry.hidden || []) {
+        const object = hidden?.object
+        if (!object) continue
+        object.visible = hidden.previousVisible === true
+        if (object.userData) delete object.userData.referenceFeatureDisabled
+        referenceLod?.addRoot(object)
+      }
+      for (const item of entry.hiddenInstances || []) {
+        const mesh = item?.mesh
+        if (!mesh?.isInstancedMesh || !item.previousMatrix) continue
+        mesh.setMatrixAt(item.instanceId, item.previousMatrix)
+        mesh.instanceMatrix.needsUpdate = true
+      }
+      for (const obstacle of entry.disabledObstacles || []) {
+        if (obstacle && obstacle.referenceFeatureDisabledBy === fid) {
+          delete obstacle.disabled
+          delete obstacle.referenceFeatureDisabledBy
+        }
+      }
+      for (const root of entry.removedCameraRoots || []) {
+        if (root && !cameraObstacleRoots.includes(root)) cameraObstacleRoots.push(root)
+      }
+      referenceFeatureObstructionIds.delete(fid)
+    }
+    referenceFeatureOverrides.delete(fid)
+    if (!referenceBulkSeeding && ((entry.removedCameraRoots || []).length || isReferenceSandbox)) refreshCameraObstructionRoots()
+    if (nearOutdoorBuildingId === fid) {
+      nearOutdoorBuildingId = null
+      callbacks.onIndoorPromptChange?.({ visible: false })
+    }
+    invalidateShadowMap()
+    requestFrame()
+    return true
+  }
+
+  function releaseReferenceFeatureOverrideForModel(modelId) {
+    const entry = findReferenceFeatureOverrideByModelId(modelId)
+    if (!entry) return false
+    return restoreReferenceFeatureOverride(entry.featureId)
+  }
+
+  function applyReferenceFeatureOverride(featureId, modelId, meta = {}) {
+    const fid = String(featureId ?? '').trim()
+    const mid = String(modelId ?? '').trim()
+    if (!fid || !mid) throw new Error('底景覆盖记录缺少 featureId 或 modelId')
+    const model = sandboxModels.get(mid)
+    if (!model) throw new Error('底景覆盖模型不存在：' + mid)
+    const targets = collectFeatureTargets(fid, { includeDisabled: true })
+    if (!targets.length) throw new Error('底景要素不存在或不可用：' + fid)
+    if (referenceFeatureOverrides.has(fid)) restoreReferenceFeatureOverride(fid)
+
+    const hidden = []
+    const disabledObstacles = []
+    const disabledObstacleSet = new Set()
+    const removedCameraRoots = []
+    for (const target of targets) {
+      const referencedObstacles = Array.isArray(target.userData?.collisionObstacleRefs)
+        ? target.userData.collisionObstacleRefs
+        : (() => {
+            const start = Number(target.userData?.collisionObstacleStart)
+            const count = Number(target.userData?.collisionObstacleCount)
+            if (!Number.isInteger(start) || !Number.isInteger(count) || count <= 0) return []
+            return (collisionWorld?.obstacles || []).slice(start, start + count)
+          })()
+      for (const obstacle of referencedObstacles) {
+        if (!obstacle || obstacle.disabled || disabledObstacleSet.has(obstacle)) continue
+        obstacle.disabled = true
+        obstacle.referenceFeatureDisabledBy = fid
+        disabledObstacleSet.add(obstacle)
+        disabledObstacles.push(obstacle)
+      }
+      hidden.push({ object: target, previousVisible: target.visible === true })
+      target.visible = false
+      target.userData = { ...(target.userData || {}), referenceFeatureDisabled: true }
+      referenceLod?.removeRoot(target)
+      if (cameraObstacleRoots.includes(target)) {
+        cameraObstacleRoots = cameraObstacleRoots.filter(item => item !== target)
+        removedCameraRoots.push(target)
+        referenceFeatureObstructionIds.add(fid)
+      }
+    }
+    // 首页参考底景的米制树是共享 InstancedMesh 的实例（树冠变体/树干/接触阴影），
+    // 逐树 Feature 节点只是空节点：隐藏节点不会隐藏实例。这里把被覆盖要素对应的
+    // 实例矩阵临时缩为 0，恢复覆盖时再还原。
+    const hiddenInstances = []
+    campus?.traverse(object => {
+      if (!object?.isInstancedMesh) return
+      const ids = object.userData?.instanceFeatureIds
+      if (!Array.isArray(ids)) return
+      ids.forEach((id, instanceId) => {
+        if (String(id) !== fid) return
+        const previousMatrix = new THREE.Matrix4()
+        object.getMatrixAt(instanceId, previousMatrix)
+        hiddenInstances.push({ mesh: object, instanceId, previousMatrix })
+        object.setMatrixAt(instanceId, new THREE.Matrix4().makeScale(0, 0, 0))
+        object.instanceMatrix.needsUpdate = true
+      })
+    })
+
+    const mode = meta.mode === 'ai' ? 'ai' : 'converted'
+    const info = campusFeatureInfoById.get(fid) || null
+    const createdAt = meta.createdAt === null
+      ? null
+      : (typeof meta.createdAt === 'string' && meta.createdAt.trim() ? meta.createdAt.trim() : new Date().toISOString())
+    const entry = {
+      featureId: fid,
+      modelId: mid,
+      mode,
+      name: typeof meta.name === 'string' && meta.name.trim() ? meta.name.trim() : (model.name || null),
+      featureName: typeof meta.featureName === 'string' && meta.featureName.trim()
+        ? meta.featureName.trim()
+        : (info?.name || model.userData?.referenceFeatureName || fid),
+      createdAt,
+      hidden,
+      hiddenInstances,
+      disabledObstacles,
+      removedCameraRoots,
+    }
+    referenceFeatureOverrides.set(fid, entry)
+    const nextUserData = {
+      ...(model.userData || {}),
+      referenceFeatureId: fid,
+      referenceFeatureOverrideMode: mode,
+      referenceFeatureName: entry.featureName,
+    }
+    if (typeof meta.prompt === 'string' && meta.prompt.trim()) {
+      nextUserData.referenceFeaturePrompt = meta.prompt.slice(0, 12000)
+    }
+    model.userData = nextUserData
+
+    if (selectedFeatureId === fid) {
+      restoreSelectionHighlight()
+      callbacks.onObjectSelected?.(null)
+      requestFrame()
+    }
+    if (nearOutdoorBuildingId === fid) {
+      nearOutdoorBuildingId = null
+      callbacks.onIndoorPromptChange?.({ visible: false })
+    }
+    if (!referenceBulkSeeding && (removedCameraRoots.length || referenceFeatureObstructionIds.has(fid))) refreshCameraObstructionRoots()
+    invalidateShadowMap()
+    requestFrame()
+    return entry
+  }
+
+  function getReferenceFeatureOverrides() {
+    return Array.from(referenceFeatureOverrides.values())
+      .filter(entry => sandboxModels.has(entry.modelId))
+      .map(entry => ({
+        featureId: entry.featureId,
+        modelId: entry.modelId,
+        mode: entry.mode,
+        name: entry.name,
+        featureName: entry.featureName,
+        createdAt: entry.createdAt,
+      }))
+  }
+
+  function restoreReferenceFeatureOverrides(entries = []) {
+    // 恢复 1667 个覆盖记录时避免每个条目都触发一次全量相机遮挡/快照刷新（O(n²)），结束后统一刷新一次。
+    const previousBulkSeeding = referenceBulkSeeding
+    referenceBulkSeeding = true
+    let applied = 0
+    try {
+      for (const fid of Array.from(referenceFeatureOverrides.keys())) restoreReferenceFeatureOverride(fid)
+      if (!Array.isArray(entries) || !entries.length) return 0
+      for (const raw of entries) {
+        const entry = normalizeReferenceFeatureOverrideEntry(raw)
+        if (!entry || !sandboxModels.has(entry.modelId)) continue
+        if (!collectFeatureTargets(entry.featureId, { includeDisabled: true }).length) continue
+        try {
+          applyReferenceFeatureOverride(entry.featureId, entry.modelId, entry)
+          applied += 1
+        } catch (error) {
+          console.info('[ReferenceFeature] 忽略无法恢复的底景覆盖记录：' + entry.featureId + '（' + (error?.message || error) + '）')
+        }
+      }
+      return applied
+    } finally {
+      referenceBulkSeeding = previousBulkSeeding
+      if (!referenceBulkSeeding) refreshCameraObstructionRoots()
+    }
+  }
+
+  function getReferenceFeatureGeometry(featureId) {
+    const fid = String(featureId ?? '').trim()
+    if (!fid) return null
+    const targets = collectFeatureTargets(fid, { includeDisabled: true })
+    if (!targets.length) return null
+    const info = campusFeatureInfoById.get(fid) || null
+    const geometry = collectReferenceFeatureGeometry(targets, { featureId: fid, info })
+    if (!geometry) return null
+    const override = referenceFeatureOverrides.get(fid) || null
+    geometry.overriddenByModelId = override?.modelId || null
+    geometry.overrideMode = override?.mode || null
+    geometry.editableModelId = override?.modelId || null
+    return geometry
+  }
+
+  function getReferenceFeatureBuildingSource(featureId) {
+    const fid = String(featureId ?? '').trim()
+    if (!fid) return null
+    const targets = collectFeatureTargets(fid, { includeDisabled: true })
+    if (!targets.length) return null
+    const info = campusFeatureInfoById.get(fid) || null
+    const geometry = collectReferenceFeatureGeometry(targets, { featureId: fid, info })
+    if (!geometry) return null
+    const recipe = collectReferenceBuildingRecipe(targets, geometry, { featureId: fid, info })
+    if (!recipe?.footprint?.length) return null
+    const source = buildReferenceBuildingProceduralSource(recipe)
+    const override = referenceFeatureOverrides.get(fid) || null
+    return {
+      featureId: fid,
+      name: geometry.name,
+      geometry,
+      recipe,
+      source,
+      overriddenByModelId: override?.modelId || null,
+      overrideMode: override?.mode || null,
+    }
+  }
+
+  // ---- 参考校园全部空间要素进入沙盒即原生可编辑（批量预转换） ----
+  function isReferenceBuildingFeatureInfo(info) {
+    if (!info?.featureId) return false
+    return info.featureType === 'building'
+      || info.objectType === 'building'
+      || String(info.typeLabel || '').startsWith('建筑')
+  }
+
+  function isReferenceTreeFeatureInfo(info) {
+    return Boolean(info?.featureId && (info.objectType === 'tree' || info.featureType === 'tree'))
+  }
+
+  function isReferenceEditableFeatureInfo(info) {
+    if (!info?.featureId) return false
+    if (isReferenceBuildingFeatureInfo(info) || isReferenceTreeFeatureInfo(info)) return true
+    return ['road', 'water', 'green', 'sports', 'plaza'].includes(info.featureType)
+  }
+
+  function referenceEditableModelId(featureId) {
+    return 'ref_' + String(featureId)
+  }
+
+  function findAutoReferenceModelByFeature(featureId) {
+    const fid = String(featureId ?? '')
+    if (!fid) return null
+    for (const model of sandboxModels.values()) {
+      if (model.userData?.referenceFeatureAuto === true && String(model.userData?.referenceFeatureId ?? '') === fid) return model
+    }
+    return null
+  }
+
+  // ---- 1527 棵参考树的 InstancedMesh 代理渲染与逐棵逻辑模型同步 ----
+  function treeProxyInstanceMatrix(model, shadow = false) {
+    const dimensions = model?.userData?.treeVegetation || {}
+    const crown = Math.max(0.5, Number(dimensions.crownRadiusM) || Number(model?.userData?.treeCrownRadiusM) || 3)
+    const height = Math.max(1, Number(dimensions.heightM) || Number(model?.userData?.treeHeightM) || 8)
+    model.updateMatrixWorld(true)
+    const local = new THREE.Matrix4().compose(
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Quaternion(),
+      new THREE.Vector3(crown, shadow ? 1 : height, crown),
+    )
+    return new THREE.Matrix4().multiplyMatrices(model.matrixWorld, local)
+  }
+
+  function updateReferenceTreeBatchEntry(model, active = true) {
+    const id = String(model?.userData?.sandboxModelId || '')
+    const record = referenceTreeBatch.records.get(id)
+    if (!record) return false
+    record.active = active === true
+    const zero = new THREE.Matrix4().makeScale(0, 0, 0)
+    const mesh = referenceTreeBatch.meshes[record.variant]
+    const treeMatrix = treeProxyInstanceMatrix(model, false)
+    if (mesh) {
+      mesh.setMatrixAt(record.index, record.active ? treeMatrix : zero)
+      mesh.instanceMatrix.needsUpdate = true
+    }
+    if (referenceTreeBatch.trunkMesh) {
+      referenceTreeBatch.trunkMesh.setMatrixAt(record.trunkIndex, record.active ? treeMatrix : zero)
+      referenceTreeBatch.trunkMesh.instanceMatrix.needsUpdate = true
+    }
+    if (referenceTreeBatch.shadowMesh) {
+      referenceTreeBatch.shadowMesh.setMatrixAt(record.shadowIndex, record.active ? treeProxyInstanceMatrix(model, true) : zero)
+      referenceTreeBatch.shadowMesh.instanceMatrix.needsUpdate = true
+    }
+    return true
+  }
+
+  function syncReferenceTreeBatchModel(model) {
+    if (!model?.userData?.referenceTreeProxy) return false
+    const record = referenceTreeBatch.records.get(String(model.userData.sandboxModelId || ''))
+    if (!record?.active) return false
+    return updateReferenceTreeBatchEntry(model, true)
+  }
+
+  function deactivateReferenceTreeBatchModel(modelOrId) {
+    const id = String(typeof modelOrId === 'string' ? modelOrId : modelOrId?.userData?.sandboxModelId || '')
+    const record = referenceTreeBatch.records.get(id)
+    if (!record?.active) return false
+    record.active = false
+    const zero = new THREE.Matrix4().makeScale(0, 0, 0)
+    const mesh = referenceTreeBatch.meshes[record.variant]
+    if (mesh) {
+      mesh.setMatrixAt(record.index, zero)
+      mesh.instanceMatrix.needsUpdate = true
+    }
+    if (referenceTreeBatch.trunkMesh) {
+      referenceTreeBatch.trunkMesh.setMatrixAt(record.trunkIndex, zero)
+      referenceTreeBatch.trunkMesh.instanceMatrix.needsUpdate = true
+    }
+    if (referenceTreeBatch.shadowMesh) {
+      referenceTreeBatch.shadowMesh.setMatrixAt(record.shadowIndex, zero)
+      referenceTreeBatch.shadowMesh.instanceMatrix.needsUpdate = true
+    }
+    return true
+  }
+
+  function activateReferenceTreeBatchModel(model) {
+    if (!model?.userData?.referenceTreeProxy) return false
+    const record = referenceTreeBatch.records.get(String(model.userData.sandboxModelId || ''))
+    if (!record) return false
+    return updateReferenceTreeBatchEntry(model, true)
+  }
+
+  function buildReferenceTreeBatch(treeModels) {
+    if (!Array.isArray(treeModels) || !treeModels.length || !scene) return null
+    const material = (color, extra) => new THREE.MeshStandardMaterial({ color, roughness: 1, metalness: 0, flatShading: true, ...(extra || {}) })
+    const treePalette = REFERENCE_CAMPUS_PALETTE.trees
+    const palette = {
+      // 与参考底景树实例一致：树冠白底 + instanceColor 逐棵按校园 Demo 树型色板着色，
+      // 树干统一 Demo 树干色 #6e5641。
+      treeCrown: material('#ffffff', { roughness: treePalette.crownRoughness }),
+      treeTrunk: material(treePalette.trunk, { roughness: treePalette.trunkRoughness }),
+      treeShadow: new THREE.MeshBasicMaterial({ color: '#40543b', transparent: true, opacity: 0.24, depthWrite: false }),
+    }
+    const geometries = [
+      createMetricTreeCrownGeometry(THREE, 0),
+      createMetricTreeCrownGeometry(THREE, 1),
+    ]
+    const trunkGeometry = createMetricTreeTrunkGeometry(THREE)
+    const variantModelIds = [[], []]
+    const shadowModelIds = []
+    for (const model of treeModels) {
+      const id = String(model.userData.sandboxModelId)
+      const variant = Number(model.userData.referenceTreeVariant) % 2
+      variantModelIds[variant].push(id)
+      shadowModelIds.push(id)
+    }
+    const group = new THREE.Group()
+    group.name = 'reference-editable-trees'
+    group.userData.referenceTreeBatch = true
+    referenceTreeBatch.records.clear()
+    const instanceColor = new THREE.Color()
+    let shadowCursor = 0
+    for (let variant = 0; variant < 2; variant += 1) {
+      const ids = variantModelIds[variant]
+      const mesh = new THREE.InstancedMesh(geometries[variant], palette.treeCrown, Math.max(1, ids.length))
+      mesh.count = ids.length
+      mesh.name = 'reference-editable-trees-variant-' + variant
+      mesh.userData.instanceModelIds = ids.slice()
+      mesh.castShadow = true
+      mesh.receiveShadow = true
+      mesh.frustumCulled = false
+      ids.forEach((id, index) => {
+        referenceTreeBatch.records.set(id, { variant, index, trunkIndex: shadowCursor, shadowIndex: shadowCursor, active: true })
+        // 预转换树配方已按校园 Demo 取色；这里直接复用同一颜色作为实例色，保证代理与完整树模型一致。
+        const recipe = sandboxModels.get(String(id))?.userData?.referenceTreeRecipe || null
+        instanceColor.set(recipe?.crownColor || treePalette.palette.b[0])
+        mesh.setColorAt(index, instanceColor)
+        shadowCursor += 1
+      })
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
+      referenceTreeBatch.meshes[variant] = mesh
+      group.add(mesh)
+    }
+    const trunkMesh = new THREE.InstancedMesh(trunkGeometry, palette.treeTrunk, Math.max(1, shadowModelIds.length))
+    trunkMesh.count = shadowModelIds.length
+    trunkMesh.name = 'reference-editable-trees-trunk'
+    trunkMesh.castShadow = true
+    trunkMesh.receiveShadow = true
+    trunkMesh.frustumCulled = false
+    // 树干实例不参与拾取（由树冠实例映射回可编辑树模型）。
+    trunkMesh.userData.selectionIgnore = true
+    referenceTreeBatch.trunkMesh = trunkMesh
+    const shadowGeometry = new THREE.BoxGeometry(2.4, 0.05, 2.1)
+    shadowGeometry.translate(0, 0.04, 0)
+    const shadowMesh = new THREE.InstancedMesh(shadowGeometry, palette.treeShadow, Math.max(1, shadowModelIds.length))
+    shadowMesh.count = shadowModelIds.length
+    shadowMesh.name = 'reference-editable-trees-shadow'
+    shadowMesh.castShadow = false
+    shadowMesh.receiveShadow = false
+    shadowMesh.frustumCulled = false
+    shadowMesh.userData.selectionIgnore = true
+    referenceTreeBatch.shadowMesh = shadowMesh
+    referenceTreeBatch.group = group
+    referenceTreeBatch.variantModelIds = variantModelIds
+    referenceTreeBatch.shadowModelIds = shadowModelIds
+    referenceTreeBatch.materials = palette
+    referenceTreeBatch.geometries = geometries
+    referenceTreeBatch.trunkGeometry = trunkGeometry
+    referenceTreeBatch.shadowGeometry = shadowGeometry
+    group.add(trunkMesh, shadowMesh)
+    scene.add(group)
+    for (const model of treeModels) updateReferenceTreeBatchEntry(model, true)
+    return group
+  }
+
+  function disposeReferenceTreeBatch() {
+    if (referenceTreeBatch.group) {
+      scene?.remove(referenceTreeBatch.group)
+      referenceTreeBatch.group.traverse(object => {
+        object.geometry?.dispose?.()
+      })
+      referenceTreeBatch.group = null
+    }
+    for (const geometry of referenceTreeBatch.geometries || []) geometry?.dispose?.()
+    referenceTreeBatch.trunkGeometry?.dispose?.()
+    referenceTreeBatch.shadowGeometry?.dispose?.()
+    for (const mat of Object.values(referenceTreeBatch.materials || {})) mat?.dispose?.()
+    referenceTreeBatch.meshes = [null, null]
+    referenceTreeBatch.trunkMesh = null
+    referenceTreeBatch.shadowMesh = null
+    referenceTreeBatch.variantModelIds = [[], []]
+    referenceTreeBatch.shadowModelIds = []
+    referenceTreeBatch.records.clear()
+    referenceTreeBatch.materials = null
+    referenceTreeBatch.geometries = []
+    referenceTreeBatch.trunkGeometry = null
+    referenceTreeBatch.shadowGeometry = null
+  }
+
+  function buildReferenceBuildingEditableModel(featureId, targets, geometry, info) {
+    const fid = String(featureId ?? '').trim()
+    const recipe = collectReferenceBuildingRecipe(targets, geometry, { featureId: fid, info })
+    if (!recipe?.footprint?.length) throw new Error('该底景建筑缺少可用的程序化重建参数：' + fid)
+    const model = createReferenceBuildingModel(recipe)
+    const featureName = String(info?.name || geometry.name || fid)
+    const parameters = Array.isArray(model.userData?.proceduralModelParameters) ? model.userData.proceduralModelParameters : []
+    const parts = Array.isArray(model.userData?.proceduralModelParts) ? model.userData.proceduralModelParts : []
+    const manifest = model.userData?.proceduralModelCapabilityManifest && typeof model.userData.proceduralModelCapabilityManifest === 'object'
+      ? model.userData.proceduralModelCapabilityManifest
+      : { version: 1, parameters, capabilities: {} }
+    const source = model.userData?.proceduralModelSource || buildReferenceBuildingProceduralSource(recipe)
+    const footprint = {
+      mode: 'area',
+      points: (geometry.footprintLocal || []).map(point => ({ x: point.x, z: point.z })),
+    }
+    const prompt = buildReferenceFeatureBasePrompt(geometry)
+    const entranceSource = targets.find(target => target.userData?.indoorEntrance) || null
+    const indoorEntrance = entranceSource?.userData?.indoorEntrance
+      ? { ...entranceSource.userData.indoorEntrance }
+      : null
+    model.name = featureName
+    model.userData = {
+      ...(model.userData || {}),
+      assetName: featureName,
+      proceduralModelSource: source,
+      proceduralModelParameters: parameters,
+      proceduralModelParts: parts,
+      proceduralModelEnvironmentBindings: Array.isArray(model.userData?.proceduralModelEnvironmentBindings)
+        ? model.userData.proceduralModelEnvironmentBindings : [],
+      proceduralModelCapabilityManifest: manifest,
+      proceduralModelParameterValues: model.userData?.proceduralModelParameterValues || {},
+      proceduralModelCapabilityControlDocument: model.userData?.proceduralModelCapabilityControlDocument
+        || createCapabilityControlDocument({ manifest }),
+      proceduralModelConfig: {
+        protocol: 'threejs-procedural-v1',
+        generator: 'reference-campus-building-auto',
+        objectType: '独立 3D 模型',
+        visualStyle: 'stylized',
+        prompt,
+        generatedAt: new Date().toISOString(),
+        sourceFeatureId: fid,
+        sourceFeatureName: featureName,
+        footprint,
+      },
+      sandboxFootprintPolygon: footprint,
+      sandboxFootprintFit: {
+        mode: 'area',
+        width: geometry.size?.width || 0,
+        depth: geometry.size?.depth || 0,
+        scaleX: 1,
+        scaleZ: 1,
+      },
+      referenceFeatureAuto: true,
+      ...(indoorEntrance ? { indoorEntrance } : {}),
+      interactionRadius: Number(model.userData?.interactionRadius) || 4.5,
+    }
+    const collisionReport = analyzeModelCollisionCompleteness(model)
+    model.userData.proceduralModelCollisionAnalysis = collisionReport
+    if (collisionReport.status !== 'complete') {
+      throw new Error('参考建筑程序化模型碰撞声明未通过完整性检查（' + collisionReport.summary.blockingIssueCount + ' 项阻断问题）')
+    }
+    return { model, geometry, recipe, featureName, info, prompt }
+  }
+
+  function ensureReferenceSceneFeatureSource(model) {
+    if (!model?.userData) return false
+    if (typeof model.userData.proceduralModelSource === 'string' && model.userData.proceduralModelSource.trim()) return true
+    const recipe = model.userData.referenceTreeRecipe
+    if (!recipe) return false
+    model.userData.proceduralModelSource = buildReferenceSceneFeatureProceduralSource(recipe)
+    return true
+  }
+
+  function buildReferenceSceneEditableModel(featureId, geometry, info) {
+    const fid = String(featureId ?? '').trim()
+    if (isReferenceTreeFeatureInfo(info)) {
+      const feature = referenceFeatureCollectionById.get(fid)
+      if (!feature) throw new Error('找不到参考树木数据：' + fid)
+      const index = referenceObjectIndexById.has(fid) ? referenceObjectIndexById.get(fid) : 0
+      const recipe = buildReferenceTreeRecipe(feature, info, { transform: datasetWorldTransform, index })
+      const model = createReferenceSceneFeatureModel(recipe, {}, { treeProxy: true, lazySource: true })
+      const featureName = String(info?.name || recipe.name || fid)
+      const collisionReport = analyzeModelCollisionCompleteness(model)
+      model.userData.proceduralModelCollisionAnalysis = collisionReport
+      if (collisionReport.status !== 'complete') {
+        throw new Error('参考树木程序化模型碰撞声明未通过完整性检查（' + collisionReport.summary.blockingIssueCount + ' 项阻断问题）')
+      }
+      return { model, geometry, recipe, featureName, info, prompt: model.userData.proceduralModelConfig?.prompt || '' }
+    }
+    const feature = referenceFeatureCollectionById.get(fid)
+    if (!feature) throw new Error('找不到参考场景要素数据：' + fid)
+    const recipe = buildReferenceSceneFeatureRecipe(feature, info, {
+      transform: datasetWorldTransform,
+      center: geometry.center,
+      index: referenceObjectIndexById.get(fid) ?? 0,
+    })
+    if (!recipe) throw new Error('该参考要素类型暂不支持可编辑模型：' + fid)
+    const model = createReferenceSceneFeatureModel(recipe, {})
+    const featureName = String(info?.name || recipe.name || fid)
+    model.name = featureName
+    model.userData.assetName = featureName
+    model.userData.sandboxFootprintFit = {
+      mode: 'area',
+      width: geometry.size?.width || recipe.width || 0,
+      depth: geometry.size?.depth || recipe.depth || 0,
+      scaleX: 1,
+      scaleZ: 1,
+    }
+    const collisionReport = analyzeModelCollisionCompleteness(model)
+    model.userData.proceduralModelCollisionAnalysis = collisionReport
+    if (collisionReport.status !== 'complete') {
+      throw new Error('参考要素程序化模型碰撞声明未通过完整性检查（' + collisionReport.summary.blockingIssueCount + ' 项阻断问题）')
+    }
+    return { model, geometry, recipe, featureName, info, prompt: model.userData.proceduralModelConfig?.prompt || '' }
+  }
+
+  function buildReferenceEditableModelForFeature(featureId) {
+    const fid = String(featureId ?? '').trim()
+    const targets = collectFeatureTargets(fid, { includeDisabled: true })
+    if (!targets.length) throw new Error('底景要素不存在或不可用：' + fid)
+    const info = campusFeatureInfoById.get(fid) || null
+    const geometry = collectReferenceFeatureGeometry(targets, { featureId: fid, info })
+    if (!geometry?.footprintLocal?.length) throw new Error('底景要素缺少有效占地：' + fid)
+    if (isReferenceBuildingFeatureInfo(info)) return buildReferenceBuildingEditableModel(fid, targets, geometry, info)
+    return buildReferenceSceneEditableModel(fid, geometry, info)
+  }
+
+  /**
+   * 树的逻辑模型默认仅由 InstancedMesh 代理渲染；打开“编辑模型”/复制前按需物化为真实 Mesh 模型，
+   * 仍保留未修改标记（取消编辑后轻量快照不膨胀）。其他类型模型本来就是完整网格。
+   */
+  function materializeReferenceAutoModel(id) {
+    const key = String(id ?? '')
+    const model = sandboxModels.get(key)
+    if (!model) return null
+    if (!model.userData?.referenceTreeProxy) return { id: key, materialized: false, model }
+    const recipe = model.userData.referenceTreeRecipe
+    if (!recipe) return null
+    const wasAuto = model.userData.referenceFeatureAuto === true
+    const fullModel = createReferenceSceneFeatureModel({ ...recipe }, {})
+    fullModel.name = model.name
+    const preservedKeys = [
+      'referenceFeatureId', 'referenceFeatureOverrideMode', 'referenceFeatureName', 'referenceFeaturePrompt',
+      'referenceFeatureAuto', 'indoorEntrance', 'worldState', 'environmentOverrides', 'proceduralModelChatHistory',
+    ]
+    for (const preservedKey of preservedKeys) {
+      if (model.userData?.[preservedKey] !== undefined) fullModel.userData[preservedKey] = model.userData[preservedKey]
+    }
+    delete fullModel.userData.referenceTreeProxy
+    delete fullModel.userData.referenceTreeRecipe
+    deactivateReferenceTreeBatchModel(model)
+    const replaced = replaceSandboxModel(key, fullModel, {
+      name: model.name,
+      transform: {
+        position: { x: model.position.x, y: model.position.y, z: model.position.z },
+        rotation: { x: model.rotation.x, y: model.rotation.y, z: model.rotation.z },
+        scale: { x: model.scale.x, y: model.scale.y, z: model.scale.z },
+      },
+      preserveReferenceAuto: wasAuto,
+    })
+    if (!replaced) {
+      activateReferenceTreeBatchModel(model)
+      return null
+    }
+    const next = sandboxModels.get(key)
+    if (wasAuto && next) next.userData.referenceFeatureAuto = true
+    return { id: key, materialized: true, model: next || fullModel }
+  }
+
+  function restoreReferenceFeatureModel(descriptor = {}) {
+    if (!isReferenceSandbox) return null
+    const fid = String(descriptor.featureId ?? '').trim()
+    if (!fid) return null
+    const info = campusFeatureInfoById.get(fid) || null
+    if (!isReferenceEditableFeatureInfo(info)) return null
+    const desiredId = String(descriptor.id || referenceEditableModelId(fid))
+    const existing = sandboxModels.get(desiredId) || findAutoReferenceModelByFeature(fid)
+    if (existing) {
+      existing.userData.referenceFeatureAuto = true
+      activateReferenceTreeBatchModel(existing)
+      return { id: String(existing.userData.sandboxModelId), name: existing.name, featureId: fid, mode: existing.userData.referenceFeatureOverrideMode || 'converted', reused: true }
+    }
+    try {
+      const built = buildReferenceEditableModelForFeature(fid)
+      const attached = attachModelToReferenceFeature(fid, built.model, {
+        id: desiredId,
+        mode: descriptor.mode === 'ai' ? 'ai' : 'converted',
+        align: false,
+        name: descriptor.name || built.featureName,
+        featureName: descriptor.featureName || built.featureName,
+        prompt: built.prompt,
+        createdAt: descriptor.createdAt === undefined ? null : descriptor.createdAt,
+        select: false,
+        auto: true,
+        deferCallback: referenceBulkSeeding,
+      })
+      const restored = attached?.id ? sandboxModels.get(attached.id) : null
+      if (restored?.userData?.referenceTreeProxy) activateReferenceTreeBatchModel(restored)
+      return attached
+    } catch (error) {
+      console.info('[ReferenceCampus] 重建参考要素模型失败：' + fid + '（' + (error?.message || error) + '）')
+      return null
+    }
+  }
+
+  function getReferenceFeatureAutoModelIds() {
+    const ids = []
+    for (const [id, model] of sandboxModels) {
+      if (model.userData?.referenceFeatureAuto === true) ids.push(String(id))
+    }
+    return ids
+  }
+
+  function initializeReferenceEditableFeatures() {
+    if (!isReferenceSandbox || referenceEditableFeaturesInitialized) return referenceEditableFeaturesSummary
+    referenceEditableFeaturesInitialized = true
+    referenceBulkSeeding = true
+    const summary = {
+      total: 0,
+      created: 0,
+      failed: 0,
+      byType: { building: 0, road: 0, water: 0, green: 0, sports: 0, plaza: 0, tree: 0 },
+      errors: [],
+    }
+    const features = Array.isArray(options.featureCollection?.features) ? options.featureCollection.features : []
+    referenceFeatureCollectionById = new Map(features.map(feature => [String(feature.id), feature]))
+    referenceSpatialLayersCache = referenceSpatialLayersCache
+      || createCampusSceneRenderData(options.featureCollection || undefined).layers
+    referenceObjectIndexById.clear()
+    ;(referenceSpatialLayersCache?.objects || []).forEach((item, index) => {
+      if (item?.id !== undefined && item?.id !== null) referenceObjectIndexById.set(String(item.id), index)
+    })
+    referenceFeatureTargetsCache = buildReferenceFeatureTargetsCache()
+    // 原底景树的共享 InstancedMesh（树冠变体 + 树干 + 接触阴影）由逐树逻辑模型 + 新的可编辑树实例批替代，避免两套并存。
+    campus?.traverse(object => {
+      if (object.isInstancedMesh && Array.isArray(object.userData?.instanceFeatureIds) && object.userData.instanceFeatureIds.length) {
+        object.visible = false
+        object.userData.selectionIgnore = true
+        object.userData.referenceFeatureDisabled = true
+      } else if (object.name === 'metric-tree-trunk-instances' || object.name === 'metric-tree-shadow-instances') {
+        object.visible = false
+        object.userData.selectionIgnore = true
+        object.userData.referenceFeatureDisabled = true
+      }
+    })
+
+    const treeModels = []
+    for (const [fid, info] of campusFeatureInfoById) {
+      if (!isReferenceEditableFeatureInfo(info)) continue
+      summary.total += 1
+      try {
+        const built = buildReferenceEditableModelForFeature(fid)
+        const attached = attachModelToReferenceFeature(fid, built.model, {
+          id: referenceEditableModelId(fid),
+          mode: 'converted',
+          align: false,
+          name: built.featureName,
+          featureName: built.featureName,
+          prompt: built.prompt,
+          createdAt: null,
+          select: false,
+          auto: true,
+          deferCallback: true,
+        })
+        const model = attached?.id ? sandboxModels.get(attached.id) : null
+        if (model?.userData?.referenceTreeProxy) treeModels.push(model)
+        summary.created += 1
+        const typeKey = isReferenceBuildingFeatureInfo(info) ? 'building'
+          : isReferenceTreeFeatureInfo(info) ? 'tree' : info.featureType
+        if (Object.prototype.hasOwnProperty.call(summary.byType, typeKey)) summary.byType[typeKey] += 1
+      } catch (error) {
+        summary.failed += 1
+        summary.errors.push({ featureId: fid, message: error?.message || String(error) })
+      }
+    }
+    buildReferenceTreeBatch(treeModels)
+    referenceEditableFeaturesSummary = summary
+    referenceBulkSeeding = false
+    refreshCameraObstructionRoots()
+    callbacks.onSandboxModelsChange?.(getSandboxModels())
+    callbacks.onReferenceEditableFeaturesReady?.({
+      total: summary.total,
+      created: summary.created,
+      failed: summary.failed,
+      byType: { ...summary.byType },
+      errors: summary.errors.map(item => ({ ...item })),
+    })
+    if (summary.failed > 0) {
+      console.info('[ReferenceCampus] 部分参考要素预转换失败，已保留原底景：', summary.errors)
+    }
+    return referenceEditableFeaturesSummary
+  }
+
+  /**
+   * 把已构建好的模型（参考建筑程序化模型或 AI 优化模型）绑定到参考建筑：
+   * 对齐到建筑原位置/朝向/占地/高度，隐藏原底景并停用其碰撞/遮挡/入口，注册为普通沙盒模型。
+   */
+  function attachModelToReferenceFeature(featureId, model, options = {}) {
+    const fid = String(featureId ?? '').trim()
+    if (!fid) throw new Error('缺少底景要素 ID')
+    if (!model?.isObject3D) throw new Error('模型实例无效')
+    if (model.parent) throw new Error('模型实例已挂载到其他对象，无法替换底景建筑')
+    const targets = collectFeatureTargets(fid, { includeDisabled: true })
+    if (!targets.length) throw new Error('底景建筑不存在或已被移除')
+    const info = campusFeatureInfoById.get(fid) || null
+    const geometry = collectReferenceFeatureGeometry(targets, { featureId: fid, info })
+    if (!geometry?.footprintLocal?.length) throw new Error('底景建筑缺少有效占地，无法对齐模型')
+    const mode = options.mode === 'ai' ? 'ai' : 'converted'
+    const shouldAlign = options.align === true || (options.align !== false && mode === 'ai')
+    let alignment = null
+    if (shouldAlign) {
+      alignment = alignGeneratedModelToReference(model, geometry, { mode: options.footprintMode || 'area' })
+      if (!alignment) throw new Error('模型没有可与底景建筑对齐的可见几何')
+    }
+    const centerX = Number(geometry.center?.x) || 0
+    const centerZ = Number(geometry.center?.z) || 0
+    const rotationY = Number(geometry.rotationY) || 0
+    // AI 优化/重做生成的新模型：为水体保留多边形碰撞（含岛洞），为道路保留端点编辑元数据。
+    if (info?.featureType === 'water') {
+      const manifest = model.userData?.proceduralModelCapabilityManifest && typeof model.userData.proceduralModelCapabilityManifest === 'object'
+        ? model.userData.proceduralModelCapabilityManifest : { version: 1, parameters: [], capabilities: {} }
+      const spatial = manifest.capabilities?.spatial && typeof manifest.capabilities.spatial === 'object'
+        ? manifest.capabilities.spatial : {}
+      if (!Array.isArray(spatial.polygonColliders) || !spatial.polygonColliders.length) {
+        const feature = referenceFeatureCollectionById.get(fid)
+        const recipe = feature ? buildReferenceAreaRecipe(feature, info, { transform: datasetWorldTransform, center: geometry.center }) : null
+        const polygonColliders = recipe ? buildReferenceSceneFeaturePolygonColliders(recipe) : []
+        if (polygonColliders.length) {
+          model.userData = {
+            ...(model.userData || {}),
+            proceduralModelCapabilityManifest: {
+              ...manifest,
+              capabilities: { ...(manifest.capabilities || {}), spatial: { ...spatial, polygonColliders } },
+            },
+          }
+        }
+      }
+    }
+    if (info?.featureType === 'road' && !model.userData?.proceduralRoad) {
+      const feature = referenceFeatureCollectionById.get(fid)
+      if (feature) {
+        const recipe = buildReferenceRoadRecipe(feature, info, { transform: datasetWorldTransform, center: geometry.center })
+        const template = createReferenceSceneFeatureModel(recipe, {})
+        model.userData = {
+          ...(model.userData || {}),
+          proceduralRoad: template.userData.proceduralRoad,
+          builtinAssetRef: template.userData.builtinAssetRef,
+          referenceRoadIsBridge: template.userData.referenceRoadIsBridge === true,
+        }
+        template.traverse(object => {
+          object.geometry?.dispose?.()
+          if (Array.isArray(object.material)) object.material.forEach(material => material?.dispose?.())
+          else object.material?.dispose?.()
+        })
+      }
+    }
+    model.position.set(centerX, 0, centerZ)
+    model.rotation.set(0, rotationY, 0)
+    if (mode === 'converted' && !shouldAlign) model.scale.set(1, 1, 1)
+    model.updateMatrixWorld(true)
+
+    const existing = referenceFeatureOverrides.get(fid) || null
+    const previousModelId = existing?.modelId || null
+    if (previousModelId && sandboxModels.has(previousModelId)) {
+      if (!removeSandboxModel(previousModelId)) throw new Error('旧覆盖模型无法移除，底景保持不变')
+    } else if (referenceFeatureOverrides.has(fid)) {
+      restoreReferenceFeatureOverride(fid)
+    }
+
+    const featureName = String(options.featureName || geometry.name || info?.name || fid)
+    const fallbackSuffix = mode === 'ai' ? '（AI 优化）' : '（可编辑）'
+    const modelName = String(options.name || model.name || (featureName + fallbackSuffix))
+    const entranceSource = targets.find(target => target.userData?.indoorEntrance) || null
+    const indoorEntrance = model.userData?.indoorEntrance
+      ? { ...model.userData.indoorEntrance }
+      : (entranceSource?.userData?.indoorEntrance ? { ...entranceSource.userData.indoorEntrance } : null)
+    model.name = modelName
+    model.userData = {
+      ...(model.userData || {}),
+      assetName: model.userData?.assetName || modelName,
+      referenceFeatureId: fid,
+      referenceFeatureOverrideMode: mode,
+      referenceFeatureName: featureName,
+      ...(options.auto === true ? { referenceFeatureAuto: true } : {}),
+      ...(indoorEntrance ? { indoorEntrance } : {}),
+      ...(typeof options.prompt === 'string' && options.prompt.trim()
+        ? { referenceFeaturePrompt: options.prompt.slice(0, 12000) }
+        : {}),
+    }
+    if (options.auto !== true) delete model.userData.referenceFeatureAuto
+    const newId = addSandboxModel(model, {
+      id: options.id ? String(options.id) : undefined,
+      name: modelName,
+      position: { x: centerX, y: 0, z: centerZ },
+      select: false,
+      deferCallback: options.deferCallback === true,
+    })
+    try {
+      applyReferenceFeatureOverride(fid, newId, {
+        mode,
+        name: modelName,
+        featureName,
+        prompt: options.prompt,
+        createdAt: options.createdAt === undefined ? undefined : options.createdAt,
+      })
+      if (options.select !== false) selectSandboxModel(newId)
+    } catch (error) {
+      removeSandboxModel(newId)
+      throw error
+    }
+    return {
+      id: newId,
+      name: modelName,
+      featureId: fid,
+      mode,
+      geometry,
+      alignment,
+      replacedModelId: previousModelId && previousModelId !== newId ? previousModelId : null,
+    }
   }
 
   // 静态校园保留阴影贴图；只有场景几何变化时才重算，不随相机交互重复执行 shadow pass。
@@ -2485,6 +3831,78 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     if (shadowSystem) return shadowSystem.invalidateDynamic()
     if (!renderer || !renderer.shadowMap.enabled) return false
     renderer.shadowMap.needsUpdate = true
+    return true
+  }
+
+  function applyDirectionalLightPosition(direction) {
+    if (!directionalLight) return
+    const dirX = Number(direction?.[0] ?? direction?.x) || 0
+    const dirY = Number(direction?.[1] ?? direction?.y) || 0
+    const dirZ = Number(direction?.[2] ?? direction?.z) || 0
+    const rig = directionalLightRig
+    directionalLight.position.set(
+      rig.centerX + dirX * rig.lightDistance,
+      dirY * rig.lightDistance,
+      rig.centerZ + dirZ * rig.lightDistance,
+    )
+    if (directionalLight.target) {
+      directionalLight.target.position.set(rig.centerX, 0, rig.centerZ)
+      directionalLight.target.updateMatrixWorld()
+    }
+  }
+
+  function createDirectionalLightRig(centerX, centerZ, halfExtent) {
+    const shadowHalfExtent = Math.max(20, Math.ceil(halfExtent))
+    const lightDistance = Math.max(shadowHalfExtent * 1.6, shadowHalfExtent + 180)
+    return {
+      centerX,
+      centerZ,
+      lightDistance,
+      shadowHalfExtent,
+      shadowFar: lightDistance + shadowHalfExtent * 1.5 + 100,
+      shadowNear: 0.5,
+    }
+  }
+
+  function applyDirectionalLightRig(rig, direction = directionalLightDirection) {
+    directionalLightRig = rig
+    if (!directionalLight) return
+    const shadowCamera = directionalLight.shadow.camera
+    const half = rig.shadowHalfExtent
+    shadowCamera.left = -half
+    shadowCamera.right = half
+    shadowCamera.top = half
+    shadowCamera.bottom = -half
+    shadowCamera.near = rig.shadowNear
+    shadowCamera.far = rig.shadowFar
+    shadowCamera.updateProjectionMatrix()
+    // bias/normalBias 随阴影贴图 texel 与深度范围自适应，避免大范围时阴影痤疮、近景时阴影飘移。
+    const texel = (2 * half) / 2048
+    directionalLight.shadow.normalBias = Math.max(0.025, texel * 0.6)
+    directionalLight.shadow.bias = -Math.max(0.00015, rig.shadowFar * 2.4e-7)
+    applyDirectionalLightPosition(direction)
+  }
+
+  // 米制参考场景阴影取景：总览覆盖整座校园（只在模式切换时更新）；跟随/第一人称贴合玩家并按 texel 对齐。
+  function updateShadowRigForView() {
+    if (!isMetricReference || !directionalLight || !overviewShadowRig || indoorGroup) return false
+    let nextRig
+    if (cameraRig?.mode === 'overview' || !cameraRig?.player) {
+      nextRig = overviewShadowRig
+    } else {
+      const half = FOLLOW_SHADOW_HALF_EXTENT
+      const texel = (2 * half) / 2048
+      const centerX = Math.round(cameraRig.player.x / texel) * texel
+      const centerZ = Math.round(cameraRig.player.z / texel) * texel
+      nextRig = createDirectionalLightRig(centerX, centerZ, half)
+    }
+    const current = directionalLightRig
+    if (current.centerX === nextRig.centerX && current.centerZ === nextRig.centerZ
+      && current.shadowHalfExtent === nextRig.shadowHalfExtent
+      && current.lightDistance === nextRig.lightDistance) {
+      return false
+    }
+    applyDirectionalLightRig(nextRig, directionalLightDirection)
     return true
   }
 
@@ -2517,7 +3935,8 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     const rainy = weather === 'rain'
     const nightSky = new THREE.Color('#111d31')
     const dawnSky = new THREE.Color('#e4a77e')
-    const daySky = new THREE.Color('#b9d0c2')
+    // 参考校园白天天空色取校园 Demo #b9d1d9；旧校园保持 #b9d0c2。
+    const daySky = new THREE.Color(referenceEnvironment ? referenceEnvironment.sky : '#b9d0c2')
     const sky = night ? nightSky : dawnSky.lerp(daySky, solar.daylight)
     if (rainy) sky.lerp(new THREE.Color('#788894'), 0.55)
     scene.background = sky
@@ -2525,19 +3944,41 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
       const skyState = getSkyVisualState(solar, weather, { r: sky.r, g: sky.g, b: sky.b })
       skyRuntime.update(skyState)
     }
+    // 米制参考场景按世界线性尺度放大雾距，避免 24–180 m 的旧校园雾把 1600 m 校园整体糊掉。
+    // 参考校园晴天白昼额外启用校园 Demo 远景雾（#b9d1d9）：按总览取景跨度自适应（至少 Demo 的 1308–3231 m），
+    // 只让 20000 m 远景地面淡入天空，不因窄视口总览相机拉远而把整座校园糊成雾色。
+    const referenceFogNear = referenceEnvironment
+      ? Math.max(referenceEnvironment.fogNearMeters, Number(cameraRig?.overviewSpan) * 1.6 || 0)
+      : 0
+    const referenceFogFar = referenceEnvironment
+      ? referenceFogNear * (referenceEnvironment.fogFarMeters / referenceEnvironment.fogNearMeters)
+      : 0
     scene.fog = rainy
-      ? new THREE.Fog(night ? '#303e51' : '#87939b', 24, 125)
-      : night ? new THREE.Fog('#17243a', 48, 180) : null
+      ? new THREE.Fog(night ? '#303e51' : '#87939b', 24 * fogDistanceScale, 125 * fogDistanceScale)
+      : night ? new THREE.Fog('#17243a', 48 * fogDistanceScale, 180 * fogDistanceScale)
+        : referenceEnvironment
+          ? new THREE.Fog(referenceEnvironment.fog, referenceFogNear, referenceFogFar)
+          : null
     if (hemisphereLight) {
-      hemisphereLight.color.set(night ? '#7187b0' : '#fff2d8')
-      hemisphereLight.groundColor.set(night ? '#202b3a' : '#71865e')
-      hemisphereLight.intensity = night ? 0.48 : 0.55 + solar.daylight * 1.65
+      hemisphereLight.color.set(night ? '#7187b0' : (referenceEnvironment ? referenceEnvironment.hemisphereSky : '#fff2d8'))
+      hemisphereLight.groundColor.set(night ? '#202b3a' : (referenceEnvironment ? referenceEnvironment.hemisphereGround : '#71865e'))
+      // 参考校园晴天满日照时半球光强度 = 校园 Demo 1.8（晴天模式 hemiScale=1）。
+      hemisphereLight.intensity = night
+        ? 0.48
+        : referenceEnvironment ? 0.45 + solar.daylight * 1.35 : 0.55 + solar.daylight * 1.65
     }
     if (directionalLight) {
-      const daylightColor = new THREE.Color('#fff2d8').lerp(new THREE.Color('#ffe0bd'), 1 - solar.daylight)
+      const daySunColor = referenceEnvironment ? referenceEnvironment.sunColor : '#fff2d8'
+      const daylightColor = new THREE.Color(daySunColor).lerp(new THREE.Color('#ffe0bd'), 1 - solar.daylight)
       directionalLight.color.copy(night ? new THREE.Color('#91a9d6') : daylightColor)
-      directionalLight.intensity = night ? 0.38 : 0.25 + solar.daylight * 2.45
-      directionalLight.position.set(solar.direction[0] * 90, solar.direction[1] * 90, solar.direction[2] * 90)
+      // 参考校园晴天默认强度 0.5 的 sunScale=1.15；基准取 Demo 2.85 / 1.15，使默认 14:00 晴天直射光 ≈ Demo 2.85。
+      directionalLight.intensity = night
+        ? 0.38
+        : referenceEnvironment
+          ? 0.25 + solar.daylight * (referenceEnvironment.sunIntensity / 1.15 - 0.25)
+          : 0.25 + solar.daylight * 2.45
+      directionalLightDirection = [solar.direction[0], solar.direction[1], solar.direction[2]]
+      applyDirectionalLightPosition(solar.direction)
     }
     rainField?.setVisible(!indoorGroup && rainy)
     invalidateShadowMap()
@@ -2577,7 +4018,7 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     snowField?.setIntensity(mode.snowIntensity)
     rainField?.setIntensity(mode.weather === 'rain' ? mode.rainIntensity : 0)
     if (mode.fog && scene) {
-      scene.fog = new THREE.Fog(mode.fog.color, mode.fog.near, mode.fog.far)
+      scene.fog = new THREE.Fog(mode.fog.color, mode.fog.near * fogDistanceScale, mode.fog.far * fogDistanceScale)
     }
     invalidateShadowMap()
     requestFrame()
@@ -2679,7 +4120,7 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
   }
 
   function beginSandboxRoadDrawing(objectType) {
-    if (!isBlankSandbox || !scene) return false
+    if (!sandboxFeaturesEnabled || !scene) return false
     if (!ROAD_OBJECT_TYPES.includes(objectType)) return false
     cancelSandboxRoadDrawing()
     sandboxRoadEditor?.detach()
@@ -3069,7 +4510,7 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
   }
 
   function beginSandboxFootprintSketch() {
-    if (!isBlankSandbox || !scene) return false
+    if (!sandboxFeaturesEnabled || !scene) return false
     clearSandboxFootprintRegion()
     sandboxRoadEditor?.detach()
     sandboxTransform?.detach()
@@ -3210,7 +4651,7 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
   // 占地编辑器：直接给一个矩形区域，拖角点改形状、拖中心整体移动，
   // 「添加断点」在最长边上插一个可拖动的点，做出缺口/凹凸（和道路端点编辑同一套手感）。
   function beginSandboxFootprintDrawing() {
-    if (!isBlankSandbox || !scene) return false
+    if (!sandboxFeaturesEnabled || !scene) return false
     clearSandboxFootprintRegion()
     sandboxRoadEditor?.detach()
     sandboxTransform?.detach()
@@ -3345,7 +4786,7 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
 
     initializationStage = 'create-scene'
     scene = new THREE.Scene()
-    scene.background = new THREE.Color('#b9d0c2')
+    scene.background = new THREE.Color(referenceEnvironment ? referenceEnvironment.sky : '#b9d0c2')
     // 暂不启用线性雾效：低角度视线会让远处地面在固定深度区间内
     // 出现横向雾化分界，视觉上像场景被水平裁切；先保持背景色统一以排除该因素。
     scene.fog = null
@@ -3459,8 +4900,13 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
       window.__motionStalls = () => JSON.stringify(extractMotionStalls(motionProbe.samples), null, 1)
     }
     renderer.outputColorSpace = THREE.SRGBColorSpace
-    // 保留像素美术标准色板，避免电影色调映射改变颜色。
-    renderer.toneMapping = THREE.NoToneMapping
+    // 参考校园采用校园 Demo 同款 ACESFilmic + exposure 1.08；旧校园/空白沙盒保留像素美术标准色板（NoToneMapping）。
+    if (referenceEnvironment) {
+      renderer.toneMapping = THREE.ACESFilmicToneMapping
+      renderer.toneMappingExposure = referenceEnvironment.exposure
+    } else {
+      renderer.toneMapping = THREE.NoToneMapping
+    }
     container.appendChild(renderer.domElement)
     renderer.domElement.addEventListener('webglcontextlost', event => {
       event.preventDefault()
@@ -3512,10 +4958,19 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
       else if (renderDebugEnabled) console.info('[CampusSceneAudit] 场景装配检查通过', sceneAudit.summary)
     }
     scene.add(campus)
+    // 底景要素只读选中信息来自 FeatureCollection；场景树只保留 featureId 等最小元数据。
+    campusFeatureInfoById = buildCampusFeatureInfoIndex(options.featureCollection)
+    treeInstanceIndex = buildTreeInstanceIndex(campus)
+    if (isMetricReference) referenceLod = createReferenceCampusLod(THREE, campus)
     generatedAssetsGroup = new THREE.Group()
     generatedAssetsGroup.name = 'GeneratedAssets'
     campus.add(generatedAssetsGroup)
-    cameraRig = new CameraRig(THREE, renderer.domElement, { isometricRpg: Boolean(options.isometricRpg ?? isRpgSample), viewMode: options.viewMode, freeOverview: isBlankSandbox })
+    cameraRig = new CameraRig(THREE, renderer.domElement, {
+      isometricRpg: Boolean(options.isometricRpg ?? isRpgSample),
+      viewMode: options.viewMode,
+      freeOverview: sandboxFeaturesEnabled,
+      metricScene: isMetricReference,
+    })
     initializationStage = 'camera-created'
     // 默认示意场景的人物出生点与可见 Sprite 保持一致，避免相机从地图中心凭空出现。
     playerSpriteObject = campus.getObjectByName('PixelExplorerSprite')
@@ -3525,8 +4980,8 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
         if (object.isMesh) object.castShadow = false
       })
     }
-    if (isBlankSandbox && playerSpriteObject) playerCharacterRuntime = new PlayerCharacterRuntime(THREE, playerSpriteObject)
-    const fallbackSpawn = mapPixelToWorld(...CAMPUS_PLAYER_SPAWN_PIXEL)
+    if (sandboxFeaturesEnabled && playerSpriteObject) playerCharacterRuntime = new PlayerCharacterRuntime(THREE, playerSpriteObject)
+    const fallbackSpawn = datasetWorldTransform.pixelToWorld(...CAMPUS_PLAYER_SPAWN_PIXEL)
     const spawn = campus.userData.playerSpawn || fallbackSpawn
     cameraRig.player.set(playerSpriteObject?.position.x ?? spawn.x, 1.7, playerSpriteObject?.position.z ?? spawn.z)
     if (isRpgSample && !options.deferInitialFocus && campus.userData.sampleBounds) {
@@ -3618,11 +5073,14 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
       }
     })
     // 树冠用于视觉遮挡，碰撞仅按树干半径计算，避免把整片树冠误判成墙。
+    const circularObstacleSources = []
     campus.traverse((object) => {
       const radius = Number(object.userData?.collisionRadius)
       if (!(radius > 0) || object.userData?.walkable === true) return
       const position = object.getWorldPosition(new THREE.Vector3())
-      circularObstacles.push({ x: position.x, z: position.z, radius })
+      const obstacle = { x: position.x, z: position.z, radius }
+      circularObstacles.push(obstacle)
+      circularObstacleSources.push({ object, obstacle })
     })
     collisionWorld = new CollisionWorld(campus.userData.walkableBounds, buildingObstacles, 0.62)
     if (isBlankSandbox) {
@@ -3634,20 +5092,39 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
       object.userData.collisionObstacleStart = collisionWorld.obstacles.length
       polygons.forEach(polygon => collisionWorld.addPolygonObstacle({ outer: polygon }))
       object.userData.collisionObstacleCount = collisionWorld.obstacles.length - object.userData.collisionObstacleStart
+      // 直接保存障碍引用：底景建筑被沙盒模型覆盖/恢复时不必依赖会随过滤变化的数组下标。
+      object.userData.collisionObstacleRefs = collisionWorld.obstacles.slice(
+        object.userData.collisionObstacleStart,
+        object.userData.collisionObstacleStart + object.userData.collisionObstacleCount,
+      )
     }
     // 树木、长椅和路灯使用圆形碰撞体，避免 AABB 方形外扩占用过多步行空间。
-    for (const obstacle of circularObstacles) collisionWorld.addCircleObstacle(obstacle)
+    // 同时记录障碍引用，参考树预转换为可编辑模型后由模型碰撞接管，原底景圆碰撞停用不重复。
+    for (const { object, obstacle } of circularObstacleSources) {
+      const before = collisionWorld.obstacles.length
+      if (!collisionWorld.addCircleObstacle(obstacle)) continue
+      const refs = collisionWorld.obstacles.slice(before)
+      if (refs.length) {
+        object.userData.collisionObstacleRefs = [...(object.userData.collisionObstacleRefs || []), ...refs]
+      }
+    }
     // 湖水不可通行；中央湖区保留 holes 中定义的岛屿步行区域。
     // 必须使用与首页/编辑器预览相同的 FeatureCollection 派生层，不能读取过期静态 CAMPUS_AREAS。
     const toWorldRing = ring => ring.map(([x, y]) => {
-      const point = mapPixelToWorld(x, y)
+      const point = datasetWorldTransform.pixelToWorld(x, y)
       return [point.x, point.z]
     })
     for (const area of (spatialLayers?.areas || []).filter(item => item.walkable !== true && item.polygon?.length >= 3)) {
-      collisionWorld.addPolygonObstacle({
+      const before = collisionWorld.obstacles.length
+      const added = collisionWorld.addPolygonObstacle({
         outer: toWorldRing(area.polygon),
         holes: (area.holes || []).map(toWorldRing),
       })
+      if (!added) continue
+      const refs = collisionWorld.obstacles.slice(before)
+      for (const target of collectFeatureTargets(area.id, { includeDisabled: true })) {
+        target.userData.collisionObstacleRefs = [...(target.userData.collisionObstacleRefs || []), ...refs]
+      }
     }
     // 道路默认可通行；若编辑者显式设置为不可通行，则按道路宽度生成面碰撞。
     const blockedRoads = (spatialLayers?.roads || []).filter(road => road.walkable === false)
@@ -3666,11 +5143,18 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     // 3D 建筑模型延迟到用户切换 3D/跟随视角时加载，2.5D 总览不承担 GLB 下载与解析成本。
     input = new InputController(THREE, renderer.domElement, cameraRig, campus.userData.walkableBounds, collisionWorld, {
       movementBackend: isBlankSandbox ? 'rapier' : 'collision-world',
+      ...(isMetricReference
+        ? {
+            walkSpeed: playerLocomotion.walkSpeed,
+            runSpeed: playerLocomotion.runSpeed,
+            navigationSpeed: playerLocomotion.walkSpeed,
+          }
+        : {}),
     })
     if (playerCharacterRuntime) input.setPlayerDimensions(playerCharacterRuntime.getInfo().dimensions)
     if (isBlankSandbox && physicsRuntime) input.setPhysicsRuntime(physicsRuntime)
-    input.setFreeCameraMovementEnabled(isBlankSandbox)
-    input.onMovementInput = () => { if (isBlankSandbox && cameraRig?.mode === 'overview') requestFrame() }
+    input.setFreeCameraMovementEnabled(sandboxFeaturesEnabled)
+    input.onMovementInput = () => { if (sandboxFeaturesEnabled && cameraRig?.mode === 'overview') requestFrame() }
     input.attach()
     sandboxTransform = new TransformControls(cameraRig.camera, renderer.domElement)
     sandboxTransform.setMode('translate')
@@ -3708,22 +5192,43 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     renderer.domElement.addEventListener('wheel', requestFrame, { passive: true })
     if (cameraRig.viewMode === '3d') void ensureCampusBuildingModelsLoaded()
 
-    hemisphereLight = new THREE.HemisphereLight(0xfff2d8, 0x71865e, 2.2)
+    hemisphereLight = new THREE.HemisphereLight(
+      referenceEnvironment ? referenceEnvironment.hemisphereSky : '#fff2d8',
+      referenceEnvironment ? referenceEnvironment.hemisphereGround : '#71865e',
+      referenceEnvironment ? referenceEnvironment.hemisphereIntensity : 2.2,
+    )
     scene.add(hemisphereLight)
-    directionalLight = new THREE.DirectionalLight(0xffe2b2, 2.7)
-    directionalLight.position.set(-55, 90, 45)
+    if (isMetricReference && campus.userData.contentBounds) {
+      // 米制参考校园约 1600×1010 m：总览阴影相机按内容外接圆整体覆盖并让平行光目标位于校园中心，
+      // 避免旧 ±100 阴影范围只覆盖地图中央一小块、远处建筑失去阴影。
+      const bounds = campus.userData.contentBounds
+      const radius = Math.hypot(bounds.width / 2, bounds.depth / 2)
+      overviewShadowRig = createDirectionalLightRig(bounds.centerX, bounds.centerZ, radius + 30)
+      directionalLightRig = overviewShadowRig
+    }
+    directionalLight = new THREE.DirectionalLight(
+      referenceEnvironment ? referenceEnvironment.sunColor : '#ffe2b2',
+      referenceEnvironment ? referenceEnvironment.sunIntensity : 2.7,
+    )
     directionalLight.castShadow = true
     directionalLight.shadow.mapSize.set(2048, 2048)
-    directionalLight.shadow.camera.left = -100
-    directionalLight.shadow.camera.right = 100
-    directionalLight.shadow.camera.top = 100
-    directionalLight.shadow.camera.bottom = -100
-    directionalLight.shadow.camera.near = 0.5
-    directionalLight.shadow.camera.far = 320
-    directionalLight.shadow.bias = -0.00015
-    directionalLight.shadow.normalBias = 0.025
     directionalLight.shadow.radius = 3
+    if (isMetricReference) {
+      directionalLightDirection = new THREE.Vector3(-55, 90, 45).normalize().toArray()
+      applyDirectionalLightRig(directionalLightRig, directionalLightDirection)
+    } else {
+      directionalLight.position.set(-55, 90, 45)
+      directionalLight.shadow.camera.left = -100
+      directionalLight.shadow.camera.right = 100
+      directionalLight.shadow.camera.top = 100
+      directionalLight.shadow.camera.bottom = -100
+      directionalLight.shadow.camera.near = 0.5
+      directionalLight.shadow.camera.far = 320
+      directionalLight.shadow.bias = -0.00015
+      directionalLight.shadow.normalBias = 0.025
+    }
     scene.add(directionalLight)
+    scene.add(directionalLight.target)
     skyRuntime = createSkyRuntime(THREE)
     skyRuntime.group.name = 'world-sky-layer'
     scene.add(skyRuntime.group)
@@ -3742,6 +5247,9 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     snowField = createSnowFieldRuntime(THREE)
     scene.add(snowField.object)
     if (cameraRig?.camera) snowField.followCamera(cameraRig.camera.position)
+    // 初始化默认 14:00 环境与默认晴天模式（强度 0.5）：首页无发布快照时也立即获得与沙盒一致的
+    // 太阳方向、光色与强度；沙盒页 updateEnvironment 按同一默认值再次应用，结果保持一致。
+    setWeatherMode(weatherModeName, weatherModeIntensity)
     syncRenderQuality()
 
     initializationStage = 'install-resize-observer'
@@ -3749,7 +5257,134 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     resizeObserver.observe(container)
     resize()
     window.addEventListener('keydown', onKeyDown)
+    if (isReferenceSandbox) {
+      initializationStage = 'reference-editable-features'
+      referenceSpatialLayersCache = spatialLayers
+      initializeReferenceEditableFeatures()
+    }
+    referenceLod?.update(cameraRig.camera.position)
+    campusDebugApi = {
+      getState() {
+        const camera = cameraRig?.camera
+        return {
+          initialized,
+          readyAtMs: engineReadyAtMs,
+          mode: cameraRig?.mode || null,
+          viewMode: cameraRig?.viewMode || null,
+          isMetricReference,
+          referenceEditableFeatures: referenceEditableFeaturesSummary
+            ? {
+                total: referenceEditableFeaturesSummary.total,
+                created: referenceEditableFeaturesSummary.created,
+                failed: referenceEditableFeaturesSummary.failed,
+                byType: { ...referenceEditableFeaturesSummary.byType },
+              }
+            : null,
+          referenceEditableBuildings: referenceEditableFeaturesSummary
+            ? {
+                total: referenceEditableFeaturesSummary.byType.building,
+                created: referenceEditableFeaturesSummary.byType.building,
+                failed: referenceEditableFeaturesSummary.errors.filter(item => isReferenceBuildingFeatureInfo(campusFeatureInfoById.get(item.featureId))).length,
+              }
+            : null,
+          sandboxModelCount: sandboxModels.size,
+          referenceAutoModelCount: getReferenceFeatureAutoModelIds().length,
+          renderedFrameCount,
+          lastRenderCostMs: Number((Number(lastRenderCostMs) || 0).toFixed(3)),
+          render: renderer ? { ...renderer.info.render } : null,
+          memory: renderer ? { ...renderer.info.memory } : null,
+          camera: camera ? {
+            type: camera.type,
+            position: camera.position.toArray(),
+            near: camera.near,
+            far: camera.far,
+            zoom: camera.zoom,
+          } : null,
+          player: cameraRig?.player ? {
+            x: Number(cameraRig.player.x.toFixed(2)),
+            y: Number(cameraRig.player.y.toFixed(2)),
+            z: Number(cameraRig.player.z.toFixed(2)),
+          } : null,
+          fog: scene?.fog ? { near: scene.fog.near, far: scene.fog.far } : null,
+          lod: referenceLod?.getStats?.() || null,
+          shadows: {
+            ...(shadowSystem?.getDiagnostics?.() || {}),
+            directional: directionalLight ? {
+              position: directionalLight.position.toArray(),
+              target: directionalLight.target?.position?.toArray?.() || null,
+              orthoHalfExtent: directionalLight.shadow.camera.right,
+              near: directionalLight.shadow.camera.near,
+              far: directionalLight.shadow.camera.far,
+            } : null,
+          },
+          contentBounds: campus?.userData?.contentBounds || null,
+        }
+      },
+      // 验证/诊断用：把世界坐标投影为页面 CSS 像素（与 Orca 浏览器点击坐标一致）。
+      projectWorldPoint(x, y, z) {
+        if (!cameraRig?.camera || !renderer?.domElement) return null
+        const rect = renderer.domElement.getBoundingClientRect()
+        const point = new THREE.Vector3(Number(x) || 0, Number(y) || 0, Number(z) || 0).project(cameraRig.camera)
+        return {
+          x: Number((rect.left + (point.x + 1) / 2 * rect.width).toFixed(1)),
+          y: Number((rect.top + (1 - point.y) / 2 * rect.height).toFixed(1)),
+          ndc: { x: Number(point.x.toFixed(4)), y: Number(point.y.toFixed(4)), z: Number(point.z.toFixed(4)) },
+          inside: point.z >= -1 && point.z <= 1 && Math.abs(point.x) <= 1 && Math.abs(point.y) <= 1,
+        }
+      },
+      // 验证/诊断用瞬移（不改变产品交互；用于快速把角色放到指定世界坐标截图/对比）。
+      teleportPlayer(x, z) {
+        if (!input || !Number.isFinite(Number(x)) || !Number.isFinite(Number(z))) return false
+        const moved = input.teleportPlayer({ x: Number(x), y: input.playerEyeHeight, z: Number(z) })
+        if (moved) {
+          if (cameraRig?.mode === 'firstPerson') cameraRig.updateFirstPersonDesired?.()
+          else if (cameraRig?.mode === 'thirdPerson') cameraRig.updateThirdPersonDesired?.()
+          requestFrame()
+        }
+        return moved
+      },
+      // 同步渲染基准（render + gl.finish）：用于在后台/被遮挡标签页 rAF 被节流的环境下测量真实帧耗时。
+      benchmark(frames = 30, options = {}) {
+        if (!initialized || !renderer || !scene || !cameraRig?.camera) return null
+        const count = Math.max(1, Math.min(120, Math.floor(Number(frames) || 30)))
+        const refreshShadows = options?.refreshShadows === true
+        const gl = renderer.getContext?.()
+        const finish = () => { try { gl?.finish?.() } catch { /* ignore */ } }
+        const renderOnce = () => {
+          if (refreshShadows) renderer.shadowMap.needsUpdate = true
+          renderer.render(scene, cameraRig.camera)
+        }
+        renderOnce()
+        finish()
+        const samples = []
+        for (let index = 0; index < count; index += 1) {
+          const startedAt = performance.now()
+          renderOnce()
+          finish()
+          samples.push(performance.now() - startedAt)
+        }
+        samples.sort((a, b) => a - b)
+        const total = samples.reduce((sum, value) => sum + value, 0)
+        const average = total / count
+        return {
+          frames: count,
+          refreshShadows,
+          avgMs: Number(average.toFixed(2)),
+          minMs: Number(samples[0].toFixed(2)),
+          p95Ms: Number(samples[Math.min(count - 1, Math.floor(count * 0.95))].toFixed(2)),
+          maxMs: Number(samples[count - 1].toFixed(2)),
+          fpsEquivalent: Number((1000 / average).toFixed(1)),
+          calls: renderer.info.render.calls,
+          triangles: renderer.info.render.triangles,
+          mode: cameraRig.mode,
+          viewMode: cameraRig.viewMode,
+          lod: referenceLod?.getStats?.() || null,
+        }
+      },
+    }
+    window.__campusDebug = campusDebugApi
     initialized = true
+    engineReadyAtMs = Number(performance.now().toFixed(1))
     initializationStage = 'ready'
     if (renderDebugEnabled) {
       console.info('[CampusRenderDiagnostics] 引擎初始化完成', {
@@ -3804,7 +5439,7 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
         const assetInventory = createCampusBuildingAssetInventory(
           spatialLayers?.buildings || [],
           result.manifest?.buildings || [],
-          mapPixelToWorld,
+          datasetWorldTransform.pixelToWorld,
         )
         callbacks.onAssetInventory?.(assetInventory)
         if (assetInventory.errors.length > 0) console.warn('[CampusAssetInventory] 建筑资产清单关联异常', assetInventory)
@@ -3827,7 +5462,7 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
         const geometryAudit = auditCampusBuildingModelGeometry(
           spatialLayers?.buildings || [],
           geometryRecords,
-          mapPixelToWorld,
+          datasetWorldTransform.pixelToWorld,
         )
         callbacks.onAssetGeometryAudit?.(geometryAudit)
         if (geometryAudit.errorCount > 0) console.warn('[CampusAssetGeometryAudit] 建筑模型与 footprint 几何偏差', geometryAudit)
@@ -4365,7 +6000,9 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
   }
 
   function onScenePointerDown(event) {
-    if (event.button !== 0 || (!chunkManagementActive && !placementState && cameraRig?.mode !== 'overview' && !indoorGroup && generatedAssets.size === 0)) { pointerStart = null; return }
+    // 校园底景（含参考校园沙盒）在总览/跟随/第一人称下都允许点选；空白沙盒保持原逻辑。
+    const campusSelectionEnabled = !isBlankSandbox
+    if (event.button !== 0 || (!chunkManagementActive && !placementState && cameraRig?.mode !== 'overview' && !indoorGroup && generatedAssets.size === 0 && !campusSelectionEnabled)) { pointerStart = null; return }
     pointerStart = { x: event.clientX, y: event.clientY, pointerId: event.pointerId }
   }
 
@@ -4377,6 +6014,8 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     if (!pointerStart || pointerStart.pointerId !== event.pointerId) return
     const moved = Math.hypot(event.clientX - pointerStart.x, event.clientY - pointerStart.y)
     pointerStart = null
+    const modelHitOnPointerDown = sandboxPointerModelHit
+    sandboxPointerModelHit = false
     if (placementState) {
       updatePlacementFromPointer(event)
       confirmGeneratedAssetPlacement()
@@ -4387,11 +6026,23 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
       return
     }
     if (moved > 5) return
-    if (cameraRig?.mode !== 'overview' && !indoorGroup && generatedAssets.size === 0) return
+    if (isBlankSandbox && cameraRig?.mode !== 'overview' && !indoorGroup && generatedAssets.size === 0) return
     const rect = renderer.domElement.getBoundingClientRect()
     if (!rect.width || !rect.height) return
-    pointerNdc.set(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1)
+    let pointerClientX = event.clientX
+    let pointerClientY = event.clientY
+    if (cameraRig?.mode === 'firstPerson'
+      && typeof document !== 'undefined'
+      && renderer?.domElement
+      && document.pointerLockElement === renderer.domElement) {
+      // 指针锁定时鼠标坐标不再代表准星位置，按屏幕中心（准星）拾取。
+      pointerClientX = rect.left + rect.width / 2
+      pointerClientY = rect.top + rect.height / 2
+    }
+    pointerNdc.set(((pointerClientX - rect.left) / rect.width) * 2 - 1, -((pointerClientY - rect.top) / rect.height) * 2 + 1)
     raycaster.setFromCamera(pointerNdc, cameraRig.camera)
+    // 模型优先：按下时命中了沙盒模型，抬起时保持模型/部件选中，不被模型背后的底景要素覆盖。
+    if (modelHitOnPointerDown) return
     if (indoorGroup) {
       const indoorHits = raycaster.intersectObjects(indoorGroup.children, true)
       const indoorTarget = indoorHits.find(hit => hit.object.userData?.interactionData)?.object
@@ -4420,47 +6071,276 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
       if (assetTarget?.userData?.generatedAssetId) { selectGeneratedAsset(assetTarget); return }
     }
     const hits = raycaster.intersectObjects(campus.children.filter(child => child !== generatedAssetsGroup), true)
-    let target = hits[0]?.object || null
-    while (target && target !== campus
-      && !target.userData?.featureId
-      && !target.userData?.buildingId
-      && target.userData?.objectType !== 'landmark-label') target = target.parent
-    if (!target || target === campus) return clearSelection()
-    if (target.userData?.featureId) selectObject(target.userData.featureId)
-    else selectCampusObject(target)
+    const resolved = resolveCampusSelectionHit(hits)
+    if (!resolved) return clearSelection()
+    if (resolved.featureId) return selectObject(resolved.featureId)
+    if (resolved.target.userData?.featureId) selectObject(resolved.target.userData.featureId)
+    else selectCampusObject(resolved.target)
+  }
+
+  // 从命中列表里找到第一个真正可归属到要素（或校园对象）的命中：
+  // - LOD 隐藏的细节子 Mesh 可能仍被 raycast 命中，这里不按 object.visible 过滤，而是向上回溯到可见的 featureId 节点；
+  // - InstancedMesh（参考校园树木）用命中实例的 instanceId 映射回 featureId；
+  // - 阴影/接触阴影等 selectionIgnore 对象不参与拾取，避免挡住地面/道路。
+  function resolveCampusSelectionHit(hits) {
+    for (const hit of hits || []) {
+      const object = hit?.object
+      if (!object || object.userData?.selectionIgnore === true) continue
+      if (hit.instanceId !== undefined && hit.instanceId !== null) {
+        const ids = object.userData?.instanceFeatureIds
+        if (Array.isArray(ids)) {
+          const featureId = ids[Number(hit.instanceId)]
+          if (featureId !== undefined && featureId !== null && featureId !== '') {
+            return { featureId: String(featureId), hit }
+          }
+        }
+        continue
+      }
+      let target = object
+      while (target && target !== campus
+        && !target.userData?.featureId
+        && !target.userData?.buildingId
+        && target.userData?.objectType !== 'landmark-label') target = target.parent
+      if (!target || target === campus) continue
+      if (target.visible === false) continue
+      // 已被沙盒模型覆盖的底景建筑不再参与拾取；点击落在模型上时由沙盒模型优先选中。
+      if (hasDisabledReferenceFeatureAncestor(object) || hasDisabledReferenceFeatureAncestor(target)) continue
+      return { target, hit }
+    }
+    return null
+  }
+
+  function buildTreeInstanceIndex(root) {
+    const index = new Map()
+    root?.traverse?.(object => {
+      if (!object.isInstancedMesh || object.userData?.selectionIgnore === true) return
+      const ids = object.userData?.instanceFeatureIds
+      if (!Array.isArray(ids)) return
+      ids.forEach((featureId, instanceId) => {
+        if (featureId === undefined || featureId === null || featureId === '') return
+        index.set(String(featureId), { mesh: object, instanceId })
+      })
+    })
+    return index
+  }
+
+  function buildReferenceFeatureTargetsCache() {
+    const map = new Map()
+    if (!campus) return map
+    campus.traverse(object => {
+      if (object === generatedAssetsGroup) return
+      const raw = object.userData?.featureId
+      if (raw === undefined || raw === null || raw === '') return
+      const key = String(raw)
+      const list = map.get(key)
+      if (list) list.push(object)
+      else map.set(key, [object])
+    })
+    return map
+  }
+
+  function collectFeatureTargets(featureId, { includeDisabled = false } = {}) {
+    const id = String(featureId ?? '')
+    if (!campus || !id) return []
+    if (referenceFeatureTargetsCache) {
+      const cached = referenceFeatureTargetsCache.get(id)
+      if (!cached?.length) return []
+      if (includeDisabled) return cached.slice()
+      return cached.filter(object => !hasDisabledReferenceFeatureAncestor(object))
+    }
+    const targets = []
+    campus.traverse(object => {
+      if (object === generatedAssetsGroup) return
+      if (!includeDisabled && hasDisabledReferenceFeatureAncestor(object)) return
+      if (String(object.userData?.featureId ?? '') === id) targets.push(object)
+    })
+    return targets
+  }
+
+  const FEATURE_SELECTION_EMISSIVE = '#f0b84d'
+  const FEATURE_SELECTION_EMISSIVE_INTENSITY = 0.65
+
+  // 底景材质（墙/屋顶/窗/道路/水体等）在场景内共享，直接改 emissive 会把同类要素全部点亮。
+  // 选中的要素改为临时换上克隆材质，取消选中时恢复原材质并释放克隆。
+  function applyHighlightMaterial(source) {
+    if (!source?.clone) return null
+    const clone = source.clone()
+    if (clone.emissive?.set) {
+      clone.emissive.set(FEATURE_SELECTION_EMISSIVE)
+      clone.emissiveIntensity = FEATURE_SELECTION_EMISSIVE_INTENSITY
+    } else if (clone.color?.lerp) {
+      clone.color.lerp(new THREE.Color(FEATURE_SELECTION_EMISSIVE), 0.55)
+    }
+    clone.needsUpdate = true
+    return clone
+  }
+
+  function createTreeHighlightOverlay(entry) {
+    if (!scene || !entry?.mesh?.geometry || !entry.mesh.material) return null
+    const { mesh, instanceId } = entry
+    mesh.updateWorldMatrix(true, false)
+    const instanceMatrix = new THREE.Matrix4()
+    mesh.getMatrixAt(instanceId, instanceMatrix)
+    const worldMatrix = new THREE.Matrix4().multiplyMatrices(mesh.matrixWorld, instanceMatrix)
+    const material = applyHighlightMaterial(mesh.material)
+    if (!material) return null
+    material.polygonOffset = true
+    material.polygonOffsetFactor = -1
+    material.polygonOffsetUnits = -1
+    material.needsUpdate = true
+    const overlay = new THREE.Mesh(mesh.geometry, material)
+    overlay.name = 'feature-selection-highlight-tree'
+    overlay.matrixAutoUpdate = false
+    overlay.matrix.copy(worldMatrix)
+    overlay.matrixWorld.copy(worldMatrix)
+    overlay.frustumCulled = false
+    overlay.raycast = () => {}
+    overlay.renderOrder = 6
+    scene.add(overlay)
+    const position = new THREE.Vector3()
+    const quaternion = new THREE.Quaternion()
+    const scale = new THREE.Vector3()
+    worldMatrix.decompose(position, quaternion, scale)
+    // 总览约 1 像素 ≈ 2 m，树冠本身只有几个像素；选中环按米制放大到总览也能看清。
+    const radius = Math.max(12, Math.max(Math.abs(scale.x), Math.abs(scale.z)) * 2.5)
+    const ringGeometry = new THREE.RingGeometry(radius * 0.78, radius, 40)
+    const ringMaterial = new THREE.MeshBasicMaterial({
+      color: FEATURE_SELECTION_EMISSIVE,
+      transparent: true,
+      opacity: 0.95,
+      depthTest: false,
+      side: THREE.DoubleSide,
+      toneMapped: false,
+    })
+    const ring = new THREE.Mesh(ringGeometry, ringMaterial)
+    ring.name = 'feature-selection-highlight-tree-ring'
+    ring.rotation.x = -Math.PI / 2
+    ring.position.set(position.x, 0.28, position.z)
+    ring.renderOrder = 1001
+    ring.raycast = () => {}
+    scene.add(ring)
+    return {
+      objects: [overlay, ring],
+      materials: [material, ringMaterial],
+      geometries: [ringGeometry],
+    }
+  }
+
+  function createFeatureHighlightState(targets, featureId) {
+    const state = { entries: [], clonedMaterials: new Set(), overlays: [] }
+    const cloneCache = new Map()
+    const seen = new Set()
+    const visit = object => {
+      if (!object || seen.has(object)) return
+      seen.add(object)
+      if (object.isInstancedMesh) return
+      const material = object.material
+      if (!material) return
+      const swap = source => {
+        if (!source) return source
+        let clone = cloneCache.get(source)
+        if (!clone) {
+          clone = applyHighlightMaterial(source)
+          if (!clone) return source
+          cloneCache.set(source, clone)
+          state.clonedMaterials.add(clone)
+        }
+        return clone
+      }
+      if (Array.isArray(material)) {
+        const next = material.map(swap)
+        if (next.some((item, index) => item !== material[index])) {
+          state.entries.push({ object, original: material })
+          object.material = next
+        }
+      } else {
+        const next = swap(material)
+        if (next && next !== material) {
+          state.entries.push({ object, original: material })
+          object.material = next
+        }
+      }
+    }
+    targets.forEach(root => (root?.traverse ? root.traverse(visit) : visit(root)))
+    if (featureId !== null && featureId !== undefined) {
+      const treeEntry = treeInstanceIndex.get(String(featureId))
+      if (treeEntry) {
+        const overlay = createTreeHighlightOverlay(treeEntry)
+        if (overlay) state.overlays.push(overlay)
+      }
+    }
+    return state
+  }
+
+  function restoreSelectionHighlight() {
+    const state = selectedFeatureHighlight
+    if (state) {
+      for (const entry of state.entries) {
+        if (entry?.object) entry.object.material = entry.original
+      }
+      for (const material of state.clonedMaterials) material?.dispose?.()
+      for (const overlay of state.overlays) {
+        for (const object of overlay.objects || []) object?.parent?.remove?.(object)
+        for (const material of overlay.materials || []) material?.dispose?.()
+        for (const geometry of overlay.geometries || []) geometry?.dispose?.()
+      }
+    }
+    selectedFeatureHighlight = null
+    selectedFeatureObject = null
+    selectedFeatureId = null
+    selectedFeatureInfo = null
+  }
+
+  function clearFeatureSelection() {
+    if (!selectedFeatureObject && !selectedFeatureHighlight && selectedFeatureId === null) return false
+    restoreSelectionHighlight()
+    callbacks.onObjectSelected?.(null)
+    requestFrame()
+    return true
+  }
+
+  function buildFeatureSelectionPayload(featureId, target, info) {
+    const data = target?.userData || {}
+    const meta = info || {}
+    const id = featureId === null || featureId === undefined ? null : String(featureId)
+    return {
+      featureId: id,
+      sceneObjectId: data.sceneObjectId || null,
+      buildingId: data.buildingId || null,
+      objectType: meta.objectType || data.objectType || (data.buildingId ? 'building' : (id ? null : 'campus-object')),
+      name: meta.name || data.displayName || target?.name || (id || '校园对象'),
+      featureType: meta.featureType || null,
+      kind: meta.kind || null,
+      category: meta.category || data.featureCategory || null,
+      typeLabel: meta.typeLabel || null,
+      confidence: meta.confidence || data.confidence || null,
+      sourceConfidence: meta.sourceConfidence ?? null,
+      description: meta.description || null,
+      metrics: meta.metrics || null,
+      referenceData: meta.referenceData === true,
+      surveyed: meta.surveyed === null || meta.surveyed === undefined ? undefined : meta.surveyed,
+      pendingConfirmation: meta.pendingConfirmation === true,
+      readonly: true,
+      editable: false,
+    }
   }
 
   function selectCampusObject(target) {
     if (!target || target === campus) return clearSelection()
-    if (selectedFeatureObject === target) return
+    if (selectedFeatureObject === target && selectedFeatureId === null) return
+    if (sandboxSelectedModel) selectSandboxModel(null)
     restoreSelectionHighlight()
     selectedIndoorObject = null
     selectedFeatureObject = target
-    target.traverse((object) => {
-      if (!object.isMesh || !object.material) return
-      const materials = Array.isArray(object.material) ? object.material : [object.material]
-      object.userData.selectionOriginalMaterials = materials.map((material) => ({
-        color: material.emissive?.getHex?.() ?? 0,
-        intensity: material.emissiveIntensity ?? 1,
-      }))
-      materials.forEach((material) => {
-        if (material.emissive) {
-          material.emissive.set('#f0b84d')
-          material.emissiveIntensity = 0.65
-        }
-      })
-    })
-    callbacks.onObjectSelected?.({
-      featureId: null,
-      buildingId: target.userData.buildingId || null,
-      sceneObjectId: null,
-      objectType: target.userData.objectType || (target.userData.buildingId ? 'building' : 'campus-object'),
-      name: target.userData.displayName || target.name || '校园对象',
-    })
+    selectedFeatureId = null
+    selectedFeatureInfo = null
+    selectedFeatureHighlight = createFeatureHighlightState([target], null)
+    callbacks.onObjectSelected?.(buildFeatureSelectionPayload(null, target, null))
+    requestFrame()
   }
 
   function selectIndoorObject(target) {
-    if (selectedFeatureObject) restoreSelectionHighlight()
+    if (selectedFeatureObject || selectedFeatureHighlight || selectedFeatureId !== null) restoreSelectionHighlight()
     selectedIndoorObject = target
     callbacks.onObjectSelected?.({
       featureId: null,
@@ -4471,42 +6351,35 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     })
   }
 
-  function restoreSelectionHighlight() {
-    if (!selectedFeatureObject) return
-    selectedFeatureObject.traverse((object) => {
-      const originals = object.userData?.selectionOriginalMaterials
-      if (!originals || !object.material) return
-      const materials = Array.isArray(object.material) ? object.material : [object.material]
-      materials.forEach((material, index) => {
-        const original = originals[index]
-        if (original && material.emissive) { material.emissive.setHex(original.color); material.emissiveIntensity = original.intensity }
-      })
-      delete object.userData.selectionOriginalMaterials
-    })
-    selectedFeatureObject = null
-  }
-
   function selectObject(featureId) {
     requestFrame()
-    const target = campus?.children?.find((item) => String(item.userData?.featureId) === String(featureId))
-    if (!target) return clearSelection()
-    if (selectedFeatureObject === target) return
+    const id = featureId === null || featureId === undefined ? '' : String(featureId)
+    if (!campus || !id) return clearSelection()
+    // 已转换/AI 重做的底景建筑：点选该要素时改为选中对应的可编辑模型。
+    const override = referenceFeatureOverrides.get(id)
+    if (override && sandboxModels.has(override.modelId)) return selectSandboxModel(override.modelId)
+    const targets = collectFeatureTargets(id)
+    if (!targets.length) return clearSelection()
+    if (selectedFeatureId === id && selectedFeatureObject) return
+    const info = campusFeatureInfoById.get(id) || null
+    // 建筑包含独立的基座 Mesh 与建筑 Group；优先把带 buildingId/objectType 的节点作为主对象。
+    const primary = targets.find(item => item.userData?.buildingId || item.userData?.objectType === 'building' || item.userData?.objectType) || targets[0]
+    if (sandboxSelectedModel) selectSandboxModel(null)
     restoreSelectionHighlight()
     selectedIndoorObject = null
-    selectedFeatureObject = target
-    target.traverse((object) => {
-      if (!object.isMesh || !object.material) return
-      const materials = Array.isArray(object.material) ? object.material : [object.material]
-      object.userData.selectionOriginalMaterials = materials.map((material) => ({ color: material.emissive?.getHex?.() ?? 0, intensity: material.emissiveIntensity ?? 1 }))
-      materials.forEach((material) => { if (material.emissive) { material.emissive.set('#f0b84d'); material.emissiveIntensity = 0.65 } })
-    })
-    callbacks.onObjectSelected?.({ featureId: String(target.userData.featureId), sceneObjectId: target.userData.sceneObjectId || null, objectType: target.userData.objectType || null, name: target.name })
+    selectedFeatureObject = primary
+    selectedFeatureId = id
+    selectedFeatureInfo = info
+    selectedFeatureHighlight = createFeatureHighlightState(targets, id)
+    callbacks.onObjectSelected?.(buildFeatureSelectionPayload(id, primary, info))
+    requestFrame()
+    return true
   }
 
   function clearSelection() {
     requestFrame()
-    if (!selectedFeatureObject && !selectedIndoorObject) return
-    if (selectedFeatureObject) restoreSelectionHighlight()
+    if (!selectedFeatureObject && !selectedIndoorObject && !selectedFeatureHighlight && selectedFeatureId === null) return
+    if (selectedFeatureObject || selectedFeatureHighlight || selectedFeatureId !== null) restoreSelectionHighlight()
     selectedIndoorObject = null
     callbacks.onObjectSelected?.(null)
   }
@@ -4811,10 +6684,27 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
           const { object, worldPosition } = entry
           const entrance = object.userData?.indoorEntrance
           if (!entrance || !object.userData?.buildingId) continue
+          if (hasDisabledReferenceFeatureAncestor(object)) continue
           const point = object.localToWorld(worldPosition.set(entrance.x, 0, entrance.z))
           const distance = Math.hypot(player.x - point.x, player.z - point.z)
           if (distance <= (entrance.radius || 2.25) && (!nearest || distance < nearest.distance)) {
             nearest = { id: String(object.userData.buildingId), name: object.userData.displayName || object.name, distance }
+          }
+        }
+        // 参考校园建筑已预转换为可编辑沙盒模型：入口提示改由模型承载（原底景节点保持隐藏），
+        // 按 E 仍由 enterIndoorBuilding(featureId/buildingId) 进入对应室内原型。
+        for (const model of sandboxModels.values()) {
+          const entrance = model.userData?.indoorEntrance
+          const featureId = model.userData?.referenceFeatureId
+          if (!entrance || !featureId || model.visible === false) continue
+          const point = model.localToWorld(referenceEntranceWorldScratch.set(entrance.x, 0, entrance.z))
+          const distance = Math.hypot(player.x - point.x, player.z - point.z)
+          if (distance <= (entrance.radius || 2.25) && (!nearest || distance < nearest.distance)) {
+            nearest = {
+              id: String(featureId),
+              name: model.userData.referenceFeatureName || model.name || String(featureId),
+              distance,
+            }
           }
         }
         const nextId = nearest?.id || null
@@ -4932,9 +6822,10 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
       const movementIntent = input?.hasMovementInput?.() === true
       const moving = movementIntent || movementSpeed > 0.08
       const running = input?.keys?.has('shift') === true
-      // These reference speeds match InputController's authoritative 9 / 18 world-units-per-second motor commands.
+      // 参考速度与 InputController 的权威步速一致：旧校园 9 / 18 世界单位每秒；米制参考场景 3 / 6 m/s。
+      const referenceSpeed = running ? playerLocomotion.runSpeed : playerLocomotion.walkSpeed
       const gaitRate = movementSpeed > 0.08
-        ? Math.max(0.65, Math.min(1.45, movementSpeed / (running ? 18 : 9)))
+        ? Math.max(0.65, Math.min(1.45, movementSpeed / referenceSpeed))
         : 0.42
       const animationDx = dx
       const animationDz = dz
@@ -4955,6 +6846,8 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     }
     playerCharacterRuntime?.update(delta)
     const cameraChanged = cameraRig?.update(delta) || false
+    // 参考校园建筑按相机距离 LOD：总览隐藏窗/装饰只留体量，近景恢复完整细节。
+    const referenceLodChanged = referenceLod ? referenceLod.update(cameraRig.camera.position) : false
     if (rainField) {
       rainField.update(delta, environmentConfig.wind)
       if (cameraRig?.camera) rainField.followCamera(cameraRig.camera.position)
@@ -4983,6 +6876,8 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     const animationSnapshot = getCurrentEnvironmentSnapshot()
     modelAnimationRuntime.update(simulationTimeSeconds, delta, animationSnapshot)
     if (modelAnimationRuntime.hasActiveAnimations()) invalidateDynamicShadowMap()
+    // 米制参考场景：跟随/第一人称阴影相机随玩家移动（按 texel 对齐），总览保持整校覆盖。
+    if (updateShadowRigForView()) invalidateDynamicShadowMap()
     // 远景地面跟随相机的 X/Z 坐标，避免相机平移或低角度观察时看到有限平面的边缘。
     if (activeHorizonGround && cameraRig?.camera) {
       activeHorizonGround.position.x = cameraRig.camera.position.x
@@ -4998,13 +6893,14 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
       collectGpuTimerResults()
       beginGpuTimeQuery()
     }
-    const motionProbeRenderStart = motionProbe ? performance.now() : 0
+    const renderCallStartedAt = performance.now()
     renderer.render(scene, cameraRig.camera)
-    if (motionProbe) motionProbeRenderCostMs = performance.now() - motionProbeRenderStart
+    lastRenderCostMs = performance.now() - renderCallStartedAt
+    renderedFrameCount += 1
+    if (motionProbe) motionProbeRenderCostMs = lastRenderCostMs
     if (renderDebugEnabled) {
       endGpuTimeQuery()
       const frameFinishedAt = performance.now()
-      lastRenderCostMs = frameFinishedAt - renderStartedAt
       frameSequence += 1
       const frameSample = {
         frame: frameSequence,
@@ -5023,9 +6919,9 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
       if (renderDebugFrame === 1 || renderDebugFrame % 120 === 0) logRenderDiagnostics(renderDebugFrame === 1 ? 'first-render' : 'render')
     }
     // 角色模式持续更新输入/动画；静止总览只在 OrbitControls 阻尼或交互引发变化时继续绘制。
-    const freePlayerIsMoving = isBlankSandbox && input?.freeCameraMovementEnabled && input?.movementEnabled
+    const freePlayerIsMoving = sandboxFeaturesEnabled && input?.freeCameraMovementEnabled && input?.movementEnabled
       && (input.keys.size > 0 || Boolean(input.navigationPath) || !input.grounded)
-    const gateContinues = cameraRig?.mode !== 'overview' || cameraChanged || rainField?.visible
+    const gateContinues = cameraRig?.mode !== 'overview' || cameraChanged || referenceLodChanged || rainField?.visible
       || environmentConfig.wind > 0 || freePlayerIsMoving || modelAnimationRuntime.hasActiveAnimations()
     if (gateContinues) requestFrame()
     if (motionProbe) {
@@ -5046,6 +6942,7 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     const current = campus.children.find((entry) => entry.userData?.sceneObjectId === sceneObject.id)
     if (!current) return false
     const wasSelected = selectedFeatureObject === current
+      || (selectedFeatureId !== null && String(selectedFeatureId) === String(item.feature.id))
     if (wasSelected) restoreSelectionHighlight()
     const replacement = buildFeatureObject(item.feature, sceneObject, {
       mapCoordinateToWorld: loadedSceneData.mapCoordinateToWorld,
@@ -5117,11 +7014,15 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
       background: scene.background?.clone?.() ?? scene.background,
       fog: scene.fog?.clone?.() ?? scene.fog,
       loadedModelVisibility: loadedBuildingModels.map(model => ({ model, visible: model.visible })),
+      sandboxModelVisibility: Array.from(sandboxModels.values()).map(model => ({ model, visible: model.visible })),
+      treeBatchVisible: referenceTreeBatch.group ? referenceTreeBatch.group.visible : true,
     }
-    // 室内是独立空间：校园地面、树木及独立加载的建筑模型全部隐藏，不能从室内看到室外。
+    // 室内是独立空间：校园地面、树木/可编辑树实例、独立加载的建筑模型与室外沙盒模型全部隐藏，不能从室内看到室外。
     campus.visible = false
     rainField?.setVisible(false)
     loadedBuildingModels.forEach(model => { model.visible = false })
+    if (referenceTreeBatch.group) referenceTreeBatch.group.visible = false
+    sandboxModels.forEach(model => { model.visible = false })
     scene.background = new THREE.Color('#d9d4c5')
     scene.fog = new THREE.Fog('#d9d4c5', 38, 95)
     // 进入时直接落在一楼走廊内，以第一人称观察教室和家具，不再从建筑外部看剖面。
@@ -5549,6 +7450,10 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     campus.visible = outdoorState.visible
     rainField?.setVisible(environmentConfig.weather === 'rain')
     for (const item of outdoorState.loadedModelVisibility || []) item.model.visible = item.visible
+    for (const item of outdoorState.sandboxModelVisibility || []) {
+      if (item.model?.parent) item.model.visible = item.visible
+    }
+    if (referenceTreeBatch.group) referenceTreeBatch.group.visible = outdoorState.treeBatchVisible !== false
     scene.background = outdoorState.background
     scene.fog = outdoorState.fog
     nearOutdoorEntrance = false
@@ -5572,7 +7477,7 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
   }
 
   async function loadPlayerCharacter(url, metadata = {}) {
-    if (!isBlankSandbox || !playerCharacterRuntime) throw new Error('当前场景不支持替换角色模型')
+    if (!sandboxFeaturesEnabled || !playerCharacterRuntime) throw new Error('当前场景不支持替换角色模型')
     const sourceUrl = String(url || '').trim()
     if (!sourceUrl) throw new TypeError('角色模型地址不能为空')
     const gltf = await new GLTFLoader().loadAsync(sourceUrl)
@@ -5593,7 +7498,7 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
   }
 
   function setPlayerCharacterModel(model, animations = [], metadata = {}) {
-    if (!isBlankSandbox || !playerCharacterRuntime) throw new Error('当前场景不支持替换角色模型')
+    if (!sandboxFeaturesEnabled || !playerCharacterRuntime) throw new Error('当前场景不支持替换角色模型')
     const result = playerCharacterRuntime.setModel(model, animations, metadata)
     // 外部模型接管后清空预设标记；预设装配函数会在调用后重新写回。
     playerCharacterPresetId = null
@@ -5607,7 +7512,7 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
 
   // 内置人物预设：与默认角色同一套人形结构与走跳动作，只换外观配色与性别体型。
   function setPlayerCharacterPreset(presetId, options = {}) {
-    if (!isBlankSandbox || !playerCharacterRuntime) return null
+    if (!sandboxFeaturesEnabled || !playerCharacterRuntime) return null
     const preset = getPlayerPreset(presetId)
     if (!preset) return null
     const gender = options.gender === 'female' || options.gender === 'male'
@@ -5615,7 +7520,9 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
       : (preset.gender || 'male')
     const model = createPlayerPresetModel(THREE, presetId, { gender })
     if (!model) return null
-    const height = Math.max(1.4, Math.min(2.6, Number(preset.height) || 1.8))
+    const requestedHeight = Number(preset.height) || 1.8
+    // 参考校园底景：预设保持与首页参考场景角色一致的约 2.1 m 身高，不因预设 1.8 m 配置缩小。
+    const height = Math.max(1.4, Math.min(2.6, isReferenceSandbox ? Math.max(requestedHeight, 2.1) : requestedHeight))
     const result = setPlayerCharacterModel(model, [], {
       assetId: 'preset:' + presetId,
       targetHeight: height,
@@ -5636,7 +7543,7 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
 
   // 人物微调：统一按目标身高重新装配（预设重建 / 外部角色按原始快照重挂）。
   function setPlayerCharacterHeight(height) {
-    if (!isBlankSandbox || !playerCharacterRuntime) return null
+    if (!sandboxFeaturesEnabled || !playerCharacterRuntime) return null
     const target = Math.max(1.4, Math.min(2.6, Number(height)))
     if (!Number.isFinite(target)) return null
     if (playerCharacterPresetId) {
@@ -5689,13 +7596,13 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
 
   // 角色存档：导出当前外部角色（默认角色返回 null），供沙盒快照持久化。
   function serializePlayerCharacter() {
-    if (!isBlankSandbox) return null
+    if (!sandboxFeaturesEnabled) return null
     return playerCharacterRuntime?.serialize?.() || null
   }
 
   // 从存档恢复外部角色：用 ObjectLoader 还原原始模型后按标准流程重挂。
   function restorePlayerCharacterFromSnapshot(payload) {
-    if (!isBlankSandbox || !playerCharacterRuntime) return null
+    if (!sandboxFeaturesEnabled || !playerCharacterRuntime) return null
     if (!payload?.object) return null
     const model = new THREE.ObjectLoader().parse(payload.object)
     return setPlayerCharacterModel(model, [], {
@@ -5714,10 +7621,11 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     // 沙盒自由视角与首页近景跟随视角并存；thirdPerson 不再被强制归一化为 overview。
     const nextMode = mode
     cameraRig?.setMode(nextMode)
-    if (isBlankSandbox && nextMode === 'overview') focusSandboxOverview()
+    if (sandboxFeaturesEnabled && nextMode === 'overview') focusSandboxOverview()
     if (sandboxTransform && cameraRig?.camera) sandboxTransform.camera = cameraRig.camera
     input?.setMode(nextMode)
-    input?.setMovementEnabled(chunkManagementActive ? false : (isBlankSandbox || nextMode !== 'overview'))
+    input?.setMovementEnabled(chunkManagementActive ? false : (sandboxFeaturesEnabled || nextMode !== 'overview'))
+    updateShadowRigForView()
     syncRenderQuality()
     requestFrame()
     if (nextMode !== 'overview' && !editorPreviewActive) void ensureCampusBuildingModelsLoaded()
@@ -5725,14 +7633,16 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
   }
 
   function setViewMode(mode) {
-    if (isBlankSandbox && !['free', '2.5d', '3d'].includes(mode)) return false
-    if (!isBlankSandbox && !['2.5d', '3d'].includes(mode)) return false
+    // 空白沙盒与参考校园沙盒支持 free / 2.5d / 3d；首页校园只支持 2.5d / 3d 投影切换。
+    if (sandboxFeaturesEnabled && !['free', '2.5d', '3d'].includes(mode)) return false
+    if (!sandboxFeaturesEnabled && !['2.5d', '3d'].includes(mode)) return false
     cameraRig?.setViewMode(mode)
-    if (isBlankSandbox) {
-      // 自由视角保持独立观察；2.5D/3D 复用首页第三人称近景跟随镜头。
+    if (sandboxFeaturesEnabled) {
+      // 自由视角保持独立总览观察（参考校园下为整校米制总览）；2.5D/3D 复用首页第三人称近景跟随镜头。
       setMode(mode === 'free' ? 'overview' : 'thirdPerson')
     }
     if (sandboxTransform && cameraRig?.camera) sandboxTransform.camera = cameraRig.camera
+    updateShadowRigForView()
     syncRenderQuality()
     requestFrame()
     if (mode === '3d' && !editorPreviewActive) void ensureCampusBuildingModelsLoaded()
@@ -5741,7 +7651,9 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
   }
 
   function resetView() {
-    const spawn = isRpgSample ? campus?.userData.playerSpawn : mapPixelToWorld(...CAMPUS_PLAYER_SPAWN_PIXEL)
+    const spawn = isRpgSample
+      ? campus?.userData.playerSpawn
+      : (campus?.userData.playerSpawn || datasetWorldTransform.pixelToWorld(...CAMPUS_PLAYER_SPAWN_PIXEL))
     input?.resetPosition(spawn || { x: 0, z: 14 })
 
     if (cameraRig?.mode === 'overview') {
@@ -5794,6 +7706,20 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     for (const id of sandboxModels.keys()) removeSandboxModelSpatialRegistration(id)
     modelAnimationRuntime.dispose()
     sandboxModels.clear()
+    referenceFeatureOverrides.clear()
+    referenceFeatureObstructionIds.clear()
+    referenceBulkSeeding = false
+    referenceEditableFeaturesInitialized = false
+    referenceEditableFeaturesSummary = null
+    referenceFeatureCollectionById.clear()
+    referenceObjectIndexById.clear()
+    referenceSpatialLayersCache = null
+    referenceFeatureTargetsCache = null
+    disposeReferenceTreeBatch()
+    if (referenceTreeProxyGroup) {
+      referenceTreeProxyGroup.clear()
+      referenceTreeProxyGroup = null
+    }
     sandboxSelectedModel = null
     clearSelection()
     clearNavigationVisuals()
@@ -5812,6 +7738,12 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     cameraRig?.dispose()
     shadowSystem?.dispose()
     shadowSystem = null
+    if (campusDebugApi && window.__campusDebug === campusDebugApi) delete window.__campusDebug
+    campusDebugApi = null
+    campusFeatureInfoById = new Map()
+    treeInstanceIndex = new Map()
+    sandboxPointerModelHit = false
+    referenceLod = null
     skyRuntime?.dispose()
     skyRuntime = null
     rainField?.dispose()
@@ -5830,5 +7762,5 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     initialized = false
   }
 
-  return { init, getPhysicsDiagnostics, getMotionProbeReport: () => motionProbe?.analyze() ?? null, getPlayerWaterState, captureSandboxThumbnail, setMode, setViewMode, setVirtualKey, loadPlayerCharacter, setPlayerCharacterModel, setPlayerCharacterPreset, setPlayerCharacterGender, setPlayerCharacterHeight, getPlayerCharacterPresetState, setPlayerCharacterAnimation, restorePlayerCharacterFallback, serializePlayerCharacter, restorePlayerCharacterFromSnapshot, getPlayerCharacterInfo, refreshSandboxModelSpatial, setSandboxModelTransform, setEnvironment, setSandboxModelEnvironmentOverride, clearSandboxModelEnvironmentOverride, resetView, getSandboxWorldState, setSandboxChunkManagement, setSandboxChunkSelection, expandSandboxWorld, removeSandboxWorldChunk, restoreSandboxWorld, addSandboxModel, replaceSandboxModel, getSandboxModels, getSandboxModel, serializeSandboxModel, getPlayerPosition, getSandboxModelState, setSandboxModelState, applySandboxModelInteraction, selectSandboxModel, setSandboxTransformMode, addSandboxRoadPoint, removeSandboxRoadPoint, beginSandboxRoadBreakpointPick: () => sandboxRoadEditor?.beginBreakpointPick?.() ?? false, cancelSandboxRoadBreakpointPick: () => sandboxRoadEditor?.cancelBreakpointPick?.() ?? false, beginSandboxRoadDrawing, addSandboxRoadDrawingPoint, finishSandboxRoadDrawing, cancelSandboxRoadDrawing, getSandboxRoadDrawingState, beginSandboxFootprintDrawing, beginSandboxFootprintSketch, addSandboxFootprintSketchPoint, undoSandboxFootprintSketchPoint, finishSandboxFootprintSketch, cancelSandboxFootprintSketch, addSandboxFootprintBreakpoint, removeSandboxFootprintBreakpoint, cancelSandboxFootprintDrawing, clearSandboxFootprintRegion, getSandboxFootprintDrawingState, beginSandboxModelPlacement, confirmSandboxModelPlacement, cancelSandboxModelPlacement, unlockSandboxPlacementCandidate, removeSandboxModel, duplicateSandboxModel, enterIndoorPrototype, enterIndoorBuilding, beginGeneratedAssetPlacement, confirmGeneratedAssetPlacement, cancelGeneratedAssetPlacement, moveGeneratedAsset, rotateGeneratedAsset, removeGeneratedAsset, getGeneratedAssets, getIndoorBuildingDefinition, updateIndoorBuildingDefinition, switchIndoorFloor, navigateToIndoorFloor, exitIndoorPrototype, selectObject, clearSelection, updateSceneObject, previewRpgMap, setBuildingTemplates, previewCampusPlan, clearRpgPreview, setWeatherMode, getWeatherModeState, addSandboxWorldChunk, getSandboxExpandMarkerDirections, getSandboxExpandMarkers, dispose, get initialized() { return initialized } }
+  return { init, getPhysicsDiagnostics, getMotionProbeReport: () => motionProbe?.analyze() ?? null, getPlayerWaterState, captureSandboxThumbnail, setMode, setViewMode, setVirtualKey, loadPlayerCharacter, setPlayerCharacterModel, setPlayerCharacterPreset, setPlayerCharacterGender, setPlayerCharacterHeight, getPlayerCharacterPresetState, setPlayerCharacterAnimation, restorePlayerCharacterFallback, serializePlayerCharacter, restorePlayerCharacterFromSnapshot, getPlayerCharacterInfo, refreshSandboxModelSpatial, setSandboxModelTransform, setEnvironment, setSandboxModelEnvironmentOverride, clearSandboxModelEnvironmentOverride, resetView, getSandboxWorldState, setSandboxChunkManagement, setSandboxChunkSelection, expandSandboxWorld, removeSandboxWorldChunk, restoreSandboxWorld, addSandboxModel, replaceSandboxModel, getSandboxModels, getSandboxModel, focusSandboxModel, serializeSandboxModel, getReferenceFeatureGeometry, getReferenceFeatureBuildingSource, attachModelToReferenceFeature, restoreReferenceFeatureModel, materializeReferenceAutoModel, getReferenceFeatureAutoModelIds, getReferenceEditableFeaturesSummary: () => referenceEditableFeaturesSummary ? { ...referenceEditableFeaturesSummary, byType: { ...referenceEditableFeaturesSummary.byType }, errors: referenceEditableFeaturesSummary.errors.map(item => ({ ...item })) } : null, getReferenceEditableBuildingsSummary: () => referenceEditableFeaturesSummary ? { ...referenceEditableFeaturesSummary, byType: { ...referenceEditableFeaturesSummary.byType }, errors: referenceEditableFeaturesSummary.errors.map(item => ({ ...item })) } : null, getReferenceFeatureOverrides, restoreReferenceFeatureOverrides, getPlayerPosition, getSandboxModelState, setSandboxModelState, applySandboxModelInteraction, selectSandboxModel, setSandboxTransformMode, addSandboxRoadPoint, removeSandboxRoadPoint, beginSandboxRoadBreakpointPick: () => sandboxRoadEditor?.beginBreakpointPick?.() ?? false, cancelSandboxRoadBreakpointPick: () => sandboxRoadEditor?.cancelBreakpointPick?.() ?? false, beginSandboxRoadDrawing, addSandboxRoadDrawingPoint, finishSandboxRoadDrawing, cancelSandboxRoadDrawing, getSandboxRoadDrawingState, beginSandboxFootprintDrawing, beginSandboxFootprintSketch, addSandboxFootprintSketchPoint, undoSandboxFootprintSketchPoint, finishSandboxFootprintSketch, cancelSandboxFootprintSketch, addSandboxFootprintBreakpoint, removeSandboxFootprintBreakpoint, cancelSandboxFootprintDrawing, clearSandboxFootprintRegion, getSandboxFootprintDrawingState, beginSandboxModelPlacement, confirmSandboxModelPlacement, cancelSandboxModelPlacement, unlockSandboxPlacementCandidate, removeSandboxModel, duplicateSandboxModel, enterIndoorPrototype, enterIndoorBuilding, beginGeneratedAssetPlacement, confirmGeneratedAssetPlacement, cancelGeneratedAssetPlacement, moveGeneratedAsset, rotateGeneratedAsset, removeGeneratedAsset, getGeneratedAssets, getIndoorBuildingDefinition, updateIndoorBuildingDefinition, switchIndoorFloor, navigateToIndoorFloor, exitIndoorPrototype, selectObject, clearSelection, updateSceneObject, previewRpgMap, setBuildingTemplates, previewCampusPlan, clearRpgPreview, setWeatherMode, getWeatherModeState, addSandboxWorldChunk, getSandboxExpandMarkerDirections, getSandboxExpandMarkers, dispose, get initialized() { return initialized } }
 }

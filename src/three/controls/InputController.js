@@ -17,13 +17,20 @@ function normalizeControlKey(eventOrKey) {
 }
 
 export class InputController {
-  constructor(THREE, domElement, cameraRig, bounds, collisionWorld = null, { movementBackend = 'auto' } = {}) {
+  constructor(THREE, domElement, cameraRig, bounds, collisionWorld = null, {
+    movementBackend = 'auto', walkSpeed, runSpeed, navigationSpeed,
+  } = {}) {
     this.THREE = THREE
     this.domElement = domElement
     this.cameraRig = cameraRig
     this.bounds = bounds || { minX: -75, maxX: 75, minZ: -75, maxZ: 75 }
     this._collisionWorld = collisionWorld || new CollisionWorld(this.bounds)
     this.movementBackend = ['auto', 'rapier', 'collision-world'].includes(movementBackend) ? movementBackend : 'auto'
+    // 默认沿用旧校园/沙盒的 9 / 18 世界单位每秒；米制参考场景由引擎传入真实米制步速（约 3 / 6 m/s）。
+    const positive = (value, fallback) => Number.isFinite(Number(value)) && Number(value) > 0 ? Number(value) : fallback
+    this.walkSpeed = positive(walkSpeed, 9)
+    this.runSpeed = positive(runSpeed, 18)
+    this.navigationSpeed = positive(navigationSpeed, 5.5)
     // physicsRuntime / physicsCharacterId are accessor-backed by CharacterMotor.
     // Do not assign through those setters before motor exists.
     this.traversalProfile = Object.freeze(normalizeCharacterTraversalProfile())
@@ -497,7 +504,7 @@ export class InputController {
         }
         return
       }
-      const travel = Math.min(distance, 5.5 * delta)
+      const travel = Math.min(distance, this.navigationSpeed * delta)
       if (useRapier) {
         const previous = { x: player.x, y: player.y, z: player.z }
         const result = this.moveWithPhysics(player, dx / distance * travel, dz / distance * travel, delta)
@@ -534,7 +541,7 @@ export class InputController {
       }
       return
     }
-    const speed = (this.keys.has('shift') ? 18 : 9) * delta
+    const speed = (this.keys.has('shift') ? this.runSpeed : this.walkSpeed) * delta
     // 第三人称 yaw 描述的是相机相对角色的偏移方向，角色前进方向与其相反。
     const yaw = this.mode === 'firstPerson'
       ? this.cameraRig.firstYaw

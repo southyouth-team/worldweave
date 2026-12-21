@@ -362,6 +362,25 @@ export function refreshModelSpatialRegistration(THREE, model, collisionWorld) {
   for (const obstacle of obstacles) {
     if (collisionWorld.addObstacle(obstacle, ownerId)) added += 1
   }
+  // 参考水体等多边形区域可由模型 manifest 声明 polygonColliders（局部坐标，随模型变换/移动/缩放）。
+  const polygonColliders = model.userData?.proceduralModelCapabilityManifest?.capabilities?.spatial?.polygonColliders
+  if (Array.isArray(polygonColliders) && typeof collisionWorld.addPolygonObstacle === 'function') {
+    model.updateWorldMatrix?.(true, true)
+    const toWorld = point => {
+      const world = new THREE.Vector3(Number(point?.x) || 0, 0, Number(point?.z) || 0)
+        .applyMatrix4(model.matrixWorld)
+      return { x: world.x, z: world.z }
+    }
+    for (const collider of polygonColliders) {
+      if (!collider || collider.enabled === false || collider.blocksMovement === false) continue
+      if (!Array.isArray(collider.polygon) || collider.polygon.length < 3) continue
+      const outer = collider.polygon.map(toWorld)
+      const holes = (Array.isArray(collider.holes) ? collider.holes : [])
+        .filter(ring => Array.isArray(ring) && ring.length >= 3)
+        .map(ring => ring.map(toWorld))
+      if (collisionWorld.addPolygonObstacle({ outer, holes, ownerId })) added += 1
+    }
+  }
   for (const surface of surfaces) collisionWorld.addSupportSurface(surface)
   return added
 }

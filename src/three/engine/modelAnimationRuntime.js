@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { bakeParametricGeometriesForSerialization } from '../sandbox/geometrySerializationBake.js'
 
 const MAX_SOURCE_LENGTH = 120000
 const MAX_DELTA_SECONDS = 0.05
@@ -134,6 +135,11 @@ const PERSISTED_HOST_STATE_KEYS = [
   'proceduralModelConfig',
   'proceduralModelVisualQuality',
   'interactionRadius',
+  // 参考底景覆盖关系：AI 对话替换模型后仍随模型快照持久化，恢复时据此重新隐藏原底景。
+  'referenceFeatureId',
+  'referenceFeatureOverrideMode',
+  'referenceFeatureName',
+  'referenceFeaturePrompt',
 ]
 
 function cloneSerializedData(value) {
@@ -142,6 +148,9 @@ function cloneSerializedData(value) {
 
 function captureStaticModel(model) {
   model.updateWorldMatrix(true, true)
+  // 静态基线快照同样经 Object3D.toJSON 保存，参数化几何的烘焙变换（rotateX/translate 等）
+  // 会在 ObjectLoader 重建时丢失；序列化前烘焙为普通 BufferGeometry。
+  bakeParametricGeometriesForSerialization(THREE, model)
   return cloneSerializedData(model.toJSON())
 }
 
@@ -278,6 +287,9 @@ export function createModelAnimationRuntime({ onError, onActiveChange } = {}) {
     if (disposed || !model?.isObject3D) return Promise.resolve(null)
     const source = model.userData?.proceduralModelSource
     if (typeof source !== 'string' || !source.trim()) return Promise.resolve(null)
+    // 绝大多数程序化模型（含 89 栋参考校园建筑）没有动画导出；跳过静态 JSON 快照与模块加载，
+    // 避免批量预转换时为每个模型复制完整几何导致启动卡顿和内存膨胀。
+    if (!/\bcreateModelAnimation\b/.test(source)) return Promise.resolve(null)
 
     const initialEnvironment = resolveEnvironment(environment, currentEnvironment)
     const entry = { id: key, model, controller: null, failed: false, removed: false, staticSnapshot: null }

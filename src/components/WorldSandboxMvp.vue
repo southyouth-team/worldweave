@@ -19,6 +19,25 @@ import {
 } from './sandbox/assetLibraryUi.js'
 import ProceduralModelEditor from './ProceduralModelEditor.vue'
 import BrandLogo from './BrandLogo.vue'
+import SceneResourcePanel from './sandbox/SceneResourcePanel.vue'
+import InspectorPanel from './sandbox/InspectorPanel.vue'
+import SceneDrawer from './sandbox/SceneDrawer.vue'
+import AiOptimizeDialog from './sandbox/AiOptimizeDialog.vue'
+import AiTasksDock from './sandbox/AiTasksDock.vue'
+import AiResultReview from './sandbox/AiResultReview.vue'
+import {
+  aiTaskModeLabel,
+  buildSceneResourceItems,
+  describeModelTaskConflict,
+  formatClockParts,
+  formatEnvironmentPillLabel,
+  resolveRefineInstruction,
+} from './sandbox/editorUx.js'
+import { buildCampusFeatureInfoIndex } from '../three/world/campus/campusFeatureInfo.js'
+import {
+  cloneSandboxObjectResources,
+  disposeSandboxObjectResources,
+} from '../three/engine/sandboxModelLifecycle.js'
 import { siteSettings } from '../site/siteSettings.js'
 import { currentUser, isAdmin, loadCurrentUser, logout } from '../auth/authStore.js'
 import { WEATHER_MODES } from '../three/engine/weatherRuntime.js'
@@ -33,15 +52,240 @@ import { localizePolygon, polygonArea, polygonBounds } from '../three/sandbox/fo
 import { fitModelToFootprint } from '../three/sandbox/footprintFit.js'
 import { buildFootprintPromptSuffix } from './sandbox/footprintPrompt.js'
 import {
+  buildReferenceFeatureOptimizeRequest,
+  describeReferenceFeatureAiError,
+} from './sandbox/referenceFeatureAi.js'
+import {
   collabClient,
   diffSnapshotChunks,
 } from '../collab/sharedWorkspace.js'
+import { collectSnapshotReferenceFeatureOverrides } from '../three/engine/referenceFeatureEdit.js'
+import { formatReferenceCampusV2StatusText, getReferenceCampusV2FeatureCollection } from '../data/campus/reference-v2/referenceCampusV2.js'
+import { REFERENCE_SANDBOX_SCENE_TYPE, isReferenceCampusSnapshot } from '../three/world/campus/campusReferenceSandbox.js'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001/api/v1'
 const DEV_USER_ID = import.meta.env.VITE_DEV_USER_ID || 'map-editor-local'
+const referenceFeatureInfoIndex = buildCampusFeatureInfoIndex(getReferenceCampusV2FeatureCollection())
 const viewport = ref(null)
 const proceduralModelEditorRef = ref(null)
 const selectedName = ref('')
+// 参考底景要素只读选中信息（通过引擎 onObjectSelected 回调；不占用沙盒模型 selected 状态）。
+// 建筑/校门已预转换为原生可编辑沙盒模型，点击会直接选中模型；这里仅保留道路/水体/绿地等只读要素。
+const selectedSceneFeature = ref(null)
+const featureActionError = ref('')
+// 新编辑台 UI 状态
+const activeResourceTab = ref('reference')
+const addModelOpen = ref(false)
+const addModelTab = ref('ai')
+const addModelTabs = [
+  { id: 'ai', label: 'AI 生成' },
+  { id: 'builtin', label: '内置素材' },
+  { id: 'assets', label: '我的资产库' },
+  { id: 'basic', label: '基础模型' },
+]
+const commandExpanded = ref(false)
+const publishOpen = ref(false)
+const userMenuOpen = ref(false)
+const sceneDrawerOpen = ref(false)
+const sceneDrawerTab = ref('environment')
+const aiTasksOpen = ref(false)
+
+// ---- AI 优化后台任务队列（不占全屏工作台、可取消、可排队） ----
+const AI_TASK_MAX_CONCURRENT = 1
+let aiTaskSequence = 0
+const aiTasks = ref([])
+// 任务上下文（AbortController、基线模型快照、候选模型等原始对象）不放进响应式对象。
+const aiTaskContexts = new Map()
+const aiOptimizeDialogOpen = ref(false)
+const aiOptimizeFeature = ref(null)
+const aiOptimizePrefill = ref({ mode: '', instruction: '', staged: true, imageDataUrl: '', imageName: '' })
+const aiReviewTaskId = ref('')
+const aiReviewOriginalModel = shallowRef(null)
+const aiReviewCandidateModel = shallowRef(null)
+const aiReviewConflict = ref('')
+const aiReviewApplying = ref(false)
+const aiReviewApplyError = ref('')
+
+function createAbortError() {
+  try {
+    return new DOMException('任务已取消', 'AbortError')
+  } catch {
+    const error = new Error('任务已取消')
+    error.name = 'AbortError'
+    return error
+  }
+}
+
+function throwIfAborted(signal) {
+  if (signal?.aborted) throw createAbortError()
+}
+
+function isAbortError(error) {
+  return error?.name === 'AbortError' || /AbortError|aborted|任务已取消/i.test(String(error?.message || error || ''))
+}
+
+function clonePlainData(value, fallback = null) {
+  if (value === undefined || value === null) return fallback
+  try {
+    return JSON.parse(JSON.stringify(value))
+  } catch {
+    return fallback
+  }
+}
+
+const selectedReferenceFeatureCanEdit = computed(() => {
+  const feature = selectedSceneFeature.value
+  if (!feature?.featureId) return false
+  return feature.featureType === 'building'
+    || feature.objectType === 'building'
+    || String(feature.typeLabel || '').startsWith('建筑')
+})
+const selectedModelReferenceFeatureId = computed(() => {
+  // selected 是普通变量；依赖 selectedName 让模型切换时重新计算。
+  selectedName.value
+  const id = selected?.userData?.referenceFeatureId
+  return id ? String(id) : ''
+})
+// 模型管理面板中的只读参考底景元信息（名称/kind/Feature ID/置信度/指标/描述），仅展示不影响编辑。
+const selectedModelReferenceInfo = computed(() => {
+  const featureId = selectedModelReferenceFeatureId.value
+  if (!featureId || !engine?.getReferenceFeatureGeometry) return null
+  const geometry = engine.getReferenceFeatureGeometry(featureId)
+  if (!geometry) return null
+  const info = geometry.featureInfo || {}
+  return {
+    featureId: info.featureId || featureId,
+    name: info.name || geometry.name || featureId,
+    typeLabel: info.typeLabel || '建筑',
+    kind: info.kind || null,
+    confidence: info.confidence || null,
+    sourceConfidence: info.sourceConfidence || null,
+    description: info.description || null,
+    pendingConfirmation: info.pendingConfirmation === true,
+    metrics: info.metrics || {
+      widthM: geometry.size?.width,
+      lengthM: geometry.size?.depth,
+      heightM: geometry.size?.height,
+      floors: geometry.size?.floors,
+    },
+  }
+})
+const aiReviewTask = computed(() => aiTasks.value.find(task => task.id === aiReviewTaskId.value) || null)
+const aiTasksActiveCount = computed(() => aiTasks.value.filter(task => task.status === 'running' || task.status === 'queued').length)
+const aiTasksRunning = computed(() => aiTasks.value.some(task => task.status === 'running'))
+const selectedModelId = computed(() => {
+  selectedName.value
+  return selected?.userData?.sandboxModelId ? String(selected.userData.sandboxModelId) : ''
+})
+const selectedFailedTaskError = computed(() => {
+  const fid = selectedModelReferenceFeatureId.value
+  if (!fid) return ''
+  const currentId = selectedModelId.value
+  const failed = [...aiTasks.value].reverse().find(task =>
+    task.featureId === fid
+    && task.status === 'failed'
+    && (!currentId || !task.baselineModelId || String(task.baselineModelId) === currentId),
+  )
+  return failed ? ('AI 优化失败：' + (failed.error || '未知错误') + '（底景保持不变）') : ''
+})
+const sceneResourceItems = computed(() => buildSceneResourceItems(
+  objects.value,
+  id => engine?.getSandboxModel?.(id) || null,
+  referenceFeatureInfoIndex,
+))
+const environmentPillLabel = computed(() => formatEnvironmentPillLabel(time.value, timeEnabled.value))
+
+function compactNumber(value) {
+  const number = Number(value)
+  if (!Number.isFinite(number)) return ''
+  return Math.abs(number - Math.round(number)) < 0.05 ? String(Math.round(number)) : number.toFixed(1)
+}
+
+function compactReferenceType(typeLabel) {
+  const text = String(typeLabel || '')
+  if (text.startsWith('建筑')) return '建筑'
+  if (text.startsWith('道路')) return '道路'
+  if (text.startsWith('水体')) return '水体'
+  if (text.startsWith('绿地')) return '绿地'
+  if (text.startsWith('运动场')) return '运动场'
+  if (text.startsWith('广场')) return '广场'
+  if (text.startsWith('树木')) return '树木'
+  return text || '要素'
+}
+
+const inspectorModelInfo = computed(() => {
+  selectedName.value
+  const model = selected || null
+  if (!model) return null
+  const featureId = selectedModelReferenceFeatureId.value
+  const info = selectedModelReferenceInfo.value
+  const geometry = featureId && engine?.getReferenceFeatureGeometry ? engine.getReferenceFeatureGeometry(featureId) : null
+  const metrics = info?.metrics || {}
+  const buildingFeature = Boolean(info && (
+    info.typeLabel?.startsWith('建筑')
+    || info.featureType === 'building'
+    || info.objectType === 'building'
+  ))
+  const width = Number(metrics.widthM ?? geometry?.size?.width)
+  const length = Number(metrics.lengthM ?? geometry?.size?.depth)
+  const height = Number(metrics.heightM ?? metrics.treeHeightM ?? (buildingFeature ? geometry?.size?.height : NaN))
+  const floors = Number(metrics.floors ?? (buildingFeature ? geometry?.size?.floors : NaN))
+  const areaM2 = Number(metrics.areaM2)
+  let footprintText = '—'
+  if (Number.isFinite(areaM2) && areaM2 > 0) footprintText = `约 ${compactNumber(areaM2)} m²`
+  else if (width > 0 && length > 0) footprintText = `${compactNumber(width)} × ${compactNumber(length)} m`
+  let heightText = '—'
+  if (height > 0 || floors > 0) {
+    heightText = [height > 0 ? `${compactNumber(height)} m` : '', floors > 0 ? `${compactNumber(floors)} 层` : ''].filter(Boolean).join(' · ')
+  }
+  const isReference = Boolean(featureId)
+  const isReferenceBuilding = buildingFeature
+  if (!isReference) {
+    try {
+      const box = new THREE.Box3().setFromObject(model)
+      if (!box.isEmpty()) {
+        const size = box.getSize(new THREE.Vector3())
+        footprintText = `${compactNumber(size.x)} × ${compactNumber(size.z)} m`
+        heightText = `${compactNumber(size.y)} m`
+      }
+    } catch {
+      // 忽略包围盒计算失败，保留占位符
+    }
+  }
+  const confidenceText = info?.confidence
+    ? `${info.confidence}${info.sourceConfidence ? `（源 ${info.sourceConfidence}）` : ''}`
+    : '—'
+  const fields = isReference
+    ? [
+        { label: '类型', value: info?.typeLabel || '底景要素' },
+        { label: '占地', value: footprintText },
+        { label: '高度 / 层数', value: heightText },
+        { label: '来源', value: '参考数据（非测绘）' },
+        { label: '置信度', value: confidenceText },
+      ]
+    : [
+        { label: '类型', value: model.userData?.proceduralModelConfig?.objectType || '自定义模型' },
+        { label: '占地', value: footprintText },
+        { label: '高度', value: heightText },
+        { label: '来源', value: '沙盒模型' },
+      ]
+  return {
+    id: selectedModelId.value,
+    name: model.name || selectedName.value || featureId || '未命名模型',
+    tagLabel: isReference ? `参考底景 · ${compactReferenceType(info?.typeLabel)}` : '沙盒模型',
+    fields,
+    featureId,
+    isReferenceBuilding,
+    canOptimize: isReferenceBuilding,
+    canEdit: Boolean(selectedEditable.value || model.userData?.proceduralModelSource),
+    canArchive: Boolean(selectedCanArchive.value),
+    isRoad: Boolean(selectedIsRoad.value),
+    isPolylineRoad: Boolean(selectedIsPolylineRoad.value),
+    protected: Boolean(selectedModelProtected.value),
+    error: featureActionError.value || selectedFailedTaskError.value,
+    referenceInfo: info ? { ...info, metrics } : null,
+  }
+})
 const selectedEditable = ref(false)
 const selectedCanArchive = ref(false)
 const selectedIsRoad = ref(false)
@@ -77,24 +321,62 @@ const editError = ref('')
 // AI 建模对话记录：跟着模型的 userData 走，随沙盒存档保存
 const modelChatMessages = ref([])
 const editHistory = ref([])
-const message = ref('正在初始化空白沙盒…')
+const message = ref('正在初始化校园参考场景…')
 const playerWaterState = ref(null)
 const showPhysicsDiagnostics = import.meta.env.DEV
   && new URLSearchParams(window.location.search).get('debug') === 'physics'
 const physicsDiagnostics = ref(null)
 let physicsDiagnosticsTimer = null
 const saveStatus = ref('尚未保存')
+const saveStatusClass = computed(() => {
+  const text = String(saveStatus.value || '')
+  if (/失败|错误/.test(text)) return 'is-error'
+  if (/未保存|尚未|未同步|未连接/.test(text)) return 'is-unsaved'
+  if (/已保存|已同步|已载入|版本/.test(text)) return 'is-saved'
+  return ''
+})
+const userInitial = computed(() => {
+  const name = currentUser.value?.displayName || currentUser.value?.username || '访'
+  return String(name).trim().slice(0, 1).toUpperCase() || '访'
+})
 const worldState = ref(null)
 const selectedChunkKey = ref('')
 const selectedChunkKeys = ref([])
 const reclaimFeedback = ref(null)
 const selectedChunks = computed(() => (worldState.value?.chunks || []).filter(item => selectedChunkKeys.value.includes(item.x + ':' + item.z)))
+const worldSizeText = computed(() => {
+  const bounds = worldState.value?.bounds
+  if (bounds) return `${(bounds.maxX - bounds.minX).toFixed(0)} × ${(bounds.maxZ - bounds.minZ).toFixed(0)}`
+  return isReferenceCampusScene ? '1600 × 1010' : '54 × 42'
+})
 const managementMode = ref('sandbox')
 const sandboxViewMode = ref('free')
+const sandboxFirstPerson = ref(false)
+const isReferenceCampusScene = true
+const SANDBOX_SCENE_TYPE = REFERENCE_SANDBOX_SCENE_TYPE
+const referenceCampusStatusText = ref(formatReferenceCampusV2StatusText())
 function selectSandboxViewMode(mode) {
   if (!['free', '2.5d', '3d'].includes(mode)) return
   if (engine?.setViewMode?.(mode) === false) return
+  sandboxFirstPerson.value = false
   sandboxViewMode.value = mode
+}
+function toggleSandboxFirstPerson() {
+  if (!engine || sandboxViewMode.value !== '3d' || managementMode.value === 'chunks') return false
+  sandboxFirstPerson.value = !sandboxFirstPerson.value
+  engine.setMode(sandboxFirstPerson.value ? 'firstPerson' : 'thirdPerson')
+  message.value = sandboxFirstPerson.value
+    ? '已进入第一人称：点击场景锁定视角，WASD 移动，Esc 释放鼠标'
+    : '已回到第三人称跟随'
+  return true
+}
+function onSandboxHotkey(event) {
+  if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return
+  const target = event.target
+  if (target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(target.tagName))) return
+  if (event.key.toLowerCase() !== 'v' || sandboxViewMode.value !== '3d' || placement.value.active) return
+  event.preventDefault()
+  toggleSandboxFirstPerson()
 }
 
 async function handleLogout() {
@@ -102,6 +384,9 @@ async function handleLogout() {
   window.location.assign('/login')
 }
 const STORAGE_KEY = 'world-sandbox-mvp:workspace:v1'
+// 旧版空白沙盒本地快照的备份键：参考校园底景下不覆盖默认场景，也不直接删除旧数据；
+// 用户首次在参考校园中保存新快照前，把旧快照复制到这里保留。
+const LEGACY_SNAPSHOT_BACKUP_KEY = STORAGE_KEY + ':legacy-blank-sandbox-backup'
 // 人物模型独立存档：与沙盒场景分开，可单独保存/恢复/删除，不随沙盒一起被覆盖。
 const PLAYER_STORAGE_KEY = 'world-sandbox-mvp:player-character:v1'
 const time = ref(14)
@@ -212,6 +497,13 @@ function syncObjects() {
 function handleModelSelected(payload) {
   selected = payload?.id ? engine?.getSandboxModel?.(payload.id) || null : null
   selectedName.value = selected?.name || ''
+  // 选中沙盒模型时底景要素选中态必须清空（引擎也会同步清除底景高亮）。
+  if (payload?.id) {
+    selectedSceneFeature.value = null
+    featureActionError.value = ''
+    // 参考校园建筑即原生可编辑模型：点击任意建筑直接进入模型管理面板。
+    if (managementMode.value !== 'chunks' && !placement.value.active) managementMode.value = 'model'
+  }
   // 视口单击与列表点选只走本回调、不触发 syncObjects，两个选择态布尔必须在这里同源刷新
   const selectionState = getSelectedModelState(selected)
   selectedEditable.value = selectionState.editable
@@ -220,6 +512,14 @@ function handleModelSelected(payload) {
   selectedIsPolylineRoad.value = isPolylineRoadModel(selected)
   precisionModeActive.value = false
   void focusSharedChunk()
+}
+function handleSceneFeatureSelected(payload) {
+  if (!payload || payload.featureId !== selectedSceneFeature.value?.featureId) featureActionError.value = ''
+  selectedSceneFeature.value = payload || null
+}
+function clearSceneFeatureSelection() {
+  selectedSceneFeature.value = null
+  engine?.clearSelection?.()
 }
 function registerModel(root, name, position = null) {
   root.name = name || root.name || '模型'
@@ -358,6 +658,102 @@ function selectModel(item) {
   if (id) engine?.selectSandboxModel(id)
   void focusSharedChunk()
 }
+function focusSelectedModelIfSupported(id) {
+  if (!id) return
+  void nextTick(() => {
+    try {
+      engine?.focusSandboxModel?.(id)
+    } catch {
+      // 相机聚焦是增强能力，失败不影响选中
+    }
+  })
+}
+function handleResourceSelect(item) {
+  if (!item) return
+  if (managementMode.value === 'chunks') setManagementMode('sandbox')
+  if (item.id) {
+    const selectedOk = engine?.selectSandboxModel?.(item.id)
+    if (selectedOk !== false) {
+      focusSelectedModelIfSupported(item.id)
+      message.value = '已选中：' + (item.name || item.id)
+      return
+    }
+  }
+  if (item.featureId && engine?.selectObject) {
+    engine.selectObject(item.featureId)
+    message.value = '已选中：' + (item.name || item.featureId)
+  }
+}
+function clearModelSelection() {
+  selected = null
+  precisionModeActive.value = false
+  engine?.selectSandboxModel?.(null)
+  syncObjects()
+}
+function closeInspector() {
+  if (selectedSceneFeature.value) {
+    clearSceneFeatureSelection()
+    return
+  }
+  clearModelSelection()
+}
+function runQuickCommand(text) {
+  command.value = text
+  executeTask()
+}
+function openPublishDialog() {
+  userMenuOpen.value = false
+  sceneDrawerOpen.value = false
+  collabPanelOpen.value = false
+  publishOpen.value = true
+  void loadMyPublishRequests()
+}
+function toggleAiTasksPanel() {
+  userMenuOpen.value = false
+  const next = !aiTasksOpen.value
+  if (next) {
+    sceneDrawerOpen.value = false
+    collabPanelOpen.value = false
+  }
+  aiTasksOpen.value = next
+}
+function toggleSceneDrawer() {
+  userMenuOpen.value = false
+  const next = !sceneDrawerOpen.value
+  if (next) {
+    aiTasksOpen.value = false
+    collabPanelOpen.value = false
+  }
+  sceneDrawerOpen.value = next
+}
+function toggleCollabPanel() {
+  userMenuOpen.value = false
+  const next = !collabPanelOpen.value
+  if (next) {
+    sceneDrawerOpen.value = false
+    aiTasksOpen.value = false
+  }
+  collabPanelOpen.value = next
+}
+function openAddModelPanel(tab = '') {
+  if (tab) addModelTab.value = tab
+  addModelOpen.value = true
+  userMenuOpen.value = false
+}
+function openChunkManagerFromDrawer() {
+  sceneDrawerOpen.value = false
+  if (managementMode.value !== 'chunks') toggleChunkManagement()
+}
+function finishContextTool() {
+  if (precisionModeActive.value) {
+    setMode('browse')
+    message.value = '已结束当前调整'
+  }
+}
+function cancelFootprintSketch() {
+  clearFootprint()
+  message.value = '已取消勾绘占地'
+}
 function setMode(mode) {
   const accepted = engine?.setSandboxTransformMode?.(mode)
   if (engine && accepted === false) return
@@ -407,6 +803,7 @@ function handlePlacementChange(payload) {
 function deleteSelected() {
   if (!selected) return
   const id = selected.userData.sandboxModelId
+  const restoredReferenceFeature = Boolean(selected.userData?.referenceFeatureId)
   const removed = engine?.removeSandboxModel(id)
   if (!removed) return
   objectsById.delete(id)
@@ -414,8 +811,9 @@ function deleteSelected() {
   selectedIsRoad.value = false
   selectedIsPolylineRoad.value = false
   precisionModeActive.value = false
+  featureActionError.value = ''
   syncObjects()
-  message.value = '已删除模型组'
+  message.value = restoredReferenceFeature ? '已删除模型，原底景建筑已恢复显示与碰撞' : '已删除模型组'
 }
 
 // ---- 生成模型前勾绘占地：在地面逐点点击画出多边形，再让模型底面贴合 ----
@@ -808,7 +1206,9 @@ async function runModelCollisionQualityControl() {
 const stagedGenerationEnabled = ref(true)
 const STAGED_MODEL_OBJECT_TYPE = '独立 3D 模型'
 
-async function requestProceduralModel({ prompt, objectType, imageDataUrl, stage }) {
+async function requestProceduralModel({ prompt, objectType, imageDataUrl, stage, signal = null, onProgress = null }) {
+  throwIfAborted(signal)
+  const reportProgress = typeof onProgress === 'function' ? onProgress : updateGenerationProgress
   const response = await fetch(API_BASE + '/assets/ai-image/generate-procedural-object-stream', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Dev-User-Id': DEV_USER_ID },
@@ -819,6 +1219,7 @@ async function requestProceduralModel({ prompt, objectType, imageDataUrl, stage 
       imageDataUrl: imageDataUrl || undefined,
       stage: stage || undefined,
     }),
+    signal: signal || undefined,
   })
   if (!response.ok || !response.body) {
     const payload = await response.json().catch(() => ({}))
@@ -831,7 +1232,7 @@ async function requestProceduralModel({ prompt, objectType, imageDataUrl, stage 
   const processEvent = event => {
     if (!event || typeof event.type !== 'string') return
     if (event.type === 'stage') {
-      updateGenerationProgress({
+      reportProgress({
         stage: event.stage,
         label: event.label || event.stage,
         detail: event.detail || '',
@@ -846,24 +1247,35 @@ async function requestProceduralModel({ prompt, objectType, imageDataUrl, stage 
     }
   }
   const reader = response.body.getReader()
-  while (true) {
-    const { value, done } = await reader.read()
-    if (done) break
-    buffer += decoder.decode(value, { stream: true })
-    let newline
-    while ((newline = buffer.indexOf('\n')) >= 0) {
-      const line = buffer.slice(0, newline).trim()
-      buffer = buffer.slice(newline + 1)
-      if (line) processEvent(JSON.parse(line))
+  try {
+    while (true) {
+      throwIfAborted(signal)
+      const { value, done } = await reader.read()
+      if (done) break
+      buffer += decoder.decode(value, { stream: true })
+      let newline
+      while ((newline = buffer.indexOf('\n')) >= 0) {
+        const line = buffer.slice(0, newline).trim()
+        buffer = buffer.slice(newline + 1)
+        if (line) processEvent(JSON.parse(line))
+      }
     }
+  } catch (error) {
+    if (signal?.aborted || isAbortError(error)) {
+      try { void reader.cancel() } catch { /* ignore */ }
+      throw createAbortError()
+    }
+    throw error
   }
+  throwIfAborted(signal)
   buffer += decoder.decode()
   if (buffer.trim()) processEvent(JSON.parse(buffer.trim()))
   if (!completed || !result?.generatedCode) throw new Error('模型生成事件流提前结束，未收到完整模型源码')
   return result
 }
 
-async function requestProceduralModification({ source, instruction, objectType, parameters = [], parameterValues = {}, parts = [], environmentBindings = [], modelCapabilityManifest = null, referenceImageDataUrl = '' }) {
+async function requestProceduralModification({ source, instruction, objectType, parameters = [], parameterValues = {}, parts = [], environmentBindings = [], modelCapabilityManifest = null, referenceImageDataUrl = '', signal = null }, options = {}) {
+  throwIfAborted(signal)
   const response = await fetch(API_BASE + '/assets/ai-image/modify-procedural-object', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Dev-User-Id': DEV_USER_ID },
@@ -874,32 +1286,43 @@ async function requestProceduralModification({ source, instruction, objectType, 
       parts,
       environmentBindings,
       modelCapabilityManifest,
-      geometryDiagnostics: null,
+      geometryDiagnostics: options.geometryDiagnostics || null,
       selectedPartId: '',
       instruction,
       objectType,
       referenceImageDataUrl: referenceImageDataUrl || undefined,
     }),
+    signal: signal || undefined,
   })
-  const body = await response.json().catch(() => ({}))
+  let body
+  try {
+    body = await response.json().catch(() => ({}))
+  } catch (error) {
+    if (signal?.aborted || isAbortError(error)) throw createAbortError()
+    throw error
+  }
+  throwIfAborted(signal)
   if (!response.ok) throw new Error(body.message || 'AI 修改失败：HTTP ' + response.status)
   const result = body.data || body.result || body
   if (!result?.generatedCode) throw new Error('AI 修改没有返回完整源码')
   return result
 }
 
-async function inspectStagedModel({ model, stageLabel, stageRubric, originalPrompt, footprint }) {
+async function inspectStagedModel({ model, stageLabel, stageRubric, originalPrompt, footprint, referenceImage = referenceImageDataUrl.value, signal = null }) {
+  throwIfAborted(signal)
   const screenshots = await captureModelViews(THREE, model)
+  throwIfAborted(signal)
   let reviewScreenshots = screenshots
   try {
     const sheet = await buildComparisonSheet(screenshots, {
-      referenceImageDataUrl: referenceImageDataUrl.value || '',
+      referenceImageDataUrl: referenceImage || '',
       title: '阶段质检：' + stageLabel,
     })
     if (sheet) reviewScreenshots = [{ label: 'comparison-sheet', imageDataUrl: sheet }]
   } catch {
     // 退回多张截图
   }
+  throwIfAborted(signal)
   const response = await fetch(API_BASE + '/assets/ai-image/inspect-procedural-object', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Dev-User-Id': DEV_USER_ID },
@@ -909,13 +1332,15 @@ async function inspectStagedModel({ model, stageLabel, stageRubric, originalProm
       screenshots: reviewScreenshots,
       footprint: footprint || undefined,
     }),
+    signal: signal || undefined,
   })
   const body = await response.json().catch(() => ({}))
+  throwIfAborted(signal)
   if (!response.ok) throw new Error(body.message || '阶段视觉质检失败：HTTP ' + response.status)
   return { report: body.data || body.result || body, screenshots }
 }
 
-async function repairStagedModel({ source, report, stageLabel, objectType, extraInstruction }) {
+async function repairStagedModel({ source, report, stageLabel, objectType, extraInstruction, signal = null }) {
   const actionable = (report?.issues || []).filter(item =>
     ['critical', 'major'].includes(item.severity) && item.repairInstruction,
   )
@@ -925,7 +1350,7 @@ async function repairStagedModel({ source, report, stageLabel, objectType, extra
     ...actionable.map((item, index) => `${index + 1}. [${item.componentId || '整体模型'}] ${item.issue}。修复要求：${item.repairInstruction}`),
     extraInstruction ? ('补充硬性修复要求：' + extraInstruction) : '',
   ].filter(Boolean).join(String.fromCharCode(10))
-  const result = await requestProceduralModification({ source, instruction, objectType })
+  const result = await requestProceduralModification({ source, instruction, objectType, signal })
   return result.generatedCode
 }
 
@@ -956,19 +1381,35 @@ function extractRequestedText(prompt) {
   return [...found].filter(Boolean).slice(0, 5)
 }
 
-async function runStagedModelGeneration({ prompt, generationPrompt, objectType, useFootprint, footprintLocal }) {
-  const footprint = useFootprint ? { mode: footprintRegionMode.value, points: footprintLocal.points.map(point => ({ ...point })) } : undefined
+async function runStagedModelGeneration({
+  prompt,
+  generationPrompt,
+  objectType,
+  useFootprint,
+  footprintLocal,
+  footprintMode = footprintRegionMode.value,
+  referenceImage = referenceImageDataUrl.value,
+  onProgress = null,
+  onChat = null,
+  signal = null,
+}) {
+  const reportProgress = typeof onProgress === 'function' ? onProgress : updateGenerationProgress
+  const reportChat = typeof onChat === 'function' ? onChat : appendModelChat
+  throwIfAborted(signal)
+  const footprint = useFootprint ? { mode: footprintMode, points: footprintLocal.points.map(point => ({ ...point })) } : undefined
   const requestedTexts = extractRequestedText(prompt)
   const attachFootprint = model => {
     if (footprint) model.userData.sandboxFootprintPolygon = { mode: footprint.mode, points: footprint.points.map(point => ({ ...point })) }
   }
   let stageIndex = 0
   const reviewStage = async (model, label, rubric) => {
+    throwIfAborted(signal)
     try {
-      updateGenerationProgress({ stage: 'stage-review', label: label + '：视觉质检', detail: '采集 4 视角并送视觉模型', status: 'active' })
-      const { report } = await inspectStagedModel({ model, stageLabel: label, stageRubric: rubric, originalPrompt: prompt, footprint })
-      appendModelChat('assistant', '', { type: 'visual-qc', round: stageIndex, report, stageLabel: label })
-      updateGenerationProgress({
+      reportProgress({ stage: 'stage-review', label: label + '：视觉质检', detail: '采集 4 视角并送视觉模型', status: 'active' })
+      const { report } = await inspectStagedModel({ model, stageLabel: label, stageRubric: rubric, originalPrompt: prompt, footprint, referenceImage, signal })
+      throwIfAborted(signal)
+      reportChat('assistant', '', { type: 'visual-qc', round: stageIndex, report, stageLabel: label })
+      reportProgress({
         stage: 'stage-review',
         label: label + '：视觉质检' + (report?.passed ? '通过' : '未通过'),
         detail: `评分 ${report?.score}/100${report?.summary ? '：' + report.summary : ''}`.slice(0, 400),
@@ -976,56 +1417,64 @@ async function runStagedModelGeneration({ prompt, generationPrompt, objectType, 
       })
       return report
     } catch (error) {
-      updateGenerationProgress({
+      if (signal?.aborted || isAbortError(error)) throw createAbortError()
+      reportProgress({
         stage: 'stage-review',
         label: label + '：视觉质检未完成',
         detail: (error?.message || '视觉质检服务异常').slice(0, 300),
         status: 'failed',
       })
-      appendModelChat('assistant', label + '视觉质检未完成：' + (error?.message || '服务异常'), { type: 'stage' })
+      reportChat('assistant', label + '视觉质检未完成：' + (error?.message || '服务异常'), { type: 'stage' })
       return null
     }
   }
 
   // 阶段 1/3：体块
-  updateGenerationProgress({ stage: 'blockout', label: '阶段 1/3：生成体块', detail: '只生成体块与占地，先过视觉门禁', status: 'active' })
+  reportProgress({ stage: 'blockout', label: '阶段 1/3：生成体块', detail: '只生成体块与占地，先过视觉门禁', status: 'active' })
   const blockout = await requestProceduralModel({
     prompt: generationPrompt,
     objectType,
-    imageDataUrl: referenceImageDataUrl.value || undefined,
+    imageDataUrl: referenceImage || undefined,
     stage: 'blockout',
+    signal,
+    onProgress: reportProgress,
   })
+  throwIfAborted(signal)
   let source = blockout.generatedCode
   const draftSpec = blockout.draftSpec || null
   let model = await executeProceduralModel(source, { timeoutMs: 60000 })
+  throwIfAborted(signal)
   attachFootprint(model)
   if (draftSpec) {
-    appendModelChat('assistant', `结构规划：${draftSpec.parts?.length || 0} 个部件，尺寸 ${draftSpec.dimensions?.width}×${draftSpec.dimensions?.height}×${draftSpec.dimensions?.depth} m`, { type: 'stage' })
+    reportChat('assistant', `结构规划：${draftSpec.parts?.length || 0} 个部件，尺寸 ${draftSpec.dimensions?.width}×${draftSpec.dimensions?.height}×${draftSpec.dimensions?.depth} m`, { type: 'stage' })
   }
   // 确定性几何门禁：零厚度平面直接触发定向修复，不再只靠视觉模型判断
   const geometryProblem = describeGeometryProblem(model)
   if (geometryProblem) {
-    updateGenerationProgress({ stage: 'blockout', label: '体块几何门禁未通过', detail: geometryProblem.slice(0, 200), status: 'failed' })
-    appendModelChat('assistant', '体块几何门禁未通过：' + geometryProblem, { type: 'stage' })
+    reportProgress({ stage: 'blockout', label: '体块几何门禁未通过', detail: geometryProblem.slice(0, 200), status: 'failed' })
+    reportChat('assistant', '体块几何门禁未通过：' + geometryProblem, { type: 'stage' })
     const repaired = await repairStagedModel({
       source,
       report: null,
       stageLabel: '体块',
       objectType,
       extraInstruction: geometryProblem + '。体块必须是闭合实体（Box/ExtrudeGeometry 等），两个水平方向都要有真实尺寸。',
+      signal,
     })
     if (repaired) {
       source = repaired
       model = await executeProceduralModel(source, { timeoutMs: 60000 })
+      throwIfAborted(signal)
       attachFootprint(model)
     }
   }
   let report = await reviewStage(model, '体块', '评估体块轮廓、比例、占地是否与描述一致；忽略材质细节和线脚。')
   if (report?.passed !== true) {
-    const repaired = await repairStagedModel({ source, report, stageLabel: '体块', objectType })
+    const repaired = await repairStagedModel({ source, report, stageLabel: '体块', objectType, signal })
     if (repaired) {
       source = repaired
       model = await executeProceduralModel(source, { timeoutMs: 60000 })
+      throwIfAborted(signal)
       attachFootprint(model)
       report = await reviewStage(model, '体块复检', '评估体块轮廓、比例、占地是否与描述一致；忽略材质细节和线脚。')
     }
@@ -1033,7 +1482,7 @@ async function runStagedModelGeneration({ prompt, generationPrompt, objectType, 
 
   // 阶段 2/3：结构
   stageIndex = 1
-  updateGenerationProgress({ stage: 'structure', label: '阶段 2/3：补充结构', detail: '保持体块不变，补齐墙体、窗带、屋顶和入口', status: 'active' })
+  reportProgress({ stage: 'structure', label: '阶段 2/3：补充结构', detail: '保持体块不变，补齐墙体、窗带、屋顶和入口', status: 'active' })
   const partList = draftSpec?.parts?.length
     ? draftSpec.parts.map(part => part.id + '(' + part.role + ')').join('、')
     : '墙体、横向窗带、屋顶女儿墙、入口雨棚与台阶'
@@ -1046,16 +1495,19 @@ async function runStagedModelGeneration({ prompt, generationPrompt, objectType, 
     objectType,
     instruction: '在保持体块尺寸、位置和部件 id 不变的前提下补充结构细节。按结构规划实现：' + partList
       + '。不要修改材质颜色和表面细节，不要新增规划之外的部件，不要改变整体占地。' + textInstruction,
+    signal,
   })
   source = structureResult.generatedCode
   model = await executeProceduralModel(source, { timeoutMs: 60000 })
+  throwIfAborted(signal)
   attachFootprint(model)
   report = await reviewStage(model, '结构', '评估结构细节是否补齐（墙体、窗带、屋顶、入口等）；忽略材质颜色。')
   if (report?.passed !== true) {
-    const repaired = await repairStagedModel({ source, report, stageLabel: '结构', objectType })
+    const repaired = await repairStagedModel({ source, report, stageLabel: '结构', objectType, signal })
     if (repaired) {
       source = repaired
       model = await executeProceduralModel(source, { timeoutMs: 60000 })
+      throwIfAborted(signal)
       attachFootprint(model)
       report = await reviewStage(model, '结构复检', '评估结构细节是否补齐（墙体、窗带、屋顶、入口等）；忽略材质颜色。')
     }
@@ -1063,7 +1515,7 @@ async function runStagedModelGeneration({ prompt, generationPrompt, objectType, 
 
   // 阶段 3/3：材质与收尾
   stageIndex = 2
-  updateGenerationProgress({ stage: 'material', label: '阶段 3/3：材质与收尾', detail: '保持几何不变，应用材质与表面细节', status: 'active' })
+  reportProgress({ stage: 'material', label: '阶段 3/3：材质与收尾', detail: '保持几何不变，应用材质与表面细节', status: 'active' })
   const materialList = draftSpec?.materials?.length ? draftSpec.materials.map(material => material.name).join('、') : ''
   const materialResult = await requestProceduralModification({
     source,
@@ -1071,16 +1523,19 @@ async function runStagedModelGeneration({ prompt, generationPrompt, objectType, 
     instruction: '在保持几何结构不变的前提下应用材质与表面细节' + (materialList ? '（材质清单：' + materialList + '）' : '')
       + '：颜色、粗糙度、线条、污渍等。不要改结构，不要新增规划之外的部件。'
       + (requestedTexts.length ? '确认入口标牌 ' + requestedTexts.map(text => `「${text}」`).join('、') + ' 通过 userData.textSpec 声明，文字内容不能丢失。' : ''),
+    signal,
   })
   source = materialResult.generatedCode
   model = await executeProceduralModel(source, { timeoutMs: 60000 })
+  throwIfAborted(signal)
   attachFootprint(model)
   report = await reviewStage(model, '材质', '评估最终外观（材质、颜色、表面细节），并检查穿模、悬空、断开的部件。')
   if (report?.passed !== true) {
-    const repaired = await repairStagedModel({ source, report, stageLabel: '材质', objectType })
+    const repaired = await repairStagedModel({ source, report, stageLabel: '材质', objectType, signal })
     if (repaired) {
       source = repaired
       model = await executeProceduralModel(source, { timeoutMs: 60000 })
+      throwIfAborted(signal)
       attachFootprint(model)
       report = await reviewStage(model, '最终复检', '评估最终外观（材质、颜色、表面细节），并检查穿模、悬空、断开的部件。')
     }
@@ -1202,6 +1657,8 @@ async function generateAiModel() {
       objectType: STAGED_MODEL_OBJECT_TYPE,
       useFootprint,
       footprintLocal,
+      footprintMode,
+      referenceImage: referenceImageDataUrl.value,
     })
     return
   }
@@ -1372,6 +1829,1121 @@ async function generateAiModel() {
   }
 }
 
+// ---- 参考底景建筑模型：AI 优化 / 重做（后台任务队列；先确认配置，完成后预览对比再应用） ----
+function applyReferenceGeneratedModelMetadata(model, {
+  source, prompt, geometry, featureId, featureName, generator, staged, result,
+  footprint, footprintFit, draftSpec, report, parameterValues = null,
+}) {
+  const parameters = Array.isArray(model.userData?.proceduralModelParameters) ? model.userData.proceduralModelParameters : []
+  const parts = Array.isArray(model.userData?.proceduralModelParts) ? model.userData.proceduralModelParts : []
+  const environmentBindings = Array.isArray(model.userData?.proceduralModelEnvironmentBindings)
+    ? model.userData.proceduralModelEnvironmentBindings : []
+  const manifest = model.userData?.proceduralModelCapabilityManifest && typeof model.userData.proceduralModelCapabilityManifest === 'object'
+    ? model.userData.proceduralModelCapabilityManifest
+    : { version: 1, parameters, capabilities: {} }
+  const footprintPolygon = footprint && Array.isArray(footprint.points)
+    ? { mode: footprint.mode || 'area', points: footprint.points.map(point => ({ x: point.x, z: point.z })) }
+    : null
+  model.userData = {
+    ...(model.userData || {}),
+    assetName: featureName,
+    proceduralModelSource: source,
+    proceduralModelParameters: parameters,
+    proceduralModelParts: parts,
+    proceduralModelEnvironmentBindings: environmentBindings,
+    proceduralModelCapabilityManifest: manifest,
+    proceduralModelParameterValues: modelParameterDefaults(parameters, parameterValues || {}),
+    proceduralModelCapabilityControlDocument: model.userData?.proceduralModelCapabilityControlDocument
+      || createCapabilityControlDocument({ manifest }),
+    proceduralModelConfig: {
+      protocol: 'threejs-procedural-v1',
+      generator: generator || 'img2threejs-procedural',
+      objectType: STAGED_MODEL_OBJECT_TYPE,
+      visualStyle: 'stylized',
+      prompt,
+      generatedAt: new Date().toISOString(),
+      ...(staged ? { staged: true } : {}),
+      ...(result?.generationMetrics ? { generationMetrics: result.generationMetrics } : {}),
+      sourceFeatureId: featureId,
+      sourceFeatureName: featureName,
+      sourceFeatureHeight: geometry?.size?.height || null,
+      sourceFeatureFootprint: geometry?.footprintLocal ? geometry.footprintLocal.map(point => ({ x: point.x, z: point.z })) : null,
+      footprint: footprintPolygon,
+    },
+    interactionRadius: Number(model.userData?.interactionRadius) || 4.5,
+  }
+  if (draftSpec) model.userData.proceduralModelDraftSpec = draftSpec
+  if (report) model.userData.proceduralModelVisualQuality = report
+  if (footprintPolygon) {
+    model.userData.sandboxFootprintPolygon = footprintPolygon
+    if (footprintFit) model.userData.sandboxFootprintFit = footprintFit
+  }
+  model.name = featureName
+  return model
+}
+
+function findReferenceModelByFeatureId(featureId) {
+  const fid = String(featureId || '').trim()
+  if (!fid || !engine) return null
+  const geometry = engine.getReferenceFeatureGeometry?.(fid)
+  if (geometry?.overriddenByModelId) {
+    const overridden = engine.getSandboxModel?.(geometry.overriddenByModelId)
+    if (overridden) return overridden
+  }
+  for (const item of engine.getSandboxModels?.() || []) {
+    const model = engine.getSandboxModel?.(item.id)
+    if (String(model?.userData?.referenceFeatureId ?? '') === fid) return model
+  }
+  return null
+}
+
+function referenceFootprintSize(geometry) {
+  const size = geometry?.size || {}
+  let width = Number(size.width) || 0
+  let depth = Number(size.depth) || 0
+  if (!(width > 0) || !(depth > 0)) {
+    const xs = (geometry?.footprintLocal || []).map(point => Number(point?.x)).filter(Number.isFinite)
+    const zs = (geometry?.footprintLocal || []).map(point => Number(point?.z)).filter(Number.isFinite)
+    if (xs.length && zs.length) {
+      width = Math.max(...xs) - Math.min(...xs)
+      depth = Math.max(...zs) - Math.min(...zs)
+    }
+  }
+  return { width, depth }
+}
+
+function openAiOptimizeDialog(featureId = '') {
+  const fid = String(featureId || selectedModelReferenceFeatureId.value || '').trim()
+  if (!fid) return
+  featureActionError.value = ''
+  const geometry = engine?.getReferenceFeatureGeometry?.(fid)
+  if (!geometry?.footprintLocal?.length) {
+    featureActionError.value = 'AI 优化失败：找不到该底景建筑的有效占地（底景保持不变）'
+    message.value = featureActionError.value
+    return
+  }
+  const request = buildReferenceFeatureOptimizeRequest(geometry)
+  if (!request.footprint) {
+    featureActionError.value = 'AI 优化失败：该底景建筑缺少有效占地区域（底景保持不变）'
+    message.value = featureActionError.value
+    return
+  }
+  const model = findReferenceModelByFeatureId(fid)
+  const info = geometry.featureInfo || {}
+  const { width, depth } = referenceFootprintSize(geometry)
+  aiOptimizeFeature.value = {
+    featureId: fid,
+    name: String(info.name || geometry.name || model?.name || fid),
+    canRefine: Boolean(model?.userData?.proceduralModelSource),
+    footprintText: `${compactNumber(width) || '—'} × ${compactNumber(depth) || '—'} m`,
+  }
+  aiOptimizePrefill.value = {
+    mode: '',
+    instruction: '',
+    staged: stagedGenerationEnabled.value !== false,
+    imageDataUrl: '',
+    imageName: '',
+  }
+  userMenuOpen.value = false
+  aiOptimizeDialogOpen.value = true
+}
+
+function closeAiOptimizeDialog() {
+  aiOptimizeDialogOpen.value = false
+  aiOptimizeFeature.value = null
+  aiOptimizePrefill.value = { mode: '', instruction: '', staged: stagedGenerationEnabled.value, imageDataUrl: '', imageName: '' }
+}
+
+function updateAiTaskProgress(task, event) {
+  const next = Array.isArray(task.progress) ? [...task.progress] : []
+  const index = next.findIndex(item => item.stage === event.stage)
+  for (let i = 0; i < next.length; i += 1) {
+    if (next[i].status === 'active') next[i] = { ...next[i], status: 'done' }
+  }
+  const entry = {
+    stage: event.stage,
+    label: event.label || event.stage,
+    detail: event.detail || '',
+    status: event.status || 'active',
+  }
+  if (index >= 0) next[index] = entry
+  else next.push(entry)
+  task.progress = next
+}
+
+function safeDisposeModelObject(model) {
+  if (!model?.isObject3D) return
+  try {
+    // 已挂载到场景的模型由引擎管理生命周期，这里只释放未挂载的候选/快照对象。
+    if (!model.parent) disposeSandboxObjectResources(model)
+  } catch {
+    // 释放失败不影响任务队列
+  }
+}
+
+function disposeAiTaskContextModels(ctx) {
+  if (!ctx) return
+  if (ctx.candidateModel) {
+    const candidate = ctx.candidateModel
+    ctx.candidateModel = null
+    if (!ctx.candidateDisposed) safeDisposeModelObject(candidate)
+    ctx.candidateDisposed = true
+  }
+  if (ctx.originalClone) {
+    const original = ctx.originalClone
+    ctx.originalClone = null
+    if (!ctx.originalDisposed) safeDisposeModelObject(original)
+    ctx.originalDisposed = true
+  }
+}
+
+function disposeAiTaskContext(ctx) {
+  disposeAiTaskContextModels(ctx)
+}
+
+function snapshotRefineBaseline(model) {
+  const userData = model?.userData || {}
+  return {
+    source: String(userData.proceduralModelSource || ''),
+    parameters: clonePlainData(userData.proceduralModelParameters, []),
+    parameterValues: clonePlainData(userData.proceduralModelParameterValues, {}),
+    parts: clonePlainData(userData.proceduralModelParts, []),
+    environmentBindings: clonePlainData(userData.proceduralModelEnvironmentBindings, []),
+    manifest: clonePlainData(userData.proceduralModelCapabilityManifest, null),
+    capabilityControlDocument: clonePlainData(userData.proceduralModelCapabilityControlDocument, null),
+    config: clonePlainData(userData.proceduralModelConfig, {}),
+    geometryDiagnostics: clonePlainData(userData.proceduralModelGeometryDiagnostics, null),
+    interactionRadius: Number(userData.interactionRadius) || 4.5,
+    worldState: clonePlainData(userData.worldState, {}),
+    environmentOverrides: clonePlainData(userData.environmentOverrides, {}),
+    footprintPolygon: clonePlainData(userData.sandboxFootprintPolygon, null),
+    draftSpec: clonePlainData(userData.proceduralModelDraftSpec, null),
+  }
+}
+
+function enqueueAiOptimizeTask(payload = {}) {
+  const fid = String(payload.featureId || '').trim()
+  if (!fid || !engine) return null
+  const geometry = engine.getReferenceFeatureGeometry?.(fid)
+  if (!geometry?.footprintLocal?.length) {
+    featureActionError.value = 'AI 优化失败：找不到该底景建筑的有效占地（底景保持不变）'
+    message.value = featureActionError.value
+    return null
+  }
+  const geometrySnapshot = clonePlainData(geometry, null)
+  const request = buildReferenceFeatureOptimizeRequest(geometrySnapshot)
+  if (!request.footprint) {
+    featureActionError.value = 'AI 优化失败：该底景建筑缺少有效占地区域（底景保持不变）'
+    message.value = featureActionError.value
+    return null
+  }
+  const mode = payload.mode === 'refine' ? 'refine' : 'recreate'
+  const currentModel = findReferenceModelByFeatureId(fid)
+  if (mode === 'refine' && !currentModel?.userData?.proceduralModelSource) {
+    featureActionError.value = 'AI 优化失败：当前建筑没有可编辑模型，请选择「重做整个模型」'
+    message.value = featureActionError.value
+    return null
+  }
+  const info = geometrySnapshot.featureInfo || {}
+  const featureName = String(info.name || geometrySnapshot.name || currentModel?.name || fid)
+  const footprintMode = request.footprint.mode
+  const footprintLocal = request.footprint.points.map(point => ({ x: Number(point.x) || 0, z: Number(point.z) || 0 }))
+  const { width, depth } = referenceFootprintSize(geometrySnapshot)
+  const inputInstruction = typeof payload.instruction === 'string' ? payload.instruction.trim() : ''
+  // 分阶段生成（体块 → 结构 → 材质）只适用于从零重做；局部优化走单次 modify-procedural-object。
+  const staged = mode === 'refine' ? false : payload.staged !== false
+  const effectiveInstruction = mode === 'refine' ? resolveRefineInstruction(inputInstruction) : inputInstruction
+
+  let prompt = request.prompt
+  let generationPrompt = request.generationPrompt
+  if (mode === 'recreate' && inputInstruction) {
+    prompt = request.prompt + '。设计师补充要求：' + inputInstruction
+    generationPrompt = prompt + buildFootprintPromptSuffix(footprintMode, footprintLocal)
+  }
+  const qcPrompt = mode === 'refine'
+    ? request.prompt + '。本次局部优化要求：' + effectiveInstruction
+    : prompt
+
+  let originalClone = null
+  if (currentModel) {
+    try {
+      originalClone = cloneSandboxObjectResources(currentModel)
+      originalClone.position.set(0, 0, 0)
+      originalClone.rotation.set(0, 0, 0)
+      originalClone.updateMatrixWorld(true)
+    } catch {
+      originalClone = null
+    }
+  }
+
+  const baseline = {
+    featureId: fid,
+    featureName,
+    modelId: currentModel ? String(currentModel.userData?.sandboxModelId || '') : '',
+    uuid: currentModel?.uuid || '',
+    source: String(currentModel?.userData?.proceduralModelSource || ''),
+    position: currentModel ? { x: currentModel.position.x, y: currentModel.position.y, z: currentModel.position.z } : null,
+    rotation: currentModel ? { x: currentModel.rotation.x, y: currentModel.rotation.y, z: currentModel.rotation.z } : null,
+    geometry: geometrySnapshot,
+    prompt: request.prompt,
+    footprintMode,
+    footprintLocal,
+    refine: mode === 'refine' ? snapshotRefineBaseline(currentModel) : null,
+  }
+
+  const task = {
+    id: 'aitask_' + (++aiTaskSequence) + '_' + Date.now().toString(36),
+    featureId: fid,
+    featureName,
+    mode,
+    modeLabel: aiTaskModeLabel(mode),
+    instruction: effectiveInstruction,
+    inputInstruction,
+    staged,
+    referenceImageName: payload.referenceImageDataUrl ? (payload.referenceImageName || '参考图') : '',
+    createdAt: Date.now(),
+    startedAt: 0,
+    finishedAt: 0,
+    status: 'queued',
+    progress: [],
+    error: '',
+    qcReport: null,
+    qcError: '',
+    minimized: false,
+    baselineModelId: currentModel ? String(currentModel.userData?.sandboxModelId || '') : '',
+    footprintPoints: footprintLocal.map(point => ({ x: point.x, z: point.z })),
+  }
+  const context = {
+    taskId: task.id,
+    geometry: geometrySnapshot,
+    baseline,
+    mode,
+    staged,
+    inputInstruction,
+    referenceImageDataUrl: payload.referenceImageDataUrl || '',
+    referenceImageName: payload.referenceImageName || '',
+    controller: null,
+    originalClone,
+    originalDisposed: false,
+    candidateModel: null,
+    candidateDisposed: false,
+    running: false,
+    cancelled: false,
+    qcReport: null,
+    prompt: qcPrompt,
+    generationPrompt,
+  }
+  aiTaskContexts.set(task.id, context)
+  aiTasks.value = [...aiTasks.value, task]
+  pumpAiTaskQueue()
+  return task
+}
+
+function pumpAiTaskQueue() {
+  if (disposed) return
+  let runningCount = aiTasks.value.filter(task => task.status === 'running').length
+  for (const task of aiTasks.value) {
+    if (runningCount >= AI_TASK_MAX_CONCURRENT) break
+    if (task.status !== 'queued') continue
+    const ctx = aiTaskContexts.get(task.id)
+    if (!ctx) continue
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null
+    ctx.controller = controller
+    ctx.cancelled = false
+    task.status = 'running'
+    task.startedAt = Date.now()
+    task.finishedAt = 0
+    task.error = ''
+    task.qcError = ''
+    task.progress = []
+    task.minimized = false
+    runningCount += 1
+    void runAiOptimizeTask(task, ctx, controller?.signal || undefined)
+  }
+}
+
+function fitTaskCandidate(ctx, model) {
+  const fit = fitModelToFootprint(model, ctx.baseline.footprintLocal, ctx.baseline.footprintMode)
+  if (fit) {
+    model.userData.sandboxFootprintFit = { ...(model.userData.sandboxFootprintFit || {}), ...fit }
+    model.userData.sandboxFootprintPolygon = {
+      mode: ctx.baseline.footprintMode,
+      points: ctx.baseline.footprintLocal.map(point => ({ x: point.x, z: point.z })),
+    }
+  }
+  return fit
+}
+
+function finalizeTaskCandidate(ctx, model, { source, generator, staged, result, draftSpec, report, parameterValues = null }) {
+  const size = ctx.baseline.geometry?.size || {}
+  const footprint = {
+    mode: ctx.baseline.footprintMode,
+    points: ctx.baseline.footprintLocal.map(point => ({ x: point.x, z: point.z })),
+  }
+  applyReferenceGeneratedModelMetadata(model, {
+    source,
+    prompt: ctx.prompt,
+    geometry: ctx.baseline.geometry,
+    featureId: ctx.baseline.featureId,
+    featureName: ctx.baseline.featureName,
+    generator,
+    staged,
+    result,
+    footprint,
+    footprintFit: { mode: footprint.mode, width: Number(size.width) || 0, depth: Number(size.depth) || 0 },
+    draftSpec,
+    report,
+    parameterValues: parameterValues || model.userData?.proceduralModelParameterValues || null,
+  })
+  fitTaskCandidate(ctx, model)
+  return model
+}
+
+function recordTaskCandidate(task, ctx, model) {
+  if (ctx.candidateModel && ctx.candidateModel !== model) {
+    const previous = ctx.candidateModel
+    ctx.candidateModel = null
+    safeDisposeModelObject(previous)
+  }
+  ctx.candidateModel = model
+  ctx.candidateDisposed = false
+}
+
+async function executeTaskModelSource(current, {
+  source,
+  values,
+  definitions = [],
+  parts = [],
+  environmentBindings,
+  modelCapabilityManifest = null,
+  capabilityControlDocument = null,
+  signal = null,
+}) {
+  throwIfAborted(signal)
+  const previousDocument = capabilityControlDocument || current.userData?.proceduralModelCapabilityControlDocument || null
+  const execute = async parameters => {
+    const model = await executeProceduralModel(source, {
+      timeoutMs: 60000,
+      parameters,
+      capabilityControlDocument: previousDocument,
+    })
+    throwIfAborted(signal)
+    return model
+  }
+  let replacement = await execute(values || {})
+  const moduleDefinitions = Array.isArray(replacement.userData?.proceduralModelParameters) ? replacement.userData.proceduralModelParameters : []
+  const moduleParts = Array.isArray(replacement.userData?.proceduralModelParts) ? replacement.userData.proceduralModelParts : []
+  const moduleEnvironmentBindings = Array.isArray(replacement.userData?.proceduralModelEnvironmentBindings)
+    ? replacement.userData.proceduralModelEnvironmentBindings : []
+  const moduleCapabilityManifest = replacement.userData?.proceduralModelCapabilityManifest
+    && typeof replacement.userData.proceduralModelCapabilityManifest === 'object'
+    ? replacement.userData.proceduralModelCapabilityManifest : null
+  const hasModuleManifest = replacement.userData?.proceduralModelCapabilityManifestSource === 'module'
+  const resolvedCapabilityManifest = hasModuleManifest
+    ? moduleCapabilityManifest
+    : (modelCapabilityManifest && typeof modelCapabilityManifest === 'object'
+      ? modelCapabilityManifest
+      : (current.userData?.proceduralModelCapabilityManifest || moduleCapabilityManifest || null))
+  const manifestCapabilities = resolvedCapabilityManifest?.capabilities && typeof resolvedCapabilityManifest.capabilities === 'object'
+    ? resolvedCapabilityManifest.capabilities : {}
+  const resolvedDefinitions = Array.isArray(resolvedCapabilityManifest?.parameters)
+    ? resolvedCapabilityManifest.parameters
+    : (Array.isArray(definitions) && definitions.length ? definitions : moduleDefinitions)
+  const resolvedParts = resolveProceduralModelParts({
+    moduleParts,
+    modulePartsSource: replacement.userData.proceduralModelPartsSource,
+    responseParts: parts,
+    currentParts: current.userData?.proceduralModelParts,
+  })
+  const resolvedEnvironmentBindings = Array.isArray(manifestCapabilities.environmentBindings)
+    ? manifestCapabilities.environmentBindings
+    : (Array.isArray(environmentBindings)
+      ? environmentBindings
+      : (moduleEnvironmentBindings.length ? moduleEnvironmentBindings : (current.userData?.proceduralModelEnvironmentBindings || [])))
+  const finalCapabilityManifest = resolvedCapabilityManifest || {
+    version: 1,
+    parameters: resolvedDefinitions,
+    capabilities: resolvedEnvironmentBindings.length ? { environmentBindings: resolvedEnvironmentBindings } : {},
+  }
+  const resolvedValues = modelParameterDefaults(resolvedDefinitions, values)
+  if (JSON.stringify(resolvedValues) !== JSON.stringify(values || {})) {
+    safeDisposeModelObject(replacement)
+    replacement = await execute(resolvedValues)
+  }
+  replacement.userData = {
+    ...(replacement.userData || {}),
+    proceduralModelSource: source,
+    proceduralModelParameters: resolvedDefinitions,
+    proceduralModelParts: resolvedParts,
+    proceduralModelEnvironmentBindings: resolvedEnvironmentBindings,
+    proceduralModelCapabilityManifest: finalCapabilityManifest,
+    proceduralModelCapabilityControlDocument: replacement.userData.proceduralModelCapabilityControlDocument
+      || createCapabilityControlDocument({ manifest: finalCapabilityManifest, previousDocument }),
+    proceduralModelParameterValues: resolvedValues,
+    worldState: { ...(current.userData?.worldState || {}) },
+    environmentOverrides: { ...(current.userData?.environmentOverrides || {}) },
+    proceduralModelConfig: { ...(current.userData?.proceduralModelConfig || {}), updatedAt: new Date().toISOString() },
+    interactionRadius: Number(current.userData?.interactionRadius) || 4.5,
+    sandboxFootprintPolygon: current.userData?.sandboxFootprintPolygon || replacement.userData.sandboxFootprintPolygon || null,
+    proceduralModelDraftSpec: current.userData?.proceduralModelDraftSpec || replacement.userData?.proceduralModelDraftSpec || null,
+  }
+  replacement.name = current.name || ''
+  return replacement
+}
+
+async function replaceTaskCandidateFromEdit(task, ctx, current, edit, signal) {
+  const replacement = await executeTaskModelSource(current, {
+    source: edit.source,
+    values: clonePlainData(current.userData?.proceduralModelParameterValues, {}),
+    definitions: edit.definitions || [],
+    parts: edit.parts || [],
+    environmentBindings: edit.environmentBindings,
+    modelCapabilityManifest: edit.modelCapabilityManifest,
+    capabilityControlDocument: current.userData?.proceduralModelCapabilityControlDocument || null,
+    signal,
+  })
+  throwIfAborted(signal)
+  replacement.name = current.name || ctx.baseline.featureName
+  replacement.userData.assetName = replacement.userData.assetName || ctx.baseline.featureName
+  replacement.userData.proceduralModelDraftSpec = current.userData?.proceduralModelDraftSpec
+    || replacement.userData.proceduralModelDraftSpec || null
+  fitTaskCandidate(ctx, replacement)
+  recordTaskCandidate(task, ctx, replacement)
+  return replacement
+}
+
+async function runTaskCollisionQualityControl(task, ctx, candidate, signal) {
+  let current = candidate
+  const reportProgress = event => {
+    if (!ctx.cancelled && !signal?.aborted) updateAiTaskProgress(task, event)
+  }
+  for (let round = 0; round <= 1; round += 1) {
+    throwIfAborted(signal)
+    reportProgress({
+      stage: round === 0 ? 'collision-inspection' : 'collision-reinspection',
+      label: round === 0 ? '检查模型碰撞完整性' : '复检模型碰撞声明',
+      detail: '检查部件碰撞声明是否能被 Sandbox 物理 Runtime 绑定',
+      status: 'active',
+    })
+    const report = analyzeModelCollisionCompleteness(current)
+    current.userData.proceduralModelCollisionAnalysis = report
+    if (report.status === 'complete') {
+      reportProgress({
+        stage: 'collision-inspection',
+        label: '模型碰撞完整性检查通过',
+        detail: `检查 ${report.summary.componentCount} 个部件，绑定 ${report.summary.boundColliderCount} 个有效碰撞声明`,
+        status: 'done',
+      })
+      return current
+    }
+    reportProgress({
+      stage: round === 0 ? 'collision-inspection' : 'collision-reinspection',
+      label: round === 0 ? '检查模型碰撞完整性' : '复检模型碰撞声明',
+      detail: `发现 ${report.summary.blockingIssueCount} 项阻断问题、${report.summary.reviewIssueCount} 项待复核问题`,
+      status: 'active',
+    })
+    if (round === 1) {
+      reportProgress({
+        stage: 'collision-inspection',
+        label: '碰撞完整性未通过',
+        detail: '自动修复后仍存在未解决的碰撞声明问题；底景保持不变',
+        status: 'failed',
+      })
+      return null
+    }
+    const response = await fetch(API_BASE + '/assets/ai-image/repair-procedural-collisions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Dev-User-Id': DEV_USER_ID },
+      body: JSON.stringify({
+        source: current.userData.proceduralModelSource,
+        parameters: current.userData.proceduralModelParameters || [],
+        parameterValues: current.userData.proceduralModelParameterValues || {},
+        parts: current.userData.proceduralModelParts || [],
+        modelCapabilityManifest: current.userData.proceduralModelCapabilityManifest || null,
+        collisionReport: report,
+        objectType: current.userData.proceduralModelConfig?.objectType || STAGED_MODEL_OBJECT_TYPE,
+      }),
+      signal: signal || undefined,
+    })
+    const payload = await response.json().catch(() => ({}))
+    throwIfAborted(signal)
+    if (!response.ok) throw new Error(payload.message || 'AI 碰撞声明自动补齐失败：HTTP ' + response.status)
+    const result = payload.data || payload.result || payload
+    if (!result?.generatedCode) throw new Error('AI 碰撞修复没有返回完整模型源码')
+    current = await replaceTaskCandidateFromEdit(task, ctx, current, {
+      source: result.generatedCode,
+      definitions: result.parameters || result.modelParameters || [],
+      parts: result.parts || result.modelParts || [],
+      environmentBindings: result.environmentBindings,
+      modelCapabilityManifest: result.modelCapabilityManifest,
+    }, signal)
+  }
+  return null
+}
+
+async function taskInspectOnce(task, ctx, model, { signal, baselineScreenshots = null, referenceImage = '' } = {}) {
+  throwIfAborted(signal)
+  const screenshots = await captureModelViews(THREE, model)
+  throwIfAborted(signal)
+  let reviewScreenshots = screenshots
+  try {
+    const sheet = await buildComparisonSheet(screenshots, {
+      referenceImageDataUrl: referenceImage || '',
+      title: referenceImage ? '视觉质检：参考图 + 渲染视角' : '视觉质检：渲染视角',
+    })
+    if (sheet) reviewScreenshots = [{ label: 'comparison-sheet', imageDataUrl: sheet }]
+  } catch {
+    // 退回多张截图
+  }
+  throwIfAborted(signal)
+  let baselinePayload
+  if (Array.isArray(baselineScreenshots) && baselineScreenshots.length) {
+    try {
+      const sheet = await buildComparisonSheet(baselineScreenshots, { title: '修改前基线' })
+      if (sheet) baselinePayload = [{ label: 'baseline-comparison-sheet', imageDataUrl: sheet }]
+    } catch {
+      baselinePayload = baselineScreenshots
+    }
+  }
+  throwIfAborted(signal)
+  const response = await fetch(API_BASE + '/assets/ai-image/inspect-procedural-object', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Dev-User-Id': DEV_USER_ID },
+    body: JSON.stringify({
+      prompt: ctx.prompt,
+      objectType: model.userData?.proceduralModelConfig?.objectType || STAGED_MODEL_OBJECT_TYPE,
+      referenceImageDataUrl: referenceImage || undefined,
+      screenshots: reviewScreenshots,
+      geometryDiagnostics: model.userData?.proceduralModelGeometryDiagnostics || null,
+      footprint: model.userData?.sandboxFootprintPolygon
+        ? {
+            mode: model.userData.sandboxFootprintPolygon.mode,
+            points: model.userData.sandboxFootprintPolygon.points,
+          }
+        : undefined,
+      baselineScreenshots: baselinePayload,
+    }),
+    signal: signal || undefined,
+  })
+  const body = await response.json().catch(() => ({}))
+  throwIfAborted(signal)
+  if (!response.ok) throw new Error(body.message || 'AI 视觉质量检测失败：HTTP ' + response.status)
+  return { report: body.data || body.result || body, screenshots }
+}
+
+async function runTaskVisualQualityControl(task, ctx, candidate, signal) {
+  let current = candidate
+  let screenshots = null
+  let baselineScreenshots = null
+  let includeReference = Boolean(ctx.referenceImageDataUrl)
+  const reportProgress = event => {
+    if (!ctx.cancelled && !signal?.aborted) updateAiTaskProgress(task, event)
+  }
+  try {
+    for (let round = 0; round <= 2; round += 1) {
+      throwIfAborted(signal)
+      reportProgress({
+        stage: 'visual-inspection',
+        label: round === 0 ? 'AI 视觉质量检测' : `第 ${round} 轮修正后复检`,
+        detail: `正在从 Three.js 实际预览采集正面、侧面、顶部和等轴视图${baselineScreenshots ? '，并与修改前的基线对比' : ''}`,
+        status: 'active',
+      })
+      if (!screenshots) {
+        screenshots = await captureModelViews(THREE, current)
+        throwIfAborted(signal)
+      }
+      const inspected = await taskInspectOnce(task, ctx, current, {
+        signal,
+        baselineScreenshots,
+        referenceImage: includeReference ? (ctx.referenceImageDataUrl || '') : '',
+      })
+      screenshots = inspected.screenshots
+      const report = inspected.report
+      current.userData.proceduralModelVisualQuality = report
+      task.qcReport = report
+      ctx.qcReport = report
+      if (report?.passed === true) {
+        reportProgress({
+          stage: 'visual-inspection',
+          label: '视觉质量检测通过',
+          detail: `评分 ${report.score}/100：${report.summary || '未发现需要自动修复的主要视觉问题'}`,
+          status: 'done',
+        })
+        return current
+      }
+      const actionable = (report?.issues || []).filter(item =>
+        ['critical', 'major'].includes(item.severity) && item.repairInstruction,
+      )
+      if (round === 2 || !actionable.length) {
+        reportProgress({
+          stage: 'visual-inspection',
+          label: '视觉质检未通过，保留人工调整',
+          detail: report?.summary || '检测到问题，但没有可安全自动执行的明确修复建议',
+          status: 'failed',
+        })
+        return current
+      }
+      reportProgress({
+        stage: 'visual-repair',
+        label: `自动定向修正（${round + 1}/2）`,
+        detail: actionable.map(item => item.issue).join('；').slice(0, 500),
+        status: 'active',
+      })
+      const instruction = [
+        '这是自动视觉质检后的定向修复。请根据以下可观察问题做最小必要修改，不要整体重建模型，不要修改无关部件，保留模型身份、现有稳定 componentId、参数、能力声明和交互结构。',
+        ...actionable.map((item, index) => `${index + 1}. [${item.componentId || '整体模型'}] ${item.issue}。修复要求：${item.repairInstruction}`),
+      ].join('\n')
+      const response = await fetch(API_BASE + '/assets/ai-image/modify-procedural-object', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Dev-User-Id': DEV_USER_ID },
+        body: JSON.stringify({
+          source: current.userData.proceduralModelSource,
+          parameters: current.userData.proceduralModelParameters || [],
+          parameterValues: current.userData.proceduralModelParameterValues || {},
+          parts: current.userData.proceduralModelParts || [],
+          environmentBindings: current.userData.proceduralModelEnvironmentBindings || [],
+          modelCapabilityManifest: current.userData.proceduralModelCapabilityManifest || null,
+          geometryDiagnostics: current.userData.proceduralModelGeometryDiagnostics || null,
+          selectedPartId: '',
+          instruction,
+          objectType: current.userData.proceduralModelConfig?.objectType || STAGED_MODEL_OBJECT_TYPE,
+        }),
+        signal: signal || undefined,
+      })
+      const repairBody = await response.json().catch(() => ({}))
+      throwIfAborted(signal)
+      if (!response.ok) throw new Error(repairBody.message || 'AI 自动修正失败：HTTP ' + response.status)
+      const result = repairBody.data || repairBody.result || repairBody
+      if (!result?.generatedCode) throw new Error('AI 自动修正没有返回完整源码')
+      const replacement = await replaceTaskCandidateFromEdit(task, ctx, current, {
+        source: result.generatedCode,
+        definitions: result.parameters || result.modelParameters || [],
+        parts: result.parts || result.modelParts || [],
+        environmentBindings: result.environmentBindings,
+        modelCapabilityManifest: result.modelCapabilityManifest,
+      }, signal)
+      current = replacement
+      baselineScreenshots = screenshots.map(shot => ({ ...shot }))
+      screenshots = null
+      includeReference = false
+    }
+  } catch (error) {
+    if (ctx.cancelled || signal?.aborted || isAbortError(error)) throw createAbortError()
+    task.qcError = error?.message || '视觉检测服务异常'
+    reportProgress({
+      stage: 'visual-inspection',
+      label: '视觉质检未完成',
+      detail: task.qcError,
+      status: 'failed',
+    })
+    return ctx.candidateModel || current
+  }
+  return current
+}
+
+async function runAiOptimizeTask(task, ctx, signal) {
+  ctx.running = true
+  const reportProgress = event => {
+    if (ctx.cancelled || signal?.aborted) return
+    updateAiTaskProgress(task, event)
+  }
+  try {
+    throwIfAborted(signal)
+    const { baseline, mode, staged } = ctx
+    let group = null
+    let source = ''
+    let generator = ''
+    let draftSpec = null
+    let report = null
+    let result = null
+
+    if (mode === 'refine') {
+      const refine = baseline.refine
+      reportProgress({ stage: 'refine', label: '优化当前模型', detail: task.instruction, status: 'active' })
+      const response = await fetch(API_BASE + '/assets/ai-image/modify-procedural-object', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Dev-User-Id': DEV_USER_ID },
+        body: JSON.stringify({
+          source: refine.source,
+          parameters: refine.parameters,
+          parameterValues: refine.parameterValues,
+          parts: refine.parts,
+          environmentBindings: refine.environmentBindings,
+          modelCapabilityManifest: refine.manifest,
+          geometryDiagnostics: refine.geometryDiagnostics,
+          selectedPartId: '',
+          instruction: task.instruction,
+          objectType: refine.config?.objectType || STAGED_MODEL_OBJECT_TYPE,
+          referenceImageDataUrl: ctx.referenceImageDataUrl || undefined,
+        }),
+        signal: signal || undefined,
+      })
+      const body = await response.json().catch(() => ({}))
+      throwIfAborted(signal)
+      if (!response.ok) throw new Error(body.message || 'AI 优化当前模型失败：HTTP ' + response.status)
+      const editResult = body.data || body.result || body
+      if (!editResult?.generatedCode) throw new Error(body.message || editResult?.message || 'AI 优化没有返回完整源码')
+      const holder = {
+        name: baseline.featureName,
+        userData: {
+          proceduralModelParameters: refine.parameters,
+          proceduralModelParts: refine.parts,
+          proceduralModelEnvironmentBindings: refine.environmentBindings,
+          proceduralModelCapabilityManifest: refine.manifest,
+          proceduralModelCapabilityControlDocument: refine.capabilityControlDocument,
+          proceduralModelConfig: refine.config,
+          worldState: refine.worldState,
+          environmentOverrides: refine.environmentOverrides,
+          interactionRadius: refine.interactionRadius,
+          sandboxFootprintPolygon: refine.footprintPolygon,
+          proceduralModelDraftSpec: refine.draftSpec,
+        },
+      }
+      source = editResult.generatedCode
+      generator = 'img2threejs-procedural-modified'
+      group = await executeTaskModelSource(holder, {
+        source,
+        values: clonePlainData(refine.parameterValues, {}),
+        definitions: editResult.parameters || editResult.modelParameters || [],
+        parts: editResult.parts || editResult.modelParts || [],
+        environmentBindings: editResult.environmentBindings,
+        modelCapabilityManifest: editResult.modelCapabilityManifest,
+        capabilityControlDocument: refine.capabilityControlDocument,
+        signal,
+      })
+      throwIfAborted(signal)
+      draftSpec = group.userData?.proceduralModelDraftSpec || refine.draftSpec || null
+      finalizeTaskCandidate(ctx, group, {
+        source,
+        generator,
+        staged: false,
+        result: null,
+        draftSpec,
+        report: null,
+        parameterValues: group.userData?.proceduralModelParameterValues || refine.parameterValues || {},
+      })
+      recordTaskCandidate(task, ctx, group)
+      reportProgress({
+        stage: 'refine',
+        label: '候选模型已生成',
+        detail: editResult.changeSummary || '正在检查碰撞与视觉质量',
+        status: 'done',
+      })
+    } else if (staged) {
+      const stagedResult = await runStagedModelGeneration({
+        prompt: ctx.prompt,
+        generationPrompt: ctx.generationPrompt,
+        objectType: STAGED_MODEL_OBJECT_TYPE,
+        useFootprint: true,
+        footprintLocal: { points: baseline.footprintLocal.map(point => ({ ...point })) },
+        footprintMode: baseline.footprintMode,
+        referenceImage: ctx.referenceImageDataUrl || '',
+        onProgress: reportProgress,
+        onChat: () => {},
+        signal,
+      })
+      throwIfAborted(signal)
+      group = stagedResult.model
+      source = stagedResult.source
+      generator = 'img2threejs-procedural-staged'
+      draftSpec = stagedResult.draftSpec || null
+      report = stagedResult.report || null
+      finalizeTaskCandidate(ctx, group, { source, generator, staged: true, result: null, draftSpec, report })
+      recordTaskCandidate(task, ctx, group)
+      task.qcReport = report || null
+      if (!report) task.qcError = '分阶段视觉质检未返回报告'
+    } else {
+      reportProgress({
+        stage: 'generate',
+        label: '生成完整模型',
+        detail: ctx.referenceImageDataUrl
+          ? '提交参考资料、补充要求与占地约束，一次性生成完整模型'
+          : '根据参考资料与占地约束，一次性生成完整模型',
+        status: 'active',
+      })
+      const generated = await requestProceduralModel({
+        prompt: ctx.generationPrompt,
+        objectType: STAGED_MODEL_OBJECT_TYPE,
+        imageDataUrl: ctx.referenceImageDataUrl || undefined,
+        signal,
+        onProgress: reportProgress,
+      })
+      throwIfAborted(signal)
+      source = generated.generatedCode
+      generator = generated.generationMethod || 'img2threejs-procedural'
+      result = generated
+      draftSpec = generated.draftSpec || null
+      group = await executeProceduralModel(source, {
+        timeoutMs: 60000,
+        onProgress: event => reportProgress(event),
+      })
+      throwIfAborted(signal)
+      finalizeTaskCandidate(ctx, group, { source, generator, staged: false, result, draftSpec, report: null })
+      recordTaskCandidate(task, ctx, group)
+      reportProgress({
+        stage: 'generate',
+        label: '模型已生成',
+        detail: '正在检查碰撞完整性与视觉质量',
+        status: 'done',
+      })
+    }
+
+    if (!group) throw new Error('AI 没有返回可用的模型实例')
+    if (!group.userData?.proceduralModelSource) throw new Error('生成结果缺少可编辑的程序化源码')
+
+    const collisionReady = await runTaskCollisionQualityControl(task, ctx, group, signal)
+    if (!collisionReady) throw new Error('模型碰撞完整性检查未通过，已阻止模型替换底景')
+    group = ctx.candidateModel || group
+    throwIfAborted(signal)
+
+    if (!staged) {
+      group = await runTaskVisualQualityControl(task, ctx, group, signal)
+      group = ctx.candidateModel || group
+      if (task.qcReport) task.qcError = ''
+    } else if (task.qcReport) {
+      task.qcError = ''
+    }
+    if (!group?.userData?.proceduralModelSource) throw new Error('生成结果缺少可编辑的程序化源码')
+    task.qcReport = task.qcReport || group.userData?.proceduralModelVisualQuality || null
+    throwIfAborted(signal)
+    if (ctx.cancelled) throw createAbortError()
+
+    task.status = 'pending'
+    task.finishedAt = Date.now()
+    task.error = ''
+    task.progress = (Array.isArray(task.progress) ? task.progress : []).map(item => (
+      item.status === 'active' ? { ...item, status: 'done' } : item
+    ))
+    message.value = `AI 优化已完成：「${task.featureName}」（${task.modeLabel}），请在「AI 任务」面板查看结果对比后再决定是否应用。`
+  } catch (error) {
+    if (ctx.cancelled || isAbortError(error) || signal?.aborted) {
+      ctx.cancelled = true
+      return
+    }
+    const reason = describeReferenceFeatureAiError(error)
+    task.status = 'failed'
+    task.finishedAt = Date.now()
+    task.error = reason
+    const nextProgress = (Array.isArray(task.progress) ? task.progress : []).map(item => (
+      item.status === 'active' ? { ...item, status: 'failed', detail: reason } : item
+    ))
+    if (!nextProgress.some(item => item.status === 'failed')) {
+      nextProgress.push({ stage: 'failed', label: 'AI 优化失败', detail: reason, status: 'failed' })
+    }
+    task.progress = nextProgress
+    disposeAiTaskContextModels(ctx)
+    message.value = `AI 优化失败：${reason}（底景保持不变）`
+  } finally {
+    ctx.running = false
+    const stillExists = aiTasks.value.some(item => item.id === task.id)
+    if (ctx.cancelled || !stillExists) {
+      disposeAiTaskContext(ctx)
+      aiTaskContexts.delete(task.id)
+      if (aiReviewTaskId.value === task.id) closeAiReview()
+    }
+    pumpAiTaskQueue()
+  }
+}
+
+function dropAiTask(id, { silent = false, removedLabel = '' } = {}) {
+  const task = aiTasks.value.find(item => item.id === id)
+  if (!task) return
+  if (aiReviewTaskId.value === task.id) closeAiReview()
+  const ctx = aiTaskContexts.get(task.id)
+  const wasRunning = task.status === 'running' || ctx?.running === true
+  const wasQueued = task.status === 'queued'
+  aiTasks.value = aiTasks.value.filter(item => item.id !== task.id)
+  if (!aiTasks.value.length) aiTasksOpen.value = false
+  if (ctx) {
+    ctx.cancelled = true
+    if (wasRunning) {
+      ctx.controller?.abort()
+      // 运行中的 Worker / fetch 收尾后由 runAiOptimizeTask 的 finally 释放模型与上下文。
+    } else {
+      disposeAiTaskContext(ctx)
+      aiTaskContexts.delete(task.id)
+    }
+  }
+  if (!silent) {
+    if (removedLabel) message.value = `${removedLabel}：${task.featureName}（${task.modeLabel}）`
+    else if (wasRunning || wasQueued) message.value = `已取消 AI 任务：${task.featureName}（${task.modeLabel}）`
+    else message.value = `已放弃 AI 任务结果：${task.featureName}（${task.modeLabel}）`
+  }
+  pumpAiTaskQueue()
+}
+
+function cancelAiTask(id) {
+  dropAiTask(id)
+}
+
+function abandonAiTask(id) {
+  dropAiTask(id)
+}
+
+function removeFailedAiTask(id) {
+  dropAiTask(id, { removedLabel: '已移除失败任务' })
+}
+
+function toggleAiTaskMinimize(id) {
+  const task = aiTasks.value.find(item => item.id === id)
+  if (task && task.status === 'running') task.minimized = !task.minimized
+}
+
+function retryAiTask(id) {
+  const task = aiTasks.value.find(item => item.id === id)
+  if (!task || task.status !== 'failed') return
+  const oldCtx = aiTaskContexts.get(id)
+  const config = {
+    featureId: task.featureId,
+    mode: task.mode,
+    instruction: task.inputInstruction != null ? task.inputInstruction : task.instruction,
+    staged: task.staged,
+    referenceImageDataUrl: oldCtx?.referenceImageDataUrl || '',
+    referenceImageName: oldCtx?.referenceImageName || task.referenceImageName || '',
+  }
+  const nextTask = enqueueAiOptimizeTask(config)
+  if (!nextTask) {
+    message.value = '无法重试：' + (featureActionError.value || '建筑资料已不可用')
+    return
+  }
+  aiTasks.value = aiTasks.value.filter(item => item.id !== id)
+  disposeAiTaskContext(oldCtx)
+  aiTaskContexts.delete(id)
+  aiTasksOpen.value = true
+  message.value = `已按原配置重新排队：${task.featureName}（${task.modeLabel}）`
+  pumpAiTaskQueue()
+}
+
+function computeAiTaskConflict(task, ctx) {
+  if (!engine) return '场景尚未就绪'
+  const geometry = engine.getReferenceFeatureGeometry?.(task.featureId)
+  if (!geometry) return '底景中已找不到该建筑'
+  const currentId = geometry.overriddenByModelId ? String(geometry.overriddenByModelId) : ''
+  const baselineId = ctx?.baseline?.modelId ? String(ctx.baseline.modelId) : ''
+  if (baselineId && currentId && currentId !== baselineId) return '该建筑已被其他模型覆盖或重新生成'
+  const currentModel = currentId ? engine.getSandboxModel?.(currentId) : findReferenceModelByFeatureId(task.featureId)
+  return describeModelTaskConflict({ ...(ctx?.baseline || {}), featureId: task.featureId }, currentModel)
+}
+
+function openAiReview(taskId = '') {
+  const task = aiTasks.value.find(item => item.id === taskId)
+  const ctx = task ? aiTaskContexts.get(taskId) : null
+  if (!task || !ctx?.candidateModel) {
+    message.value = 'AI 任务结果尚未就绪或已失效'
+    return
+  }
+  aiReviewTaskId.value = taskId
+  aiReviewOriginalModel.value = ctx.originalClone || null
+  aiReviewCandidateModel.value = ctx.candidateModel
+  aiReviewConflict.value = computeAiTaskConflict(task, ctx)
+  aiReviewApplyError.value = ''
+  aiReviewApplying.value = false
+}
+
+function closeAiReview() {
+  aiReviewTaskId.value = ''
+  aiReviewOriginalModel.value = null
+  aiReviewCandidateModel.value = null
+  aiReviewConflict.value = ''
+  aiReviewApplyError.value = ''
+  aiReviewApplying.value = false
+}
+
+async function applyAiReview() {
+  const task = aiReviewTask.value
+  const ctx = task ? aiTaskContexts.get(task.id) : null
+  if (!task || !ctx?.candidateModel) {
+    aiReviewApplyError.value = '结果已失效，请放弃后重新生成'
+    return
+  }
+  if (aiReviewApplying.value) return
+  aiReviewApplyError.value = ''
+  const latestConflict = computeAiTaskConflict(task, ctx)
+  if (latestConflict && latestConflict !== aiReviewConflict.value) {
+    aiReviewConflict.value = latestConflict
+    aiReviewApplyError.value = '检测到新的冲突，请确认覆盖后再次点击应用'
+    return
+  }
+  aiReviewApplying.value = true
+  try {
+    const geometry = engine?.getReferenceFeatureGeometry?.(task.featureId)
+    if (!geometry) throw new Error('底景建筑不存在或已被移除')
+    const candidate = ctx.candidateModel
+    const attached = engine.attachModelToReferenceFeature(task.featureId, candidate, {
+      mode: 'ai',
+      align: true,
+      footprintMode: ctx.baseline.footprintMode || 'area',
+      name: ctx.baseline.featureName + '（AI 优化）',
+      featureName: ctx.baseline.featureName,
+      prompt: ctx.prompt,
+    })
+    // 候选模型已交给场景，脱离任务上下文生命周期。
+    ctx.candidateModel = null
+    ctx.candidateDisposed = true
+    ctx.cancelled = true
+    const model = attached?.id ? engine.getSandboxModel(attached.id) : null
+    if (model) {
+      objectsById.set(attached.id, model)
+      selected = model
+      if (attached.alignment) {
+        model.userData.sandboxFootprintFit = { ...(model.userData.sandboxFootprintFit || {}), ...attached.alignment }
+      }
+    }
+    selectedSceneFeature.value = null
+    featureActionError.value = ''
+    managementMode.value = 'model'
+    precisionModeActive.value = false
+    syncObjects()
+    saveStatus.value = '未保存 · 已应用 AI 模型'
+    message.value = `AI 模型已应用到「${ctx.baseline.featureName}」（位置/朝向/占地/高度已对齐）。尚未自动保存，请点击顶栏「保存」写入存档。`
+    const taskId = task.id
+    closeAiReview()
+    aiTasks.value = aiTasks.value.filter(item => item.id !== taskId)
+    if (!aiTasks.value.length) aiTasksOpen.value = false
+    const finishedCtx = aiTaskContexts.get(taskId)
+    aiTaskContexts.delete(taskId)
+    disposeAiTaskContext(finishedCtx)
+    pumpAiTaskQueue()
+  } catch (error) {
+    const reason = describeReferenceFeatureAiError(error)
+    aiReviewApplyError.value = '应用失败：' + reason + '（当前场景保持不变）'
+    message.value = aiReviewApplyError.value
+  } finally {
+    aiReviewApplying.value = false
+  }
+}
+
+function reopenAiOptimizeFromReview() {
+  const task = aiReviewTask.value
+  if (!task) return
+  const ctx = aiTaskContexts.get(task.id)
+  const prefill = {
+    mode: task.mode,
+    instruction: task.inputInstruction != null ? task.inputInstruction : '',
+    staged: task.staged,
+    imageDataUrl: ctx?.referenceImageDataUrl || '',
+    imageName: ctx?.referenceImageName || task.referenceImageName || '',
+  }
+  closeAiReview()
+  dropAiTask(task.id, { silent: true })
+  openAiOptimizeDialog(task.featureId)
+  if (aiOptimizeDialogOpen.value) {
+    aiOptimizePrefill.value = prefill
+  }
+}
+
+function onAiOptimizeDialogStart(payload) {
+  const task = enqueueAiOptimizeTask(payload)
+  if (!task) return
+  if (payload.mode !== 'refine') stagedGenerationEnabled.value = payload.staged !== false
+  closeAiOptimizeDialog()
+  aiTasksOpen.value = true
+  message.value = `已开始 AI 优化任务：「${task.featureName}」（${task.modeLabel}${task.staged ? ' · 分阶段生成' : ''}），可在后台继续编辑其他内容。`
+}
+
+function onAiOptimizeDialogCancel() {
+  closeAiOptimizeDialog()
+}
 
 const HUMANOID_PROMPT_SUFFIX = '。必须生成一个标准人形角色（humanoid）：头部、脖子、躯干、左右上臂与前臂、双手、左右大腿与小腿、双脚齐全；比例约 7 头身，肩宽约身高 1/4，双脚落在 y=0 基准面，正面朝向 +Z。各身体部位请使用独立命名的子网格或子分组：head、torso、left-arm、right-arm、left-leg、right-leg、left-foot、right-foot（命名用于绑定行走/跳跃动作）。使用 Three.js 几何体与材质，颜色分明，避免全黑或全反射材质；不要生成地面、底座、场景、文字或相机。'
 
@@ -1526,12 +3098,13 @@ async function generateAiPlayerCharacter() {
   }
 }
 
-async function importPlayerCharacter(event) {
-  const file = event?.target?.files?.[0]
+async function importPlayerCharacter(input) {
+  const fromEvent = input && typeof input === 'object' && 'target' in input
+  const file = fromEvent ? input.target?.files?.[0] : (input && typeof input.name === 'string' ? input : null)
   if (!file || characterBusy.value) return
   if (!/\.glb$/i.test(file.name)) {
     message.value = '当前仅支持单文件 GLB 导入；含外部依赖的 glTF 暂不支持'
-    event.target.value = ''
+    if (fromEvent && input.target) input.target.value = ''
     return
   }
   characterBusy.value = true
@@ -1545,7 +3118,7 @@ async function importPlayerCharacter(event) {
   } finally {
     URL.revokeObjectURL(objectUrl)
     characterBusy.value = false
-    event.target.value = ''
+    if (fromEvent && input.target) input.target.value = ''
   }
 }
 
@@ -1609,7 +3182,17 @@ function appendModelChat(role, text, meta = {}) {
 }
 
 function openModelEditor(payload) {
-  const model = payload?.id ? engine?.getSandboxModel(payload.id) : selected
+  let model = payload?.id ? engine?.getSandboxModel(payload.id) : selected
+  // 参考树默认由 InstancedMesh 代理渲染（逻辑模型无网格，源码按需生成）；打开编辑器前物化为完整网格模型。
+  if (model?.userData?.referenceTreeProxy) {
+    const materialized = engine?.materializeReferenceAutoModel?.(model.userData.sandboxModelId)
+    if (materialized?.model) {
+      model = materialized.model
+      selected = model
+      objectsById.set(model.userData.sandboxModelId, model)
+      syncObjects()
+    }
+  }
   if (!model?.userData?.proceduralModelSource) {
     message.value = '该模型没有可编辑的 AI 程序化源码'
     return
@@ -1905,6 +3488,10 @@ async function handleParameterChange(payload) {
 
 function expandWorld(direction) {
   if (!engine) return false
+  if (isReferenceCampusScene) {
+    message.value = '参考校园底景范围固定（约 1600 × 1010 m），不支持扩建地块'
+    return false
+  }
   const expanded = engine.expandSandboxWorld(direction, 1)
   if (!expanded) {
     message.value = '世界扩建失败，请检查当前沙盒状态'
@@ -2078,7 +3665,10 @@ function setManagementMode(mode) {
     reclaimFeedback.value = null
   }
   managementMode.value = nextMode
-  if (nextMode === 'chunks') engine?.setSandboxChunkManagement?.(true)
+  if (nextMode === 'chunks') {
+    engine?.clearSelection?.()
+    engine?.setSandboxChunkManagement?.(true)
+  }
   void focusSharedChunk()
 }
 
@@ -2109,6 +3699,7 @@ function removeSelectedWorldChunks() {
     } else {
       const reasonMessages = {
         'origin-anchor': '世界锚点受保护',
+        'reference-protected': '参考校园底景固定，不可回收',
         'chunk-not-found': '地块已不存在',
         'occupied': '仍有玩家、模型或碰撞对象占用',
         'cannot-remove-chunk': '至少需要保留一个地块',
@@ -2448,15 +4039,45 @@ function stopCollabTimers() {
   window.removeEventListener('beforeunload', handleCollabBeforeUnload)
 }
 
+function isReferenceLocalSnapshotRaw(raw) {
+  if (!raw) return false
+  try {
+    return isReferenceCampusSnapshot(JSON.parse(raw))
+  } catch {
+    return false
+  }
+}
+
+// 旧版空白沙盒本地快照在参考校园底景下不自动恢复；覆盖前先复制一份备份，避免无声丢失旧数据。
+function backupLegacyLocalSnapshot(raw) {
+  if (!raw || isReferenceLocalSnapshotRaw(raw)) return false
+  try {
+    if (localStorage.getItem(LEGACY_SNAPSHOT_BACKUP_KEY)) return false
+    localStorage.setItem(LEGACY_SNAPSHOT_BACKUP_KEY, raw)
+    console.info('[WorldSandbox] 旧版空白沙盒本地快照已备份到 ' + LEGACY_SNAPSHOT_BACKUP_KEY)
+    return true
+  } catch (error) {
+    console.info('[WorldSandbox] 旧版本地快照备份失败（原数据保持不变）：' + (error?.message || '存储不可用'))
+    return false
+  }
+}
+
 function buildSandboxSnapshot() {
   if (!engine) return null
   const models = engine.getSandboxModels().flatMap(({ id, name }) => {
     const model = engine.getSandboxModel(id)
-    const object = engine.serializeSandboxModel?.(id) ?? model?.toJSON?.()
-    return model && object ? [{ id, name: model.name || name, object }] : []
+    const serialized = engine.serializeSandboxModel?.(id) ?? model?.toJSON?.()
+    if (!model || !serialized) return []
+    // 未修改参考模型：把轻量描述提升到模型条目顶层（object 仅保留 position 供分块/服务端合并读取），
+    // 恢复时据此按参考数据重建，避免完整源码/几何进入快照。
+    if (serialized.referenceModel && serialized.object) {
+      return [{ id, name: model.name || name, object: serialized.object, referenceModel: serialized.referenceModel }]
+    }
+    return [{ id, name: model.name || name, object: serialized }]
   })
   return {
     version: 4,
+    sceneType: SANDBOX_SCENE_TYPE,
     world: engine.getSandboxWorldState(),
     savedAt: new Date().toISOString(),
     environment: {
@@ -2474,6 +4095,14 @@ function buildSandboxSnapshot() {
     },
     selectedModelId: selected?.userData?.sandboxModelId || null,
     models,
+    // 参考校园预转换模型集合标记：恢复时据此把默认 89 栋可编辑模型与快照严格对齐（含删除）。
+    ...(isReferenceCampusScene ? { referenceCampusEditableBuildings: true } : {}),
+    // 参考底景覆盖关系：未修改的预转换模型已由模型自身轻量描述携带覆盖元信息，
+    // 这里只保留非默认（AI 优化/修改过）的覆盖记录，避免顶层数组在协作合并时冗余或过期。
+    referenceFeatureOverrides: (engine.getReferenceFeatureOverrides?.() || []).filter(entry => {
+      const model = engine.getSandboxModel?.(entry.modelId)
+      return model?.userData?.referenceFeatureAuto !== true
+    }),
   }
 }
 
@@ -2494,6 +4123,8 @@ function saveSandbox() {
   let localSaved = false
   let localError = null
   try {
+    // 保存参考校园快照前，先保留可能仍存在的旧版空白沙盒本地快照。
+    backupLegacyLocalSnapshot(localStorage.getItem(STORAGE_KEY))
     localStorage.setItem(STORAGE_KEY, serialized)
     localSaved = true
   } catch (error) {
@@ -2709,33 +4340,102 @@ async function applySandboxSnapshot(snapshot, { sourceLabel = '本地' } = {}) {
   }
   if (snapshot.world) {
     const restoredWorld = engine.restoreSandboxWorld(snapshot.world)
-    if (!restoredWorld) throw new Error('世界区块存档无效或与当前区块规格不兼容')
-    worldState.value = engine.getSandboxWorldState()
+    if (!restoredWorld) {
+      // 参考校园底景固定：旧版 54×42 空白沙盒世界字段无法套用，但快照中的模型与环境仍可叠加到参考校园。
+      if (isReferenceCampusScene) {
+        console.info('[WorldSandbox] 快照的世界区块与参考校园底景不兼容，已忽略世界区块，仅恢复模型与环境')
+      } else {
+        throw new Error('世界区块存档无效或与当前区块规格不兼容')
+      }
+    }
+    worldState.value = engine.getSandboxWorldState() || worldState.value
   } else {
     worldState.value = engine.getSandboxWorldState()
   }
   const loader = new THREE.ObjectLoader()
-  const restoredModels = snapshot.models
-    .filter(item => item?.object && item?.id)
-    .map(item => {
-      const model = loader.parse(item.object)
-      model.name = item.name || model.name || '已保存模型'
-      applyTextPlates(THREE, model)
-      model.userData = {
-        ...(model.userData || {}),
-        proceduralModelCapabilityControlDocument: model.userData?.proceduralModelCapabilityControlDocument
-          || createCapabilityControlDocument({ manifest: model.userData?.proceduralModelCapabilityManifest }),
+  const snapshotItems = snapshot.models.filter(item => (
+    item && item.id !== undefined && item.id !== null
+    && (item.object || item.referenceModel?.featureId)
+  ))
+  const lightweightItems = snapshotItems.filter(item => item.referenceModel?.featureId)
+  const fullItems = snapshotItems.filter(item => !item.referenceModel?.featureId && item.object)
+  // 先解析所有完整模型，解析失败时不改动当前场景。
+  const restoredModels = fullItems.map(item => {
+    const model = loader.parse(item.object)
+    model.name = item.name || model.name || '已保存模型'
+    applyTextPlates(THREE, model)
+    model.userData = {
+      ...(model.userData || {}),
+      proceduralModelCapabilityControlDocument: model.userData?.proceduralModelCapabilityControlDocument
+        || createCapabilityControlDocument({ manifest: model.userData?.proceduralModelCapabilityManifest }),
+    }
+    return { id: String(item.id), model }
+  })
+
+  // 参考校园沙盒：初始化时已预转换 89 栋可编辑模型。恢复快照时把当前默认模型与快照对齐：
+  // - 轻量描述（未修改模型）保留已有模型，缺失时按参考配方重建；
+  // - 完整模型（已修改/新增）移除同 ID 默认模型后完整还原；
+  // - 标记快照严格移除已删除的默认模型；兼容旧快照时仅移除被覆盖的对应建筑。
+  if (isReferenceCampusScene) {
+    const itemsById = new Map(snapshotItems.map(item => [String(item.id), item]))
+    const snapshotOverrides = collectSnapshotReferenceFeatureOverrides(snapshot)
+    const snapshotFeatureIds = new Set(snapshotOverrides.map(entry => String(entry.featureId)))
+    for (const item of lightweightItems) snapshotFeatureIds.add(String(item.referenceModel.featureId))
+    const strictReferenceSet = snapshot.referenceCampusEditableBuildings === true
+    for (const current of [...(engine.getSandboxModels?.() || [])]) {
+      const id = String(current.id)
+      const model = engine.getSandboxModel(id)
+      if (!model) continue
+      const isAuto = model.userData?.referenceFeatureAuto === true
+      const item = itemsById.get(id)
+      const keepLightweight = Boolean(item?.referenceModel?.featureId) && isAuto
+        && String(model.userData?.referenceFeatureId ?? '') === String(item.referenceModel.featureId)
+      if (keepLightweight) continue
+      if (item?.referenceModel?.featureId || item?.object) {
+        engine.removeSandboxModel(id)
+        objectsById.delete(id)
+        continue
       }
-      return { id: String(item.id), model }
-    })
+      const featureId = String(model.userData?.referenceFeatureId ?? '')
+      if (!isAuto || strictReferenceSet || snapshotFeatureIds.has(featureId)) {
+        engine.removeSandboxModel(id)
+        objectsById.delete(id)
+      }
+    }
+  }
+
   const registeredIds = []
   try {
+    if (isReferenceCampusScene) {
+      for (const item of lightweightItems) {
+        const id = String(item.id)
+        const existing = engine.getSandboxModel?.(id)
+        if (existing) {
+          objectsById.set(id, existing)
+          continue
+        }
+        const ref = item.referenceModel
+        const attached = engine.restoreReferenceFeatureModel?.({
+          id,
+          featureId: ref.featureId,
+          mode: ref.mode,
+          name: item.name || ref.name,
+          featureName: ref.featureName,
+          createdAt: ref.createdAt ?? null,
+        })
+        if (!attached?.id) throw new Error('参考建筑模型重建失败：' + ref.featureId)
+        const rebuilt = engine.getSandboxModel(attached.id)
+        if (rebuilt) objectsById.set(attached.id, rebuilt)
+        registeredIds.push(attached.id)
+      }
+    }
     for (const { id, model } of restoredModels) {
       // ObjectLoader 已从存档恢复完整 Transform；显式传回原位置，避免 addSandboxModel 的新模型默认落点覆盖存档坐标。
       const registeredId = engine.addSandboxModel(model, {
         name: model.name,
         id,
         position: { x: model.position.x, y: model.position.y, z: model.position.z },
+        ...(isReferenceCampusScene ? { select: false } : {}),
       })
       registeredIds.push(registeredId)
       objectsById.set(registeredId, model)
@@ -2747,6 +4447,21 @@ async function applySandboxSnapshot(snapshot, { sourceLabel = '本地' } = {}) {
     }
     throw error
   }
+  // 恢复底景覆盖关系（顶层记录 + 模型 userData/轻量描述兜底）：隐藏原底景并停用其碰撞/入口。
+  // 参考沙盒中保留的默认预转换模型仍需要各自的覆盖记录，这里与快照记录合并后统一恢复。
+  const snapshotOverrides = collectSnapshotReferenceFeatureOverrides(snapshot)
+  let referenceFeatureOverrides = snapshotOverrides
+  if (isReferenceCampusScene) {
+    const autoIds = new Set(engine.getReferenceFeatureAutoModelIds?.() || [])
+    const keptOverrides = (engine.getReferenceFeatureOverrides?.() || [])
+      .filter(entry => autoIds.has(String(entry.modelId)))
+    const byFeature = new Map(snapshotOverrides.map(entry => [String(entry.featureId), entry]))
+    for (const entry of keptOverrides) {
+      if (!byFeature.has(String(entry.featureId))) byFeature.set(String(entry.featureId), entry)
+    }
+    referenceFeatureOverrides = Array.from(byFeature.values())
+  }
+  engine.restoreReferenceFeatureOverrides?.(referenceFeatureOverrides)
   if (snapshot.environment) {
     time.value = Number.isFinite(Number(snapshot.environment.time)) ? Number(snapshot.environment.time) : 14
     timeEnabled.value = snapshot.environment.timeEnabled !== false
@@ -2767,22 +4482,34 @@ async function applySandboxSnapshot(snapshot, { sourceLabel = '本地' } = {}) {
     updateEnvironment()
     engine?.setWeatherMode?.(weather.value, Number(weatherIntensity.value) / 100)
   }
-  if (snapshot.selectedModelId && objectsById.has(snapshot.selectedModelId)) {
-    selected = objectsById.get(snapshot.selectedModelId)
-    engine.selectSandboxModel(snapshot.selectedModelId)
+  if (snapshot.selectedModelId) {
+    const selectedModel = engine.getSandboxModel?.(String(snapshot.selectedModelId)) || null
+    if (selectedModel) {
+      selected = selectedModel
+      objectsById.set(String(snapshot.selectedModelId), selectedModel)
+      engine.selectSandboxModel(String(snapshot.selectedModelId))
+    }
   }
   syncObjects()
   saveStatus.value = snapshot.savedAt
     ? sourceLabel + '版本 · ' + new Date(snapshot.savedAt).toLocaleString()
     : '已载入' + sourceLabel + '场景'
-  message.value = '已载入' + sourceLabel + '场景，共 ' + objectsById.size + ' 个模型'
+  const totalModels = engine.getSandboxModels?.().length ?? objectsById.size
+  message.value = '已载入' + sourceLabel + '场景，共 ' + totalModels + ' 个模型'
 }
 
 async function restoreSandbox() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return false
-    await applySandboxSnapshot(JSON.parse(raw), { sourceLabel: '本地' })
+    const snapshot = JSON.parse(raw)
+    // 旧的空白沙盒本地快照不覆盖参考校园默认场景；保留原始数据并复制备份，不无声删除。
+    if (isReferenceCampusScene && !isReferenceCampusSnapshot(snapshot)) {
+      backupLegacyLocalSnapshot(raw)
+      console.info('[WorldSandbox] 已忽略旧版空白沙盒本地快照，使用参考校园默认场景（旧快照已备份保留）')
+      return false
+    }
+    await applySandboxSnapshot(snapshot, { sourceLabel: '本地' })
     return true
   } catch (error) {
     saveStatus.value = '恢复失败'
@@ -2865,15 +4592,22 @@ onMounted(async () => {
   // 确保拿到当前会话用户；未登录时由 App.vue 路由守卫跳转登录页。
   if (!currentUser.value) await loadCurrentUser()
   loadMyPublishRequests()
+  window.addEventListener('keydown', onSandboxHotkey)
   try {
+    const referenceFeatureCollection = getReferenceCampusV2FeatureCollection()
+    referenceCampusStatusText.value = formatReferenceCampusV2StatusText()
     engine = createCampusEngine(viewport.value, {
-      onReady: () => { worldState.value = engine?.getSandboxWorldState?.() || null; message.value = '空白沙盒已就绪，可生成模型并放置到场景中。' },
+      onReady: () => {
+        worldState.value = engine?.getSandboxWorldState?.() || null
+        message.value = '校园参考数据 v2 已就绪（参考数据，非测绘），可生成模型并放置到场景中。'
+      },
       onError: error => { message.value = '沙盒初始化失败：' + (error?.message || '未知错误') },
       onSandboxModelsChange: list => { objects.value = list },
       onSandboxWorldChange: state => { worldState.value = state },
       onSandboxChunkSelectionChange: handleSandboxChunkSelectionChange,
       onSandboxPlacementChange: handlePlacementChange,
       onSandboxModelSelected: handleModelSelected,
+      onObjectSelected: handleSceneFeatureSelected,
       onSandboxInteractionPromptChange: payload => {
         if (payload?.visible) message.value = payload.text
         else if (message.value.startsWith('靠近 ')) message.value = '使用 WASD 或方向键移动人物，靠近模型按 E 交互。'
@@ -2883,14 +4617,17 @@ onMounted(async () => {
       onSandboxFootprintDrawingChange: handleFootprintDrawingChange,
       onPlayerWaterStateChange: state => { playerWaterState.value = state ? { ...state } : null },
     }, {
-      // MVP 使用独立空白沙盒：只创建地面与世界边界，不加载任何写死的校园内容。
-      sceneType: 'blank-sandbox',
+      // 底景与首页一致：没有共享工作区快照时默认加载校园参考数据 v2（1 世界单位 = 1 m，非测绘）；
+      // sandboxFeatures 在此基础上开放沙盒模型、地块与角色覆盖层能力。
+      sceneType: SANDBOX_SCENE_TYPE,
       isometricRpg: true,
       viewMode: '3d',
-      worldBounds: { width: 54, depth: 42 },
+      featureCollection: referenceFeatureCollection,
+      sandboxFeatures: true,
     })
     await engine.init()
     if (disposed) return
+    console.info('[ReferenceCampus] 沙盒已加载校园参考数据 v2（参考数据，非测绘）', referenceFeatureCollection.metadata.counts)
     if (showPhysicsDiagnostics) {
       const refreshDiagnostics = () => {
         physicsDiagnostics.value = engine?.getPhysicsDiagnostics?.() || null
@@ -2931,10 +4668,21 @@ onMounted(async () => {
 })
 onBeforeUnmount(() => {
   disposed = true
+  window.removeEventListener('keydown', onSandboxHotkey)
   handleCollabBeforeUnload()
   stopCollabTimers()
   if (physicsDiagnosticsTimer !== null) window.clearInterval(physicsDiagnosticsTimer)
   physicsDiagnosticsTimer = null
+  for (const task of aiTasks.value) {
+    const ctx = aiTaskContexts.get(task.id)
+    if (!ctx) continue
+    ctx.cancelled = true
+    ctx.controller?.abort()
+    if (!ctx.running) disposeAiTaskContext(ctx)
+  }
+  aiTaskContexts.clear()
+  aiTasks.value = []
+  closeAiReview()
   engine?.dispose()
   engine = null
   objectsById.clear()
@@ -2943,8 +4691,9 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <main class="world-mvp">
+  <main class="world-mvp" @click="userMenuOpen = false">
     <div ref="viewport" class="world-mvp__viewport"></div>
+
     <aside v-if="showPhysicsDiagnostics && physicsDiagnostics" class="world-mvp__physics-debug">
       <strong>物理诊断（debug=physics）</strong>
       <span>输入：{{ physicsDiagnostics.movement.requested ? '持续按下' : '无' }} · 按键 {{ physicsDiagnostics.movement.keys.join(', ') || '—' }}</span>
@@ -2961,13 +4710,208 @@ onBeforeUnmount(() => {
       <span>角色浸入 {{ playerWaterState.immersionDepth.toFixed(2) }} m</span>
       <span>浸入比例 {{ Math.round(playerWaterState.characterImmersionRatio * 100) }}%</span>
     </div>
+
     <header class="world-mvp__header">
-      <div class="world-mvp__brand">
-        <BrandLogo class="world-mvp__mark" />
-        <div><strong>{{ siteSettings.sandboxBrandName }}</strong><span>{{ siteSettings.sandboxBrandSubtitle }}</span></div>
+      <div class="world-mvp__brand-wrap">
+        <div class="world-mvp__brand">
+          <BrandLogo class="world-mvp__mark" />
+          <div>
+            <strong>{{ siteSettings.sandboxBrandName }}</strong>
+            <span>{{ siteSettings.sandboxBrandSubtitle }}</span>
+          </div>
+        </div>
+        <span class="world-mvp__crumb-sep" aria-hidden="true"></span>
+        <span class="world-mvp__crumb" title="校园参考场景 v2 · 南昌工学院">校园参考场景 v2 · 南昌工学院</span>
       </div>
-      <div class="world-mvp__header-actions"><div class="world-mvp__view-switch" role="group" aria-label="沙盒视角"><button :class="{ active: sandboxViewMode === 'free' }" @click="selectSandboxViewMode('free')">自由视角</button><button :class="{ active: sandboxViewMode === '2.5d' }" @click="selectSandboxViewMode('2.5d')">2.5D</button><button :class="{ active: sandboxViewMode === '3d' }" @click="selectSandboxViewMode('3d')">3D</button></div><button :class="{ active: managementMode === 'sandbox' }" @click="setManagementMode('sandbox')">世界空间</button><button :class="{ active: managementMode === 'environment' }" @click="setManagementMode('environment')">环境管理</button><button :class="{ active: managementMode === 'chunks' }" @click="toggleChunkManagement">{{ managementMode === 'chunks' ? '退出地块管理' : '地块管理' }}</button><button :class="{ active: managementMode === 'model' }" @click="setManagementMode('model')">模型管理</button><button :class="{ active: collabPanelOpen }" @click="collabPanelOpen = !collabPanelOpen">协作 <b v-if="collabOnline.length">{{ collabOnline.length }}</b></button><span class="world-mvp__collab-indicator" :class="'is-' + collabStatus" :title="collabStatusText" :aria-label="collabStatusText"></span><span class="world-mvp__save-status">{{ saveStatus }}</span><button class="world-mvp__save-button" :disabled="placement.active" @click="saveSandbox">保存沙盒</button><a v-if="isAdmin" href="/admin?view=settings">站点设置</a><a v-if="isAdmin" href="/admin">成员管理</a><a v-if="currentUser" href="/">返回首页</a><a v-if="currentUser" href="/change-password">{{ currentUser.displayName || currentUser.username }}</a><a href="/" @click.prevent="handleLogout">退出登录</a></div>
+
+      <div class="world-mvp__view-switch" role="group" aria-label="沙盒视角">
+        <button type="button" :class="{ active: sandboxViewMode === 'free' }" @click="selectSandboxViewMode('free')">自由视角</button>
+        <button type="button" :class="{ active: sandboxViewMode === '2.5d' }" @click="selectSandboxViewMode('2.5d')">2.5D</button>
+        <button type="button" :class="{ active: sandboxViewMode === '3d' }" @click="selectSandboxViewMode('3d')">3D</button>
+      </div>
+
+      <div class="world-mvp__header-actions">
+        <button
+          type="button"
+          class="world-mvp__tasks-button"
+          :class="{ active: aiTasksOpen }"
+          aria-label="打开 AI 任务面板"
+          @click="toggleAiTasksPanel"
+        >
+          <span v-if="aiTasksRunning" class="world-mvp__header-spinner" aria-hidden="true"></span>
+          <span>AI 任务</span>
+          <b v-if="aiTasksActiveCount" class="world-mvp__badge">{{ aiTasksActiveCount }}</b>
+        </button>
+        <span class="world-mvp__save-pill" :class="saveStatusClass" :title="saveStatus">{{ saveStatus }}</span>
+        <button type="button" class="world-mvp__header-btn" @click="openPublishDialog">发布</button>
+        <button type="button" class="world-mvp__save-button" :disabled="placement.active" @click="saveSandbox">保存</button>
+        <button
+          type="button"
+          class="world-mvp__header-btn world-mvp__collab-button"
+          :class="{ active: collabPanelOpen }"
+          @click="toggleCollabPanel"
+        >
+          <i class="world-mvp__collab-dot" :class="'is-' + collabStatus" :title="collabStatusText" aria-hidden="true"></i>
+          <span>协作</span>
+          <b v-if="collabOnline.length" class="world-mvp__badge">{{ collabOnline.length }}</b>
+        </button>
+        <div class="world-mvp__user-menu" @click.stop>
+          <button type="button" class="world-mvp__avatar" aria-label="账号菜单" :aria-expanded="userMenuOpen" @click="userMenuOpen = !userMenuOpen; collabPanelOpen = false">{{ userInitial }}</button>
+          <div v-if="userMenuOpen" class="world-mvp__user-dropdown" role="menu">
+            <div class="world-mvp__user-name">{{ currentUser ? (currentUser.displayName || currentUser.username) : '访客' }}</div>
+            <a v-if="isAdmin" href="/admin?view=settings" role="menuitem" @click="userMenuOpen = false">站点设置</a>
+            <a v-if="isAdmin" href="/admin" role="menuitem" @click="userMenuOpen = false">成员管理</a>
+            <a v-if="currentUser" href="/" role="menuitem" @click="userMenuOpen = false">返回首页</a>
+            <a href="/" role="menuitem" @click.prevent="handleLogout">退出登录</a>
+          </div>
+        </div>
+      </div>
     </header>
+
+    <div class="world-mvp__sidebar">
+      <SceneResourcePanel
+        :items="sceneResourceItems"
+        :selected-id="selectedModelId"
+        :selected-feature-id="selectedSceneFeature?.featureId || ''"
+        v-model:active-tab="activeResourceTab"
+        @select="handleResourceSelect"
+        @add-model="openAddModelPanel()"
+      />
+    </div>
+
+    <div class="world-mvp__inspector">
+      <InspectorPanel
+        :model-info="inspectorModelInfo"
+        :readonly-feature="selectedSceneFeature"
+        :asset-library-busy="assetLibraryBusy"
+        @close="clearModelSelection"
+        @close-feature="clearSceneFeatureSelection"
+        @ai-optimize="openAiOptimizeDialog(selectedModelReferenceFeatureId)"
+        @edit-model="openModelEditor()"
+        @reselect="beginMoveSelected"
+        @precision="setMode('translate')"
+        @road-endpoints="setMode('road-endpoints')"
+        @archive="archiveSelectedModel"
+        @duplicate="duplicateSelected"
+        @delete="deleteSelected"
+      />
+    </div>
+
+    <button type="button" class="world-mvp__env-pill" :class="{ active: sceneDrawerOpen }" @click="toggleSceneDrawer">
+      <span class="world-mvp__env-dot" aria-hidden="true"></span>
+      <span>{{ environmentPillLabel }}</span>
+    </button>
+    <div v-if="sceneDrawerOpen" class="world-mvp__drawer">
+      <SceneDrawer
+        v-model:open="sceneDrawerOpen"
+        v-model:tab="sceneDrawerTab"
+        v-model:time-enabled="timeEnabled"
+        v-model:time="time"
+        v-model:weather-enabled="weatherEnabled"
+        v-model:weather="weather"
+        v-model:weather-intensity="weatherIntensity"
+        v-model:artificial-lighting-enabled="artificialLightingEnabled"
+        v-model:wind-enabled="windEnabled"
+        v-model:wind="wind"
+        v-model:character-selection="characterSelection"
+        v-model:character-prompt="characterPrompt"
+        :weather-modes="weatherModes"
+        :weather-intensity-label="weatherIntensityLabel"
+        :world-size-text="worldSizeText"
+        :chunk-count="worldState?.chunks?.length || (isReferenceCampusScene ? 15 : 1)"
+        :is-reference-campus-scene="isReferenceCampusScene"
+        :reference-campus-status-text="referenceCampusStatusText"
+        :player-preset-options="playerPresetOptions"
+        :character-busy="characterBusy"
+        :has-saved-character="hasSavedCharacter"
+        :model-count="sceneResourceItems.length"
+        @update-environment="updateEnvironment"
+        @apply-weather-mode="applyWeatherMode"
+        @open-chunks="openChunkManagerFromDrawer"
+        @open-publish="openPublishDialog"
+        @apply-character="applyCharacterSelection"
+        @generate-character="generateAiPlayerCharacter"
+        @import-character="importPlayerCharacter"
+        @save-character="savePlayerCharacterToStorage()"
+        @restore-character="restorePlayerCharacterFromStorage()"
+        @restore-default-character="engine?.restorePlayerCharacterFallback?.()"
+        @clear-character="clearSavedPlayerCharacter"
+      />
+    </div>
+
+    <div v-if="placement.active" class="world-mvp__context">
+      <section class="ctx__placement">
+        <header>
+          <span>重新选址 · 全局视图</span>
+          <strong>{{ placement.modelName || selectedName || '当前模型' }}</strong>
+        </header>
+        <p>沙盒保持全景视野。移动鼠标查看模型占地；绿色表示可放置，红色表示与已有模型或碰撞区域重叠。点击地面只锁定候选位置，不会落地或保存。</p>
+        <div class="ctx__facts">
+          <div v-if="placement.footprint">
+            <span>最大水平占地范围</span>
+            <b>{{ placement.footprint.width.toFixed(2) }} × {{ placement.footprint.depth.toFixed(2) }}</b>
+            <small>世界单位 · 模型包围盒水平投影</small>
+          </div>
+          <div v-if="placement.target && placement.candidateLocked">
+            <span>候选位置</span>
+            <b>X {{ placement.target.x.toFixed(2) }} / Z {{ placement.target.z.toFixed(2) }}</b>
+          </div>
+        </div>
+        <p class="ctx__status" :class="{ 'is-blocked': placement.blocked }">
+          {{ placement.blocked ? `位置冲突：与“${placement.blockerName || '已有物体'}”重叠，禁止落地。` : placement.candidateLocked ? '候选位置已锁定且无冲突，可以确认落地。' : '尚未锁定位置，请在沙盒地面点击目标位置。' }}
+        </p>
+        <div v-if="!isReferenceCampusScene" class="ctx__expand">
+          <span>空间不足？直接扩建世界</span>
+          <div class="world-mvp__expand-grid">
+            <span></span><button type="button" @click="expandWorld('north')">北</button><span></span>
+            <button type="button" @click="expandWorld('west')">西</button><span class="world-mvp__world-center">扩建</span><button type="button" @click="expandWorld('east')">东</button>
+            <span></span><button type="button" @click="expandWorld('south')">南</button><span></span>
+          </div>
+        </div>
+        <p v-else class="ctx__note">参考校园底景范围固定（约 1600 × 1010 m），不支持扩建；请在校园范围内选址。</p>
+      </section>
+      <div class="ctx__bar">
+        <button type="button" class="ctx__primary" :disabled="!placement.candidateLocked || placement.blocked" @click="confirmPlacement">确认落地</button>
+        <button type="button" :disabled="!placement.candidateLocked" @click="unlockPlacementCandidate">重新选择</button>
+        <button type="button" @click="cancelPlacement">取消</button>
+      </div>
+    </div>
+    <div v-else-if="footprintDrawing" class="world-mvp__context">
+      <div class="ctx__hint">正在勾绘：已点 {{ footprintPoints.length }} 个顶点。继续点击地面加点；双击最后一个点或按 Enter 闭合，Backspace 撤销，Esc 取消。</div>
+      <div class="ctx__bar">
+        <button type="button" class="ctx__primary" @click="finishFootprintDrawing">完成轮廓</button>
+        <button type="button" @click="undoFootprintPoint">撤销上一点</button>
+        <button type="button" @click="cancelFootprintSketch">取消</button>
+      </div>
+    </div>
+    <div v-else-if="selectedName && selectedModelId" class="world-mvp__context">
+      <template v-if="precisionModeActive && transformMode === 'road-endpoints'">
+        <div class="ctx__hint">蓝色中心手柄拖动整段截面（两侧路缘一起走，宽度不变）适合拐弯/挪段；黄色角手柄只调这一侧路缘的宽度。「添加断点」后点击道路上要加点的位置，一次只加一个断点，拖它就能拉出弧度。</div>
+        <div class="ctx__bar">
+          <span class="ctx__label">道路端点</span>
+          <button type="button" @click="addSelectedRoadPoint">添加断点</button>
+          <button type="button" :disabled="!selectedIsPolylineRoad" @click="removeSelectedRoadPoint">删除断点</button>
+          <button type="button" class="ctx__primary" @click="finishContextTool">完成</button>
+        </div>
+      </template>
+      <template v-else-if="precisionModeActive">
+        <div class="ctx__hint">当前仅操作这个模型。拖动坐标轴调整对象，镜头输入已锁定。</div>
+        <div class="ctx__bar">
+          <span class="ctx__label">精细调整</span>
+          <button type="button" :class="{ active: transformMode === 'translate' }" @click="setMode('translate')">位置</button>
+          <button type="button" :class="{ active: transformMode === 'rotate' }" @click="setMode('rotate')">旋转</button>
+          <button type="button" v-if="!selectedIsRoad" :class="{ active: transformMode === 'scale' }" @click="setMode('scale')">缩放</button>
+          <button type="button" class="ctx__primary" @click="finishContextTool">完成</button>
+        </div>
+      </template>
+      <div v-else class="ctx__bar">
+        <button type="button" @click="setMode('translate')">移动</button>
+        <button type="button" @click="setMode('rotate')">旋转</button>
+        <button type="button" :disabled="selectedIsRoad" :title="selectedIsRoad ? '道路请使用道路端点或移动' : ''" @click="setMode('scale')">缩放</button>
+        <button type="button" v-if="selectedIsRoad" @click="setMode('road-endpoints')">道路端点</button>
+        <button type="button" class="ctx__primary" @click="finishContextTool">完成</button>
+      </div>
+    </div>
 
     <section v-if="collabPanelOpen" class="world-mvp__collab-panel" aria-live="polite">
       <header>
@@ -2975,7 +4919,7 @@ onBeforeUnmount(() => {
           <b>共享世界</b>
           <span class="world-mvp__collab-state" :class="'is-' + collabStatus">{{ collabStatusText }}</span>
         </div>
-        <button class="world-mvp__collab-close" aria-label="关闭协作面板" @click="collabPanelOpen = false">×</button>
+        <button type="button" class="world-mvp__collab-close" aria-label="关闭协作面板" @click="collabPanelOpen = false">×</button>
       </header>
       <p v-if="collabError" class="world-mvp__collab-error">{{ collabError }}</p>
       <div class="world-mvp__collab-meta">版本 R{{ collabRevision }} · 在线 {{ collabOnline.length }} 人 · 我的锁 {{ myCollabLocks.length }}</div>
@@ -2991,24 +4935,28 @@ onBeforeUnmount(() => {
         <strong>地块编辑锁</strong>
         <div v-for="lock in collabLocks" :key="lock.chunkKey" class="world-mvp__collab-lock">
           <span><b>{{ lock.chunkKey }}</b> {{ lock.displayName || lock.username }}<small v-if="lock.userId === currentUser?.id">（我）</small></span>
-          <button v-if="isAdmin" @click="forceUnlockSharedChunk(lock.chunkKey)">强制解锁</button>
+          <button v-if="isAdmin" type="button" @click="forceUnlockSharedChunk(lock.chunkKey)">强制解锁</button>
         </div>
       </div>
       <div class="world-mvp__collab-actions">
-        <button @click="refreshSharedWorkspace({ reload: true })">刷新共享世界</button>
-        <button :disabled="collabSyncInFlight" @click="syncSandboxToShared()">{{ collabSyncInFlight ? '同步中…' : '立即同步' }}</button>
+        <button type="button" @click="refreshSharedWorkspace({ reload: true })">刷新共享世界</button>
+        <button type="button" :disabled="collabSyncInFlight" @click="syncSandboxToShared()">{{ collabSyncInFlight ? '同步中…' : '立即同步' }}</button>
       </div>
       <p class="world-mvp__collab-hint">不同地块可同时编辑；同一地块按版本号拦截覆盖。已发布模型普通成员不可删除或修改。</p>
     </section>
 
     <section v-if="managementMode === 'chunks' && !placement.active" class="world-mvp__chunk-manager">
       <div class="world-mvp__chunk-manager-head">
-        <div><b>地块管理已开启</b><span>直接点击沙盒地面选择地块；Ctrl / Shift / Cmd 点击可多选。场景模型保持显示。</span></div>
+        <div>
+          <b>地块管理已开启</b>
+          <span v-if="isReferenceCampusScene">参考校园为固定米制底景，按 5×3 粗粒度地块（约 320×337 m/块）显示；点击地面选择地块，Ctrl / Shift / Cmd 可多选。底景固定，不可回收或扩建。</span>
+          <span v-else>直接点击沙盒地面选择地块；Ctrl / Shift / Cmd 点击可多选。场景模型保持显示。</span>
+        </div>
         <div class="world-mvp__chunk-manager-actions">
           <span>已选 {{ selectedChunks.length }} / {{ worldState?.chunks?.length || 0 }}</span>
-          <button @click="selectedChunkKeys = []; selectedChunkKey = ''; engine?.setSandboxChunkSelection?.([])">清空</button>
-          <button class="danger" :disabled="!selectedChunks.length" @click="removeSelectedWorldChunks">回收选中</button>
-          <button @click="toggleChunkManagement">完成</button>
+          <button type="button" @click="selectedChunkKeys = []; selectedChunkKey = ''; engine?.setSandboxChunkSelection?.([])">清空</button>
+          <button type="button" class="danger" :disabled="!selectedChunks.length" @click="removeSelectedWorldChunks">回收选中</button>
+          <button type="button" class="primary" @click="toggleChunkManagement">完成</button>
         </div>
       </div>
       <div v-if="selectedChunks.length" class="world-mvp__chunk-manager-selected">
@@ -3019,187 +4967,99 @@ onBeforeUnmount(() => {
       <div class="world-mvp__chunk-manager-expand">
         <div class="world-mvp__chunk-manager-size">
           <span>当前世界尺寸</span>
-          <strong>{{ worldState?.bounds ? (worldState.bounds.maxX - worldState.bounds.minX).toFixed(0) + ' × ' + (worldState.bounds.maxZ - worldState.bounds.minZ).toFixed(0) : '54 × 42' }}</strong>
+          <strong>{{ worldSizeText }}</strong>
         </div>
         <div class="world-mvp__chunk-manager-expand-actions">
-          <span>点击地块边缘的 + 即可朝该方向扩建（只增加空间，不移动已有模型）</span>
+          <span v-if="isReferenceCampusScene">参考校园底景范围固定（1 世界单位 = 1 m），不支持扩建地块。</span>
+          <span v-else>点击地块边缘的 + 即可朝该方向扩建（只增加空间，不移动已有模型）</span>
         </div>
       </div>
       <div v-if="reclaimFeedback" class="world-mvp__reclaim-feedback" :class="reclaimFeedback.type" role="status" aria-live="polite">
-        <b>{{ reclaimFeedback.title }}</b><p>{{ reclaimFeedback.message }}</p>
+        <b>{{ reclaimFeedback.title }}</b>
+        <p>{{ reclaimFeedback.message }}</p>
         <ul v-if="reclaimFeedback.blockers.length"><li v-for="(blocker, index) in reclaimFeedback.blockers" :key="index">{{ blocker }}</li></ul>
       </div>
     </section>
-    <aside v-if="managementMode !== 'chunks'" class="world-mvp__panel">
-      <template v-if="placement.active">
-        <section class="world-mvp__operation-panel">
-          <h2>重新选址 · 全局视图</h2>
-          <strong class="world-mvp__operation-name">{{ placement.modelName || selectedName || '当前模型' }}</strong>
-          <p class="world-mvp__message">沙盒保持全景视野。移动鼠标查看模型占地；绿色表示可放置，红色表示与已有模型或碰撞区域重叠。点击地面只锁定候选位置，不会落地或保存。</p>
-          <div v-if="placement.footprint" class="world-mvp__footprint-info">
-            <span>最大水平占地范围</span>
-            <strong>{{ placement.footprint.width.toFixed(2) }} × {{ placement.footprint.depth.toFixed(2) }}</strong>
-            <small>世界单位 · 模型包围盒水平投影</small>
-          </div>
-          <div v-if="placement.target && placement.candidateLocked" class="world-mvp__footprint-info">
-            <span>候选位置</span>
-            <strong>X {{ placement.target.x.toFixed(2) }} / Z {{ placement.target.z.toFixed(2) }}</strong>
-          </div>
-          <p class="world-mvp__placement-status" :class="{ 'is-blocked': placement.blocked }">{{ placement.blocked ? `位置冲突：与“${placement.blockerName || '已有物体'}”重叠，禁止落地。` : placement.candidateLocked ? '候选位置已锁定且无冲突，可以确认落地。' : '尚未锁定位置，请在沙盒地面点击目标位置。' }}</p>
-          <div class="world-mvp__tools world-mvp__placement-actions">
-            <button :disabled="!placement.candidateLocked || placement.blocked" @click="confirmPlacement">确认落地</button>
-            <button :disabled="!placement.candidateLocked" @click="unlockPlacementCandidate">重新选择</button>
-            <button @click="cancelPlacement">取消</button>
-          </div>
-          <div class="world-mvp__placement-expand">
-            <span>空间不足？直接扩建世界</span>
-            <div class="world-mvp__expand-grid">
-              <span></span><button @click="expandWorld('north')">北</button><span></span>
-              <button @click="expandWorld('west')">西</button><span class="world-mvp__world-center">扩建</span><button @click="expandWorld('east')">东</button>
-              <span></span><button @click="expandWorld('south')">南</button><span></span>
-            </div>
-          </div>
-        </section>
-      </template>
-      <template v-else-if="managementMode === 'model' && selectedName">
-        <section class="world-mvp__operation-panel">
-          <h2>{{ precisionModeActive ? '精细调整' : '模型管理' }}</h2>
-          <div class="world-mvp__list"><button v-for="item in objects" :key="item.id" :class="{ active: selectedName === item.name }" @click="selectModel(item)">{{ item.name }}</button></div>
-          <strong class="world-mvp__operation-name">{{ selectedName }}</strong>
-          <p v-if="selectedModelProtected" class="world-mvp__protected-note">该模型已发布到首页。这里的修改会保存在共享工作区，首页仍显示已发布版本，需要重新提交发布审核后才会更新。</p>
-          <template v-if="precisionModeActive && transformMode === 'road-endpoints'">
-            <p class="world-mvp__message">蓝色中心手柄拖动整段截面（两侧路缘一起走，宽度不变）适合拐弯/挪段；黄色角手柄只调这一侧路缘的宽度。「添加断点」后点击道路上要加点的位置，一次只加一个断点，拖它就能拉出弧度。</p>
-            <div class="world-mvp__tools world-mvp__transform-actions">
-              <button @click="addSelectedRoadPoint">添加断点</button>
-              <button :disabled="!selectedIsPolylineRoad" @click="removeSelectedRoadPoint">删除断点</button>
-              <button @click="setMode('browse')">完成</button>
-            </div>
-          </template>
-          <template v-else-if="precisionModeActive">
-            <p class="world-mvp__message">当前仅操作这个模型。拖动坐标轴调整对象，镜头输入已锁定。</p>
-            <div class="world-mvp__tools world-mvp__transform-actions">
-              <button :class="{ active: transformMode === 'translate' }" @click="setMode('translate')">位置</button>
-              <button :class="{ active: transformMode === 'rotate' }" @click="setMode('rotate')">旋转</button>
-              <button v-if="!selectedIsRoad" :class="{ active: transformMode === 'scale' }" @click="setMode('scale')">缩放</button>
-              <button @click="setMode('browse')">完成调整</button>
-            </div>
-          </template>
-          <template v-else>
-            <p class="world-mvp__message">当前面板只管理这个模型，不显示其他场景工具。</p>
-            <div class="world-mvp__tools world-mvp__primary-actions">
-              <button @click="beginMoveSelected">重新选址</button>
-              <button @click="setMode('translate')">精细调整</button>
-              <button :disabled="!selectedIsRoad" @click="setMode('road-endpoints')">道路端点</button>
-              <button :disabled="!selectedEditable" @click="openModelEditor()">编辑模型</button>
-              <button
-                :disabled="!selectedCanArchive || assetLibraryBusy"
-                :title="selectedCanArchive ? '把这个 AI 模型存入服务端资产库' : '内置素材或旧版本地模型没有可入库的源码'"
-                @click="archiveSelectedModel"
-              >{{ assetLibraryBusy ? '处理中…' : '存入资产库' }}</button>
-            </div>
-            <div class="world-mvp__tools world-mvp__secondary-actions">
-              <button @click="duplicateSelected">复制</button>
-              <button @click="deleteSelected">删除</button>
-            </div>
-          </template>
-          <section>
-            <h2>创建新模型</h2>
+
+    <aside
+      v-if="addModelOpen && !placement.active && !footprintDrawing"
+      class="world-mvp__add-panel"
+      role="dialog"
+      aria-label="添加模型"
+    >
+      <header class="world-mvp__add-head">
+        <div>
+          <strong>添加模型</strong>
+          <span>AI 生成、内置素材、资产库与基础模型</span>
+        </div>
+        <button type="button" class="world-mvp__icon-btn" aria-label="关闭添加模型面板" @click="addModelOpen = false">×</button>
+      </header>
+      <nav class="world-mvp__add-tabs" role="tablist" aria-label="添加模型方式">
+        <button
+          v-for="tab in addModelTabs"
+          :key="tab.id"
+          type="button"
+          role="tab"
+          :aria-selected="addModelTab === tab.id"
+          :class="{ active: addModelTab === tab.id }"
+          @click="addModelTab = tab.id"
+        >{{ tab.label }}</button>
+      </nav>
+      <div class="world-mvp__add-body">
+        <template v-if="addModelTab === 'ai'">
+          <section class="world-mvp__form-section">
+            <label class="world-mvp__form-label" for="sandbox-ai-prompt">模型描述</label>
             <div class="world-mvp__command">
-              <input v-model="aiPrompt" placeholder="描述要创建的新模型" @keydown.enter="generateAiModel">
-              <button :disabled="aiBusy || (!aiPrompt.trim() && !referenceImageDataUrl)" @click="generateAiModel">{{ aiBusy ? '生成中' : '生成' }}</button>
+              <input id="sandbox-ai-prompt" v-model="aiPrompt" placeholder="描述模型，例如：一栋带玻璃幕墙的现代图书馆" @keydown.enter="generateAiModel">
+              <button type="button" :disabled="aiBusy || (!aiPrompt.trim() && !referenceImageDataUrl)" @click="generateAiModel">{{ aiBusy ? '生成中' : '生成' }}</button>
             </div>
-            <div class="world-mvp__command" style="margin-top:7px">
-              <input type="file" accept="image/png,image/jpeg,image/webp" @change="onReferenceImageChange">
+            <div class="world-mvp__file-row">
+              <input type="file" accept="image/png,image/jpeg,image/webp" aria-label="上传参考图" @change="onReferenceImageChange">
             </div>
-            <label class="world-mvp__toggle" style="margin-top:7px"><input v-model="stagedGenerationEnabled" type="checkbox"><span>分阶段生成（体块 → 结构 → 材质，更准但更慢）</span></label>
-            <label class="world-mvp__toggle" style="margin-top:7px">
+            <p v-if="referenceImageName" class="world-mvp__hint-line">参考图：{{ referenceImageName }}</p>
+            <label class="world-mvp__toggle">
+              <input v-model="stagedGenerationEnabled" type="checkbox">
+              <span>分阶段生成（体块 → 结构 → 材质，更准但更慢）</span>
+            </label>
+            <label class="world-mvp__toggle">
               <input type="checkbox" :checked="footprintRegionMode !== 'none'" @change="toggleFootprintEnabled">
               <span>勾绘占地轮廓（先在地面画多边形，再让生成模型底面匹配）</span>
             </label>
-            <div v-if="footprintRegionMode !== 'none'" class="world-mvp__command" style="margin-top:7px">
+            <div v-if="footprintRegionMode !== 'none'" class="world-mvp__field-row">
               <select v-model="footprintRegionMode" aria-label="占地约束方式">
                 <option value="area">底面贴合轮廓（铺满区域）</option>
                 <option value="space">空间占据（不超出区域）</option>
               </select>
             </div>
-            <div v-if="footprintRegionMode !== 'none'" class="world-mvp__tools world-mvp__secondary-actions" style="margin-top:7px">
-              <template v-if="footprintDrawing">
-                <button @click="finishFootprintDrawing">完成轮廓</button>
-                <button @click="undoFootprintPoint">撤销上一点</button>
-                <button @click="clearFootprint">取消勾绘</button>
-              </template>
-              <template v-else-if="!footprintPoints.length">
-                <button @click="startFootprintDrawing">勾绘占地轮廓</button>
+            <div v-if="footprintRegionMode !== 'none'" class="world-mvp__tools-inline">
+              <template v-if="!footprintPoints.length">
+                <button type="button" @click="startFootprintDrawing">勾绘占地轮廓</button>
               </template>
               <template v-else>
-                <button @click="startFootprintDrawing">重新勾绘</button>
-                <button @click="addFootprintBreakpoint">添加断点</button>
-                <button @click="removeFootprintBreakpoint">删除断点</button>
-                <button @click="clearFootprint">清除区域</button>
+                <button type="button" @click="startFootprintDrawing">重新勾绘</button>
+                <button type="button" @click="addFootprintBreakpoint">添加断点</button>
+                <button type="button" @click="removeFootprintBreakpoint">删除断点</button>
+                <button type="button" @click="clearFootprint">清除区域</button>
               </template>
             </div>
-            <small v-if="footprintDrawing" class="world-mvp__message">
-              正在勾绘：已点 {{ footprintPoints.length }} 个顶点。继续点击地面加点；双击最后一个点或按 Enter 闭合，Backspace 撤销，Esc 取消。
-            </small>
-            <small v-else-if="footprintPoints.length" class="world-mvp__message">
+            <small v-if="footprintPoints.length" class="world-mvp__hint-line">
               已勾绘占地（{{ footprintPoints.length }} 个顶点）：拖黄色顶点改形状，拖蓝色中心整体移动
               <template v-if="footprintSizeLabel">（{{ footprintSizeLabel }}）</template>
             </small>
-            <small v-if="footprintSelfIntersecting" class="world-mvp__message">轮廓有交叉（红色边），请拖动顶点调整或清除重画</small>
+            <small v-if="footprintSelfIntersecting" class="world-mvp__warn-line">轮廓有交叉（红色边），请拖动顶点调整或清除重画</small>
+            <p class="world-mvp__hint-line">AI 返回 Three.js 源码，在隔离环境构建后直接加入 RPG 场景；不经过 GLB。</p>
           </section>
-        </section>
-      </template>
-      <template v-else>
-        <section v-if="managementMode === 'environment'">
-          <h2>环境</h2>
-          <label class="world-mvp__toggle"><input v-model="timeEnabled" type="checkbox" @change="updateEnvironment"><span>时间系统</span><b>{{ timeEnabled ? '开启' : '关闭' }}</b></label>
-          <label class="world-mvp__field"><span>当前时间 <b>{{ String(Math.floor(time)).padStart(2, '0') }}:{{ String(Math.round((time % 1) * 60)).padStart(2, '0') }}</b></span>
-            <input v-model.number="time" type="range" min="0" max="24" step="0.25" :disabled="!timeEnabled" @input="updateEnvironment">
-          </label>
-          <label class="world-mvp__toggle"><input v-model="weatherEnabled" type="checkbox" @change="updateEnvironment"><span>天气总开关</span><b>{{ weatherEnabled ? '开启' : '关闭' }}</b></label>
-          <label class="world-mvp__field"><span>天气模式</span>
-            <select v-model="weather" :disabled="!weatherEnabled" @change="applyWeatherMode">
-              <option v-for="(mode, key) in weatherModes" :key="key" :value="key">{{ mode.label }}</option>
-            </select>
-          </label>
-          <label class="world-mvp__field"><span>{{ weatherIntensityLabel }} <b>{{ weatherIntensity }}%</b></span>
-            <input v-model.number="weatherIntensity" type="range" min="0" max="100" step="5" :disabled="!weatherEnabled" @input="applyWeatherMode">
-          </label>
-          <label class="world-mvp__toggle"><input v-model="artificialLightingEnabled" type="checkbox" @change="updateEnvironment"><span>人工灯光总开关</span><b>{{ artificialLightingEnabled ? '开启' : '关闭' }}</b></label>
-          <label class="world-mvp__toggle"><input v-model="windEnabled" type="checkbox" @change="updateEnvironment"><span>风力系统</span><b>{{ windEnabled ? '开启' : '关闭' }}</b></label>
-          <label class="world-mvp__field"><span>风速 <b>{{ wind }}%</b></span>
-            <input v-model.number="wind" type="range" min="0" max="100" step="5" :disabled="!windEnabled" @input="updateEnvironment">
-          </label>
-        </section>
-        <section v-if="managementMode === 'sandbox'" class="world-mvp__world-panel">
-          <h2>世界空间</h2>
-          <div class="world-mvp__world-size">
-            <span>当前世界尺寸</span>
-            <strong>{{ worldState?.bounds ? (worldState.bounds.maxX - worldState.bounds.minX).toFixed(0) + ' × ' + (worldState.bounds.maxZ - worldState.bounds.minZ).toFixed(0) : '54 × 42' }}</strong>
-          </div>
-          <div class="world-mvp__world-size">
-            <span>地块数量</span>
-            <strong>{{ worldState?.chunks?.length || 1 }} 块</strong>
-          </div>
-          <textarea v-model="publishNote" class="world-mvp__publish-note" rows="2" maxlength="1000" placeholder="给管理员说明这次发布的内容（可选）"></textarea>
-          <button class="world-mvp__publish-submit" :disabled="publishSubmitting" @click="submitSandboxPublishRequest">{{ publishSubmitting ? '提交中…' : '申请发布到首页' }}</button>
-          <p v-if="publishStatus" class="world-mvp__message">{{ publishStatus }}</p>
-          <div v-if="latestPublishRequest" class="world-mvp__publish-state">
-            最近一次申请：{{ publishStatusLabel(latestPublishRequest.status) }}
-            <span v-if="latestPublishRequest.createdAt"> · {{ new Date(latestPublishRequest.createdAt).toLocaleString('zh-CN', { hour12: false }) }}</span>
-            <span v-if="latestPublishRequest.reviewNote"> · {{ latestPublishRequest.reviewNote }}</span>
-          </div>
-          <p class="world-mvp__message">提交后由管理员审核；通过后首页才会切换到这份冻结版本。成员的编辑不会直接影响首页。</p>
-        </section>
-        <section v-if="managementMode === 'model'">
-          <h2>内置素材</h2>
-          <p class="world-mvp__message">即点即试：点击素材进入场景选址，确认落地后才会加入沙盒。</p>
-          <details v-for="group in builtinAssetGroups" :key="group.category" open>
+        </template>
+
+        <template v-else-if="addModelTab === 'builtin'">
+          <p class="world-mvp__hint-line">即点即试：点击素材进入场景选址，确认落地后才会加入沙盒。</p>
+          <details v-for="group in builtinAssetGroups" :key="group.category" open class="world-mvp__asset-group">
             <summary>{{ group.label }}（{{ group.items.length }}）</summary>
             <div class="world-mvp__model-grid">
               <button
                 v-for="item in group.items"
                 :key="group.category + ':' + item.objectType"
+                type="button"
                 :disabled="placement.active || assetLibraryBusy"
                 @click="placeBuiltinAsset(item)"
               >
@@ -3208,13 +5068,20 @@ onBeforeUnmount(() => {
               </button>
             </div>
           </details>
-        </section>
-        <section v-if="managementMode === 'model'">
-          <h2>我的模型</h2>
-          <p v-if="assetLibraryBusy" class="world-mvp__message">资产库加载中…</p>
-          <p v-else-if="!myAssets.length" class="world-mvp__message">还没有存档模型，选中场景里的 AI 模型即可存入。</p>
-          <div v-else class="world-mvp__list">
-            <div v-for="item in myAssets" :key="item.assetId">
+        </template>
+
+        <template v-else-if="addModelTab === 'assets'">
+          <div class="world-mvp__assets-head">
+            <p>我的资产库：服务端保存的程序化模型。</p>
+            <button type="button" class="world-mvp__mini-btn" :disabled="assetLibraryBusy" @click="loadMyAssets">{{ assetLibraryBusy ? '加载中…' : '刷新' }}</button>
+          </div>
+          <p v-if="assetLibraryBusy" class="world-mvp__hint-line">资产库加载中…</p>
+          <div v-else-if="!myAssets.length" class="world-mvp__empty-card">
+            <strong>资产库还是空的</strong>
+            <span>选中场景里的 AI 模型，在检查器「更多 ⋯」里点击「存入资产库」。</span>
+          </div>
+          <div v-else class="world-mvp__asset-list">
+            <div v-for="item in myAssets" :key="item.assetId" class="world-mvp__asset-card">
               <div v-if="renamingAssetId === item.assetId" class="world-mvp__command">
                 <input
                   v-model="renamingAssetName"
@@ -3222,94 +5089,126 @@ onBeforeUnmount(() => {
                   @keydown.enter="confirmRenameAsset(item)"
                   @keydown.esc="cancelRenameAsset"
                 >
-                <button :disabled="assetLibraryBusy" @click="confirmRenameAsset(item)">确认</button>
-                <button :disabled="assetLibraryBusy" @click="cancelRenameAsset">取消</button>
+                <button type="button" :disabled="assetLibraryBusy" @click="confirmRenameAsset(item)">确认</button>
+                <button type="button" :disabled="assetLibraryBusy" @click="cancelRenameAsset">取消</button>
               </div>
-              <div v-else class="world-mvp__tools">
-                <button :disabled="placement.active || assetLibraryBusy" @click="placeLibraryAsset(item)">
-                  {{ item.name }}（{{ item.objectType }}）
-                </button>
-                <button :disabled="assetLibraryBusy" @click="startRenameAsset(item)">重命名</button>
-                <button
-                  v-if="confirmDeleteAssetId !== item.assetId"
-                  :disabled="assetLibraryBusy"
-                  @click="requestDeleteAsset(item)"
-                >删除</button>
-                <template v-else>
-                  <button class="danger" :disabled="assetLibraryBusy" @click="confirmDeleteAsset(item)">确认删除</button>
-                  <button :disabled="assetLibraryBusy" @click="cancelDeleteAsset">取消</button>
-                </template>
-              </div>
+              <template v-else>
+                <div class="world-mvp__asset-info">
+                  <strong>{{ item.name }}</strong>
+                  <span>{{ item.objectType }}</span>
+                </div>
+                <div class="world-mvp__tools-inline">
+                  <button type="button" class="primary" :disabled="placement.active || assetLibraryBusy" @click="placeLibraryAsset(item)">放置</button>
+                  <button type="button" :disabled="assetLibraryBusy" @click="startRenameAsset(item)">重命名</button>
+                  <button v-if="confirmDeleteAssetId !== item.assetId" type="button" :disabled="assetLibraryBusy" @click="requestDeleteAsset(item)">删除</button>
+                  <template v-else>
+                    <button type="button" class="danger" :disabled="assetLibraryBusy" @click="confirmDeleteAsset(item)">确认删除</button>
+                    <button type="button" :disabled="assetLibraryBusy" @click="cancelDeleteAsset">取消</button>
+                  </template>
+                </div>
+              </template>
             </div>
           </div>
-          <p class="world-mvp__message">删除库存记录不会影响场景里已经放置的模型。</p>
-        </section>
-        <section v-if="managementMode === 'model'">
-          <h2>AI 建模</h2>
-          <div class="world-mvp__command">
-            <input v-model="aiPrompt" placeholder="描述模型，例如：一栋带玻璃幕墙的现代图书馆" @keydown.enter="generateAiModel">
-            <button :disabled="aiBusy || (!aiPrompt.trim() && !referenceImageDataUrl)" @click="generateAiModel">{{ aiBusy ? '生成中' : '生成' }}</button>
-          </div>
-          <div class="world-mvp__command" style="margin-top:7px">
-            <input type="file" accept="image/png,image/jpeg,image/webp" @change="onReferenceImageChange">
-          </div>
-          <p v-if="referenceImageName" class="world-mvp__message">参考图：{{ referenceImageName }}</p>
-          <p class="world-mvp__message">AI 返回 Three.js 源码，在隔离环境构建后直接加入 RPG 场景；不经过 GLB。</p>
-        </section>
-        <section v-if="managementMode === 'model'">
-          <h2>模型列表与基础模型</h2>
-          <div class="world-mvp__model-grid">
-            <button v-for="item in objectTypes" :key="item.id" @click="addModel(item.id)">＋ {{ item.label }}</button>
-          </div>
-          <button class="world-mvp__demo-button" @click="addLightSwitchDemo">创建开关灯交互演示</button>
-          <div class="world-mvp__list">
-            <button v-for="item in objects" :key="item.id" :class="{ active: selectedName === item.name }" @click="selectModel(item)">{{ item.name }}</button>
-          </div>
-        </section>
-        <section v-if="managementMode === 'sandbox'">
-          <h2>场景信息</h2>
-          <p class="world-mvp__message">空白沙盒世界：地面区块、环境与模型都来自当前沙盒，不再加载校园底图。</p>
-        </section>
+          <p class="world-mvp__hint-line">删除库存记录不会影响场景里已经放置的模型。</p>
+        </template>
 
-        <section v-if="managementMode === 'sandbox'">
-          <h2>玩家角色</h2>
-          <label class="world-mvp__field"><span>人物选择</span>
-            <select v-model="characterSelection" :disabled="characterBusy" @change="applyCharacterSelection">
-              <option v-for="option in playerPresetOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
-              <option v-if="hasSavedCharacter" value="saved">已保存的人物</option>
-            </select>
-          </label>
-          <div class="world-mvp__command">
-            <input v-model="characterPrompt" :disabled="characterBusy" placeholder="描述要生成的玩家角色" @keydown.enter="generateAiPlayerCharacter">
-            <button :disabled="characterBusy || !characterPrompt.trim()" @click="generateAiPlayerCharacter">{{ characterBusy ? '生成中' : 'AI 生成角色' }}</button>
-          </div>
-          <div class="world-mvp__command" style="margin-top:7px">
-            <input type="file" accept=".glb,model/gltf-binary" :disabled="characterBusy" @change="importPlayerCharacter">
-          </div>
-          <div class="world-mvp__tools">
-            <button :disabled="characterBusy" @click="savePlayerCharacterToStorage()">保存人物</button>
-            <button :disabled="characterBusy" @click="restorePlayerCharacterFromStorage()">恢复已保存人物</button>
-            <button :disabled="characterBusy" @click="engine?.restorePlayerCharacterFallback?.()">恢复默认角色</button>
-            <button :disabled="characterBusy" @click="clearSavedPlayerCharacter">删除人物存档</button>
-          </div>
-          <p class="world-mvp__message">人物模型单独存档：保存/恢复/删除不影响沙盒场景；生成或导入的角色会自动保存。</p>
-        </section>
-        <section v-if="managementMode === 'model'">
-          <h2>快捷操作</h2>
+        <template v-else>
+          <section class="world-mvp__form-section">
+            <h3 class="world-mvp__form-label">基础模型</h3>
+            <div class="world-mvp__model-grid">
+              <button v-for="item in objectTypes" :key="item.id" type="button" @click="addModel(item.id)">＋ {{ item.label }}</button>
+            </div>
+            <button type="button" class="world-mvp__demo-button" @click="addLightSwitchDemo">创建开关灯交互演示</button>
+          </section>
+        </template>
+      </div>
+      <footer class="world-mvp__add-foot">
+        <button type="button" class="world-mvp__command-toggle" :aria-expanded="commandExpanded" @click="commandExpanded = !commandExpanded">
+          <span :class="{ open: commandExpanded }" aria-hidden="true"></span>命令输入
+        </button>
+        <div v-if="commandExpanded" class="world-mvp__command-box">
           <div class="world-mvp__command">
             <input v-model="command" placeholder="输入任务，例如：创建球体" @keydown.enter="executeTask">
-            <button @click="executeTask">执行</button>
+            <button type="button" @click="executeTask">执行</button>
           </div>
-          <p class="world-mvp__message">{{ message }}</p>
           <div class="world-mvp__examples">
-            <button @click="command = '创建球体'; executeTask()">创建球体</button>
-            <button @click="command = '移动 2,0,3'; executeTask()">移动模型</button>
-            <button @click="command = '切换雨天'; executeTask()">切换雨天</button>
-            <button @click="command = '触发交互'; executeTask()">触发交互</button>
+            <button type="button" @click="runQuickCommand('创建球体')">创建球体</button>
+            <button type="button" @click="runQuickCommand('移动 2,0,3')">移动模型</button>
+            <button type="button" @click="runQuickCommand('旋转 45')">旋转模型</button>
+            <button type="button" @click="runQuickCommand('切换雨天')">切换雨天</button>
+            <button type="button" @click="runQuickCommand('时间 18 点')">时间 18 点</button>
+            <button type="button" @click="runQuickCommand('复制')">复制</button>
+            <button type="button" @click="runQuickCommand('删除')">删除</button>
           </div>
-        </section>
-      </template>
+        </div>
+      </footer>
     </aside>
+
+    <AiTasksDock
+      v-if="aiTasksOpen"
+      class="world-mvp__tasks-dock"
+      :tasks="aiTasks"
+      @close="aiTasksOpen = false"
+      @view="openAiReview"
+      @cancel="cancelAiTask"
+      @abandon="abandonAiTask"
+      @retry="retryAiTask"
+      @remove="removeFailedAiTask"
+      @toggle-minimize="toggleAiTaskMinimize"
+    />
+
+    <AiOptimizeDialog
+      :open="aiOptimizeDialogOpen"
+      :feature="aiOptimizeFeature"
+      :initial-mode="aiOptimizePrefill.mode"
+      :initial-instruction="aiOptimizePrefill.instruction"
+      :initial-staged="aiOptimizePrefill.staged"
+      :initial-image-data-url="aiOptimizePrefill.imageDataUrl"
+      :initial-image-name="aiOptimizePrefill.imageName"
+      @cancel="onAiOptimizeDialogCancel"
+      @start="onAiOptimizeDialogStart"
+    />
+
+    <AiResultReview
+      :open="Boolean(aiReviewTask)"
+      :task="aiReviewTask"
+      :original-model="aiReviewOriginalModel"
+      :candidate-model="aiReviewCandidateModel"
+      :conflict="aiReviewConflict"
+      :applying="aiReviewApplying"
+      :apply-error="aiReviewApplyError"
+      @close="closeAiReview"
+      @abandon="abandonAiTask(aiReviewTaskId)"
+      @refine-again="reopenAiOptimizeFromReview"
+      @apply="applyAiReview"
+    />
+
+    <div v-if="publishOpen" class="world-mvp__modal-backdrop" @click.self="publishOpen = false">
+      <section class="world-mvp__modal world-mvp__publish-modal" role="dialog" aria-modal="true" aria-labelledby="publish-title">
+        <header class="world-mvp__modal-head">
+          <div>
+            <h2 id="publish-title">发布</h2>
+            <p>申请将当前冻结快照发布到首页</p>
+          </div>
+          <button type="button" class="world-mvp__modal-close" aria-label="关闭发布弹窗" @click="publishOpen = false">×</button>
+        </header>
+        <div class="world-mvp__modal-body">
+          <label class="world-mvp__form-field">
+            <span>发布说明</span>
+            <textarea v-model="publishNote" rows="3" maxlength="1000" placeholder="给管理员说明这次发布的内容（可选）"></textarea>
+          </label>
+          <button type="button" class="world-mvp__primary-btn world-mvp__publish-submit" :disabled="publishSubmitting" @click="submitSandboxPublishRequest">{{ publishSubmitting ? '提交中…' : '申请发布到首页' }}</button>
+          <p v-if="publishStatus" class="world-mvp__publish-status" role="status">{{ publishStatus }}</p>
+          <div v-if="latestPublishRequest" class="world-mvp__publish-state">
+            <b>最近一次申请：{{ publishStatusLabel(latestPublishRequest.status) }}</b>
+            <span v-if="latestPublishRequest.createdAt">{{ new Date(latestPublishRequest.createdAt).toLocaleString('zh-CN', { hour12: false }) }}</span>
+            <span v-if="latestPublishRequest.reviewNote">审核说明：{{ latestPublishRequest.reviewNote }}</span>
+          </div>
+          <p class="world-mvp__modal-note">提交后由管理员审核；通过后首页才会切换到这份冻结版本。成员的编辑不会直接影响首页。</p>
+        </div>
+      </section>
+    </div>
+
     <ProceduralModelEditor
       ref="proceduralModelEditorRef"
       v-if="editorOpen"
@@ -3328,311 +5227,359 @@ onBeforeUnmount(() => {
       @parameter-change="handleParameterChange"
       @capability-change="handleCapabilityChange"
     />
-    <footer class="world-mvp__help">WASD / 方向键移动角色 · 沙盒默认仅保留空白地面 · 重新选址会检测已有模型占地冲突</footer>
+
+    <footer class="world-mvp__statusbar">
+      <span class="world-mvp__status-msg" :title="message">{{ message }}</span>
+      <span class="world-mvp__status-help">WASD / 方向键移动角色 · 底景：校园参考数据 v2（非测绘） · 3D 模式按 V 切换第一人称 · 重新选址会检测已有模型占地冲突</span>
+    </footer>
   </main>
 </template>
 
+
 <style scoped>
 .world-mvp {
-  --ws-pine-950: #0b2019;
-  --ws-pine-900: #102a22;
-  --ws-pine-800: #16382c;
-  --ws-pine-700: #1f4a3a;
+  --ws-pine-950: #081c16;
+  --ws-pine-900: #0f2a22;
+  --ws-pine-800: #16382f;
+  --ws-pine-700: #1f4a3d;
+  --ws-mint: #7ff0c8;
+  --ws-mint-strong: #35c99b;
+  --ws-mint-soft: #e3f7ef;
   --ws-chalk: #f2efe3;
   --ws-cream: #e8ddc3;
   --ws-sage: #a9b8a6;
   --ws-sage-dim: #7e9586;
-  --ws-brick: #c2553c;
-  --ws-brick-deep: #a34531;
-  --ws-line: rgba(242, 239, 227, 0.16);
+  --ws-paper: #fbfaf4;
+  --ws-paper-2: #f4f3ed;
+  --ws-ink: #0f2a22;
+  --ws-ink-soft: #4c665a;
+  --ws-ink-dim: #6f8679;
+  --ws-line-dark: rgba(242, 239, 227, 0.14);
+  --ws-line: rgba(15, 42, 34, 0.12);
+  --ws-danger: #c2553c;
+  --ws-warn: #b87a1f;
   position: relative;
   width: 100%;
   height: 100vh;
-  min-height: 600px;
+  min-height: 620px;
   overflow: hidden;
   color: var(--ws-chalk);
-  background: var(--ws-pine-950);
+  background: #dfe6e1;
   font-family: 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
 }
-.world-mvp__viewport { position: absolute; inset: 0; }
-.world-mvp__physics-debug { position: absolute; z-index: 4; left: 18px; top: 82px; display: flex; flex-direction: column; gap: 4px; max-width: min(520px, calc(100vw - 36px)); padding: 10px 12px; border: 1px solid rgba(194, 85, 60, 0.5); border-radius: 2px; color: #f6ead9; background: rgba(35, 25, 16, 0.92); font: 11px/1.45 ui-monospace, monospace; overflow-wrap: anywhere; pointer-events: none; }
-.world-mvp__physics-debug strong { color: #ffc27d; }
-.world-mvp__water-status { position: absolute; z-index: 3; left: 18px; bottom: 22px; display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid rgba(142, 215, 232, 0.4); border-radius: 2px; color: #d8f4fa; background: rgba(9, 32, 42, 0.9); font-size: 11px; pointer-events: none; }
-.world-mvp__water-status strong { color: #8ed7e8; }
+.world-mvp *,
+.world-mvp *::before,
+.world-mvp *::after { box-sizing: border-box; }
+.world-mvp button { font-family: inherit; }
+
+.world-mvp__viewport { position: absolute; inset: 64px 332px 30px 300px; overflow: hidden; background: #d9e2dc; }
 .world-mvp__viewport :deep(canvas) { display: block; width: 100%; height: 100%; }
-.world-mvp__header { position: absolute; z-index: 2; top: 0; left: 0; right: 0; height: 65px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; border-top: 3px solid var(--ws-brick); border-bottom: 1px solid var(--ws-line); background: var(--ws-pine-950); }
-.world-mvp__brand { display: flex; align-items: center; gap: 10px; }
-.world-mvp__mark { width: 30px; height: 30px; flex: none; }
-.world-mvp__brand strong, .world-mvp__brand span { display: block; }
-.world-mvp__brand strong { font-family: 'Noto Serif SC', 'Songti SC', serif; font-size: 15px; font-weight: 700; letter-spacing: 1px; }
-.world-mvp__brand span { margin-top: 3px; color: var(--ws-sage); font-size: 10.5px; letter-spacing: 0.3px; }
-.world-mvp__header-actions { display: flex; align-items: center; gap: 9px; }
-.world-mvp__view-switch { display: flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid var(--ws-line); border-radius: 2px; background: var(--ws-pine-900); }
-.world-mvp__view-switch button { padding: 6px 8px; border-color: transparent; white-space: nowrap; }
-.world-mvp__view-switch button.active { border-color: var(--ws-brick); color: #fff7ee; background: var(--ws-brick); }
-.world-mvp__chunk-manager { position: absolute; z-index: 4; top: 79px; right: 14px; width: min(420px, calc(100vw - 28px)); max-height: 42vh; overflow: auto; padding: 12px; border: 1px solid var(--ws-line); border-radius: 2px; background: var(--ws-pine-900); }
-.world-mvp__chunk-manager-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-.world-mvp__chunk-manager-head > div:first-child { display: grid; gap: 4px; }
-.world-mvp__chunk-manager-head b { color: var(--ws-chalk); font-size: 12px; }
-.world-mvp__chunk-manager-head span { color: var(--ws-sage); font-size: 10px; line-height: 1.5; }
-.world-mvp__chunk-manager-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
-.world-mvp__chunk-manager-actions > span { color: var(--ws-cream); font-size: 10px; }
-.world-mvp__chunk-manager-actions .danger { border-color: rgba(230, 139, 126, 0.5); color: #ffc1b6; }
-.world-mvp__chunk-manager-actions .danger:disabled { opacity: 0.35; }
-.world-mvp__chunk-manager-selected { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 9px; padding-top: 8px; border-top: 1px solid var(--ws-line); color: var(--ws-sage); font-size: 10px; }
-.world-mvp__chunk-manager-selected b { color: var(--ws-chalk); }
-.world-mvp__chunk-manager-selected span { padding: 3px 6px; border: 1px solid var(--ws-line); border-radius: 2px; background: rgba(242, 239, 227, 0.05); }
-.world-mvp__chunk-manager-selected small { color: var(--ws-sage-dim); }
-.world-mvp__chunk-manager-expand { margin-top: 9px; padding-top: 8px; border-top: 1px solid var(--ws-line); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.world-mvp__chunk-manager-size { display: flex; align-items: baseline; gap: 6px; color: var(--ws-sage); font-size: 10px; }
-.world-mvp__chunk-manager-size strong { color: var(--ws-cream); font-size: 12px; font-variant-numeric: tabular-nums; }
-.world-mvp__chunk-manager-expand-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.world-mvp__chunk-manager-expand-actions span { color: var(--ws-sage-dim); font-size: 10px; }
-.world-mvp__open-chunk-manager { width: 100%; margin-top: 12px; padding: 13px !important; border-color: var(--ws-line) !important; text-align: left; color: var(--ws-chalk) !important; background: transparent !important; }
-.world-mvp__open-chunk-manager span { display: block; margin-top: 5px; color: var(--ws-sage-dim); font-size: 10px; }
-.world-mvp__map-toolbar { display: flex; align-items: center; justify-content: space-between; margin: 9px 0 6px; color: var(--ws-sage-dim); font-size: 10px; }
-.world-mvp__map-toolbar div { display: flex; gap: 5px; }
-.world-mvp__map-toolbar button { width: 27px; height: 25px; padding: 0; font-size: 15px; }
-.world-mvp__chunk-map-viewport { max-width: 100%; max-height: 260px; overflow: auto; border: 1px solid var(--ws-line); border-radius: 2px; background: var(--ws-pine-950); }
-.world-mvp__chunk-map { display: block; max-width: none; }
-.world-mvp__chunk-map-item { cursor: pointer; }
-.world-mvp__chunk-map-item rect { fill: #3f5a4c; fill-opacity: 0.88; stroke: rgba(232, 221, 195, 0.32); stroke-width: 1.3; transition: fill 0.15s, stroke 0.15s; }
-.world-mvp__chunk-map-item:hover rect { fill: #54725f; }
-.world-mvp__chunk-map-item.active rect { fill: var(--ws-brick); stroke: var(--ws-cream); stroke-width: 2.5; }
-.world-mvp__chunk-map-item.anchor rect { fill: var(--ws-pine-700); stroke: var(--ws-sage); stroke-dasharray: 3 2; }
-.world-mvp__chunk-map-item text { fill: var(--ws-chalk); font-size: 10px; pointer-events: none; }
-.world-mvp__selected-chunk { display: flex; flex-direction: column; gap: 4px; margin-top: 9px; padding: 9px; border-radius: 2px; background: rgba(242, 239, 227, 0.05); color: var(--ws-chalk); font-size: 10px; }
-.world-mvp__selected-chunk div { display: flex; justify-content: space-between; gap: 8px; }
-.world-mvp__selected-chunk small { color: var(--ws-sage); }
-.world-mvp .world-mvp__reclaim-button { width: 100%; margin-top: 8px; border-color: rgba(230, 139, 126, 0.4); color: #efb0a6; }
-.world-mvp__reclaim-feedback { margin-top: 9px; padding: 10px; border: 1px solid var(--ws-line); border-radius: 2px; font-size: 10px; line-height: 1.5; }
-.world-mvp__reclaim-feedback.error { border-color: rgba(230, 139, 126, 0.45); background: rgba(130, 47, 42, 0.16); color: #ffd1c9; }
-.world-mvp__reclaim-feedback.success { border-color: rgba(130, 190, 145, 0.4); background: rgba(53, 103, 68, 0.16); color: #c8ebd0; }
-.world-mvp__reclaim-feedback p { margin: 5px 0; }
-.world-mvp__reclaim-feedback ul { margin: 5px 0 0; padding-left: 17px; color: #f4c4bb; }
-.world-mvp__save-status { color: var(--ws-sage-dim); font-size: 10px; }
-.world-mvp__collab-indicator { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--ws-sage-dim); box-shadow: 0 0 0 3px rgba(126, 149, 134, 0.12); }
-.world-mvp__collab-indicator.is-synced { background: #8fd39a; box-shadow: 0 0 0 3px rgba(143, 211, 154, 0.15); }
-.world-mvp__collab-indicator.is-connecting, .world-mvp__collab-indicator.is-syncing { background: #e6c47a; animation: world-mvp-collab-pulse 1.4s ease-in-out infinite; }
-.world-mvp__collab-indicator.is-locked { background: #e6a35e; }
-.world-mvp__collab-indicator.is-conflict, .world-mvp__collab-indicator.is-error { background: #e07a68; }
-@keyframes world-mvp-collab-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
-.world-mvp__collab-panel { position: absolute; z-index: 5; top: 79px; right: 14px; width: min(360px, calc(100vw - 28px)); max-height: min(68vh, 560px); overflow: auto; padding: 13px; border: 1px solid var(--ws-line); border-radius: 2px; background: var(--ws-pine-900); box-shadow: 0 18px 48px rgba(4, 18, 13, 0.42); backdrop-filter: blur(20px) saturate(1.4); }
-.world-mvp__collab-panel > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding-bottom: 9px; border-bottom: 1px solid var(--ws-line); }
-.world-mvp__collab-panel > header div { display: grid; gap: 4px; }
-.world-mvp__collab-panel > header b { color: var(--ws-chalk); font-family: 'Noto Serif SC', 'Songti SC', serif; font-size: 14px; letter-spacing: 0.4px; }
-.world-mvp__collab-state { color: var(--ws-sage); font-size: 10px; }
-.world-mvp__collab-state.is-synced { color: #a9d6b2; }
-.world-mvp__collab-state.is-locked { color: #efc28c; }
-.world-mvp__collab-state.is-conflict, .world-mvp__collab-state.is-error { color: #f1a79b; }
-.world-mvp__collab-close { width: 24px; height: 24px; padding: 0 !important; border-color: transparent !important; color: var(--ws-sage) !important; font-size: 16px !important; line-height: 1; }
-.world-mvp__collab-error { margin: 9px 0 0; padding: 8px 9px; border: 1px solid rgba(224, 122, 104, 0.4); border-radius: 2px; color: #ffc9c0; background: rgba(130, 47, 42, 0.16); font-size: 10px; line-height: 1.5; }
-.world-mvp__collab-meta { padding: 9px 0; border-bottom: 1px solid var(--ws-line); color: var(--ws-sage); font-size: 10px; font-variant-numeric: tabular-nums; }
-.world-mvp__collab-section { display: grid; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--ws-line); }
-.world-mvp__collab-section > strong { color: var(--ws-cream); font-size: 10.5px; letter-spacing: 0.3px; }
-.world-mvp__collab-empty { color: var(--ws-sage-dim); font-size: 10px; }
-.world-mvp__collab-member, .world-mvp__collab-lock { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; border: 1px solid var(--ws-line); border-radius: 2px; background: rgba(242, 239, 227, 0.04); font-size: 10px; }
-.world-mvp__collab-member span, .world-mvp__collab-lock span { display: flex; align-items: baseline; gap: 4px; color: var(--ws-chalk); }
-.world-mvp__collab-member small, .world-mvp__collab-lock small { color: var(--ws-sage-dim); font-size: 9px; }
-.world-mvp__collab-member em { color: var(--ws-sage); font-style: normal; font-variant-numeric: tabular-nums; }
-.world-mvp__collab-lock b { color: var(--ws-cream); font-variant-numeric: tabular-nums; }
-.world-mvp__collab-lock button { padding: 4px 7px !important; border-color: rgba(230, 139, 126, 0.35) !important; color: #efb0a6 !important; font-size: 9.5px !important; }
-.world-mvp__collab-actions { display: flex; flex-wrap: wrap; gap: 7px; padding-top: 10px; }
-.world-mvp__collab-actions button { flex: 1; min-width: 110px; border-color: var(--ws-line); }
-.world-mvp__collab-hint { margin: 9px 0 0; color: var(--ws-sage-dim); font-size: 9.5px; line-height: 1.55; }
-.world-mvp__protected-note { margin: 8px 0 0; padding: 8px 9px; border: 1px solid rgba(230, 196, 122, 0.4); border-radius: 2px; color: #f0d7a3; background: rgba(130, 101, 42, 0.15); font-size: 10px; line-height: 1.5; }
-.world-mvp .world-mvp__save-button { border-color: var(--ws-brick); color: #fff7ee; background: var(--ws-brick); font-weight: 600; }
-.world-mvp a, .world-mvp button { border: 1px solid var(--ws-line); border-radius: 2px; padding: 8px 10px; color: var(--ws-chalk); background: transparent; text-decoration: none; cursor: pointer; font: inherit; font-size: 11px; transition: background 0.16s ease, border-color 0.16s ease; }
-.world-mvp button:hover, .world-mvp a:hover { border-color: rgba(242, 239, 227, 0.34); background: rgba(242, 239, 227, 0.07); }
-.world-mvp button:disabled { opacity: 0.35; cursor: not-allowed; }
-.world-mvp button:focus-visible, .world-mvp a:focus-visible, .world-mvp input:focus-visible, .world-mvp select:focus-visible { outline: 2px solid var(--ws-cream); outline-offset: 2px; }
-.world-mvp__placement-status.is-blocked { color: #ff918b; }
-.world-mvp__panel { position: absolute; z-index: 2; top: 81px; left: 14px; bottom: 48px; width: 290px; overflow: auto; padding: 0 14px 14px; border: 1px solid var(--ws-line); border-radius: 2px; background: var(--ws-pine-800); }
-.world-mvp__panel section { padding: 15px 0; border-bottom: 1px solid var(--ws-line); }
-.world-mvp__world-size { display: flex; align-items: center; justify-content: space-between; margin: 8px 0; padding: 9px; border: 1px solid var(--ws-line); border-radius: 2px; background: rgba(242, 239, 227, 0.04); }
-.world-mvp__world-size span, .world-mvp__world-note { color: var(--ws-sage); font-size: 10px; }
-.world-mvp__world-size strong { color: var(--ws-cream); font-size: 13px; font-variant-numeric: tabular-nums; }
-.world-mvp__expand-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; align-items: center; }
-.world-mvp__expand-grid button { padding: 8px 3px; font-size: 10px; }
-.world-mvp__world-center { text-align: center; color: var(--ws-cream); font-size: 10px; }
-.world-mvp__world-note { display: block; margin-top: 8px; line-height: 1.5; }
-.world-mvp__panel h2 { margin: 0 0 12px; font-family: 'Noto Serif SC', 'Songti SC', serif; font-size: 14px; font-weight: 700; letter-spacing: 0.6px; color: var(--ws-chalk); }
-.world-mvp__model-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
-.world-mvp__model-note { display: block; margin-top: 4px; color: var(--ws-sage-dim); font-size: 9px; line-height: 1.45; }
-.world-mvp .world-mvp__demo-button { width: 100%; margin-top: 7px; border-color: var(--ws-line); color: var(--ws-cream); }
-.world-mvp__selected-context { margin-top: 10px; padding: 10px; border: 1px solid var(--ws-line); border-radius: 2px; background: rgba(242, 239, 227, 0.04); }
-.world-mvp__selected-heading span, .world-mvp__selected-heading strong { display: block; }
-.world-mvp__selected-heading span { color: var(--ws-sage-dim); font-size: 10px; }
-.world-mvp__selected-heading strong { margin-top: 5px; color: var(--ws-chalk); font-size: 12px; overflow-wrap: anywhere; }
-.world-mvp__selected-context .world-mvp__message { min-height: 0; margin: 7px 0; }
-.world-mvp__primary-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.world-mvp__primary-actions button:last-child { grid-column: 1 / -1; }
-.world-mvp__transform-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.world-mvp__secondary-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.world-mvp__empty-selection { margin: 10px 0 0; padding: 10px; border: 1px dashed var(--ws-line); border-radius: 2px; color: var(--ws-sage-dim); font-size: 10px; line-height: 1.6; }
-.world-mvp__tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 8px; }
-.world-mvp__operation-panel { min-height: 100%; }
-.world-mvp__operation-name { display: block; margin: 5px 0 10px; color: var(--ws-chalk); font-size: 13px; overflow-wrap: anywhere; }
-.world-mvp__operation-panel .world-mvp__message { margin: 8px 0 12px; line-height: 1.65; }
-.world-mvp__footprint-info { display: grid; gap: 5px; margin: 12px 0; padding: 10px; border: 1px solid var(--ws-line); border-radius: 2px; background: rgba(242, 239, 227, 0.04); }
-.world-mvp__footprint-info span { color: var(--ws-sage); font-size: 10px; }
-.world-mvp__footprint-info strong { color: var(--ws-cream); font-size: 14px; font-variant-numeric: tabular-nums; }
-.world-mvp__footprint-info small { color: var(--ws-sage-dim); font-size: 9px; }
-.world-mvp__placement-status { margin: 12px 0; color: var(--ws-cream); font-size: 10px; line-height: 1.6; }
-.world-mvp__placement-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.world-mvp__placement-expand { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--ws-line); }
-.world-mvp__placement-expand > span { display: block; margin-bottom: 8px; color: var(--ws-sage); font-size: 10px; }
-.world-mvp__placement-expand .world-mvp__expand-grid button { padding: 6px 3px; }
-.world-mvp__placement-actions button:first-child { grid-column: 1 / -1; border-color: var(--ws-brick); color: #fff7ee; background: var(--ws-brick); font-weight: 600; }
-.world-mvp__placement-actions button:disabled { color: var(--ws-chalk); background: transparent; }
-.world-mvp__placement { margin-top: 9px; padding: 10px; border: 1px solid var(--ws-line); border-radius: 2px; background: rgba(242, 239, 227, 0.04); }
-.world-mvp__placement strong { display: block; color: var(--ws-cream); font-size: 11px; }
-.world-mvp__placement p { margin: 7px 0; color: var(--ws-sage); font-size: 10px; line-height: 1.55; }
-.world-mvp__placement .world-mvp__tools { grid-template-columns: repeat(2, 1fr); }
-.world-mvp button.active { border-color: var(--ws-brick); color: #f8e9e4; background: rgba(194, 85, 60, 0.2); }
-.world-mvp__list { display: grid; gap: 4px; max-height: 100px; overflow: auto; margin-top: 8px; }
-.world-mvp__list button { text-align: left; }
-.world-mvp__field { display: grid; gap: 8px; margin: 12px 0; color: var(--ws-sage); font-size: 11px; }
-.world-mvp__field span { display: flex; justify-content: space-between; }
-.world-mvp__field b { color: var(--ws-chalk); }
-.world-mvp__toggle { display: flex; align-items: center; gap: 8px; margin: 10px 0; color: var(--ws-sage); font-size: 11px; }
-.world-mvp__toggle input { accent-color: var(--ws-brick); }
-.world-mvp__toggle b { margin-left: auto; color: var(--ws-chalk); font-size: 10px; font-weight: 500; }
-.world-mvp__field input[type=range] { width: 100%; accent-color: var(--ws-brick); }
-.world-mvp select { padding: 8px; border: 1px solid var(--ws-line); border-radius: 2px; color: var(--ws-chalk); background: var(--ws-pine-900); font: inherit; font-size: 11px; }
-.world-mvp input[type=file] { width: 100%; padding: 6px; border: 1px solid var(--ws-line); border-radius: 2px; color: var(--ws-sage); background: var(--ws-pine-900); font-size: 10px; }
-.world-mvp input[type=file]::file-selector-button { margin-right: 8px; padding: 5px 8px; border: 1px solid var(--ws-line); border-radius: 2px; color: var(--ws-chalk); background: transparent; cursor: pointer; font: inherit; font-size: 10px; }
-.world-mvp__panel, .world-mvp__chunk-manager, .world-mvp__list, .world-mvp__chunk-map-viewport { scrollbar-width: thin; scrollbar-color: var(--ws-pine-700) transparent; }
-.world-mvp__panel::-webkit-scrollbar, .world-mvp__chunk-manager::-webkit-scrollbar, .world-mvp__list::-webkit-scrollbar, .world-mvp__chunk-map-viewport::-webkit-scrollbar { width: 8px; height: 8px; }
-.world-mvp__panel::-webkit-scrollbar-thumb, .world-mvp__chunk-manager::-webkit-scrollbar-thumb, .world-mvp__list::-webkit-scrollbar-thumb, .world-mvp__chunk-map-viewport::-webkit-scrollbar-thumb { background: var(--ws-pine-700); border-radius: 0; }
-.world-mvp__panel::-webkit-scrollbar-track, .world-mvp__chunk-manager::-webkit-scrollbar-track, .world-mvp__list::-webkit-scrollbar-track, .world-mvp__chunk-map-viewport::-webkit-scrollbar-track { background: transparent; }
-.world-mvp__command { display: flex; gap: 6px; }
-.world-mvp__command input { min-width: 0; flex: 1; padding: 9px; border: 1px solid var(--ws-line); border-radius: 2px; outline: none; color: var(--ws-chalk); background: var(--ws-pine-900); font: inherit; font-size: 11px; }
-.world-mvp__command button { border-color: var(--ws-brick); color: #fff7ee; background: var(--ws-brick); font-weight: 600; }
-.world-mvp__message { min-height: 34px; color: var(--ws-sage); font-size: 10px; line-height: 1.6; }
-.world-mvp__examples { display: flex; flex-wrap: wrap; gap: 5px; }
-.world-mvp__examples button { padding: 5px 7px; font-size: 9px; }
-.world-mvp__help { position: absolute; right: 14px; bottom: 12px; padding: 8px 11px; border: 1px solid var(--ws-line); border-radius: 2px; color: var(--ws-sage); background: var(--ws-pine-900); font-size: 10px; }
-@media (max-width: 680px) {
-  .world-mvp__header { height: 57px; padding: 0 10px; }
-  .world-mvp__header-actions { gap: 5px; overflow-x: auto; }
-  .world-mvp__view-switch button { padding: 5px 6px; font-size: 9px; }
-  .world-mvp__panel { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 52vh; padding: 0 12px 10px; }
-  .world-mvp__help { display: none; }
-  .world-mvp__chunk-manager { top: 65px; right: 8px; width: calc(100vw - 16px); max-height: 45vh; padding: 10px; }
-  .world-mvp__collab-panel { top: 72px; right: 8px; width: calc(100vw - 16px); max-height: 55vh; }
-  .world-mvp__chunk-manager-actions { gap: 5px; }
-  .world-mvp__chunk-manager-actions button { padding: 7px 8px; font-size: 10px; }
-}
-/* Liquid glass 主题：浅色磨砂玻璃 + 薄荷青强调色 */
-.world-mvp {
-  --ws-chalk: #0f2e26;
-  --ws-cream: #0b3d32;
-  --ws-sage: #3f5a4e;
-  --ws-sage-dim: #5d7a6c;
-  --ws-brick: #1f9d78;
-  --ws-brick-deep: #187a5d;
-  --ws-line: rgba(15, 46, 38, 0.14);
-  --ws-pine-950: transparent;
-  --ws-pine-900: rgba(255, 255, 255, 0.3);
-  --ws-pine-800: rgba(255, 255, 255, 0.46);
-  --ws-pine-700: rgba(255, 255, 255, 0.6);
-  background: transparent;
-  color: var(--ws-chalk);
-}
+
+/* ---------- 顶栏 ---------- */
 .world-mvp__header {
-  top: 14px;
-  left: 14px;
-  right: 14px;
-  height: 60px;
-  padding: 0 14px;
-  border: 1px solid rgba(255, 255, 255, 0.72);
-  border-radius: 18px;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.24));
-  backdrop-filter: blur(26px) saturate(1.7);
-  -webkit-backdrop-filter: blur(26px) saturate(1.7);
-  box-shadow: 0 24px 60px rgba(24, 64, 48, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.92);
-}
-.world-mvp__brand strong { font-family: 'Noto Sans SC', 'Microsoft YaHei', sans-serif; font-size: 14.5px; font-weight: 700; letter-spacing: 0.4px; color: var(--ws-chalk); }
-.world-mvp__brand span { color: var(--ws-sage); }
-.world-mvp__panel,
-.world-mvp__chunk-manager {
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.54), rgba(255, 255, 255, 0.26));
-  border: 1px solid rgba(255, 255, 255, 0.72);
-  border-radius: 20px;
-  backdrop-filter: blur(28px) saturate(1.8);
-  -webkit-backdrop-filter: blur(28px) saturate(1.8);
-  box-shadow: 0 24px 60px rgba(24, 64, 48, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  position: absolute;
+  z-index: 20;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 16px;
   color: var(--ws-chalk);
+  background: var(--ws-pine-900);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 6px 22px rgba(4, 18, 13, 0.2);
 }
-.world-mvp__panel { top: 88px; bottom: 20px; }
-.world-mvp__chunk-manager { top: 86px; }
-.world-mvp__panel h2 { font-family: 'Noto Sans SC', 'Microsoft YaHei', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 0.3px; color: var(--ws-chalk); }
-.world-mvp a,
-.world-mvp button {
-  border: 1px solid rgba(15, 46, 38, 0.16);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.36);
-  color: var(--ws-chalk);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+.world-mvp__brand-wrap { display: flex; align-items: center; gap: 13px; min-width: 0; flex: 1 1 auto; }
+.world-mvp__brand { display: flex; align-items: center; gap: 10px; flex: none; }
+.world-mvp__mark { width: 34px; height: 34px; flex: none; border-radius: 9px; }
+.world-mvp__brand strong, .world-mvp__brand span { display: block; }
+.world-mvp__brand strong { color: var(--ws-chalk); font-size: 15px; font-weight: 700; letter-spacing: 0.4px; line-height: 1.25; white-space: nowrap; }
+.world-mvp__brand span { margin-top: 2px; color: var(--ws-sage); font-size: 12px; letter-spacing: 0.2px; white-space: nowrap; }
+.world-mvp__crumb-sep { width: 1px; height: 26px; flex: none; background: rgba(242, 239, 227, 0.16); }
+.world-mvp__crumb { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #cfdcd4; font-size: 13px; font-weight: 500; }
+.world-mvp__view-switch { display: flex; align-items: center; gap: 2px; flex: none; padding: 3px; border: 1px solid rgba(242, 239, 227, 0.14); border-radius: 11px; background: rgba(255, 255, 255, 0.05); }
+.world-mvp__view-switch button { height: 30px; padding: 0 13px; border: 0; border-radius: 8px; color: var(--ws-sage); background: transparent; cursor: pointer; font: inherit; font-size: 12px; font-weight: 600; white-space: nowrap; transition: background 0.15s, color 0.15s; }
+.world-mvp__view-switch button:hover { color: var(--ws-chalk); }
+.world-mvp__view-switch button.active { color: #073b2e; background: var(--ws-mint); box-shadow: 0 4px 12px rgba(53, 201, 155, 0.22); }
+.world-mvp__header-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex: none; min-width: 0; }
+.world-mvp__tasks-button,
+.world-mvp__header-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 12px; border: 1px solid rgba(242, 239, 227, 0.14); border-radius: 9px; color: var(--ws-chalk); background: rgba(255, 255, 255, 0.05); cursor: pointer; font: inherit; font-size: 12px; font-weight: 600; white-space: nowrap; transition: background 0.15s, border-color 0.15s, color 0.15s; }
+.world-mvp__tasks-button:hover,
+.world-mvp__header-btn:hover { border-color: rgba(127, 240, 200, 0.45); background: rgba(127, 240, 200, 0.1); color: #ffffff; }
+.world-mvp__tasks-button.active,
+.world-mvp__header-btn.active { border-color: var(--ws-mint); background: rgba(127, 240, 200, 0.16); color: var(--ws-mint); }
+.world-mvp__header-spinner { width: 13px; height: 13px; flex: none; border: 2px solid rgba(127, 240, 200, 0.25); border-top-color: var(--ws-mint); border-radius: 50%; animation: world-mvp-spin 0.9s linear infinite; }
+@keyframes world-mvp-spin { to { transform: rotate(360deg); } }
+.world-mvp__badge { display: inline-flex; align-items: center; justify-content: center; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 999px; color: #062a20; background: var(--ws-mint); font-size: 11px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.world-mvp__save-pill { display: inline-flex; align-items: center; gap: 6px; max-width: 176px; height: 34px; padding: 0 12px; border-radius: 999px; color: var(--ws-sage); background: rgba(255, 255, 255, 0.05); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.world-mvp__save-pill::before { content: ''; width: 7px; height: 7px; flex: none; border-radius: 50%; background: currentColor; opacity: 0.85; }
+.world-mvp__save-pill.is-saved { color: #9be6c8; }
+.world-mvp__save-pill.is-unsaved { color: #f0c97a; }
+.world-mvp__save-pill.is-error { color: #ff9c8c; }
+.world-mvp__save-button { height: 34px; padding: 0 16px; border: 0; border-radius: 9px; color: #073b2e; background: var(--ws-mint); cursor: pointer; font: inherit; font-size: 12px; font-weight: 700; white-space: nowrap; box-shadow: 0 6px 16px rgba(53, 201, 155, 0.24); transition: filter 0.15s; }
+.world-mvp__save-button:hover:not(:disabled) { filter: brightness(1.05); }
+.world-mvp__save-button:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+.world-mvp__collab-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--ws-sage-dim); box-shadow: 0 0 0 3px rgba(126, 149, 134, 0.14); }
+.world-mvp__collab-dot.is-synced { background: #8fd39a; box-shadow: 0 0 0 3px rgba(143, 211, 154, 0.16); }
+.world-mvp__collab-dot.is-connecting, .world-mvp__collab-dot.is-syncing { background: #e6c47a; animation: world-mvp-pulse 1.4s ease-in-out infinite; }
+.world-mvp__collab-dot.is-locked { background: #e6a35e; }
+.world-mvp__collab-dot.is-conflict, .world-mvp__collab-dot.is-error { background: #e07a68; }
+@keyframes world-mvp-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+.world-mvp__user-menu { position: relative; flex: none; }
+.world-mvp__avatar { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 1px solid rgba(127, 240, 200, 0.35); border-radius: 50%; color: #073b2e; background: var(--ws-mint); cursor: pointer; font: inherit; font-size: 13px; font-weight: 800; }
+.world-mvp__avatar:hover { filter: brightness(1.05); }
+.world-mvp__user-dropdown { position: absolute; z-index: 35; top: calc(100% + 9px); right: 0; width: 196px; display: grid; gap: 2px; padding: 7px; border: 1px solid var(--ws-line); border-radius: 12px; color: var(--ws-ink); background: var(--ws-paper); box-shadow: 0 18px 44px rgba(4, 18, 13, 0.28); }
+.world-mvp__user-name { padding: 7px 10px 8px; margin-bottom: 3px; border-bottom: 1px solid var(--ws-line); color: var(--ws-ink-soft); font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.world-mvp__user-dropdown a { display: block; padding: 8px 10px; border-radius: 8px; color: var(--ws-ink); text-decoration: none; font-size: 13px; }
+.world-mvp__user-dropdown a:hover { background: #eef4f0; }
+
+/* ---------- 左右侧栏 ---------- */
+.world-mvp__sidebar { position: absolute; z-index: 14; top: 64px; left: 0; bottom: 30px; width: 300px; }
+.world-mvp__inspector { position: absolute; z-index: 14; top: 64px; right: 0; bottom: 30px; width: 332px; }
+
+/* ---------- 环境胶囊 / 场景抽屉 ---------- */
+.world-mvp__env-pill { position: absolute; z-index: 15; top: 78px; right: 346px; display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 999px; color: var(--ws-chalk); background: rgba(15, 42, 34, 0.9); cursor: pointer; font: inherit; font-size: 12px; font-weight: 600; white-space: nowrap; box-shadow: 0 8px 24px rgba(4, 18, 13, 0.22); backdrop-filter: blur(10px); }
+.world-mvp__env-pill:hover, .world-mvp__env-pill.active { border-color: rgba(127, 240, 200, 0.55); color: var(--ws-mint); }
+.world-mvp__env-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--ws-mint); box-shadow: 0 0 0 3px rgba(127, 240, 200, 0.18); }
+.world-mvp__drawer { position: absolute; z-index: 17; top: 122px; right: 346px; width: 340px; max-height: calc(100vh - 166px); }
+
+/* ---------- 视口上下文工具条 / 选址卡 ---------- */
+.world-mvp__context { position: absolute; z-index: 12; left: 300px; right: 332px; bottom: 42px; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0 16px; pointer-events: none; }
+.world-mvp__context > * { pointer-events: auto; }
+.ctx__bar { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; max-width: 100%; padding: 6px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 14px; background: rgba(15, 42, 34, 0.95); box-shadow: 0 12px 34px rgba(4, 18, 13, 0.3); backdrop-filter: blur(12px); }
+.ctx__bar button { height: 34px; padding: 0 14px; border: 1px solid rgba(242, 239, 227, 0.15); border-radius: 10px; color: var(--ws-chalk); background: rgba(255, 255, 255, 0.05); cursor: pointer; font: inherit; font-size: 12px; font-weight: 600; white-space: nowrap; transition: background 0.15s, border-color 0.15s; }
+.ctx__bar button:hover:not(:disabled) { border-color: rgba(127, 240, 200, 0.45); background: rgba(127, 240, 200, 0.1); }
+.ctx__bar button.active { border-color: rgba(127, 240, 200, 0.55); color: var(--ws-mint); background: rgba(127, 240, 200, 0.12); }
+.ctx__bar button.ctx__primary { border-color: transparent; color: #073b2e; background: var(--ws-mint); font-weight: 700; }
+.ctx__bar button.ctx__primary:hover:not(:disabled) { background: var(--ws-mint); filter: brightness(1.05); }
+.ctx__bar button:disabled { opacity: 0.4; cursor: not-allowed; }
+.ctx__label { padding: 0 7px 0 5px; color: var(--ws-sage); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.ctx__hint { max-width: 640px; padding: 7px 12px; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 10px; color: var(--ws-chalk); background: rgba(15, 42, 34, 0.86); font-size: 12px; line-height: 1.55; text-align: center; box-shadow: 0 8px 22px rgba(4, 18, 13, 0.22); backdrop-filter: blur(10px); }
+.ctx__placement { width: min(446px, 100%); max-height: 46vh; overflow-y: auto; padding: 13px 14px; border: 1px solid var(--ws-line); border-radius: 14px; color: var(--ws-ink); background: var(--ws-paper); box-shadow: 0 18px 48px rgba(4, 18, 13, 0.26); font-size: 12px; line-height: 1.6; }
+.ctx__placement header { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.ctx__placement header span { color: var(--ws-ink-dim); font-size: 12px; }
+.ctx__placement header strong { color: var(--ws-ink); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ctx__placement > p { margin: 8px 0; color: var(--ws-ink-soft); }
+.ctx__facts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 9px 0; }
+.ctx__facts > div { display: grid; gap: 2px; padding: 8px 10px; border-radius: 10px; background: var(--ws-paper-2); }
+.ctx__facts span { color: var(--ws-ink-dim); font-size: 12px; }
+.ctx__facts b { color: var(--ws-ink); font-size: 13px; font-variant-numeric: tabular-nums; }
+.ctx__facts small { color: var(--ws-ink-dim); font-size: 11px; }
+.ctx__status { margin: 8px 0 0 !important; color: #1d6b54 !important; font-weight: 600; }
+.ctx__status.is-blocked { color: #b33a24 !important; }
+.ctx__expand { margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--ws-line); display: grid; gap: 7px; }
+.ctx__expand > span { color: var(--ws-ink-soft); font-size: 12px; }
+.ctx__note { margin: 8px 0 0 !important; color: var(--ws-ink-dim) !important; }
+.world-mvp__expand-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; align-items: center; }
+.world-mvp__expand-grid button { height: 30px; border: 1px solid var(--ws-line); border-radius: 8px; color: var(--ws-ink); background: #ffffff; cursor: pointer; font: inherit; font-size: 12px; font-weight: 600; }
+.world-mvp__expand-grid button:hover { background: var(--ws-paper-2); }
+.world-mvp__world-center { text-align: center; color: var(--ws-ink-dim); font-size: 12px; }
+
+/* ---------- 协作面板 ---------- */
+.world-mvp__collab-panel { position: absolute; z-index: 22; top: 76px; right: 16px; width: min(360px, calc(100vw - 32px)); max-height: min(70vh, 580px); overflow: auto; padding: 14px; border: 1px solid var(--ws-line); border-radius: 16px; color: var(--ws-ink); background: #fdfcf8; box-shadow: 0 22px 56px rgba(4, 18, 13, 0.3); font-size: 12px; scrollbar-width: thin; scrollbar-color: rgba(15, 42, 34, 0.24) transparent; }
+.world-mvp__collab-panel > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--ws-line); }
+.world-mvp__collab-panel > header div { display: grid; gap: 4px; }
+.world-mvp__collab-panel > header b { color: var(--ws-ink); font-size: 15px; font-weight: 700; }
+.world-mvp__collab-state { color: var(--ws-ink-dim); font-size: 12px; }
+.world-mvp__collab-state.is-synced { color: #1d7a5d; }
+.world-mvp__collab-state.is-locked { color: #a2671c; }
+.world-mvp__collab-state.is-conflict, .world-mvp__collab-state.is-error { color: #b33a24; }
+.world-mvp__collab-close { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px; color: var(--ws-ink-soft); background: transparent; cursor: pointer; font-size: 19px; line-height: 1; }
+.world-mvp__collab-close:hover { background: rgba(15, 42, 34, 0.07); }
+.world-mvp__collab-error { margin: 10px 0 0; padding: 9px 10px; border: 1px solid #efc2b8; border-radius: 9px; color: #8c2f20; background: #fff0ec; font-size: 12px; line-height: 1.55; }
+.world-mvp__collab-meta { padding: 10px 0; border-bottom: 1px solid var(--ws-line); color: var(--ws-ink-soft); font-size: 12px; font-variant-numeric: tabular-nums; }
+.world-mvp__collab-section { display: grid; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--ws-line); }
+.world-mvp__collab-section > strong { color: var(--ws-ink); font-size: 12px; font-weight: 700; }
+.world-mvp__collab-empty { color: var(--ws-ink-dim); font-size: 12px; }
+.world-mvp__collab-member, .world-mvp__collab-lock { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 9px; border: 1px solid var(--ws-line); border-radius: 9px; background: #f5f4ee; font-size: 12px; }
+.world-mvp__collab-member span, .world-mvp__collab-lock span { display: flex; align-items: baseline; gap: 4px; color: var(--ws-ink); }
+.world-mvp__collab-member small, .world-mvp__collab-lock small { color: var(--ws-ink-dim); font-size: 11px; }
+.world-mvp__collab-member em { color: var(--ws-ink-soft); font-style: normal; font-variant-numeric: tabular-nums; }
+.world-mvp__collab-lock b { color: var(--ws-ink); font-variant-numeric: tabular-nums; }
+.world-mvp__collab-lock button { height: 26px; padding: 0 9px; border: 1px solid #efc2b8; border-radius: 7px; color: #9a3322; background: #fff; cursor: pointer; font: inherit; font-size: 12px; }
+.world-mvp__collab-lock button:hover { background: #fff0ec; }
+.world-mvp__collab-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 11px; }
+.world-mvp__collab-actions button { flex: 1; min-width: 120px; height: 34px; border: 1px solid var(--ws-line); border-radius: 9px; color: var(--ws-ink); background: #fff; cursor: pointer; font: inherit; font-size: 12px; font-weight: 600; }
+.world-mvp__collab-actions button:hover:not(:disabled) { background: #eef4f0; }
+.world-mvp__collab-actions button:disabled { opacity: 0.5; cursor: not-allowed; }
+.world-mvp__collab-hint { margin: 10px 0 0; color: var(--ws-ink-dim); font-size: 12px; line-height: 1.6; }
+
+/* ---------- 地块管理 ---------- */
+.world-mvp__chunk-manager { position: absolute; z-index: 21; top: 76px; right: 346px; width: min(450px, calc(100vw - 380px)); max-height: 52vh; overflow: auto; padding: 14px; border: 1px solid var(--ws-line); border-radius: 16px; color: var(--ws-ink); background: #fdfcf8; box-shadow: 0 22px 56px rgba(4, 18, 13, 0.3); font-size: 12px; scrollbar-width: thin; scrollbar-color: rgba(15, 42, 34, 0.24) transparent; }
+.world-mvp__chunk-manager-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.world-mvp__chunk-manager-head > div:first-child { display: grid; gap: 4px; flex: 1 1 100%; }
+.world-mvp__chunk-manager-head b { color: var(--ws-ink); font-size: 14px; font-weight: 700; }
+.world-mvp__chunk-manager-head span { color: var(--ws-ink-soft); font-size: 12px; line-height: 1.55; }
+.world-mvp__chunk-manager-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; width: 100%; }
+.world-mvp__chunk-manager-actions > span { margin-right: auto; color: var(--ws-ink-soft); font-size: 12px; }
+.world-mvp__chunk-manager-actions button { height: 30px; padding: 0 11px; border: 1px solid var(--ws-line); border-radius: 8px; color: var(--ws-ink); background: #fff; cursor: pointer; font: inherit; font-size: 12px; font-weight: 600; }
+.world-mvp__chunk-manager-actions button:hover:not(:disabled) { background: #f2f4f1; }
+.world-mvp__chunk-manager-actions button.primary { border-color: transparent; color: #073b2e; background: var(--ws-mint); }
+.world-mvp__chunk-manager-actions button.danger { border-color: #efc2b8; color: #a53c28; }
+.world-mvp__chunk-manager-actions button:disabled { opacity: 0.4; cursor: not-allowed; }
+.world-mvp__chunk-manager-selected { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--ws-line); color: var(--ws-ink-soft); font-size: 12px; }
+.world-mvp__chunk-manager-selected b { color: var(--ws-ink); }
+.world-mvp__chunk-manager-selected span { padding: 3px 7px; border: 1px solid var(--ws-line); border-radius: 7px; background: #f5f4ee; }
+.world-mvp__chunk-manager-selected small { color: var(--ws-ink-dim); }
+.world-mvp__chunk-manager-expand { margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--ws-line); display: grid; gap: 6px; }
+.world-mvp__chunk-manager-size { display: flex; align-items: baseline; gap: 8px; color: var(--ws-ink-soft); font-size: 12px; }
+.world-mvp__chunk-manager-size strong { color: var(--ws-ink); font-size: 13px; font-variant-numeric: tabular-nums; }
+.world-mvp__chunk-manager-expand-actions span { color: var(--ws-ink-dim); font-size: 12px; line-height: 1.55; }
+.world-mvp__reclaim-feedback { margin-top: 10px; padding: 10px 11px; border: 1px solid var(--ws-line); border-radius: 10px; font-size: 12px; line-height: 1.55; }
+.world-mvp__reclaim-feedback.error { border-color: #efc2b8; background: #fff0ec; color: #8c2f20; }
+.world-mvp__reclaim-feedback.success { border-color: #b9e6d5; background: #ecf9f3; color: #145c46; }
+.world-mvp__reclaim-feedback p { margin: 5px 0; }
+.world-mvp__reclaim-feedback ul { margin: 5px 0 0; padding-left: 17px; color: #a53c28; }
+
+/* ---------- 添加模型面板 ---------- */
+.world-mvp__add-panel { position: absolute; z-index: 18; top: 78px; left: 314px; bottom: 42px; width: 372px; max-width: calc(100vw - 334px); display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--ws-line); border-radius: 16px; color: var(--ws-ink); background: #fdfcf8; box-shadow: 0 22px 56px rgba(4, 18, 13, 0.3); font-size: 12px; }
+.world-mvp__add-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 15px 16px 11px; }
+.world-mvp__add-head strong { display: block; color: var(--ws-ink); font-size: 16px; font-weight: 700; }
+.world-mvp__add-head span { display: block; margin-top: 2px; color: var(--ws-ink-dim); font-size: 12px; }
+.world-mvp__icon-btn { display: grid; place-items: center; width: 28px; height: 28px; flex: none; padding: 0; border: 0; border-radius: 8px; color: var(--ws-ink-soft); background: transparent; cursor: pointer; font-size: 20px; line-height: 1; }
+.world-mvp__icon-btn:hover { background: rgba(15, 42, 34, 0.07); }
+.world-mvp__add-tabs { display: flex; gap: 4px; padding: 0 12px; border-bottom: 1px solid var(--ws-line); }
+.world-mvp__add-tabs button { position: relative; padding: 8px 9px 10px; border: 0; color: var(--ws-ink-dim); background: transparent; cursor: pointer; font: inherit; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.world-mvp__add-tabs button:hover { color: var(--ws-ink); }
+.world-mvp__add-tabs button.active { color: var(--ws-ink); }
+.world-mvp__add-tabs button.active::after { content: ''; position: absolute; left: 8px; right: 8px; bottom: -1px; height: 2px; border-radius: 2px; background: var(--ws-mint-strong); }
+.world-mvp__add-body { flex: 1; min-height: 0; overflow-y: auto; padding: 13px 16px; display: grid; gap: 12px; align-content: start; scrollbar-width: thin; scrollbar-color: rgba(15, 42, 34, 0.24) transparent; }
+.world-mvp__add-body::-webkit-scrollbar { width: 8px; }
+.world-mvp__add-body::-webkit-scrollbar-thumb { background: rgba(15, 42, 34, 0.2); border-radius: 8px; }
+.world-mvp__form-section { display: grid; gap: 10px; }
+.world-mvp__form-label { margin: 0; color: var(--ws-ink); font-size: 13px; font-weight: 700; }
+.world-mvp__command { display: flex; gap: 6px; }
+.world-mvp__command input { flex: 1; min-width: 0; height: 34px; padding: 0 10px; border: 1px solid var(--ws-line); border-radius: 9px; outline: none; color: var(--ws-ink); background: #fff; font: inherit; font-size: 12px; }
+.world-mvp__command input:focus-visible { border-color: var(--ws-mint-strong); box-shadow: 0 0 0 3px rgba(53, 201, 155, 0.15); }
+.world-mvp__command button { flex: none; height: 34px; padding: 0 13px; border: 0; border-radius: 9px; color: #073b2e; background: var(--ws-mint); cursor: pointer; font: inherit; font-size: 12px; font-weight: 700; }
+.world-mvp__command button:hover:not(:disabled) { filter: brightness(1.04); }
+.world-mvp__command button:disabled { opacity: 0.45; cursor: not-allowed; }
+.world-mvp__file-row input { width: 100%; padding: 6px; border: 1px solid var(--ws-line); border-radius: 9px; color: var(--ws-ink-soft); background: #fff; font: inherit; font-size: 12px; }
+.world-mvp__file-row input::file-selector-button { margin-right: 8px; padding: 4px 9px; border: 1px solid var(--ws-line); border-radius: 7px; color: var(--ws-ink); background: var(--ws-paper-2); cursor: pointer; font: inherit; font-size: 12px; }
+.world-mvp__toggle { display: flex; align-items: flex-start; gap: 8px; color: var(--ws-ink); font-size: 12px; line-height: 1.55; cursor: pointer; }
+.world-mvp__toggle input { width: 15px; height: 15px; margin-top: 2px; flex: none; accent-color: #1f9d78; }
+.world-mvp__field-row select { width: 100%; height: 34px; padding: 0 10px; border: 1px solid var(--ws-line); border-radius: 9px; color: var(--ws-ink); background: #fff; font: inherit; font-size: 12px; }
+.world-mvp__tools-inline { display: flex; flex-wrap: wrap; gap: 6px; }
+.world-mvp__tools-inline button { height: 30px; padding: 0 11px; border: 1px solid var(--ws-line); border-radius: 8px; color: var(--ws-ink); background: #fff; cursor: pointer; font: inherit; font-size: 12px; font-weight: 600; }
+.world-mvp__tools-inline button:hover:not(:disabled) { background: var(--ws-paper-2); }
+.world-mvp__tools-inline button.primary { border-color: transparent; color: #073b2e; background: var(--ws-mint); }
+.world-mvp__tools-inline button.danger { border-color: #efc2b8; color: #a53c28; }
+.world-mvp__tools-inline button:disabled { opacity: 0.45; cursor: not-allowed; }
+.world-mvp__hint-line { display: block; margin: 0; color: var(--ws-ink-soft); font-size: 12px; line-height: 1.6; }
+.world-mvp__warn-line { display: block; margin: 0; color: #a53c28; font-size: 12px; line-height: 1.6; }
+.world-mvp__asset-group { border: 1px solid var(--ws-line); border-radius: 10px; background: #fff; padding: 0 10px 10px; }
+.world-mvp__asset-group > summary { padding: 9px 0; color: var(--ws-ink); cursor: pointer; font-size: 12px; font-weight: 700; }
+.world-mvp__asset-group[open] > summary { margin-bottom: 4px; }
+.world-mvp__model-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.world-mvp__model-grid button { min-height: 34px; padding: 7px 10px; border: 1px solid var(--ws-line); border-radius: 9px; color: var(--ws-ink); background: #fff; cursor: pointer; font: inherit; font-size: 12px; font-weight: 600; text-align: left; }
+.world-mvp__model-grid button:hover:not(:disabled) { border-color: rgba(53, 201, 155, 0.55); background: #f1fbf7; }
+.world-mvp__model-grid button:disabled { opacity: 0.45; cursor: not-allowed; }
+.world-mvp__model-note { display: block; margin-top: 3px; color: var(--ws-ink-dim); font-size: 11px; font-weight: 400; line-height: 1.45; }
+.world-mvp__demo-button { width: 100%; height: 36px; border: 1px solid rgba(53, 201, 155, 0.45); border-radius: 9px; color: #145c46; background: #eef9f4; cursor: pointer; font: inherit; font-size: 12px; font-weight: 600; }
+.world-mvp__demo-button:hover { background: #e2f5ec; }
+.world-mvp__assets-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.world-mvp__assets-head p { margin: 0; color: var(--ws-ink-soft); font-size: 12px; }
+.world-mvp__mini-btn { height: 28px; padding: 0 10px; border: 1px solid var(--ws-line); border-radius: 8px; color: var(--ws-ink); background: #fff; cursor: pointer; font: inherit; font-size: 12px; font-weight: 600; }
+.world-mvp__mini-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.world-mvp__empty-card { display: grid; gap: 5px; padding: 20px 14px; border: 1px dashed rgba(15, 42, 34, 0.2); border-radius: 10px; color: var(--ws-ink-soft); text-align: center; font-size: 12px; line-height: 1.6; }
+.world-mvp__empty-card strong { color: var(--ws-ink); font-size: 13px; }
+.world-mvp__asset-list { display: grid; gap: 8px; }
+.world-mvp__asset-card { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--ws-line); border-radius: 10px; background: #fff; }
+.world-mvp__asset-info { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.world-mvp__asset-info strong { color: var(--ws-ink); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.world-mvp__asset-info span { flex: none; color: var(--ws-ink-dim); font-size: 12px; }
+.world-mvp__add-foot { flex: none; border-top: 1px solid var(--ws-line); padding: 9px 14px 11px; background: #f7f6f1; }
+.world-mvp__command-toggle { display: inline-flex; align-items: center; gap: 7px; padding: 2px 0; border: 0; color: var(--ws-ink); background: transparent; cursor: pointer; font: inherit; font-size: 12px; font-weight: 700; }
+.world-mvp__command-toggle span { width: 0; height: 0; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 6px solid var(--ws-ink-soft); transition: transform 0.15s; }
+.world-mvp__command-toggle span.open { transform: rotate(90deg); }
+.world-mvp__command-box { display: grid; gap: 8px; margin-top: 8px; }
+.world-mvp__examples { display: flex; flex-wrap: wrap; gap: 5px; }
+.world-mvp__examples button { height: 26px; padding: 0 9px; border: 1px solid var(--ws-line); border-radius: 999px; color: var(--ws-ink-soft); background: #fff; cursor: pointer; font: inherit; font-size: 12px; }
+.world-mvp__examples button:hover { border-color: rgba(53, 201, 155, 0.55); color: var(--ws-ink); }
+
+/* ---------- AI 任务浮窗 ---------- */
+.world-mvp__tasks-dock { position: absolute; z-index: 19; right: 346px; bottom: 44px; width: min(600px, calc(100vw - 300px - 332px - 28px)); min-width: min(320px, calc(100vw - 28px)); }
+
+/* ---------- 发布弹窗 / 通用模态 ---------- */
+.world-mvp__modal-backdrop { position: fixed; z-index: 64; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(4, 18, 13, 0.56); backdrop-filter: blur(3px); }
+.world-mvp__modal { width: min(540px, 100%); max-height: calc(100vh - 40px); overflow: hidden; display: flex; flex-direction: column; border: 1px solid var(--ws-line); border-radius: 18px; color: var(--ws-ink); background: #fdfcf8; box-shadow: 0 28px 80px rgba(3, 16, 11, 0.36); font-size: 13px; }
+.world-mvp__modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 22px 14px; border-bottom: 1px solid var(--ws-line); }
+.world-mvp__modal-head h2 { margin: 0; color: var(--ws-ink); font-size: 19px; font-weight: 700; }
+.world-mvp__modal-head p { margin: 4px 0 0; color: var(--ws-ink-soft); font-size: 12px; }
+.world-mvp__modal-close { width: 30px; height: 30px; flex: none; padding: 0; border: 0; border-radius: 8px; color: var(--ws-ink-soft); background: transparent; cursor: pointer; font-size: 21px; line-height: 1; }
+.world-mvp__modal-close:hover { background: rgba(15, 42, 34, 0.07); }
+.world-mvp__modal-body { min-height: 0; overflow-y: auto; padding: 16px 22px 20px; display: grid; gap: 12px; }
+.world-mvp__form-field { display: grid; gap: 7px; color: var(--ws-ink); font-size: 13px; font-weight: 700; }
+.world-mvp__form-field textarea { width: 100%; padding: 10px 11px; border: 1px solid var(--ws-line); border-radius: 10px; outline: none; color: var(--ws-ink); background: #fff; font: inherit; font-size: 13px; font-weight: 400; line-height: 1.6; resize: vertical; }
+.world-mvp__form-field textarea:focus-visible { border-color: var(--ws-mint-strong); box-shadow: 0 0 0 3px rgba(53, 201, 155, 0.15); }
+.world-mvp__primary-btn { height: 38px; padding: 0 17px; border: 0; border-radius: 10px; color: #073b2e; background: var(--ws-mint); cursor: pointer; font: inherit; font-size: 13px; font-weight: 700; box-shadow: 0 8px 18px rgba(53, 201, 155, 0.2); }
+.world-mvp__primary-btn:hover:not(:disabled) { filter: brightness(1.04); }
+.world-mvp__primary-btn:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
+.world-mvp__publish-submit { width: 100%; }
+.world-mvp__publish-status { margin: 0; padding: 9px 11px; border-radius: 9px; color: #145c46; background: #e9f8f2; font-size: 12px; line-height: 1.55; }
+.world-mvp__publish-state { display: grid; gap: 3px; padding: 10px 11px; border: 1px solid var(--ws-line); border-radius: 10px; color: var(--ws-ink-soft); background: var(--ws-paper-2); font-size: 12px; line-height: 1.55; }
+.world-mvp__publish-state b { color: var(--ws-ink); }
+.world-mvp__modal-note { margin: 0; color: var(--ws-ink-soft); font-size: 12px; line-height: 1.65; }
+
+/* ---------- 状态栏 / 诊断浮层 ---------- */
+.world-mvp__statusbar { position: absolute; z-index: 30; left: 0; right: 0; bottom: 0; height: 30px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 14px; color: var(--ws-sage-dim); background: var(--ws-pine-950); border-top: 1px solid rgba(255, 255, 255, 0.08); font-size: 12px; white-space: nowrap; overflow: hidden; }
+.world-mvp__status-msg { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: #d7e2db; }
+.world-mvp__status-help { flex: none; color: var(--ws-sage-dim); }
+.world-mvp__physics-debug { position: absolute; z-index: 26; left: 314px; top: 78px; display: flex; flex-direction: column; gap: 4px; max-width: min(520px, calc(100vw - 660px)); padding: 10px 12px; border: 1px solid rgba(194, 85, 60, 0.45); border-radius: 12px; color: #f6ead9; background: rgba(35, 25, 16, 0.92); font: 11px/1.45 ui-monospace, monospace; overflow-wrap: anywhere; pointer-events: none; }
+.world-mvp__physics-debug strong { color: #ffc27d; }
+.world-mvp__water-status { position: absolute; z-index: 9; left: 314px; bottom: 42px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 11px; border: 1px solid rgba(142, 215, 232, 0.35); border-radius: 10px; color: #d8f4fa; background: rgba(9, 32, 42, 0.88); font-size: 12px; pointer-events: none; }
+.world-mvp__water-status strong { color: #8ed7e8; }
+
+@media (max-width: 1320px) {
+  .world-mvp__sidebar { width: 268px; }
+  .world-mvp__inspector { width: 300px; }
+  .world-mvp__viewport { inset: 64px 300px 30px 268px; }
+  .world-mvp__env-pill { right: 314px; }
+  .world-mvp__drawer { right: 314px; width: 320px; }
+  .world-mvp__context { left: 268px; right: 300px; }
+  .world-mvp__tasks-dock { right: 314px; width: min(560px, calc(100vw - 268px - 300px - 28px)); }
+  .world-mvp__add-panel { left: 280px; width: 350px; max-width: calc(100vw - 300px); }
+  .world-mvp__chunk-manager { right: 314px; width: min(420px, calc(100vw - 344px)); }
+  .world-mvp__physics-debug, .world-mvp__water-status { left: 280px; }
+  .world-mvp__crumb { display: none; }
+  .world-mvp__crumb-sep { display: none; }
 }
-.world-mvp a:hover,
-.world-mvp button:hover { border-color: rgba(15, 46, 38, 0.24); background: rgba(255, 255, 255, 0.6); }
-.world-mvp button.active { border-color: rgba(31, 157, 120, 0.4); background: rgba(127, 240, 200, 0.3); color: #0b3d32; }
-.world-mvp__view-switch { border-color: rgba(255, 255, 255, 0.65); border-radius: 14px; background: rgba(255, 255, 255, 0.24); }
-.world-mvp__view-switch button { background: transparent; border-color: transparent; border-radius: 11px; }
-.world-mvp__view-switch button.active { border-color: transparent; background: linear-gradient(135deg, #7ff0c8, #6fd8e6); color: #073b2e; box-shadow: 0 8px 18px rgba(63, 214, 164, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.5); }
-.world-mvp .world-mvp__save-button { border-color: transparent; background: linear-gradient(135deg, #7ff0c8, #6fd8e6); color: #073b2e; font-weight: 700; box-shadow: 0 10px 22px rgba(63, 214, 164, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.55); }
-.world-mvp .world-mvp__save-button:hover { background: linear-gradient(135deg, #93f7d4, #82e4ef); }
-.world-mvp select,
-.world-mvp__command input {
-  background: rgba(255, 255, 255, 0.34);
-  border: 1px solid rgba(255, 255, 255, 0.65);
-  border-radius: 12px;
-  color: var(--ws-chalk);
+@media (max-width: 1080px) {
+  .world-mvp__sidebar { width: 238px; }
+  .world-mvp__inspector { width: 286px; }
+  .world-mvp__viewport { inset: 64px 286px 30px 238px; }
+  .world-mvp__env-pill { right: 300px; }
+  .world-mvp__drawer { right: 300px; width: 300px; }
+  .world-mvp__context { left: 238px; right: 286px; }
+  .world-mvp__tasks-dock { right: 300px; width: min(500px, calc(100vw - 238px - 286px - 28px)); }
+  .world-mvp__add-panel { left: 250px; width: 330px; max-width: calc(100vw - 270px); }
+  .world-mvp__chunk-manager { right: 300px; width: min(390px, calc(100vw - 318px)); }
+  .world-mvp__physics-debug, .world-mvp__water-status { left: 250px; }
+  .world-mvp__save-pill { max-width: 116px; }
+  .world-mvp__status-help { display: none; }
 }
-.world-mvp input[type=file] { background: rgba(255, 255, 255, 0.3); border: 1px solid rgba(255, 255, 255, 0.65); border-radius: 12px; color: var(--ws-sage); }
-.world-mvp input[type=file]::file-selector-button { border: 1px solid rgba(15, 46, 38, 0.16); border-radius: 9px; color: var(--ws-chalk); background: rgba(255, 255, 255, 0.45); }
-.world-mvp__world-size,
-.world-mvp__selected-context,
-.world-mvp__footprint-info,
-.world-mvp__placement,
-.world-mvp__chunk-manager-selected span {
-  background: rgba(255, 255, 255, 0.26);
-  border-color: rgba(255, 255, 255, 0.6);
-  border-radius: 12px;
+@media (max-width: 860px) {
+  .world-mvp__brand span { display: none; }
+  .world-mvp__view-switch button { padding: 0 9px; }
+  .world-mvp__sidebar { width: 220px; }
+  .world-mvp__inspector { width: 250px; }
+  .world-mvp__viewport { inset: 64px 250px 30px 220px; }
+  .world-mvp__env-pill { right: 262px; }
+  .world-mvp__drawer { right: 262px; width: min(290px, calc(100vw - 280px)); }
+  .world-mvp__context { left: 220px; right: 250px; padding: 0 8px; }
+  .world-mvp__tasks-dock { right: 264px; width: min(440px, calc(100vw - 220px - 250px - 20px)); }
+  .world-mvp__add-panel { left: 232px; width: 310px; max-width: calc(100vw - 250px); }
+  .world-mvp__chunk-manager { right: 264px; width: min(360px, calc(100vw - 280px)); }
+  .world-mvp__save-pill { display: none; }
+  .world-mvp__physics-debug, .world-mvp__water-status { left: 232px; }
 }
-.world-mvp__chunk-manager-selected span { border-radius: 9px; }
-.world-mvp__publish-note { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid rgba(255, 255, 255, 0.65); border-radius: 12px; background: rgba(255, 255, 255, 0.34); color: var(--ws-chalk); font: inherit; font-size: 11px; resize: vertical; }
-.world-mvp__publish-note:focus { outline: 2px solid rgba(31, 157, 120, 0.35); border-color: rgba(31, 157, 120, 0.4); }
-.world-mvp__publish-submit { width: 100%; margin-top: 7px; }
-.world-mvp__publish-state { margin-top: 7px; color: var(--ws-sage); font-size: 10px; line-height: 1.6; }
-.world-mvp__chunk-map-viewport { background: rgba(255, 255, 255, 0.2); border-color: rgba(255, 255, 255, 0.6); border-radius: 12px; }
-.world-mvp__chunk-map-item rect { fill: rgba(15, 46, 38, 0.35); stroke: rgba(255, 255, 255, 0.7); }
-.world-mvp__chunk-map-item:hover rect { fill: rgba(15, 46, 38, 0.5); }
-.world-mvp__chunk-map-item.active rect { fill: #35c99b; stroke: #ffffff; }
-.world-mvp__chunk-map-item.anchor rect { fill: rgba(15, 46, 38, 0.22); stroke: rgba(15, 46, 38, 0.55); }
-.world-mvp__chunk-map-item text { fill: #0f2e26; }
-.world-mvp__help { background: rgba(255, 255, 255, 0.38); border-color: rgba(255, 255, 255, 0.65); border-radius: 12px; color: var(--ws-sage); }
-.world-mvp__toggle input,
-.world-mvp__field input[type=range] { accent-color: #1f9d78; }
-.world-mvp__placement-actions button:first-child,
-.world-mvp__command button { border-color: transparent; background: linear-gradient(135deg, #7ff0c8, #6fd8e6); color: #073b2e; font-weight: 700; }
-.world-mvp__reclaim-feedback { border-radius: 12px; }
-.world-mvp__physics-debug { border-radius: 12px; }
-.world-mvp__water-status { border-radius: 12px; }
-.world-mvp__panel,
-.world-mvp__chunk-manager,
-.world-mvp__list,
-.world-mvp__chunk-map-viewport { scrollbar-width: thin; scrollbar-color: rgba(15, 46, 38, 0.28) transparent; }
-.world-mvp__panel::-webkit-scrollbar-thumb,
-.world-mvp__chunk-manager::-webkit-scrollbar-thumb,
-.world-mvp__list::-webkit-scrollbar-thumb,
-.world-mvp__chunk-map-viewport::-webkit-scrollbar-thumb { background: rgba(15, 46, 38, 0.28); }
-@media (max-width: 680px) {
-  .world-mvp__header { top: 8px; left: 8px; right: 8px; height: 56px; padding: 0 10px; border-radius: 16px; }
-  .world-mvp__panel { top: auto; bottom: 8px; border-radius: 18px; }
-  .world-mvp__chunk-manager { top: 72px; border-radius: 18px; }
+@media (prefers-reduced-motion: reduce) {
+  .world-mvp__header-spinner, .world-mvp__collab-dot { animation: none; }
 }
 </style>
+

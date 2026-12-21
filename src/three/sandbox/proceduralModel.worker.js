@@ -4,6 +4,7 @@ import { createCapabilityControlDocument } from './capabilityControl.js'
 import { collectProceduralModelGeometryDiagnostics } from './geometryDiagnostics.js'
 import { analyzeModelTraversability } from './modelTraversabilityAnalyzer.js'
 import { assertSandboxModelSubtreeAssetOnly } from './modelSubtreePolicy.js'
+import { bakeParametricGeometriesForSerialization } from './geometrySerializationBake.js'
 
 /**
  * Dedicated module worker for generated model code.
@@ -122,6 +123,7 @@ self.addEventListener('message', async (event) => {
     root.userData.proceduralModelGeometryDiagnostics = collectProceduralModelGeometryDiagnostics(THREE, root)
     root.userData.proceduralModelTraversabilityAnalysis = analyzeModelTraversability(THREE, root)
     await reportProgress(port, 'serializing', '序列化模型预览数据')
+    bakeParametricGeometriesForSerialization(THREE, root)
     port.postMessage({
       ok: true,
       serialized: root.toJSON(),

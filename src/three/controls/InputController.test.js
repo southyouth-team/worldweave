@@ -173,6 +173,25 @@ describe('InputController navigation path', () => {
   })
 })
 
+describe('InputController 2.5D 北侧跟随移动方向', () => {
+  it('W 朝屏幕上方（南，+Z）移动，D 朝屏幕右侧（西，-X）移动', () => {
+    const forwardCase = createController()
+    // 2.5D 固定跟随第三视角朝南：相机在玩家北侧（thirdYaw = π），前进方向与相机偏移相反。
+    forwardCase.cameraRig.thirdYaw = Math.PI
+    forwardCase.controller.keys.add('w')
+    forwardCase.controller.update(0.1)
+    expect(forwardCase.cameraRig.player.x).toBeCloseTo(0, 6)
+    expect(forwardCase.cameraRig.player.z).toBeCloseTo(0.9, 6)
+
+    const strafeCase = createController()
+    strafeCase.cameraRig.thirdYaw = Math.PI
+    strafeCase.controller.keys.add('d')
+    strafeCase.controller.update(0.1)
+    expect(strafeCase.cameraRig.player.x).toBeCloseTo(-0.9, 6)
+    expect(strafeCase.cameraRig.player.z).toBeCloseTo(0, 6)
+  })
+})
+
 describe('InputController first-person controls', () => {
   it('prevents browser scrolling and moves forward relative to first-person yaw', () => {
     const { controller, cameraRig, collisionWorld } = createController()

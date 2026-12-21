@@ -72,7 +72,7 @@ export class CollisionWorld {
     return true
   }
 
-  addPolygonObstacle({ outer = [], holes = [] } = {}) {
+  addPolygonObstacle({ outer = [], holes = [], ownerId = null } = {}) {
     const normalizeRing = ring => Array.isArray(ring)
       ? ring.map(point => Array.isArray(point) ? { x: Number(point[0]), z: Number(point[1]) } : { x: Number(point?.x), z: Number(point?.z) })
         .filter(point => Number.isFinite(point.x) && Number.isFinite(point.z))
@@ -86,6 +86,7 @@ export class CollisionWorld {
       holes: innerRings,
       minX: Math.min(...xs), maxX: Math.max(...xs),
       minZ: Math.min(...zs), maxZ: Math.max(...zs),
+      ...(ownerId ? { ownerId: String(ownerId) } : {}),
     })
     return true
   }
@@ -124,6 +125,7 @@ export class CollisionWorld {
   }
 
   isObstacleBlocked(x, z, obstacle) {
+    if (!obstacle || obstacle.disabled === true) return false
     const r = this.radius
     if (obstacle.polygon) return this.isPolygonBlocked(x, z, obstacle)
     if (obstacle.circle) return Math.hypot(x - obstacle.x, z - obstacle.z) < obstacle.radius + r

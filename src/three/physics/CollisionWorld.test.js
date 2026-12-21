@@ -22,6 +22,18 @@ describe('CollisionWorld', () => {
     expect(result.blockedZ).toBe(true)
   })
 
+  it('disabled obstacles stop blocking and resolvePosition no longer collides with them', () => {
+    const collision = world()
+    const obstacle = collision.obstacles[0]
+    expect(collision.isBlocked(0, 0)).toBe(true)
+    obstacle.disabled = true
+    expect(collision.isBlocked(0, 0)).toBe(false)
+    expect(collision.move({ x: -3, z: 0 }, 2, 0)).toMatchObject({ x: -1, blockedX: false })
+    expect(collision.resolvePosition({ x: 0, z: 0 })).toEqual({ x: 0, z: 0 })
+    obstacle.disabled = false
+    expect(collision.isBlocked(0, 0)).toBe(true)
+  })
+
   it('recovers a player spawned inside a building collision box', () => {
     const collision = world()
     const recovered = collision.resolvePosition({ x: 0, z: 0 })

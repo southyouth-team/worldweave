@@ -465,6 +465,44 @@ describe('refreshModelSpatialRegistration', () => {
     expect(collisionWorld.supportSurfaces).toEqual([])
   })
 
+  it('registers model polygonColliders in world space and removes them by owner', () => {
+    const collisionWorld = new CollisionWorld({ minX: -60, maxX: 60, minZ: -60, maxZ: 60 })
+    const root = new THREE.Group()
+    root.position.set(10, 0, 5)
+    root.userData.sandboxModelId = 'water-a'
+    root.userData.proceduralModelCapabilityManifest = {
+      version: 1,
+      capabilities: { spatial: {
+        colliders: [],
+        polygonColliders: [{
+          id: 'lake-collider',
+          polygon: [{ x: -4, z: -3 }, { x: 4, z: -3 }, { x: 4, z: 3 }, { x: -4, z: 3 }],
+          holes: [[{ x: -1, z: -1 }, { x: 1, z: -1 }, { x: 1, z: 1 }, { x: -1, z: 1 }]],
+        }],
+      } },
+    }
+    expect(refreshModelSpatialRegistration(THREE, root, collisionWorld)).toBe(1)
+    expect(collisionWorld.obstacles).toHaveLength(1)
+    expect(collisionWorld.obstacles[0]).toMatchObject({
+      ownerId: 'water-a', minX: 6, maxX: 14, minZ: 2, maxZ: 8,
+    })
+    expect(collisionWorld.obstacles[0].holes).toHaveLength(1)
+    expect(collisionWorld.isBlocked(11, 5)).toBe(true)
+    expect(collisionWorld.isBlocked(10, 5)).toBe(false)
+
+    // 移动模型后多边形随矩阵更新，旧位置不再阻挡。
+    root.position.set(30, 0, 20)
+    expect(refreshModelSpatialRegistration(THREE, root, collisionWorld)).toBe(1)
+    expect(collisionWorld.obstacles).toHaveLength(1)
+    expect(collisionWorld.obstacles[0]).toMatchObject({ minX: 26, maxX: 34, minZ: 17, maxZ: 23 })
+    expect(collisionWorld.isBlocked(11, 5)).toBe(false)
+    expect(collisionWorld.isBlocked(31, 20)).toBe(true)
+
+    root.userData.proceduralModelCapabilityManifest.capabilities.spatial = {}
+    expect(refreshModelSpatialRegistration(THREE, root, collisionWorld)).toBe(0)
+    expect(collisionWorld.obstacles).toEqual([])
+  })
+
   it('updates world matrices before rebuilding transformed collider bounds', () => {
     const collisionWorld = new CollisionWorld({ minX: -20, maxX: 20, minZ: -20, maxZ: 20 })
     const { root } = createSpatialModel()

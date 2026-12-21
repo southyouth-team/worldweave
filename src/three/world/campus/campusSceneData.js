@@ -200,6 +200,9 @@ export function auditCampusSceneFeatureCoverage(spatialLayers, sceneRoot) {
     if (object.isMesh || object.isLine || object.isPoints) {
       record.renderableMeshes += 1
       if (object.isMesh && (!object.geometry || !object.material)) record.missingMaterialMeshes += 1
+    } else if (object.userData?.instancedRenderable === true) {
+      // 参考校园树木等要素由场景级 InstancedMesh 批量绘制，Feature 节点本身只保留位置/碰撞元数据。
+      record.renderableMeshes += 1
     }
     actual[category].set(key, record)
   })
