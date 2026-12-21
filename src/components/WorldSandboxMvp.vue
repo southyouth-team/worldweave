@@ -5889,7 +5889,7 @@ onBeforeUnmount(() => {
 .world-mvp__global-ai-fab {
   position: absolute;
   z-index: 43;
-  right: 20px;
+  right: calc(var(--ws-right-panel-width, 332px) + 20px);
   bottom: 48px;
   display: inline-flex;
   align-items: center;
