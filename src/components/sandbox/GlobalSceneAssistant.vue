@@ -20,6 +20,8 @@ const plan = ref(null)
 const error = ref('')
 const objectById = computed(() => new Map(props.sceneObjects.map(item => [String(item.id), item])))
 const editableCount = computed(() => props.sceneObjects.filter(item => item.editable && item.procedural).length)
+const referenceRoadCount = computed(() => props.sceneObjects.filter(item => item.sourceKind === 'reference-feature' && item.category === 'road').length)
+const workspaceModelCount = computed(() => props.sceneObjects.length - referenceRoadCount.value)
 
 function append(role, text) {
   messages.value.push({ id: role + '-' + Date.now() + '-' + messages.value.length, role, text })
@@ -113,7 +115,8 @@ function execute() {
     </header>
 
     <div class="global-scene-assistant__scope">
-      <span>工作区模型 {{ sceneObjects.length }}</span>
+      <span>工作区模型 {{ workspaceModelCount }}</span>
+      <span>参考道路 {{ referenceRoadCount }}</span>
       <span>校园底景要素 {{ sceneSummary.referenceFeatureCount || 0 }}</span>
       <span>可批量编辑 {{ editableCount }}</span>
     </div>
