@@ -39,16 +39,54 @@ async function submit() {
   append('user', message)
   sending.value = true
   try {
-    const response = await fetch(API_BASE + '/admin/scene-assistant/plan', {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message, sceneObjects: props.sceneObjects, sceneSummary: props.sceneSummary, conversationHistory }),
-    })
-    const payload = await response.json().catch(() => ({}))
-    if (!response.ok) throw new Error(payload.message || '全局 AI 规划失败：HTTP ' + response.status)
-    plan.value = payload
-    append('assistant', payload.reply || '已完成场景分析。')
+    const roadTask = /道路|路面|公路|主干道|次干道|柏油|沥青|穿模|路基|路缘/.test(message)
+    const candidates = roadTask
+      ? props.sceneObjects.filter(item => item.category === 'road' || String(item.typeLabel || '').startsWith('道路') || String(item.objectType || '').startsWith('道路'))
+      : props.sceneObjects
+    const batchSize = 60
+    const batches = []
+    for (let index = 0; index < candidates.length; index += batchSize) {
+      batches.push(candidates.slice(index, index + batchSize))
+    }
+    if (!batches.length) batches.push([])
+    const aggregate = { reply: '', scopeSummary: '', operations: [], warnings: [], requiresConfirmation: false }
+    const seenOperations = new Set()
+    for (let index = 0; index < batches.length; index += 1) {
+      const response = await fetch(API_BASE + '/admin/scene-assistant/plan', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: batches.length > 1 ? message + '（场景清单第 ' + (index + 1) + ' / ' + batches.length + ' 批；只分析本批对象）' : message,
+          sceneObjects: batches[index],
+          sceneSummary: index === 0 ? props.sceneSummary : { referenceFeatureCount: 0, referenceFeatureCounts: {} },
+          conversationHistory,
+        }),
+      })
+      const payload = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(payload.message || '第 ' + (index + 1) + ' 批全局 AI 规划失败：HTTP ' + response.status)
+      if (payload.reply) aggregate.reply = payload.reply
+      if (payload.scopeSummary && !aggregate.scopeSummary.includes(payload.scopeSummary)) {
+        aggregate.scopeSummary += (aggregate.scopeSummary ? '；' : '') + payload.scopeSummary
+      }
+      for (const operation of Array.isArray(payload.operations) ? payload.operations : []) {
+        const id = String(operation?.targetId || '')
+        if (!id || seenOperations.has(id)) continue
+        seenOperations.add(id)
+        if (aggregate.operations.length < 100) aggregate.operations.push(operation)
+      }
+      for (const warning of Array.isArray(payload.warnings) ? payload.warnings : []) {
+        if (!aggregate.warnings.includes(warning)) aggregate.warnings.push(warning)
+      }
+      append('assistant', '已完成场景清单分析批次 ' + (index + 1) + ' / ' + batches.length + '。')
+    }
+    if (candidates.some(item => item.sourceKind === 'reference-feature')) {
+      aggregate.warnings.push('参考校园道路目前仅提供只读要素元数据；尚未接入道路网格级碰撞/支撑面检测和底景持久化改造，不能据此确认穿模状态或直接更换柏油材质。')
+    }
+    if (aggregate.operations.length >= 100) aggregate.warnings.push('本次执行计划最多保留 100 项操作，剩余候选目标未纳入计划。')
+    aggregate.requiresConfirmation = aggregate.operations.length > 0
+    plan.value = aggregate
+    append('assistant', '已完成 ' + candidates.length + ' 个相关对象的分批盘点（' + batches.length + ' 批）。' + (aggregate.reply || '请查看汇总结果和限制说明。'))
   } catch (cause) {
     error.value = cause?.message || '全局 AI 请求失败'
     append('assistant', '本次分析未完成：' + error.value)
@@ -56,7 +94,6 @@ async function submit() {
     sending.value = false
   }
 }
-
 function execute() {
   if (!plan.value?.operations?.length || props.execution.busy) return
   const confirmedPlan = plan.value
@@ -135,7 +172,7 @@ function execute() {
       ></textarea>
       <button type="button" :disabled="sending || execution.busy || !draft.trim()" @click="submit">{{ sending ? '分析中…' : '发送' }}</button>
     </div>
-    <p class="global-scene-assistant__footnote">AI 可读取校园底景要素分类统计与当前工作区模型清单；批量修改仅作用于已加载且具备程序化源码的模型。只读底景和静态素材不会被自动改写；修改完成后请检查并手动保存。</p>
+    <p class="global-scene-assistant__footnote">全场景清单按任务类型筛选并以每批最多 60 个对象分批分析。只读校园道路目前仅支持元数据盘点，不代表已完成网格级碰撞检测，也不能直接修改底景；可编辑程序化模型的修改仍需确认并手动保存。</p>
   </aside>
 </template>
 
