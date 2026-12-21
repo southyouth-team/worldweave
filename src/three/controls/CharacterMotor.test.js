@@ -176,6 +176,22 @@ describe('CharacterMotor', () => {
     )
   })
 
+  it('reduces descent speed while gliding but keeps gravity enabled', () => {
+    const { motor, physicsRuntime, state } = createMotor()
+    state.grounded = false
+    motor.grounded = false
+    motor.glideMode = true
+    motor.verticalVelocity = -8
+    motor.beforeFixedStep({ delta: 1 / 60 })
+    expect(motor.verticalVelocity).toBe(-5.2)
+    expect(physicsRuntime.setKinematicCharacterVelocity).toHaveBeenCalledWith(
+      'sandbox:player', expect.objectContaining({ y: -5.2 }),
+    )
+    expect(physicsRuntime.setKinematicCharacterAcceleration).toHaveBeenCalledWith(
+      'sandbox:player', expect.objectContaining({ y: -motor.gravity * 0.18 }),
+    )
+  })
+
   it('reconciles landing only after the completed physics step reports grounded', () => {
     const { motor, state } = createMotor()
     motor.jumpActive = true

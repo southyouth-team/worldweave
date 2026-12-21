@@ -187,10 +187,10 @@ export function collectModelSupportSurfaces(root, ownerId) {
  * Mesh geometry is preserved as authored (including real openings); callers
  * should provide collision-ready geometry rather than decorative render detail.
  */
-export function collectModelDeclaredMeshColliders(THREE, model, ownerId) {
+export function collectModelDeclaredMeshColliders(THREE, model, ownerId, declarations = null) {
   if (!THREE?.Vector3 || !model?.traverse || !ownerId) return []
   model.updateWorldMatrix(true, true)
-  const colliders = model.userData?.proceduralModelCapabilityManifest
+  const colliders = Array.isArray(declarations) ? declarations : model.userData?.proceduralModelCapabilityManifest
     ?.capabilities?.spatial?.colliders
   if (!Array.isArray(colliders) || !colliders.length) return []
 
@@ -401,15 +401,26 @@ export function refreshModelPhysicsRegistration(THREE, model, physicsRuntime) {
   model.userData.proceduralModelCollisionAnalysis = analyzeModelCollisionCompleteness(model)
   const traversalMeshes = collectModelTraversalTrimeshes(THREE, model, key)
   const declaredMeshColliders = collectModelDeclaredMeshColliders(THREE, model, key)
+  const spatial = model.userData?.proceduralModelCapabilityManifest?.capabilities?.spatial || {}
+  const supportSurfaceDeclarations = (Array.isArray(spatial.surfaces) ? spatial.surfaces : [])
+    .filter(surface => surface && surface.enabled !== false
+      && surface.shape === 'mesh'
+      && (surface.supportsStanding === true || surface.walkable === true)
+      && typeof surface.targetPartId === 'string')
+    .filter(surface => !declaredMeshColliders.some(collider => collider.targetPartId === surface.targetPartId)
+      && !traversalMeshes.some(mesh => mesh.targetPartId === surface.targetPartId))
+    .map(surface => ({ ...surface, shape: 'mesh', blocksMovement: true }))
+  const supportSurfaceColliders = collectModelDeclaredMeshColliders(THREE, model, key, supportSurfaceDeclarations)
   const trimeshPartIds = new Set([
     ...traversalMeshes.map(item => item.targetPartId),
     ...declaredMeshColliders.map(item => item.targetPartId),
+    ...supportSurfaceColliders.map(item => item.targetPartId),
   ])
   const boxes = collectModelMovementObstacles(THREE, model, key, { includeAllHeights: true })
     .filter(box => !trimeshPartIds.has(box.targetPartId))
   let added = 0
   try {
-    [...traversalMeshes, ...declaredMeshColliders].forEach(item => {
+    [...traversalMeshes, ...declaredMeshColliders, ...supportSurfaceColliders].forEach(item => {
       physicsRuntime.createStaticTrimesh({
         id: key + ':manifest-trimesh:' + (item.surfaceId || item.colliderId),
         ownerId: key,

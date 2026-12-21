@@ -18,6 +18,7 @@ export class TransportVisualRuntime {
     this.groups.set('bicycle', this.createBicycle())
     this.groups.set('scooter', this.createScooter())
     this.groups.set('shuttle', this.createShuttle())
+    this.groups.set('glider', this.createGlider())
     for (const group of this.groups.values()) {
       group.visible = false
       anchor.add(group)
@@ -108,6 +109,47 @@ export class TransportVisualRuntime {
     return group
   }
 
+  createGlider() {
+    const T = this.THREE
+    const group = new T.Group()
+    group.name = 'transport-glider'
+    const fabric = new T.MeshStandardMaterial({ color: '#d86b48', roughness: 0.78, side: T.DoubleSide, flatShading: true })
+    const dark = this.material('#283b3c', 0.78)
+    const metal = this.material('#aeb9b2', 0.42, 0.48)
+    const positions = []
+    const indices = []
+    const spanSegments = 20
+    const chordSegments = 4
+    for (let i = 0; i <= spanSegments; i += 1) {
+      const u = i / spanSegments
+      const x = (u - 0.5) * 4.2
+      const arch = Math.sin(Math.PI * u) * 0.42
+      for (let j = 0; j <= chordSegments; j += 1) {
+        const v = j / chordSegments
+        const z = (v - 0.5) * 0.92
+        const camber = Math.sin(Math.PI * v) * 0.12
+        positions.push(x, 2.85 + arch + camber, z - 0.18)
+      }
+    }
+    for (let i = 0; i < spanSegments; i += 1) for (let j = 0; j < chordSegments; j += 1) {
+      const a = i * (chordSegments + 1) + j
+      const b = a + chordSegments + 1
+      indices.push(a, b, a + 1, b, b + 1, a + 1)
+    }
+    const canopyGeometry = new T.BufferGeometry()
+    canopyGeometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
+    canopyGeometry.setIndex(indices)
+    canopyGeometry.computeVertexNormals()
+    this.mesh(canopyGeometry, fabric, group, [0, 0, 0], 'glider-canopy')
+    for (const x of [-1.65, -0.65, 0.65, 1.65]) {
+      this.bar(group, [x, 2.95 + Math.sin((x / 4.2 + 0.5) * Math.PI) * 0.35, -0.18], [Math.sign(x) * 0.2, 1.12, 0], 0.012, metal, 'glider-suspension-line')
+    }
+    this.mesh(new T.BoxGeometry(0.62, 0.12, 0.28), dark, group, [0, 1.05, -0.02], 'glider-harness')
+    this.bar(group, [-0.28, 1.08, 0], [-0.2, 0.72, -0.04], 0.035, dark, 'glider-left-riser')
+    this.bar(group, [0.28, 1.08, 0], [0.2, 0.72, -0.04], 0.035, dark, 'glider-right-riser')
+    return group
+  }
+
   createShuttle() {
     const T = this.THREE
     const group = new T.Group()
@@ -131,7 +173,7 @@ export class TransportVisualRuntime {
   }
 
   update({ dx = 0, dz = 0 } = {}) {
-    if (this.disposed || !['bicycle', 'scooter', 'shuttle'].includes(this.mode)) return false
+    if (this.disposed || !['bicycle', 'scooter', 'shuttle', 'glider'].includes(this.mode)) return false
     const vehicle = this.groups.get(this.mode)
     if (!vehicle?.visible) return false
     const travelDistance = Math.hypot(Number(dx) || 0, Number(dz) || 0)
@@ -145,12 +187,20 @@ export class TransportVisualRuntime {
     return true
   }
 
+  setGliding(enabled) {
+    if (this.disposed) return false
+    const glider = this.groups.get('glider')
+    if (!glider) return false
+    glider.visible = this.mode === 'glider' && enabled === true
+    return glider.visible
+  }
+
   setMode(mode) {
-    if (!['walk', 'bicycle', 'scooter', 'shuttle', 'fly'].includes(mode)) return false
+    if (!['walk', 'bicycle', 'scooter', 'shuttle', 'glider'].includes(mode)) return false
     if (this.disposed) return false
     this.mode = mode
-    if (this.body) this.body.visible = mode === 'walk' || mode === 'fly' ? this.originalBodyVisible : false
-    for (const [key, group] of this.groups) group.visible = key === mode
+    if (this.body) this.body.visible = mode === 'walk' || mode === 'glider' ? this.originalBodyVisible : false
+    for (const [key, group] of this.groups) group.visible = key === mode && key !== 'glider'
     return true
   }
 

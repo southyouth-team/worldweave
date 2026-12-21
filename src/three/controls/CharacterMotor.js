@@ -24,6 +24,7 @@ export class CharacterMotor {
     this.movementEnabled = true
     this.mode = 'thirdPerson'
     this.flightMode = false
+    this.glideMode = false
   }
 
   setPhysicsRuntime(runtime, id = null) {
@@ -82,6 +83,7 @@ export class CharacterMotor {
 
     const canMove = this.movementEnabled && (this.mode !== 'overview' || this.horizontalVelocity.x !== 0 || this.horizontalVelocity.z !== 0)
     const groundedBeforeStep = state.grounded === true
+    const gliding = this.glideMode && !groundedBeforeStep
     if (groundedBeforeStep) {
       this.grounded = true
       this.coyoteTimeRemaining = this.coyoteTimeDuration
@@ -108,6 +110,7 @@ export class CharacterMotor {
       this.verticalVelocity = 0
     }
 
+    if (gliding) this.verticalVelocity = Math.max(this.verticalVelocity, -5.2)
     this.physicsRuntime.setKinematicCharacterVelocity(this.physicsCharacterId, {
       x: canMove ? this.horizontalVelocity.x : 0,
       y: this.verticalVelocity,
@@ -115,7 +118,7 @@ export class CharacterMotor {
     })
     this.physicsRuntime.setKinematicCharacterAcceleration?.(this.physicsCharacterId, {
       x: 0,
-      y: (this.jumpActive || !groundedBeforeStep) ? -this.gravity : 0,
+      y: gliding ? -this.gravity * 0.18 : ((this.jumpActive || !groundedBeforeStep) ? -this.gravity : 0),
       z: 0,
     })
     return true

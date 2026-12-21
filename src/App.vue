@@ -57,7 +57,7 @@ const isMobile = ref(false)
 const isPortrait = ref(false)
 const activeMode = ref('overview')
 const transportMode = ref('walk')
-const transportModes = [{ id: 'walk', label: '步行' }, { id: 'bicycle', label: '自行车' }, { id: 'scooter', label: '滑板车' }, { id: 'shuttle', label: '观光车' }, { id: 'fly', label: '飞行' }]
+const transportModes = [{ id: 'walk', label: '步行' }, { id: 'bicycle', label: '自行车' }, { id: 'scooter', label: '滑板车' }, { id: 'shuttle', label: '观光车' }, { id: 'glider', label: '滑翔伞' }]
 const loading = ref(true)
 const errorMessage = ref('')
 const engineReady = ref(false)
@@ -783,12 +783,11 @@ onBeforeUnmount(() => {
         <button class="virtual-key key-down" aria-label="向后移动" @pointerdown.prevent="setMoveKey('s', true)" @pointerup="setMoveKey('s', false)" @pointercancel="setMoveKey('s', false)" @pointerleave="setMoveKey('s', false)">▼</button>
         <button class="virtual-key key-right" aria-label="向右移动" @pointerdown.prevent="setMoveKey('d', true)" @pointerup="setMoveKey('d', false)" @pointercancel="setMoveKey('d', false)" @pointerleave="setMoveKey('d', false)">▶</button>
       </div>
-      <template v-if="transportMode === 'fly'">
-        <button class="virtual-key sprint-key" aria-label="上升" @pointerdown.prevent="setMoveKey('space', true)" @pointerup="setMoveKey('space', false)" @pointercancel="setMoveKey('space', false)" @pointerleave="setMoveKey('space', false)">上升</button>
-        <button class="virtual-key sprint-key" aria-label="下降" @pointerdown.prevent="setMoveKey('control', true)" @pointerup="setMoveKey('control', false)" @pointercancel="setMoveKey('control', false)" @pointerleave="setMoveKey('control', false)">下降</button>
+      <template v-if="transportMode === 'glider'">
+        <button class="virtual-key sprint-key" aria-label="跳跃起飞" @pointerdown.prevent="setMoveKey('space', true)" @pointerup="setMoveKey('space', false)" @pointercancel="setMoveKey('space', false)" @pointerleave="setMoveKey('space', false)">跳跃起飞</button>
       </template>
       <button class="virtual-key sprint-key" aria-label="加速移动" @pointerdown.prevent="setMoveKey('shift', true)" @pointerup="setMoveKey('shift', false)" @pointercancel="setMoveKey('shift', false)" @pointerleave="setMoveKey('shift', false)">加速</button>
-      <button v-if="transportMode !== 'walk' && transportMode !== 'fly'" class="virtual-key sprint-key" aria-label="刹车" @pointerdown.prevent="setMoveKey('b', true)" @pointerup="setMoveKey('b', false)" @pointercancel="setMoveKey('b', false)" @pointerleave="setMoveKey('b', false)">刹车</button>
+      <button v-if="transportMode !== 'walk'" class="virtual-key sprint-key" aria-label="刹车" @pointerdown.prevent="setMoveKey('b', true)" @pointerup="setMoveKey('b', false)" @pointercancel="setMoveKey('b', false)" @pointerleave="setMoveKey('b', false)">刹车</button>
       <div v-if="viewMode === '3d'" class="look-hint">滑动右侧区域转动视角</div>
     </div>
 
@@ -821,10 +820,10 @@ onBeforeUnmount(() => {
           <div class="control-row"><kbd>重置视角</kbd><span>回到初始构图</span></div>
         </template>
         <template v-else-if="activeMode === 'thirdPerson'">
-          <div class="control-row"><kbd>W A S D</kbd><span>{{ transportMode === 'fly' ? '控制飞行方向' : '控制角色移动' }}</span></div>
-          <template v-if="transportMode === 'fly'">
-            <div class="control-row"><kbd>Space / Ctrl</kbd><span>上升 / 下降</span></div>
-            <div class="control-row"><kbd>Shift</kbd><span>加速飞行</span></div>
+          <div class="control-row"><kbd>W A S D</kbd><span>{{ transportMode === 'glider' ? '控制滑翔方向' : '控制角色 / 载具移动' }}</span></div>
+          <template v-if="transportMode === 'glider'">
+            <div class="control-row"><kbd>Space</kbd><span>跳跃起飞，离地后自动展开滑翔伞</span></div>
+            <div class="control-row"><kbd>Shift</kbd><span>提高滑翔速度</span></div>
           </template>
           <template v-else>
             <div class="control-row"><kbd>Shift</kbd><span>加速移动</span></div>
@@ -835,11 +834,11 @@ onBeforeUnmount(() => {
           <div class="control-row"><kbd>滚轮</kbd><span>调整跟随距离</span></div>
         </template>
         <template v-else-if="activeMode === 'firstPerson'">
-          <div class="control-row"><kbd>W A S D</kbd><span>{{ transportMode === 'fly' ? '控制飞行方向' : '前后左右移动' }}</span></div>
+          <div class="control-row"><kbd>W A S D</kbd><span>{{ transportMode === 'glider' ? '控制滑翔方向' : '前后左右移动' }}</span></div>
           <div class="control-row"><kbd>鼠标</kbd><span>控制视线方向</span></div>
-          <template v-if="transportMode === 'fly'">
-            <div class="control-row"><kbd>Space / Ctrl</kbd><span>上升 / 下降</span></div>
-            <div class="control-row"><kbd>Shift</kbd><span>加速飞行</span></div>
+          <template v-if="transportMode === 'glider'">
+            <div class="control-row"><kbd>Space</kbd><span>跳跃起飞，离地后自动展开滑翔伞</span></div>
+            <div class="control-row"><kbd>Shift</kbd><span>提高滑翔速度</span></div>
           </template>
           <template v-else>
             <div class="control-row"><kbd>Shift</kbd><span>加速移动</span></div>
@@ -849,9 +848,8 @@ onBeforeUnmount(() => {
           <div class="control-row"><kbd>Esc</kbd><span>退出鼠标控制</span></div>
         </template>
         <template v-else>
-          <div class="control-row"><kbd>W A S D</kbd><span>飞行方向控制</span></div>
-          <div class="control-row"><kbd>Space / Ctrl</kbd><span>上升 / 下降</span></div>
-          <div class="control-row"><kbd>Shift</kbd><span>加速飞行</span></div>
+          <div class="control-row"><kbd>W A S D</kbd><span>移动方向控制</span></div>
+          <div class="control-row"><kbd>Shift</kbd><span>加速移动</span></div>
         </template>
       </div>
       <div class="control-foot">方向以当前镜头朝向为基准</div>

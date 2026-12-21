@@ -727,6 +727,42 @@ describe('refreshModelPhysicsRegistration', () => {
     expect(calls.filter(item => item.type === 'trimesh')).toHaveLength(2)
   })
 
+  it('registers declared walkable support surfaces as Rapier trimeshes', () => {
+    const model = new THREE.Group()
+    model.userData.sandboxModelId = 'walkable-surface-instance'
+    const floor = new THREE.Group()
+    floor.userData.componentId = 'floor-main'
+    const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(4, 4), new THREE.MeshBasicMaterial())
+    floorMesh.rotation.x = -Math.PI / 2
+    floor.add(floorMesh)
+    model.add(floor)
+    model.userData.proceduralModelCapabilityManifest = {
+      capabilities: { spatial: {
+        surfaces: [{
+          id: 'floor-main-support',
+          targetPartId: 'floor-main',
+          shape: 'mesh',
+          supportsStanding: true,
+          walkable: true,
+        }],
+      } },
+    }
+    const calls = []
+    const runtime = {
+      removeOwner: id => calls.push({ type: 'remove', id }),
+      createStaticBox: options => calls.push({ type: 'box', options }),
+      createStaticTrimesh: options => calls.push({ type: 'trimesh', options }),
+    }
+
+    expect(refreshModelPhysicsRegistration(THREE, model, runtime)).toBe(1)
+    const registered = calls.find(item => item.type === 'trimesh')
+    expect(registered).toBeTruthy()
+    expect(registered.options.id).toBe('walkable-surface-instance:manifest-trimesh:floor-main-support')
+    expect(registered.options.vertices.length).toBeGreaterThanOrEqual(9)
+    expect(registered.options.indices.length).toBeGreaterThanOrEqual(3)
+    expect(calls.filter(item => item.type === 'box')).toHaveLength(0)
+  })
+
   it('keeps a hinged door leaf collidable and rotates its Rapier collider with the open door', () => {
     const model = createPhysicsModel()
     const calls = []

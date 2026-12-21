@@ -46,8 +46,7 @@ export class InputController {
     this.freeCameraMovementEnabled = false
     this.inputSystem = new CharacterInputSystem({
       onJump: () => {
-        if (this.transportMode === 'fly') this.keys.add('space')
-        else this.jumpPlayer()
+        this.jumpPlayer()
       },
       onReset: () => this.resetPosition(),
       onInputChange: () => this.onMovementInput?.(),
@@ -280,8 +279,7 @@ export class InputController {
     if (!this.movementEnabled || this.mode === 'overview') return false
     const directionalInput = ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright']
       .some(key => this.keys.has(key))
-    const verticalFlightInput = this.transportMode === 'fly' && ['space', 'control', 'f'].some(key => this.keys.has(key))
-    return directionalInput || verticalFlightInput || Boolean(this.navigationPath && !this.navigationPathCompleted)
+    return directionalInput || Boolean(this.navigationPath && !this.navigationPathCompleted)
   }
 
   setVirtualKey(key, pressed) {
@@ -294,14 +292,12 @@ export class InputController {
   }
 
   setTransportMode(mode) {
-    if (!['walk', 'bicycle', 'scooter', 'shuttle', 'fly'].includes(mode)) return false
-    const wasFlying = this.transportMode === 'fly'
+    if (!['walk', 'bicycle', 'scooter', 'shuttle', 'glider'].includes(mode)) return false
+    const wasGliding = this.transportMode === 'glider'
     this.transportMode = mode
-    this.motor.flightMode = mode === 'fly'
-    if (mode === 'fly' || wasFlying) {
-      this.motor.reset({ grounded: false })
-      this.syncPhysicsCharacterPosition()
-    }
+    this.motor.flightMode = false
+    this.motor.glideMode = mode === 'glider'
+    if (mode === 'glider' || wasGliding) this.motor.reset({ grounded: this.grounded })
     this.keys.clear()
     this.onMovementInput?.()
     return true
@@ -473,7 +469,8 @@ export class InputController {
     }
 
     this.grounded = false
-    this.verticalVelocity -= this.gravity * dt
+    const gravityScale = this.glideMode ? 0.18 : 1
+    this.verticalVelocity = Math.max(this.glideMode ? -5.2 : -Infinity, this.verticalVelocity - this.gravity * gravityScale * dt)
     player.y += this.verticalVelocity * dt
     if (player.y <= this.playerEyeHeight) {
       player.y = this.playerEyeHeight
@@ -504,7 +501,7 @@ export class InputController {
     if ((this.mode === 'overview' && !this.freeCameraMovementEnabled) || !this.movementEnabled) return
     // Blank-sandbox MVP is Rapier-authoritative. Never silently fall back to the
     // legacy CollisionWorld/raycast solver if its physics runtime is unavailable.
-    if (this.movementBackend === 'rapier' && !this.physicsRuntime && this.transportMode !== 'fly') return
+    if (this.movementBackend === 'rapier' && !this.physicsRuntime) return
     const useRapier = this.movementBackend === 'rapier' || (this.movementBackend === 'auto' && Boolean(this.physicsRuntime))
     const forward = (this.keys.has('w') || this.keys.has('arrowup') ? 1 : 0) - (this.keys.has('s') || this.keys.has('arrowdown') ? 1 : 0)
     const strafe = (this.keys.has('d') || this.keys.has('arrowright') ? 1 : 0) - (this.keys.has('a') || this.keys.has('arrowleft') ? 1 : 0)
@@ -513,25 +510,6 @@ export class InputController {
       : this.mode === 'thirdPerson'
         ? this.cameraRig.thirdYaw + Math.PI
         : Math.atan2((this.cameraRig.orbit?.target?.x ?? 0) - this.cameraRig.camera.position.x, (this.cameraRig.orbit?.target?.z ?? 0) - this.cameraRig.camera.position.z)
-    if (this.transportMode === 'fly') {
-      const length = Math.hypot(forward, strafe) || 1
-      const horizontalSpeed = (this.keys.has('shift') ? 36 : 22) * delta
-      const dx = (Math.sin(yaw) * forward - Math.cos(yaw) * strafe) / length * horizontalSpeed
-      const dz = (Math.cos(yaw) * forward + Math.sin(yaw) * strafe) / length * horizontalSpeed
-      const vertical = (this.keys.has('space') ? 1 : 0) - (this.keys.has('control') || this.keys.has('f') ? 1 : 0)
-      const dy = vertical * (this.keys.has('shift') ? 24 : 14) * delta
-      if (dx || dy || dz) {
-        const player = this.cameraRig.player
-        player.x += dx
-        player.y = Math.max(1, player.y + dy)
-        player.z += dz
-        // Keep Rapier's kinematic character aligned while flight bypasses ground collision.
-        this.syncPhysicsCharacterPosition()
-        if (this.mode === 'thirdPerson') this.cameraRig.updateThirdPersonDesired()
-        else if (this.mode === 'firstPerson') this.cameraRig.updateFirstPersonDesired()
-      }
-      return
-    }
     if (forward || strafe) this.navigationPath = null
     if (!forward && !strafe && this.navigationPath) {
       const target = this.navigationPath[this.navigationPathIndex]
@@ -589,6 +567,7 @@ export class InputController {
       bicycle: { walk: 14, run: 20 },
       scooter: { walk: 17, run: 25 },
       shuttle: { walk: 10, run: 14 },
+      glider: { walk: 9, run: 13 },
     }
     const profile = transportSpeeds[this.transportMode] || transportSpeeds.walk
     const braking = this.keys.has('b') ? 0.35 : 1

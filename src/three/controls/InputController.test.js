@@ -105,33 +105,18 @@ describe('InputController transport modes', () => {
     expect(controller.transportMode).toBe('bicycle')
   })
 
-  it('moves vertically in flight mode without invoking ground collision', () => {
+  it('rejects direct free-flight mode and exposes a collision-aware glider mode', () => {
     const { controller, cameraRig, collisionWorld } = createController()
-    controller.setTransportMode('fly')
-    controller.keys.add('space')
-    controller.update(1)
-    expect(cameraRig.player.y).toBe(15.7)
-    expect(collisionWorld.move).not.toHaveBeenCalled()
-    expect(cameraRig.updateThirdPersonDesired).toHaveBeenCalled()
-  })
-
-  it('keeps the Rapier character synchronized during flight and restores gravity on exit', () => {
-    const { controller, cameraRig } = createController()
-    const positions = []
-    controller.physicsRuntime = {
-      setKinematicCharacterPosition: vi.fn((id, position) => { positions.push({ id, ...position }); return true }),
-      getKinematicCharacterState: vi.fn(() => ({ translation: { x: 0, y: 0, z: 0 }, grounded: false, stepCount: 0 })),
-    }
-    controller.physicsCharacterId = 'sandbox:player'
-    controller.setTransportMode('fly')
-    controller.keys.add('space')
+    expect(controller.setTransportMode('fly')).toBe(false)
+    expect(controller.setTransportMode('glider')).toBe(true)
+    expect(controller.motor.glideMode).toBe(true)
+    controller.keys.add('w')
     controller.update(0.5)
-    expect(cameraRig.player.y).toBeCloseTo(8.7)
-    expect(positions.at(-1)).toMatchObject({ id: 'sandbox:player', y: 7 })
-    expect(controller.motor.flightMode).toBe(true)
-    controller.setTransportMode('walk')
+    expect(cameraRig.player.y).toBeLessThan(1.7)
+    expect(collisionWorld.move).toHaveBeenCalled()
     expect(controller.motor.flightMode).toBe(false)
-    expect(controller.grounded).toBe(false)
+    controller.setTransportMode('walk')
+    expect(controller.motor.glideMode).toBe(false)
   })
 })
 
@@ -747,13 +732,13 @@ describe('InputController jump and stuck reset', () => {
 })
 
 describe('InputController movement backend isolation', () => {
-  it('allows flight when Rapier is unavailable because flight bypasses ground physics', () => {
+  it('does not bypass Rapier collision when glider mode is selected', () => {
     const { controller, cameraRig, collisionWorld } = createController()
     controller.setMovementBackend('rapier')
-    controller.setTransportMode('fly')
-    controller.keys.add('space')
+    controller.setTransportMode('glider')
+    controller.keys.add('w')
     controller.update(0.5)
-    expect(cameraRig.player.y).toBeGreaterThan(1.7)
+    expect(cameraRig.player.y).toBe(1.7)
     expect(collisionWorld.move).not.toHaveBeenCalled()
   })
 
