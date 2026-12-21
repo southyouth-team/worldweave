@@ -278,3 +278,51 @@ export function describeModelTaskConflict(baseline, currentModel) {
   if (rotated) return '该建筑在任务运行期间被旋转过，朝向已与任务开始时不同'
   return ''
 }
+
+
+const SCENE_ASSISTANT_CATEGORY_RULES = Object.freeze([
+  { category: 'road', pattern: /道路|公路|路面|主干道|次干道|支路|步道|人行道|桥梁|大桥|柏油|沥青|路缘|路基|road|street|bridge|sidewalk/i },
+  { category: 'building', pattern: /建筑|楼宇|教学楼|宿舍|图书馆|体育馆|building|structure/i },
+  { category: 'water', pattern: /水体|河流|湖泊|池塘|水面|water|river|lake|pond/i },
+  { category: 'green', pattern: /绿地|草坪|植被|绿化|花坛|灌木|green|vegetation|lawn/i },
+  { category: 'sports', pattern: /运动场|操场|球场|体育场|sports|playground|court/i },
+  { category: 'plaza', pattern: /广场|铺装场地|plaza|square/i },
+  { category: 'tree', pattern: /树木|树|乔木|香樟|松树|柳树|tree|trees/i },
+  { category: 'custom', pattern: /自定义模型|独立模型|custom model/i },
+]);
+
+/**
+ * 根据自然语言中的对象类型筛选场景清单。
+ * 未识别出明确类别时保留全量对象，避免误过滤用户目标。
+ */
+export function filterSceneAssistantObjects(objects = [], message = '') {
+  const text = String(message || '');
+  const categories = SCENE_ASSISTANT_CATEGORY_RULES
+    .filter(rule => rule.pattern.test(text))
+    .map(rule => rule.category);
+  if (!categories.length) return Array.isArray(objects) ? objects : [];
+
+  const selected = new Set(categories);
+  return (Array.isArray(objects) ? objects : []).filter(item => {
+    const category = String(item?.category || '').toLowerCase();
+    if (selected.has(category)) return true;
+    const searchable = [item?.name, item?.typeLabel, item?.objectType, item?.id]
+      .filter(Boolean)
+      .join(' ');
+    return SCENE_ASSISTANT_CATEGORY_RULES.some(rule =>
+      selected.has(rule.category) && rule.pattern.test(searchable),
+    );
+  });
+}
+
+/** 将已筛选的场景对象切分为有界批次；空清单也保留一个批次用于解释查询结果。 */
+export function buildSceneAssistantBatches(objects = [], batchSize = 60) {
+  const items = Array.isArray(objects) ? objects : [];
+  const size = Math.max(1, Math.min(100, Math.floor(Number(batchSize) || 60)));
+  if (!items.length) return [[]];
+  const batches = [];
+  for (let index = 0; index < items.length; index += size) {
+    batches.push(items.slice(index, index + size));
+  }
+  return batches;
+}
