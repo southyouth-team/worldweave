@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 
 const props = defineProps({
   sceneObjects: { type: Array, default: () => [] },
+  sceneSummary: { type: Object, default: () => ({ referenceFeatureCount: 0, referenceFeatureCounts: {} }) },
   execution: { type: Object, default: () => ({ busy: false, status: '', results: [] }) },
   canUndo: { type: Boolean, default: false },
 })
@@ -38,7 +39,7 @@ async function submit() {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message, sceneObjects: props.sceneObjects }),
+      body: JSON.stringify({ message, sceneObjects: props.sceneObjects, sceneSummary: props.sceneSummary }),
     })
     const payload = await response.json().catch(() => ({}))
     if (!response.ok) throw new Error(payload.message || '全局 AI 规划失败：HTTP ' + response.status)
@@ -69,9 +70,9 @@ function execute() {
     </header>
 
     <div class="global-scene-assistant__scope">
-      <span>场景对象 {{ sceneObjects.length }}</span>
+      <span>工作区模型 {{ sceneObjects.length }}</span>
+      <span>校园底景要素 {{ sceneSummary.referenceFeatureCount || 0 }}</span>
       <span>可批量编辑 {{ editableCount }}</span>
-      <span>先规划，后确认</span>
     </div>
 
     <div class="global-scene-assistant__messages" aria-live="polite">
@@ -128,7 +129,7 @@ function execute() {
       ></textarea>
       <button type="button" :disabled="sending || !draft.trim()" @click="submit">{{ sending ? '分析中…' : '发送' }}</button>
     </div>
-    <p class="global-scene-assistant__footnote">当前仅对已加载且具备程序化源码的模型执行批量 AI 编辑。只读底景和静态素材不会被自动改写；修改完成后请检查并手动保存。</p>
+    <p class="global-scene-assistant__footnote">AI 可读取校园底景要素分类统计与当前工作区模型清单；批量修改仅作用于已加载且具备程序化源码的模型。只读底景和静态素材不会被自动改写；修改完成后请检查并手动保存。</p>
   </aside>
 </template>
 
