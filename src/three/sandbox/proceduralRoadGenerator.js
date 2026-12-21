@@ -49,6 +49,9 @@ function addBase(root, THREE, name, material, length, width, topY, thickness) {
   mesh.castShadow = true
   mesh.receiveShadow = true
   mesh.userData.roadFeature = Object.freeze({ length, width, topY, thickness })
+  mesh.userData.supportsStanding = true
+  mesh.userData.walkable = true
+  mesh.userData.supportSurfaceId = 'procedural-road:surface'
   root.add(mesh)
   return mesh
 }
@@ -439,6 +442,11 @@ export function createPolylineRoadModel(THREE, { objectType, width, points } = {
     mesh.castShadow = true
     mesh.receiveShadow = true
     mesh.userData.roadFeature = Object.freeze({ polyline: true, segments: curveStations.length - 1 })
+    if (materialKey === surfaceKey) {
+      mesh.userData.supportsStanding = true
+      mesh.userData.walkable = true
+      mesh.userData.supportSurfaceId = 'procedural-road:surface'
+    }
     root.add(mesh)
   }
 
