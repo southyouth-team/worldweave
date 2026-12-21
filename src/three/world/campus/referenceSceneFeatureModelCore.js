@@ -56,8 +56,9 @@ function buildRibbonGeometry(THREE, samples, halfWidth, topY, bottomY) {
     const a = index - 1;
     const b = index;
     const la = lefts[a], lb = lefts[b], ra = rights[a], rb = rights[b];
-    tri([la.x, topY, la.z], [ra.x, topY, ra.z], [rb.x, topY, rb.z]);
-    tri([la.x, topY, la.z], [rb.x, topY, rb.z], [lb.x, topY, lb.z]);
+    // Winding must produce an upward-facing top deck (+Y); support raycasts use its face normal.
+    tri([la.x, topY, la.z], [rb.x, topY, rb.z], [ra.x, topY, ra.z]);
+    tri([la.x, topY, la.z], [lb.x, topY, lb.z], [rb.x, topY, rb.z]);
     if (bottomY !== null && bottomY !== undefined) {
       tri([la.x, topY, la.z], [la.x, bottomY, la.z], [lb.x, bottomY, lb.z]);
       tri([la.x, topY, la.z], [lb.x, bottomY, lb.z], [lb.x, topY, lb.z]);
