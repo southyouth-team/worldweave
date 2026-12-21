@@ -17,4 +17,10 @@ export class SceneAssistantController {
   createPlan(@Body() body: unknown) {
     return this.service.createPlan(body);
   }
+
+  @Post('execute')
+  @ApiOperation({ summary: '管理员确认后执行单个全局 AI 模型编辑操作' })
+  executeOperation(@Body() body: unknown) {
+    return this.service.executeOperation(body);
+  }
 }
