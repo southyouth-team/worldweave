@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "campus": {
+    "name": "",
+    "address": "",
+    "coordinateSystem": "local-campus-meter",
+    "status": "unsurveyed"
+  },
+  "georeference": {
+    "origin": null,
+    "northAngleDegrees": null,
+    "sourceMap": null,
+    "controlPoints": [],
+    "notes": "公开仓库不包含真实校园数据；参考校园数据由服务端接口下发。"
+  },
+  "layers": {
+    "campusBoundary": [],
+    "roads": [],
+    "waterBodies": [],
+    "sportsFields": [],
+    "landscapeAreas": []
+  }
+}
