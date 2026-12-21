@@ -127,6 +127,9 @@ function skipReason(mesh, root, protectedIds) {
   if (Array.isArray(mesh.material) || !mesh.material) return 'materialArray'
   if (!mesh.geometry?.getAttribute?.('position')) return 'noPosition'
   if (mesh.morphTargetInfluences?.length) return 'morph'
+  // Support meshes are held by reference in CollisionWorld; consuming them
+  // during static batching would detach the registered collider from the scene.
+  if (mesh.userData?.supportsStanding === true || mesh.userData?.walkable === true) return 'supportSurface'
   if (mesh.raycast !== THREE.Mesh.prototype.raycast) return 'customRaycast'
   if (hasRuntimeMarkedAncestor(mesh, root)) return 'runtimeMarked'
   if (hasProtectedAncestor(mesh, root, protectedIds)) return 'protectedPart'
