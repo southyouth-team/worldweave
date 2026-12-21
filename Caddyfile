@@ -1,10 +1,4 @@
 {$DOMAIN} {
-	# 默认走 ACME 自动 HTTPS（正式域名 + Let's Encrypt）。
-	# 无域名、直接用公网 IP 访问预览时可设 TLS_ISSUER=internal：使用 Caddy 内部 CA 自签证书（浏览器需手动信任）。
-	tls {
-		issuer {$TLS_ISSUER:acme}
-	}
-
 	encode gzip
 	log {
 		output stdout

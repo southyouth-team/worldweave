@@ -51,6 +51,8 @@ services:
       DB_MIGRATIONS_RUN: ${DB_MIGRATIONS_RUN:-true}
       AUTH_ALLOW_DEV_HEADER: "false"
       CORS_ORIGIN: ${PUBLIC_ORIGIN:?请在 .env.production 设置 PUBLIC_ORIGIN}
+      # 可选：无 HTTPS 的临时 HTTP 预览部署设为 false，避免浏览器丢弃 Secure 会话 Cookie；留空默认按生产环境启用 Secure。
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-}
       ASSET_STORAGE_DIR: /data/uploads
       ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
       ADMIN_DISPLAY_NAME: ${ADMIN_DISPLAY_NAME:-管理员}
@@ -103,7 +105,6 @@ services:
         max-file: "3"
     environment:
       DOMAIN: ${DOMAIN:?请在 .env.production 设置 DOMAIN}
-      TLS_ISSUER: ${TLS_ISSUER:-}
     ports:
       - "80:80"
       - "443:443"

@@ -37,11 +37,20 @@ export function readCookie(request: Request, name: string): string {
   return '';
 }
 
+// 生产环境默认给会话 Cookie 加 Secure；无 HTTPS 的临时预览部署（如 http://IP 直连）可用
+// SESSION_COOKIE_SECURE=false 关闭，否则浏览器会丢弃 Secure Cookie 导致无法登录。
+export function sessionCookieSecure(): boolean {
+  const override = String(process.env.SESSION_COOKIE_SECURE ?? '').trim().toLowerCase();
+  if (override === 'true' || override === '1') return true;
+  if (override === 'false' || override === '0') return false;
+  return process.env.NODE_ENV === 'production';
+}
+
 export function setSessionCookie(response: Response, token: string, maxAge = SESSION_TTL_MS): void {
   response.cookie(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
+    secure: sessionCookieSecure(),
     path: '/',
     maxAge,
   });
@@ -51,7 +60,7 @@ export function clearSessionCookie(response: Response): void {
   response.clearCookie(SESSION_COOKIE_NAME, {
     httpOnly: true,
     sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
+    secure: sessionCookieSecure(),
     path: '/',
   });
 }
