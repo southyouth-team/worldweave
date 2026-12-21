@@ -23,7 +23,7 @@ describe('SceneAssistantService', () => {
   it('requires a request and a bounded scene inventory', async () => {
     const service = createService({ VISION_API_KEY: 'key', VISION_MODEL: 'test' });
     await expect(service.createPlan({ message: ' ', sceneObjects })).rejects.toBeInstanceOf(BadRequestException);
-    await expect(service.createPlan({ message: '检查', sceneObjects: new Array(501).fill(sceneObjects[0]) }))
+    await expect(service.createPlan({ message: '检查', sceneObjects: new Array(101).fill(sceneObjects[0]) }))
       .rejects.toBeInstanceOf(BadRequestException);
     await expect(service.createPlan({ message: '检查', sceneObjects: [sceneObjects[0], sceneObjects[0]] }))
       .rejects.toThrow('场景对象 ID 不能重复');
