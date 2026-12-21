@@ -3,8 +3,10 @@
 // 这里按「5 列 × 3 行」粗粒度地块网格覆盖校园内容包络（约 320×337 m/块，共 15 块）：
 // - 供沙盒「世界空间 / 地块管理」面板显示真实世界尺寸与粗粒度地块；
 // - 供协作快照与地块编辑锁按粗粒度区域分组模型（模型 key 由 chunkSize 计算）；
-// - 初始参考地块（由 contentBounds 生成，真实校园为 15 块）始终存在且受保护，不可回收；
-// - 参考地块四邻可继续单块扩建空地块（共用同一 chunkSize 与整数网格），新增地块可回收；
+// - 初始参考地块（由 contentBounds 生成，真实校园为 15 块）与扩建地块统一按占用判断回收，
+//   仅锚点 (0,0) 始终保留；
+// - 参考地块四邻可继续单块扩建空地块（共用同一 chunkSize 与整数网格）；
+// - bounds 始终按现存地块的范围重算，回收地块后同步收缩；
 // - 世界字段沿用 version 1 + chunkSize/chunks/bounds 结构，兼容既有快照/发布读取逻辑。
 export const REFERENCE_SANDBOX_SCENE_TYPE = 'campus-reference'
 
@@ -40,7 +42,7 @@ function chunksCoveringBounds(bounds, chunkWidth, chunkDepth) {
   return chunks.slice(0, REFERENCE_SANDBOX_MAX_CHUNKS)
 }
 
-export function createReferenceSandboxWorldState(contentBounds) {
+function createReferenceBaseGrid(contentBounds) {
   const bounds = contentBounds && typeof contentBounds === 'object' ? contentBounds : {}
   const rawWidth = finiteNumber(bounds.width, 1600)
   const rawDepth = finiteNumber(bounds.depth, 1010)
@@ -55,13 +57,17 @@ export function createReferenceSandboxWorldState(contentBounds) {
   const minZ = finiteNumber(bounds.minZ, centerZ - depth / 2)
   const maxZ = finiteNumber(bounds.maxZ, centerZ + depth / 2)
   const chunkBounds = { minX, maxX, minZ, maxZ }
+  const chunkSize = { width: chunkWidth, depth: chunkDepth }
   return {
-    version: 1,
-    sceneType: REFERENCE_SANDBOX_SCENE_TYPE,
-    chunkSize: { width: chunkWidth, depth: chunkDepth },
+    chunkSize,
+    bounds: chunkBounds,
     chunks: chunksCoveringBounds(chunkBounds, chunkWidth, chunkDepth),
-    bounds: { minX, maxX, minZ, maxZ },
   }
+}
+
+export function createReferenceSandboxWorldState(contentBounds) {
+  const base = createReferenceBaseGrid(contentBounds)
+  return buildReferenceWorldStateFromChunks(base, base.chunks)
 }
 
 export function isReferenceSandboxWorldState(state) {
@@ -99,43 +105,60 @@ export function referenceSandboxChunkExtent(chunk, chunkSize) {
 }
 
 function buildReferenceWorldStateFromChunks(base, chunks) {
-  const bounds = { ...base.bounds }
-  const baseKeys = new Set(base.chunks.map(referenceSandboxChunkKey))
-  for (const chunk of chunks) {
-    if (baseKeys.has(referenceSandboxChunkKey(chunk))) continue
-    const extent = referenceSandboxChunkExtent(chunk, base.chunkSize)
+  const normalizedChunks = chunks.map(chunk => ({ x: Number(chunk.x), z: Number(chunk.z) }))
+  const baseChunkKeys = new Set((base.chunks || []).map(referenceSandboxChunkKey))
+  const baseBounds = base.bounds && [base.bounds.minX, base.bounds.maxX, base.bounds.minZ, base.bounds.maxZ].every(Number.isFinite)
+    ? base.bounds
+    : null
+  // bounds 始终由现存地块的实际范围重算：回收初始或扩建地块后都会同步收缩。
+  // 初始网格地块只计入它覆盖的原始内容范围（避免网格取整放大初始尺寸）；扩增地块按完整范围计入。
+  let minX = Infinity
+  let maxX = -Infinity
+  let minZ = Infinity
+  let maxZ = -Infinity
+  for (const chunk of normalizedChunks) {
+    let extent = referenceSandboxChunkExtent(chunk, base.chunkSize)
     if (!extent) continue
-    bounds.minX = Math.min(bounds.minX, extent.minX)
-    bounds.maxX = Math.max(bounds.maxX, extent.maxX)
-    bounds.minZ = Math.min(bounds.minZ, extent.minZ)
-    bounds.maxZ = Math.max(bounds.maxZ, extent.maxZ)
+    if (baseBounds && baseChunkKeys.has(referenceSandboxChunkKey(chunk))) {
+      extent = {
+        minX: Math.max(extent.minX, baseBounds.minX),
+        maxX: Math.min(extent.maxX, baseBounds.maxX),
+        minZ: Math.max(extent.minZ, baseBounds.minZ),
+        maxZ: Math.min(extent.maxZ, baseBounds.maxZ),
+      }
+      if (!(extent.maxX > extent.minX) || !(extent.maxZ > extent.minZ)) continue
+    }
+    minX = Math.min(minX, extent.minX)
+    maxX = Math.max(maxX, extent.maxX)
+    minZ = Math.min(minZ, extent.minZ)
+    maxZ = Math.max(maxZ, extent.maxZ)
   }
+  const bounds = Number.isFinite(minX) && Number.isFinite(maxX) && Number.isFinite(minZ) && Number.isFinite(maxZ)
+    ? { minX, maxX, minZ, maxZ }
+    : { ...(baseBounds || { minX: 0, maxX: 0, minZ: 0, maxZ: 0 }) }
   return {
     version: 1,
     sceneType: REFERENCE_SANDBOX_SCENE_TYPE,
     chunkSize: { width: base.chunkSize.width, depth: base.chunkSize.depth },
-    chunks: chunks.map(chunk => ({ x: Number(chunk.x), z: Number(chunk.z) })),
+    chunks: normalizedChunks,
     bounds,
   }
 }
 
 /**
  * 校验并归一一份参考校园世界状态：
- * - 必须保留初始参考校园地块（由 contentBounds 生成，真实校园为 15 块）；
+ * - 初始参考校园地块与扩建地块一样可被回收，不要求全部初始地块都存在；
  * - chunkSize 必须与当前参考校园一致（保证模型 chunk key 与协作锁稳定）；
- * - 额外地块必须是整数坐标、去重、|x|,|z| ≤ 50、总数 ≤ 2500，且包含锚点 (0,0)。
- * 校验失败返回 null。
+ * - 所有地块必须是整数坐标、去重、|x|,|z| ≤ 50、总数 ≤ 2500，且必须包含锚点 (0,0)；
+ * - bounds 按现存地块范围重算。校验失败返回 null。
  */
 export function normalizeReferenceSandboxWorldState(state, contentBounds) {
   if (!isReferenceSandboxWorldState(state)) return null
-  const base = createReferenceSandboxWorldState(contentBounds)
+  const base = createReferenceBaseGrid(contentBounds)
   if (Number(state.chunkSize?.width) !== base.chunkSize.width
     || Number(state.chunkSize?.depth) !== base.chunkSize.depth) return null
   const chunks = state.chunks.map(item => ({ x: Number(item.x), z: Number(item.z) }))
   const keys = new Set(chunks.map(referenceSandboxChunkKey))
-  for (const baseChunk of base.chunks) {
-    if (!keys.has(referenceSandboxChunkKey(baseChunk))) return null
-  }
   if (!keys.has(REFERENCE_SANDBOX_ANCHOR_CHUNK.x + ':' + REFERENCE_SANDBOX_ANCHOR_CHUNK.z)) return null
   return buildReferenceWorldStateFromChunks(base, chunks)
 }
@@ -163,7 +186,7 @@ export function canAddReferenceSandboxChunk(state, chunkX, chunkZ) {
 export function addReferenceSandboxChunk(state, chunkX, chunkZ, contentBounds) {
   const normalized = normalizeReferenceSandboxWorldState(state, contentBounds)
   if (!normalized || !canAddReferenceSandboxChunk(normalized, chunkX, chunkZ)) return null
-  const base = createReferenceSandboxWorldState(contentBounds)
+  const base = createReferenceBaseGrid(contentBounds)
   return buildReferenceWorldStateFromChunks(base, [
     ...normalized.chunks,
     { x: Number(chunkX), z: Number(chunkZ) },
@@ -176,9 +199,9 @@ export function removeReferenceSandboxChunk(state, chunkX, chunkZ, contentBounds
   const x = Number(chunkX)
   const z = Number(chunkZ)
   if (!Number.isInteger(x) || !Number.isInteger(z)) return null
-  const base = createReferenceSandboxWorldState(contentBounds)
-  if (base.chunks.some(chunk => chunk.x === x && chunk.z === z)) return null
+  if (x === REFERENCE_SANDBOX_ANCHOR_CHUNK.x && z === REFERENCE_SANDBOX_ANCHOR_CHUNK.z) return null
   if (!normalized.chunks.some(chunk => chunk.x === x && chunk.z === z)) return null
+  const base = createReferenceBaseGrid(contentBounds)
   return buildReferenceWorldStateFromChunks(
     base,
     normalized.chunks.filter(chunk => !(chunk.x === x && chunk.z === z)),

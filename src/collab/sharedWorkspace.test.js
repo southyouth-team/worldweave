@@ -171,6 +171,32 @@ describe('共享世界快照差异', () => {
     expect(reclaimed.worldChanged).toBe(true)
     expect(reclaimed.modelChanges).toEqual({ added: [], removed: [], modified: [] })
   })
+
+  it('回收初始参考地块后的世界仍按 __world__ 同步，快照保留收缩后的地块列表与 bounds', () => {
+    const worldWithBaseChunks = {
+      version: 1,
+      sceneType: 'campus-reference',
+      chunkSize: { width: 320, depth: 337 },
+      chunks: [{ x: 0, z: 0 }, { x: 1, z: 0 }, { x: 1, z: -1 }],
+      bounds: { minX: -160, maxX: 480, minZ: -505, maxZ: 168.5 },
+    }
+    const reclaimedBaseWorld = {
+      ...worldWithBaseChunks,
+      chunks: [{ x: 0, z: 0 }],
+      bounds: { minX: -160, maxX: 160, minZ: -168.5, maxZ: 168.5 },
+    }
+    const keptModel = model('center-model', 0, 0)
+    const before = snapshot([keptModel], { world: worldWithBaseChunks, sceneType: 'campus-reference' })
+    const after = snapshot([keptModel], { world: reclaimedBaseWorld, sceneType: 'campus-reference' })
+    const diff = diffSnapshotChunks(before, after)
+    expect(diff.chunks).toEqual(['__world__'])
+    expect(diff.worldChanged).toBe(true)
+    expect(diff.modelChanges).toEqual({ added: [], removed: [], modified: [] })
+    expect(after.world.chunks).toEqual([{ x: 0, z: 0 }])
+    expect(after.world.bounds).toEqual(reclaimedBaseWorld.bounds)
+    // 模型仍归属锚点地块，不随初始地块回收漂移。
+    expect(presenceChunkForModel(after, 'center-model')).toBe('0:0')
+  })
 })
 
 describe('协作 API 客户端', () => {

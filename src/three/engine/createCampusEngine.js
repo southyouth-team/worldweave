@@ -294,10 +294,8 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
   let chunkManagementActive = false
   let chunkManagementPreviousCameraMode = null
   let selectedSandboxChunkKeys = new Set()
-  // 参考校园可编辑世界：初始参考地块（按 contentBounds 生成，真实校园 15 块）受保护 + 可扩建/回收额外地块。
+  // 参考校园可编辑世界：初始参考地块（按 contentBounds 生成，真实校园 15 块）与扩建地块同规则按占用回收，仅锚点 (0,0) 保留。
   let referenceSandboxWorld = null
-  let referenceBaseWalkableBounds = null
-  let referenceBaseChunkKeys = new Set()
   let referenceSandboxGroundGroup = null
   const referenceSandboxGroundChunks = new Map()
   let selectedGeneratedAsset = null
@@ -1026,26 +1024,37 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
       const z = Number(chunk.z)
       const key = x + ':' + z
       currentKeys.add(key)
-      if (referenceBaseChunkKeys.has(key)) continue
+      // 初始底景地块与扩建地块一致：每个现存地块都有独立地面/可站立面/边框。
       if (!referenceSandboxGroundChunks.has(key)) createReferenceSandboxGroundChunk(x, z, chunkWidth, chunkDepth)
     }
     for (const key of Array.from(referenceSandboxGroundChunks.keys())) {
       if (!currentKeys.has(key)) disposeReferenceSandboxGroundChunk(key)
     }
-    // 相机总览/选址世界范围：覆盖世界 bounds 与全部现存地块（含初始粗粒度网格外沿）。
-    const worldBounds = {
-      minX: Number(state.bounds?.minX), maxX: Number(state.bounds?.maxX),
-      minZ: Number(state.bounds?.minZ), maxZ: Number(state.bounds?.maxZ),
-    }
+    // 相机总览/选址世界范围：直接取按现存地块重算的世界 bounds（回收后随之收缩）。
+    const regions = []
+    let minX = Infinity
+    let maxX = -Infinity
+    let minZ = Infinity
+    let maxZ = -Infinity
     for (const chunk of state.chunks) {
       const extent = referenceSandboxChunkExtent(chunk, state.chunkSize)
       if (!extent) continue
-      worldBounds.minX = Math.min(worldBounds.minX, extent.minX)
-      worldBounds.maxX = Math.max(worldBounds.maxX, extent.maxX)
-      worldBounds.minZ = Math.min(worldBounds.minZ, extent.minZ)
-      worldBounds.maxZ = Math.max(worldBounds.maxZ, extent.maxZ)
+      regions.push(extent)
+      minX = Math.min(minX, extent.minX)
+      maxX = Math.max(maxX, extent.maxX)
+      minZ = Math.min(minZ, extent.minZ)
+      maxZ = Math.max(maxZ, extent.maxZ)
     }
-    if (campus?.userData) {
+    const stateBounds = {
+      minX: Number(state.bounds?.minX), maxX: Number(state.bounds?.maxX),
+      minZ: Number(state.bounds?.minZ), maxZ: Number(state.bounds?.maxZ),
+    }
+    const hasStateBounds = [stateBounds.minX, stateBounds.maxX, stateBounds.minZ, stateBounds.maxZ].every(Number.isFinite)
+      && stateBounds.maxX > stateBounds.minX && stateBounds.maxZ > stateBounds.minZ
+    const worldBounds = hasStateBounds
+      ? stateBounds
+      : { minX, maxX, minZ, maxZ }
+    if (campus?.userData && [worldBounds.minX, worldBounds.maxX, worldBounds.minZ, worldBounds.maxZ].every(Number.isFinite)) {
       campus.userData.sampleBounds = {
         width: worldBounds.maxX - worldBounds.minX,
         depth: worldBounds.maxZ - worldBounds.minZ,
@@ -1054,30 +1063,12 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
       }
     }
     const walkable = campus?.userData?.walkableBounds
-    const baseWalkable = referenceBaseWalkableBounds
-    if (!walkable || !baseWalkable) return
-    const baseRegion = {
-      minX: baseWalkable.minX, maxX: baseWalkable.maxX,
-      minZ: baseWalkable.minZ, maxZ: baseWalkable.maxZ,
-    }
-    const regions = [baseRegion]
-    const nextWalkable = { ...baseRegion }
-    for (const chunk of state.chunks) {
-      const extent = referenceSandboxChunkExtent(chunk, state.chunkSize)
-      if (!extent) continue
-      regions.push(extent)
-      // 初始参考地块不改变原有可行走边界，只有额外地块扩大/收缩可行走范围；
-      // 可行走区域仍包含全部现存地块，保证从底景到相邻新增地块连续可走。
-      if (referenceBaseChunkKeys.has(chunk.x + ':' + chunk.z)) continue
-      nextWalkable.minX = Math.min(nextWalkable.minX, extent.minX)
-      nextWalkable.maxX = Math.max(nextWalkable.maxX, extent.maxX)
-      nextWalkable.minZ = Math.min(nextWalkable.minZ, extent.minZ)
-      nextWalkable.maxZ = Math.max(nextWalkable.maxZ, extent.maxZ)
-    }
-    walkable.minX = nextWalkable.minX
-    walkable.maxX = nextWalkable.maxX
-    walkable.minZ = nextWalkable.minZ
-    walkable.maxZ = nextWalkable.maxZ
+    if (!walkable || !regions.length) return
+    // 可行走范围与区域只包含现存地块；回收任何地块（含初始块）后立即收缩并保留空洞边界。
+    walkable.minX = minX
+    walkable.maxX = maxX
+    walkable.minZ = minZ
+    walkable.maxZ = maxZ
     collisionWorld?.setWalkableRegions?.(regions)
     keepReferencePlayerInsideWorld(regions, walkable)
   }
@@ -1085,12 +1076,6 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
   function initializeReferenceSandboxWorld() {
     const contentBounds = campus?.userData?.contentBounds || null
     referenceSandboxWorld = createReferenceSandboxWorldState(contentBounds)
-    referenceBaseChunkKeys = new Set(referenceSandboxWorld.chunks.map(chunk => chunk.x + ':' + chunk.z))
-    const walkable = campus?.userData?.walkableBounds
-    referenceBaseWalkableBounds = walkable ? {
-      minX: walkable.minX, maxX: walkable.maxX,
-      minZ: walkable.minZ, maxZ: walkable.maxZ,
-    } : null
     referenceSandboxGroundGroup = new THREE.Group()
     referenceSandboxGroundGroup.name = 'sandbox-reference-ground-chunks'
     campus?.add(referenceSandboxGroundGroup)
@@ -1526,7 +1511,17 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     return true
   }
 
+  // 对象自身或祖先被隐藏/停用（如参考底景被可编辑模型覆盖后的原节点）：不应再算作实际占用。
+  function isSandboxObjectHidden(object) {
+    for (let current = object; current; current = current.parent) {
+      if (current.visible === false) return true
+      if (current.userData?.referenceFeatureDisabled === true) return true
+    }
+    return false
+  }
+
   // 地块占用检测：玩家、沙盒模型、碰撞障碍与可站立面。
+  // 底景/环境自身（远景地面、地块地面、参考底图、已隐藏原底景）不参与占用判断。
   function collectSandboxChunkOccupancyBlockers(x, z, worldState, options = {}) {
     const width = Number(worldState?.chunkSize?.width)
     const depth = Number(worldState?.chunkSize?.depth)
@@ -1547,24 +1542,32 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
         && modelBounds.min.z < maxWorldZ && modelBounds.max.z > minWorldZ) blockers.push(model.name || id)
     }
     for (const obstacle of collisionWorld?.obstacles || []) {
+      if (obstacle.disabled === true) continue
+      if (obstacle.sourceObject && isSandboxObjectHidden(obstacle.sourceObject)) continue
+      // 参考沙盒中未归属任何对象/模型的底景静态障碍（如被整校转换接管前的静态碰撞）不再参与判断。
+      if (isReferenceSandbox && obstacle.staticCampus && !obstacle.sourceObject) continue
+      const owner = obstacle.ownerId ? sandboxModels.get(String(obstacle.ownerId)) : null
+      if (owner && owner.visible === false) continue
       if (obstacle.maxX > minWorldX && obstacle.minX < maxWorldX
         && obstacle.maxZ > minWorldZ && obstacle.minZ < maxWorldZ) {
-        const owner = obstacle.ownerId ? sandboxModels.get(String(obstacle.ownerId)) : null
         blockers.push(owner?.name || '已登记的碰撞区域')
       }
     }
     const ignoredOwners = new Set(options.ignoreSupportSurfaceOwners || [])
     const ignoredSurfaceIds = new Set(options.ignoreSupportSurfaceIds || [])
     for (const surface of collisionWorld?.supportSurfaces || []) {
+      if (surface.enabled === false) continue
       if (ignoredOwners.has(String(surface.ownerId || ''))) continue
+      const owner = sandboxModels.get(String(surface.ownerId))
+      if (owner && owner.visible === false) continue
       for (const mesh of surface.meshes || []) {
         const meshSurfaceId = String(mesh?.userData?.supportSurfaceId || '')
         if (ignoredSurfaceIds.has(meshSurfaceId)) continue
+        if (isReferenceSandbox && isSandboxObjectHidden(mesh)) continue
         mesh.updateWorldMatrix?.(true, true)
         const surfaceBounds = new THREE.Box3().setFromObject(mesh)
         if (!surfaceBounds.isEmpty() && surfaceBounds.min.x < maxWorldX && surfaceBounds.max.x > minWorldX
           && surfaceBounds.min.z < maxWorldZ && surfaceBounds.max.z > minWorldZ) {
-          const owner = sandboxModels.get(String(surface.ownerId))
           blockers.push(owner?.name || '已登记的可站立表面')
           break
         }
@@ -1581,13 +1584,10 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     if (!state) return { ok: false, reason: 'unsupported-world' }
     if (x === 0 && z === 0) return { ok: false, reason: 'origin-anchor', blockers: ['参考校园整校地块受保护'] }
     if (!state.chunks.some(item => item.x === x && item.z === z)) return { ok: false, reason: 'chunk-not-found' }
-    // 初始参考校园底景地块始终受保护，不可回收；只有扩建的新增地块可回收。
-    if (referenceBaseChunkKeys.has(x + ':' + z)) {
-      return { ok: false, reason: 'reference-protected', blockers: ['参考校园底景固定，不可回收'] }
-    }
+    // 初始底景地块与扩建地块统一按占用判断是否可回收（仅锚点受保护）。
     const blockers = collectSandboxChunkOccupancyBlockers(x, z, state, {
       ignoreSupportSurfaceOwners: ['sandbox-reference-ground:' + x + ':' + z],
-      ignoreSupportSurfaceIds: ['campus:horizon-ground'],
+      ignoreSupportSurfaceIds: ['campus:horizon-ground', 'campus:ground'],
     })
     if (blockers.length) return { ok: false, reason: 'occupied', blockers }
     const nextState = removeReferenceSandboxChunk(state, x, z, campus?.userData?.contentBounds || null)
@@ -1704,6 +1704,9 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     // This is a conservative XZ broad-phase; model-vs-model checks above include height.
     for (const obstacle of collisionWorld?.obstacles || []) {
       if (obstacle.ownerId && obstacle.ownerId === state.id) continue
+      if (obstacle.disabled === true) continue
+      if (obstacle.sourceObject && isSandboxObjectHidden(obstacle.sourceObject)) continue
+      if (isReferenceSandbox && obstacle.staticCampus && !obstacle.sourceObject) continue
       for (const probe of probes) {
         if (probe.max.x > obstacle.minX + 0.015 && probe.min.x < obstacle.maxX - 0.015
           && probe.max.z > obstacle.minZ + 0.015 && probe.min.z < obstacle.maxZ - 0.015) {
@@ -5585,12 +5588,13 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
         const doorHalfWidth = Math.min(1.08, width * 0.14)
         const wallDepth = Math.min(0.5, depth * 0.06)
         object.userData.collisionObstacleStart = buildingObstacles.length
+        const staticFields = { staticCampus: true, sourceObject: object }
         buildingObstacles.push(
-          { minX: buildingBounds.min.x, maxX: centerX - doorHalfWidth, minZ: frontZ - wallDepth, maxZ: frontZ + 0.12 },
-          { minX: centerX + doorHalfWidth, maxX: buildingBounds.max.x, minZ: frontZ - wallDepth, maxZ: frontZ + 0.12 },
-          { minX: buildingBounds.min.x, maxX: buildingBounds.max.x, minZ: backZ - 0.12, maxZ: backZ + wallDepth },
-          { minX: buildingBounds.min.x, maxX: buildingBounds.min.x + sideWidth, minZ: backZ, maxZ: frontZ },
-          { minX: buildingBounds.max.x - sideWidth, maxX: buildingBounds.max.x, minZ: backZ, maxZ: frontZ },
+          { minX: buildingBounds.min.x, maxX: centerX - doorHalfWidth, minZ: frontZ - wallDepth, maxZ: frontZ + 0.12, ...staticFields },
+          { minX: centerX + doorHalfWidth, maxX: buildingBounds.max.x, minZ: frontZ - wallDepth, maxZ: frontZ + 0.12, ...staticFields },
+          { minX: buildingBounds.min.x, maxX: buildingBounds.max.x, minZ: backZ - 0.12, maxZ: backZ + wallDepth, ...staticFields },
+          { minX: buildingBounds.min.x, maxX: buildingBounds.min.x + sideWidth, minZ: backZ, maxZ: frontZ, ...staticFields },
+          { minX: buildingBounds.max.x - sideWidth, maxX: buildingBounds.max.x, minZ: backZ, maxZ: frontZ, ...staticFields },
         )
         object.userData.collisionObstacleCount = 5
       } else if (Array.isArray(object.userData?.collisionSegments) && object.userData.collisionSegments.length) {
@@ -5617,11 +5621,15 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
           holes: [],
           minX: Math.min(...xs), maxX: Math.max(...xs),
           minZ: Math.min(...zs), maxZ: Math.max(...zs),
+          staticCampus: true,
+          sourceObject: object,
         })
       } else {
         buildingObstacles.push({
           minX: bounds.min.x, maxX: bounds.max.x,
           minZ: bounds.min.z, maxZ: bounds.max.z,
+          staticCampus: true,
+          sourceObject: object,
         })
       }
     })
@@ -5636,6 +5644,19 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
       circularObstacleSources.push({ object, obstacle })
     })
     collisionWorld = new CollisionWorld(campus.userData.walkableBounds, buildingObstacles, 0.62)
+    if (isReferenceSandbox) {
+      // 参考沙盒的地面由各现存地块独立提供：隐藏整块参考底图与底板（回收后稳定露出远景地面 #c6d5d1 形成空洞），
+      // 远景地面仅作背景呈现，不再登记为可站立面。
+      const plainGround = campus.getObjectByName('campus-ground-plain')
+      if (plainGround) plainGround.visible = false
+      const soilGround = campus.getObjectByName('campus-ground-soil')
+      if (soilGround) soilGround.visible = false
+      const horizonGround = campus.getObjectByName('campus-horizon-ground')
+      if (horizonGround?.userData) {
+        horizonGround.userData.supportsStanding = false
+        horizonGround.userData.walkable = false
+      }
+    }
     registerCampusSupportSurfaces(campus, collisionWorld)
     if (isBlankSandbox) {
       syncSandboxWalkableChunks()
@@ -5646,7 +5667,14 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     }
     for (const { object, polygons } of buildingWallSets) {
       object.userData.collisionObstacleStart = collisionWorld.obstacles.length
-      polygons.forEach(polygon => collisionWorld.addPolygonObstacle({ outer: polygon }))
+      polygons.forEach(polygon => {
+        if (!collisionWorld.addPolygonObstacle({ outer: polygon })) return
+        const obstacle = collisionWorld.obstacles[collisionWorld.obstacles.length - 1]
+        if (obstacle) {
+          obstacle.staticCampus = true
+          obstacle.sourceObject = object
+        }
+      })
       object.userData.collisionObstacleCount = collisionWorld.obstacles.length - object.userData.collisionObstacleStart
       // 直接保存障碍引用：底景建筑被沙盒模型覆盖/恢复时不必依赖会随过滤变化的数组下标。
       object.userData.collisionObstacleRefs = collisionWorld.obstacles.slice(
@@ -5660,6 +5688,10 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
       const before = collisionWorld.obstacles.length
       if (!collisionWorld.addCircleObstacle(obstacle)) continue
       const refs = collisionWorld.obstacles.slice(before)
+      for (const ref of refs) {
+        ref.staticCampus = true
+        ref.sourceObject = object
+      }
       if (refs.length) {
         object.userData.collisionObstacleRefs = [...(object.userData.collisionObstacleRefs || []), ...refs]
       }
@@ -5678,7 +5710,12 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
       })
       if (!added) continue
       const refs = collisionWorld.obstacles.slice(before)
-      for (const target of collectFeatureTargets(area.id, { includeDisabled: true })) {
+      const targets = collectFeatureTargets(area.id, { includeDisabled: true })
+      for (const ref of refs) {
+        ref.staticCampus = true
+        ref.sourceObject = targets[0] || null
+      }
+      for (const target of targets) {
         target.userData.collisionObstacleRefs = [...(target.userData.collisionObstacleRefs || []), ...refs]
       }
     }
@@ -5688,10 +5725,14 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
       for (const polygon of roadNetworkToMultiPolygon(blockedRoads)) {
         const outer = polygon[0]
         if (!outer?.length) continue
+        const before = collisionWorld.obstacles.length
         collisionWorld.addPolygonObstacle({
           outer: toWorldRing(outer.slice(0, -1)),
           holes: polygon.slice(1).map(ring => toWorldRing(ring.slice(0, -1))),
         })
+        for (let index = before; index < collisionWorld.obstacles.length; index += 1) {
+          collisionWorld.obstacles[index].staticCampus = true
+        }
       }
     }
     outdoorCollisionWorld = collisionWorld

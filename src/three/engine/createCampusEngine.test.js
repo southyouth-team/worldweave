@@ -2039,7 +2039,7 @@ describe('参考校园 v2 作为沙盒底景（sandboxFeatures）', () => {
     return camera
   }
 
-  it('世界状态为测试 fixture 内容包络粗粒度地块，支持沙盒视图切换与参考底景保护', async () => {
+  it('世界状态为测试 fixture 内容包络粗粒度地块，支持沙盒视图切换与按占用回收', async () => {
     const localEngine = await createReferenceSandboxEngine()
     try {
       const world = localEngine.getSandboxWorldState()
@@ -2070,7 +2070,7 @@ describe('参考校园 v2 作为沙盒底景（sandboxFeatures）', () => {
         chunks: [{ x: 0, z: 0 }],
       })).toBe(false)
 
-      // 地块管理可用：参考底景地块受保护不可回收，周边空缺邻格显示 + 扩建标记。
+      // 地块管理可用：锚点受保护，其他底景地块按占用判断，周边空缺邻格显示 + 扩建标记。
       expect(localEngine.setSandboxChunkManagement(true)).toBe(true)
       expect(localEngine.getSandboxExpandMarkers().length).toBeGreaterThan(0)
       expect(localEngine.removeSandboxWorldChunk(0, 0)).toEqual({
@@ -2078,11 +2078,9 @@ describe('参考校园 v2 作为沙盒底景（sandboxFeatures）', () => {
         reason: 'origin-anchor',
         blockers: ['参考校园整校地块受保护'],
       })
-      expect(localEngine.removeSandboxWorldChunk(1, 0)).toEqual({
-        ok: false,
-        reason: 'reference-protected',
-        blockers: ['参考校园底景固定，不可回收'],
-      })
+      const occupiedInitial = localEngine.removeSandboxWorldChunk(1, 0)
+      expect(occupiedInitial).toMatchObject({ ok: false, reason: 'occupied' })
+      expect(occupiedInitial.blockers.length).toBeGreaterThan(0)
       expect(localEngine.removeSandboxWorldChunk(9, 9)).toEqual({ ok: false, reason: 'chunk-not-found' })
       expect(localEngine.expandSandboxWorld('east', 1)).toBe(false)
       expect(localEngine.addSandboxWorldChunk(1, 0)).toBe(false)
@@ -3252,15 +3250,24 @@ describe('参考校园 v2 作为沙盒底景（sandboxFeatures）', () => {
     }
   })
 
-  it('参考校园回收：空新增地块成功，模型/玩家占用拒绝，底景 15 类地块与锚点受保护', async () => {
+  it('参考校园回收：空新增/初始地块按占用回收，模型/玩家占用拒绝并列出占用者，锚点受保护', async () => {
     window.location.search = '?motion-probe=1'
-    const localEngine = await createReferenceSandboxEngine()
+    const onPlacementChange = vi.fn()
+    const localEngine = await createReferenceSandboxEngine({ onSandboxPlacementChange: onPlacementChange })
     try {
       const initial = localEngine.getSandboxWorldState()
       const target = pickOuterNeighbor(initial, 'east')
       const center = referenceChunkCenter(target, initial)
       const scene = window.__campusScene
       const campus = scene.getObjectByName('NanchangInstituteCampus')
+
+      // 参考底图与底板隐藏，初始地块各自生成独立地面；地块管理/回收由各地块地面支撑。
+      expect(campus.getObjectByName('campus-ground-plain').visible).toBe(false)
+      expect(campus.getObjectByName('campus-ground-soil').visible).toBe(false)
+      const anchorGround = campus.getObjectByName('sandbox-reference-ground-chunk-0:0')
+      expect(anchorGround).toBeTruthy()
+      expect(anchorGround.userData.supportsStanding).toBe(true)
+      expect(anchorGround.userData.walkable).toBe(true)
 
       expect(localEngine.addSandboxWorldChunk(target.x, target.z)).toBe(true)
       expect(campus.getObjectByName('sandbox-reference-ground-chunk-' + target.x + ':' + target.z)).toBeTruthy()
@@ -3295,13 +3302,90 @@ describe('参考校园 v2 作为沙盒底景（sandboxFeatures）', () => {
       expect(localEngine.removeSandboxWorldChunk(target.x, target.z).ok).toBe(true)
       expect(localEngine.getSandboxWorldState().chunks).toHaveLength(initial.chunks.length)
 
-      // 初始参考底景地块受保护，锚点保持 origin-anchor。
-      const protectedChunk = initial.chunks.find(chunk => !(chunk.x === 0 && chunk.z === 0))
-      expect(localEngine.removeSandboxWorldChunk(protectedChunk.x, protectedChunk.z)).toEqual({
-        ok: false,
-        reason: 'reference-protected',
-        blockers: ['参考校园底景固定，不可回收'],
+      // 初始参考底景地块不再有硬保护：有预转换参考模型占用时拒绝并列出占用者。
+      const chunkWidth = initial.chunkSize.width
+      const chunkDepth = initial.chunkSize.depth
+      const intersectsChunk = (box, chunk) => (
+        box.min.x < (chunk.x + 0.5) * chunkWidth && box.max.x > (chunk.x - 0.5) * chunkWidth
+        && box.min.z < (chunk.z + 0.5) * chunkDepth && box.max.z > (chunk.z - 0.5) * chunkDepth
+      )
+      const modelEntries = localEngine.getSandboxModels().map(item => {
+        const object = localEngine.getSandboxModel(item.id)
+        object.updateWorldMatrix(true, true)
+        return {
+          id: item.id,
+          name: object.name || item.name,
+          box: new THREE.Box3().setFromObject(object),
+        }
+      }).filter(entry => !entry.box.isEmpty())
+      const populatedChunk = initial.chunks.find(chunk => (
+        !(chunk.x === 0 && chunk.z === 0)
+        && modelEntries.some(entry => intersectsChunk(entry.box, chunk))
+      ))
+      expect(populatedChunk).toBeTruthy()
+      const occupiedByReferenceModel = localEngine.removeSandboxWorldChunk(populatedChunk.x, populatedChunk.z)
+      expect(occupiedByReferenceModel).toMatchObject({ ok: false, reason: 'occupied' })
+      const expectedOccupantNames = modelEntries
+        .filter(entry => intersectsChunk(entry.box, populatedChunk))
+        .map(entry => entry.name)
+      expect(occupiedByReferenceModel.blockers.some(name => expectedOccupantNames.includes(name))).toBe(true)
+      expect(localEngine.getSandboxWorldState().chunks).toHaveLength(initial.chunks.length)
+
+      // 空置的初始底景地块可直接回收：地面/边框移除、重复回收返回 chunk-not-found。
+      const insideInitialBounds = chunk => {
+        const centerX = chunk.x * chunkWidth
+        const centerZ = chunk.z * chunkDepth
+        return centerX > initial.bounds.minX + 30 && centerX < initial.bounds.maxX - 30
+          && centerZ > initial.bounds.minZ + 30 && centerZ < initial.bounds.maxZ - 30
+      }
+      const emptyInitialChunk = initial.chunks.find(chunk => (
+        !(chunk.x === 0 && chunk.z === 0)
+        && insideInitialBounds(chunk)
+        && !modelEntries.some(entry => intersectsChunk(entry.box, chunk))
+      ))
+      expect(emptyInitialChunk).toBeTruthy()
+      const emptyKey = emptyInitialChunk.x + ':' + emptyInitialChunk.z
+      const emptyCenter = referenceChunkCenter(emptyInitialChunk, initial)
+      // 在空置初始地块内放置模型后被占用拒绝；移走/删除模型后可成功回收。
+      const probeModel = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.MeshBasicMaterial())
+      probeModel.name = '初始块占位模型'
+      const probeModelId = localEngine.addSandboxModel(probeModel, {
+        name: '初始块占位模型',
+        position: { x: emptyCenter.x, y: 0, z: emptyCenter.z },
       })
+      expect(probeModelId).toBeTruthy()
+      const occupiedByUserModel = localEngine.removeSandboxWorldChunk(emptyInitialChunk.x, emptyInitialChunk.z)
+      expect(occupiedByUserModel).toMatchObject({ ok: false, reason: 'occupied' })
+      expect(occupiedByUserModel.blockers).toContain('初始块占位模型')
+      expect(localEngine.removeSandboxModel(probeModelId)).toBe(true)
+      const removedInitial = localEngine.removeSandboxWorldChunk(emptyInitialChunk.x, emptyInitialChunk.z)
+      expect(removedInitial.ok).toBe(true)
+      expect(removedInitial.world.chunks).toHaveLength(initial.chunks.length - 1)
+      expect(removedInitial.world.chunks).not.toContainEqual({ x: emptyInitialChunk.x, z: emptyInitialChunk.z })
+      expect(removedInitial.world.chunks).toContainEqual({ x: 0, z: 0 })
+      expect(localEngine.getSandboxWorldState().chunks).toHaveLength(initial.chunks.length - 1)
+      expect(campus.getObjectByName('sandbox-reference-ground-chunk-' + emptyKey)).toBeFalsy()
+      expect(campus.getObjectByName('sandbox-reference-ground-border-' + emptyKey)).toBeFalsy()
+      expect(localEngine.removeSandboxWorldChunk(emptyInitialChunk.x, emptyInitialChunk.z)).toEqual({
+        ok: false,
+        reason: 'chunk-not-found',
+      })
+
+      // 被回收的初始地块不能再放置模型。
+      const placementModel = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.MeshBasicMaterial())
+      placementModel.name = '回收块放置测试'
+      expect(localEngine.beginSandboxModelPlacement(placementModel)).toBe(true)
+      onPlacementChange.mockClear()
+      orientReferenceCameraAt(emptyCenter.x, emptyCenter.z, 600)
+      dispatchPointer('pointermove', { x: emptyCenter.x, y: 0, z: emptyCenter.z })
+      expect(onPlacementChange.mock.calls.at(-1)[0]).toMatchObject({
+        active: true,
+        blocked: true,
+        blockerName: '该位置不在现有地块范围内，请先在地块管理中扩建周边空地块',
+      })
+      expect(localEngine.cancelSandboxModelPlacement()).toBe(true)
+
+      // 锚点保持 origin-anchor。
       expect(localEngine.removeSandboxWorldChunk(0, 0)).toEqual({
         ok: false,
         reason: 'origin-anchor',
@@ -3309,7 +3393,7 @@ describe('参考校园 v2 作为沙盒底景（sandboxFeatures）', () => {
       })
       expect(localEngine.removeSandboxWorldChunk(0.5, 0)).toEqual({ ok: false, reason: 'invalid-chunk' })
       expect(localEngine.removeSandboxWorldChunk(40, 40)).toEqual({ ok: false, reason: 'chunk-not-found' })
-      expect(localEngine.getSandboxWorldState().chunks).toHaveLength(initial.chunks.length)
+      expect(localEngine.getSandboxWorldState().chunks).toHaveLength(initial.chunks.length - 1)
     } finally {
       localEngine.dispose()
     }
@@ -3353,11 +3437,31 @@ describe('参考校园 v2 作为沙盒底景（sandboxFeatures）', () => {
       expect(CameraRig.active.player.x).toBeLessThan(center.x - initial.chunkSize.width / 4)
       expect(localEngine.restoreSandboxWorld(expanded)).toBe(true)
 
-      const protectedChunk = initial.chunks.find(chunk => !(chunk.x === 0 && chunk.z === 0))
-      const missingBase = {
-        ...expanded,
-        chunks: expanded.chunks.filter(chunk => !(chunk.x === protectedChunk.x && chunk.z === protectedChunk.z)),
+      // 允许恢复缺少被回收初始地块的世界：地面移除，bounds / sampleBounds / walkableBounds 按现存地块收缩；
+      // 若玩家原本在被回收的初始地块上会被移回仍可走的地块。
+      const reclaimedInitialChunks = initial.chunks.filter(chunk => chunk.x !== 2)
+      const reclaimedInitial = { ...initial, chunks: reclaimedInitialChunks }
+      const reclaimedCenter = referenceChunkCenter({ x: 2, z: 0 }, initial)
+      CameraRig.active.player.set(reclaimedCenter.x, 1.7, reclaimedCenter.z)
+      expect(localEngine.restoreSandboxWorld(reclaimedInitial)).toBe(true)
+      const restoredReclaimed = localEngine.getSandboxWorldState()
+      expect(restoredReclaimed.chunks).toHaveLength(reclaimedInitialChunks.length)
+      expect(restoredReclaimed.chunks.some(chunk => chunk.x === 2)).toBe(false)
+      expect(restoredReclaimed.chunks).toContainEqual({ x: 0, z: 0 })
+      expect(restoredReclaimed.bounds.maxX).toBeCloseTo(600, 5)
+      expect(restoredReclaimed.bounds.maxX).toBeLessThan(initial.bounds.maxX)
+      expect(campus.userData.sampleBounds.width).toBeLessThan(initial.bounds.maxX - initial.bounds.minX)
+      expect(campus.userData.walkableBounds.maxX).toBeLessThanOrEqual(600)
+      expect(CameraRig.active.player.x).toBeLessThanOrEqual(campus.userData.walkableBounds.maxX)
+      expect(CameraRig.active.player.x).toBeLessThan(reclaimedCenter.x - initial.chunkSize.width / 4)
+      for (const chunk of initial.chunks.filter(item => item.x === 2)) {
+        expect(campus.getObjectByName('sandbox-reference-ground-chunk-' + chunk.x + ':' + chunk.z)).toBeFalsy()
       }
+      // 恢复默认底景世界后，被回收初始地块的地面重新生成。
+      expect(localEngine.restoreSandboxWorld(initial)).toBe(true)
+      expect(campus.getObjectByName('sandbox-reference-ground-chunk-2:0')).toBeTruthy()
+      expect(localEngine.restoreSandboxWorld(expanded)).toBe(true)
+
       const missingAnchor = {
         ...expanded,
         chunks: expanded.chunks.filter(chunk => !(chunk.x === 0 && chunk.z === 0)),
@@ -3380,7 +3484,6 @@ describe('参考校园 v2 作为沙盒底景（sandboxFeatures）', () => {
       }
       expect(tooManyChunks).toHaveLength(2501)
       const invalidStates = [
-        missingBase,
         missingAnchor,
         duplicate,
         outOfRange,
@@ -3403,14 +3506,31 @@ describe('参考校园 v2 作为沙盒底景（sandboxFeatures）', () => {
     }
   })
 
-  it('含扩建地块的参考世界快照可在新引擎恢复，并继续支持回收', async () => {
+  it('含扩建与回收初始地块的参考世界快照可在新引擎恢复，并继续支持回收', async () => {
     const firstEngine = await createReferenceSandboxEngine()
     let snapshot = null
     let target = null
+    let reclaimedInitial = null
     try {
       const initial = firstEngine.getSandboxWorldState()
       target = pickOuterNeighbor(initial, 'east')
       expect(firstEngine.addSandboxWorldChunk(target.x, target.z)).toBe(true)
+      const chunkWidth = initial.chunkSize.width
+      const chunkDepth = initial.chunkSize.depth
+      const modelBoxes = firstEngine.getSandboxModels().map(item => {
+        const object = firstEngine.getSandboxModel(item.id)
+        object.updateWorldMatrix(true, true)
+        return new THREE.Box3().setFromObject(object)
+      }).filter(box => !box.isEmpty())
+      reclaimedInitial = initial.chunks.find(chunk => (
+        !(chunk.x === 0 && chunk.z === 0)
+        && !modelBoxes.some(box => (
+          box.min.x < (chunk.x + 0.5) * chunkWidth && box.max.x > (chunk.x - 0.5) * chunkWidth
+          && box.min.z < (chunk.z + 0.5) * chunkDepth && box.max.z > (chunk.z - 0.5) * chunkDepth
+        ))
+      ))
+      expect(reclaimedInitial).toBeTruthy()
+      expect(firstEngine.removeSandboxWorldChunk(reclaimedInitial.x, reclaimedInitial.z).ok).toBe(true)
       snapshot = JSON.parse(JSON.stringify({
         version: 4,
         sceneType: 'campus-reference',
@@ -3428,9 +3548,12 @@ describe('参考校园 v2 作为沙盒底景（sandboxFeatures）', () => {
       const restored = secondEngine.getSandboxWorldState()
       expect(restored.chunks).toHaveLength(snapshot.world.chunks.length)
       expect(restored.chunks).toContainEqual({ x: target.x, z: target.z })
+      expect(restored.chunks).not.toContainEqual({ x: reclaimedInitial.x, z: reclaimedInitial.z })
+      expect(restored.chunks).toContainEqual({ x: 0, z: 0 })
       expect(restored.bounds).toEqual(snapshot.world.bounds)
       const campus = window.__campusScene.getObjectByName('NanchangInstituteCampus')
       expect(campus.getObjectByName('sandbox-reference-ground-chunk-' + target.x + ':' + target.z)).toBeTruthy()
+      expect(campus.getObjectByName('sandbox-reference-ground-chunk-' + reclaimedInitial.x + ':' + reclaimedInitial.z)).toBeFalsy()
       const removed = secondEngine.removeSandboxWorldChunk(target.x, target.z)
       expect(removed.ok).toBe(true)
       expect(secondEngine.getSandboxWorldState().chunks).toHaveLength(snapshot.world.chunks.length - 1)

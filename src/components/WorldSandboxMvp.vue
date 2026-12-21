@@ -4035,7 +4035,6 @@ function removeSelectedWorldChunks() {
     } else {
       const reasonMessages = {
         'origin-anchor': '世界锚点受保护',
-        'reference-protected': '参考校园底景固定，不可回收',
         'chunk-not-found': '地块已不存在',
         'occupied': '仍有玩家、模型或碰撞对象占用',
         'cannot-remove-chunk': '至少需要保留一个地块',
@@ -5237,7 +5236,7 @@ onBeforeUnmount(() => {
             <span></span><button type="button" @click="expandWorld('south')">南</button><span></span>
           </div>
         </div>
-        <p v-else class="ctx__note">参考校园原底景地块固定；如需在校园外选址，请先在地块管理中点击地块边缘的「+」扩建空地块。</p>
+        <p v-else class="ctx__note">如需在校园外选址，请先在地块管理中点击地块边缘的「+」扩建空地块。</p>
       </section>
       <div class="ctx__bar">
         <button type="button" class="ctx__primary" :disabled="!placement.candidateLocked || placement.blocked" @click="confirmPlacement">确认落地</button>
@@ -5318,7 +5317,7 @@ onBeforeUnmount(() => {
       <div class="world-mvp__chunk-manager-head">
         <div>
           <b>地块管理已开启</b>
-          <span v-if="isReferenceCampusScene">参考校园为米制底景，原始 15 块粗粒度地块（约 320×337 m/块）受保护不可回收；点击地块边缘的「+」可单块扩建周边空地块（只增加空间，不移动已有内容），新增空地块可回收（有占用时不可）。点击地面选择地块，Ctrl / Shift / Cmd 可多选。</span>
+          <span v-if="isReferenceCampusScene">参考校园为米制底景，按粗粒度地块（约 320×337 m/块）划分；点击地块边缘的「+」可单块扩建周边空地块（只增加空间，不移动已有内容）；选中地块可回收，但地块内有玩家、模型或碰撞占用时会拒绝并列出占用者，锚点地块受保护。点击地面选择地块，Ctrl / Shift / Cmd 可多选。</span>
           <span v-else>直接点击沙盒地面选择地块；Ctrl / Shift / Cmd 点击可多选。场景模型保持显示。</span>
         </div>
         <div class="world-mvp__chunk-manager-actions">
@@ -5339,7 +5338,7 @@ onBeforeUnmount(() => {
           <strong>{{ worldSizeText }}</strong>
         </div>
         <div class="world-mvp__chunk-manager-expand-actions">
-          <span v-if="isReferenceCampusScene">点击地块边缘的「+」可扩建空地块（单块，只增加空间，不移动已有内容）；新增空地块可回收（有模型、玩家或碰撞占用时不可），原始 15 块底景地块受保护不可回收。</span>
+          <span v-if="isReferenceCampusScene">点击地块边缘的「+」可扩建空地块（单块，只增加空间，不移动已有内容）；选中地块可回收，但地块内有玩家、模型或碰撞占用时会拒绝并列出占用者，锚点地块受保护。</span>
           <span v-else>点击地块边缘的 + 即可朝该方向扩建（只增加空间，不移动已有模型）</span>
         </div>
       </div>

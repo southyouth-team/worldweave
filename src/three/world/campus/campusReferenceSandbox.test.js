@@ -27,7 +27,7 @@ describe('参考校园 v2 沙盒世界描述', () => {
     depth: 1010,
   }
 
-  it('把约 1600×1010 m 参考校园描述为 5×3 粗粒度固定地块网格（15 块）', () => {
+  it('把约 1600×1010 m 参考校园描述为 5×3 粗粒度地块网格（15 块），bounds 按地块范围重算', () => {
     const state = createReferenceSandboxWorldState(referenceBounds)
     expect(state.version).toBe(1)
     expect(state.sceneType).toBe(REFERENCE_SANDBOX_SCENE_TYPE)
@@ -93,7 +93,7 @@ describe('参考校园 v2 沙盒世界描述', () => {
     expect(modelChunkKey({ object: { object: { position: [900, 0, 0] } } }, world)).toBe('3:0')
   })
 
-  it('可向初始参考地块四邻单块扩建空地块，并同步扩展 bounds', () => {
+  it('可向初始参考地块四邻单块扩建空地块，并同步扩展 bounds；初始与扩建地块均可回收', () => {
     const base = createReferenceSandboxWorldState(referenceBounds)
     expect(canAddReferenceSandboxChunk(base, 3, 0)).toBe(true)
     expect(canAddReferenceSandboxChunk(base, 0, 2)).toBe(true)
@@ -122,25 +122,63 @@ describe('参考校园 v2 沙盒世界描述', () => {
     expect(referenceSandboxChunkAtPoint({ x: 900, z: 0 }, expanded)).toEqual({ x: 3, z: 0 })
     expect(referenceSandboxChunkAtPoint({ x: 1500, z: 0 }, expanded)).toBeNull()
 
-    // 只有新增地块可移除；初始参考地块受保护。
+    // 新增地块可移除，回到初始状态。
     expect(removeReferenceSandboxChunk(expanded, 3, 0, referenceBounds)).toEqual(base)
-    expect(removeReferenceSandboxChunk(expanded, 2, 0, referenceBounds)).toBeNull()
     expect(removeReferenceSandboxChunk(expanded, 4, 0, referenceBounds)).toBeNull()
     expect(removeReferenceSandboxChunk(base, 3, 0, referenceBounds)).toBeNull()
+
+    // 初始地块同样可回收；锚点 (0,0) 不可回收。
+    const withoutBase = removeReferenceSandboxChunk(base, 2, 0, referenceBounds)
+    expect(withoutBase.chunks).toHaveLength(base.chunks.length - 1)
+    expect(withoutBase.chunks).not.toContainEqual({ x: 2, z: 0 })
+    expect(withoutBase.chunks).toContainEqual({ x: 0, z: 0 })
+    expect(removeReferenceSandboxChunk(base, 0, 0, referenceBounds)).toBeNull()
+
+    // 回收最东侧整列初始地块后 bounds 随之收缩。
+    const shrunk = removeReferenceSandboxChunk(
+      removeReferenceSandboxChunk(withoutBase, 2, -1, referenceBounds),
+      2,
+      1,
+      referenceBounds,
+    )
+    expect(shrunk.chunks).toHaveLength(base.chunks.length - 3)
+    expect(shrunk.bounds).toEqual({ minX: -799.9999, maxX: 480, minZ: -505, maxZ: 505 })
   })
 
-  it('校验恢复世界：必须包含初始参考地块、合法额外地块与锚点，超过 2500 块拒绝', () => {
+  it('校验恢复世界：允许缺少被回收的初始地块，仍拒绝非法地块规格与缺少锚点', () => {
     const base = createReferenceSandboxWorldState(referenceBounds)
     expect(normalizeReferenceSandboxWorldState(base, referenceBounds)).toEqual(base)
 
     const expanded = addReferenceSandboxChunk(base, 3, 0, referenceBounds)
     expect(normalizeReferenceSandboxWorldState(expanded, referenceBounds)).toEqual(expanded)
 
+    // 缺少初始参考地块的合法状态可恢复，并按现存地块重算 bounds。
     const missingBaseChunk = base.chunks.find(chunk => !(chunk.x === 0 && chunk.z === 0))
-    expect(normalizeReferenceSandboxWorldState({
+    const normalizedMissing = normalizeReferenceSandboxWorldState({
       ...base,
       chunks: base.chunks.filter(chunk => chunk !== missingBaseChunk),
-    }, referenceBounds)).toBeNull()
+    }, referenceBounds)
+    expect(normalizedMissing).toBeTruthy()
+    expect(normalizedMissing.chunks).toHaveLength(base.chunks.length - 1)
+    expect(normalizedMissing.chunks).not.toContainEqual(missingBaseChunk)
+    expect(normalizedMissing.chunks).toContainEqual({ x: 0, z: 0 })
+    expect(isReferenceSandboxWorldState(normalizedMissing)).toBe(true)
+
+    // 仅保留锚点地块也是合法参考世界，bounds 收缩到该地块范围。
+    const anchorOnly = normalizeReferenceSandboxWorldState({
+      ...base,
+      chunks: [{ x: 0, z: 0 }],
+    }, referenceBounds)
+    expect(anchorOnly.chunks).toEqual([{ x: 0, z: 0 }])
+    expect(anchorOnly.bounds).toEqual({ minX: -160, maxX: 160, minZ: -168.5, maxZ: 168.5 })
+
+    // 回收整个最东侧初始列后 bounds 收缩。
+    const noEastColumn = normalizeReferenceSandboxWorldState({
+      ...base,
+      chunks: base.chunks.filter(chunk => chunk.x !== 2),
+    }, referenceBounds)
+    expect(noEastColumn.bounds).toEqual({ minX: -799.9999, maxX: 480, minZ: -505, maxZ: 505 })
+
     expect(normalizeReferenceSandboxWorldState({
       ...base,
       chunks: base.chunks.filter(chunk => !(chunk.x === 0 && chunk.z === 0)),
