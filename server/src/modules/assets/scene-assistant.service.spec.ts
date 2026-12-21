@@ -18,6 +18,7 @@ describe('SceneAssistantService', () => {
   const sceneObjects = [
     { id: 'road-1', name: '主干道', category: 'road', editable: true, procedural: true },
     { id: 'building-1', name: '教学楼', category: 'building', editable: false, procedural: false },
+    { id: 'reference-feature:road-2', name: '校园参考道路', category: 'road', editable: false, procedural: false, sourceKind: 'reference-feature' },
   ];
 
   it('requires a request and a bounded scene inventory', async () => {
@@ -44,6 +45,7 @@ describe('SceneAssistantService', () => {
           operations: [
             { targetId: 'road-1', instruction: '修复路面支撑面', reason: '道路对象' },
             { targetId: 'building-1', instruction: '改造建筑', reason: '非可编辑对象' },
+            { targetId: 'reference-feature:road-2', instruction: '换成柏油路', reason: '只读参考道路' },
             { targetId: 'fake-id', instruction: '任意修改', reason: '不存在' },
           ],
           warnings: [],
