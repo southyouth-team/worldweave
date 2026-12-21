@@ -141,7 +141,7 @@ function createRoadModel(THREE, RECIPE, params) {
 
   const root = new THREE.Group();
   root.name = RECIPE.name;
-  root.userData = { assetName: RECIPE.name };
+  root.userData = { assetName: RECIPE.name, referenceSceneFeatureKind: 'road' };
 
   const curbPart = createPart(THREE, root, 'road-curb', '路缘', 'none');
   const surfacePart = createPart(THREE, root, 'road-surface', '路面', 'none');
@@ -165,6 +165,13 @@ function createRoadModel(THREE, RECIPE, params) {
   surfaceMesh.name = '道路路面';
   surfaceMesh.castShadow = true;
   surfaceMesh.receiveShadow = true;
+  // The reference road's visible deck is also its authoritative character support surface.
+  surfaceMesh.userData = {
+    ...(surfaceMesh.userData || {}),
+    supportsStanding: true,
+    walkable: true,
+    supportSurfaceId: 'reference-road:surface',
+  };
   surfacePart.add(surfaceMesh);
   // 校园 Demo：arterial 主干道中央绿化带（贴在路面顶面上方，与外层底景的 pixel-road-median 层一致）。
   const medianWidthM = Number(RECIPE.medianWidthM);
