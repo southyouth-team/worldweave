@@ -91,6 +91,8 @@ const sceneDrawerOpen = ref(false)
 const sceneDrawerTab = ref('environment')
 const aiTasksOpen = ref(false)
 const globalAssistantOpen = ref(false)
+const leftSidebarOpen = ref(true)
+const rightSidebarOpen = ref(true)
 const globalAssistantHistory = ref([])
 const globalAssistantExecution = ref({ busy: false, status: '', results: [] })
 
@@ -4932,7 +4934,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <main class="world-mvp" @click="userMenuOpen = false">
+  <main class="world-mvp" :class="{ 'is-left-sidebar-collapsed': !leftSidebarOpen, 'is-right-sidebar-collapsed': !rightSidebarOpen }" @click="userMenuOpen = false">
     <div ref="viewport" class="world-mvp__viewport"></div>
 
     <aside v-if="showPhysicsDiagnostics && physicsDiagnostics" class="world-mvp__physics-debug">
@@ -5021,6 +5023,7 @@ onBeforeUnmount(() => {
       />
     </div>
 
+    <button type="button" class="world-mvp__sidebar-toggle world-mvp__sidebar-toggle--left" :aria-label="leftSidebarOpen ? '收起场景资源栏' : '展开场景资源栏'" :aria-expanded="leftSidebarOpen" @click="leftSidebarOpen = !leftSidebarOpen">{{ leftSidebarOpen ? '‹' : '›' }}</button>
     <div class="world-mvp__inspector">
       <InspectorPanel
         :model-info="inspectorModelInfo"
@@ -5038,6 +5041,9 @@ onBeforeUnmount(() => {
         @delete="deleteSelected"
       />
     </div>
+
+    </div>
+    <button type="button" class="world-mvp__sidebar-toggle world-mvp__sidebar-toggle--right" :aria-label="rightSidebarOpen ? '收起属性检查器' : '展开属性检查器'" :aria-expanded="rightSidebarOpen" @click="rightSidebarOpen = !rightSidebarOpen">{{ rightSidebarOpen ? '›' : '‹' }}</button>
 
     <button type="button" class="world-mvp__env-pill" :class="{ active: sceneDrawerOpen }" @click="toggleSceneDrawer">
       <span class="world-mvp__env-dot" aria-hidden="true"></span>
@@ -5836,5 +5842,26 @@ onBeforeUnmount(() => {
 }
 .world-mvp__global-ai-button { border-color: rgba(92, 190, 148, 0.55); color: #d7f3e4; background: rgba(25, 104, 75, 0.42); }
 .world-mvp__global-ai-button.active { color: #073b2e; background: #bce8d0; }
+
+/* Collapsible side panels and adaptive viewport. */
+.world-mvp { --ws-left-panel-width: 300px; --ws-right-panel-width: 332px; }
+.world-mvp__viewport { inset: 64px var(--ws-right-panel-width) 30px var(--ws-left-panel-width) !important; transition: inset 220ms ease; }
+.world-mvp__sidebar, .world-mvp__inspector { transition: transform 220ms ease; }
+.world-mvp__sidebar { width: var(--ws-left-panel-width); }
+.world-mvp__inspector { width: var(--ws-right-panel-width); }
+.world-mvp__context { left: var(--ws-left-panel-width); right: var(--ws-right-panel-width); transition: left 220ms ease, right 220ms ease; }
+.world-mvp__env-pill, .world-mvp__drawer { right: calc(var(--ws-right-panel-width) + 14px); transition: right 220ms ease; }
+.world-mvp__sidebar-toggle { position: absolute; z-index: 16; top: 50%; display: grid; place-items: center; width: 24px; height: 64px; padding: 0; transform: translateY(-50%); border: 1px solid rgba(15,42,34,.18); color: #e8f4ed; background: rgba(15,42,34,.88); box-shadow: 0 4px 16px rgba(0,0,0,.18); cursor: pointer; font-size: 25px; line-height: 1; }
+.world-mvp__sidebar-toggle--left { left: var(--ws-left-panel-width); border-radius: 0 9px 9px 0; transition: left 220ms ease, background 160ms ease; }
+.world-mvp__sidebar-toggle--right { right: var(--ws-right-panel-width); border-radius: 9px 0 0 9px; transition: right 220ms ease, background 160ms ease; }
+.world-mvp__sidebar-toggle:hover { background: #1f4a3d; }
+.world-mvp.is-left-sidebar-collapsed { --ws-left-panel-width: 0px; }
+.world-mvp.is-right-sidebar-collapsed { --ws-right-panel-width: 0px; }
+.world-mvp.is-left-sidebar-collapsed .world-mvp__sidebar { transform: translateX(-100%); pointer-events: none; }
+.world-mvp.is-right-sidebar-collapsed .world-mvp__inspector { transform: translateX(100%); pointer-events: none; }
+@media (max-width: 1320px) { .world-mvp { --ws-left-panel-width: 268px; --ws-right-panel-width: 300px; } }
+@media (max-width: 1080px) { .world-mvp { --ws-left-panel-width: 238px; --ws-right-panel-width: 286px; } }
+@media (max-width: 860px) { .world-mvp { --ws-left-panel-width: 220px; --ws-right-panel-width: 250px; } .world-mvp__sidebar-toggle { width: 22px; height: 56px; } }
+@media (prefers-reduced-motion: reduce) { .world-mvp__viewport, .world-mvp__sidebar, .world-mvp__inspector, .world-mvp__context, .world-mvp__env-pill, .world-mvp__drawer, .world-mvp__sidebar-toggle { transition: none; } }
 </style>
 
