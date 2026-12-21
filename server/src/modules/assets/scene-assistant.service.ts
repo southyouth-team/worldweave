@@ -150,7 +150,7 @@ export class SceneAssistantService {
 
     let parsed: Record<string, any>;
     try {
-      const normalized = content.trim().replace(/^\`\`\`(?:json)?\s*/i, '').replace(/\s*\`\`\`$/, '');
+      const normalized = content.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
       parsed = JSON.parse(normalized);
     } catch {
       throw new ServiceUnavailableException('全局 AI 返回内容不是有效 JSON，未生成执行计划');
