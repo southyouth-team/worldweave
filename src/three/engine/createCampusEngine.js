@@ -24,6 +24,7 @@ import { snapPlacementCenter } from '../sandbox/placementSnap.js'
 import { bakeParametricGeometriesForSerialization } from '../sandbox/geometrySerializationBake.js'
 import { CollisionWorld } from '../physics/CollisionWorld.js'
 import { PhysicsRuntime } from '../physics/PhysicsRuntime.js'
+import { registerCampusSupportSurfaces } from '../physics/campusSupportSurfaces.js'
 import { getVirtualSunState } from './solarPosition.js'
 import { getSkyVisualState } from './skyVisualState.js'
 import { createSkyRuntime } from './skyRuntime.js'
@@ -5086,6 +5087,7 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
       circularObstacleSources.push({ object, obstacle })
     })
     collisionWorld = new CollisionWorld(campus.userData.walkableBounds, buildingObstacles, 0.62)
+    registerCampusSupportSurfaces(campus, collisionWorld)
     if (isBlankSandbox) {
       syncSandboxWalkableChunks()
       physicsRuntime = await PhysicsRuntime.create()
@@ -5691,6 +5693,9 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     ground.rotation.x = -Math.PI / 2
     ground.position.set(centerX, -0.12, centerZ)
     ground.receiveShadow = true
+    ground.userData.supportsStanding = true
+    ground.userData.walkable = true
+    ground.userData.supportSurfaceId = 'campus-preview:horizon-ground'
     activeHorizonGround = ground
     rpgPreviewGroup.add(ground)
 
@@ -5716,6 +5721,11 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
         mesh.rotation.x = -Math.PI / 2
         mesh.position.y = 0.015
         mesh.receiveShadow = true
+        if (area.type !== 'water' && area.walkable !== false) {
+          mesh.userData.supportsStanding = true
+          mesh.userData.walkable = true
+          mesh.userData.supportSurfaceId = 'campus-preview:area:' + String(area.id || 'polygon')
+        }
         rpgPreviewGroup.add(mesh)
       } else if (area.rect) {
         const [left, top, right, bottom] = area.rect
@@ -5728,6 +5738,11 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
         )
         mesh.rotation.x = -Math.PI / 2
         mesh.position.y = 0.02
+        if (area.type !== 'water' && area.walkable !== false) {
+          mesh.userData.supportsStanding = true
+          mesh.userData.walkable = true
+          mesh.userData.supportSurfaceId = 'campus-preview:area:' + String(area.id || 'rect')
+        }
         rpgPreviewGroup.add(mesh)
       }
     }
@@ -5794,6 +5809,9 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
       )
       mesh.position.y = 0.075
       mesh.name = `RoadNetworkUnion-${polygonIndex + 1}`
+      mesh.userData.supportsStanding = true
+      mesh.userData.walkable = true
+      mesh.userData.supportSurfaceId = 'campus-preview:road:' + String(polygonIndex + 1)
       mesh.receiveShadow = true
       rpgPreviewGroup.add(mesh)
     })
@@ -5900,6 +5918,7 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
       if (!bounds.isEmpty()) previewObstacles.push({ minX: bounds.min.x, maxX: bounds.max.x, minZ: bounds.min.z, maxZ: bounds.max.z })
     })
     collisionWorld = new CollisionWorld(previewBounds, previewObstacles, 0.62)
+    registerCampusSupportSurfaces(rpgPreviewGroup, collisionWorld)
     input.collisionWorld = collisionWorld
     const safeSpawn = collisionWorld.resolvePosition(cameraRig.player)
     cameraRig.player.x = safeSpawn.x
