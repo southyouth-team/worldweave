@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { ImageGenerationService } from './image-generation.service';
 
 type SceneObjectSummary = {
   id: string;
@@ -21,7 +22,35 @@ type SceneSummary = {
 
 @Injectable()
 export class SceneAssistantService {
-  constructor(private readonly config: ConfigService) {}
+  constructor(
+    private readonly config: ConfigService,
+    private readonly imageGeneration: ImageGenerationService,
+  ) {}
+
+  async executeOperation(input: unknown) {
+    const body = input && typeof input === 'object' ? input as Record<string, unknown> : {};
+    const targetId = typeof body.targetId === 'string' ? body.targetId.trim() : '';
+    const source = typeof body.source === 'string' ? body.source : '';
+    const instruction = typeof body.instruction === 'string' ? body.instruction.trim() : '';
+    if (!targetId || targetId.length > 160) throw new BadRequestException('目标模型 ID 无效');
+    if (!source || source.length > 120000) throw new BadRequestException('模型源码不能为空且不能超过 120 KB');
+    if (!instruction || instruction.length > 1600) throw new BadRequestException('模型修改指令不能为空且不能超过 1600 个字符');
+
+    const result = await this.imageGeneration.modifyProceduralObjectFromInstruction(
+      source,
+      body.parameters,
+      body.parameterValues,
+      body.parts,
+      '',
+      instruction,
+      typeof body.objectType === 'string' ? body.objectType.slice(0, 120) : '独立 3D 模型',
+      body.environmentBindings,
+      body.modelCapabilityManifest,
+      body.geometryDiagnostics,
+      undefined,
+    );
+    return { targetId, ...result };
+  }
 
   async createPlan(input: unknown) {
     const body = input && typeof input === 'object' ? input as Record<string, unknown> : {};
