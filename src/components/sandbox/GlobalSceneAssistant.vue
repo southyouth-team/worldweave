@@ -1,0 +1,195 @@
+<script setup>
+import { computed, ref } from 'vue'
+
+const props = defineProps({
+  sceneObjects: { type: Array, default: () => [] },
+  execution: { type: Object, default: () => ({ busy: false, status: '', results: [] }) },
+  canUndo: { type: Boolean, default: false },
+})
+const emit = defineEmits(['close', 'execute', 'undo'])
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001/api/v1'
+const draft = ref('')
+const sending = ref(false)
+const messages = ref([{
+  id: 'welcome',
+  role: 'assistant',
+  text: '我是全局 AI 管理助手。可以按对象类型、区域和能力批量检查或修改当前场景中的可编辑程序化模型。提交后我会先生成执行计划，不会直接改动场景。',
+}])
+const plan = ref(null)
+const error = ref('')
+const objectById = computed(() => new Map(props.sceneObjects.map(item => [String(item.id), item])))
+const editableCount = computed(() => props.sceneObjects.filter(item => item.editable && item.procedural).length)
+
+function append(role, text) {
+  messages.value.push({ id: role + '-' + Date.now() + '-' + messages.value.length, role, text })
+  if (messages.value.length > 80) messages.value = messages.value.slice(-80)
+}
+
+async function submit() {
+  const message = draft.value.trim()
+  if (!message || sending.value) return
+  draft.value = ''
+  error.value = ''
+  plan.value = null
+  append('user', message)
+  sending.value = true
+  try {
+    const response = await fetch(API_BASE + '/admin/scene-assistant/plan', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message, sceneObjects: props.sceneObjects }),
+    })
+    const payload = await response.json().catch(() => ({}))
+    if (!response.ok) throw new Error(payload.message || '全局 AI 规划失败：HTTP ' + response.status)
+    plan.value = payload
+    append('assistant', payload.reply || '已完成场景分析。')
+  } catch (cause) {
+    error.value = cause?.message || '全局 AI 请求失败'
+    append('assistant', '本次分析未完成：' + error.value)
+  } finally {
+    sending.value = false
+  }
+}
+
+function execute() {
+  if (!plan.value?.operations?.length || props.execution.busy) return
+  emit('execute', plan.value)
+}
+</script>
+
+<template>
+  <aside class="global-scene-assistant" role="dialog" aria-label="全局 AI 管理助手">
+    <header class="global-scene-assistant__head">
+      <div>
+        <strong>全局 AI 管理助手</strong>
+        <span>管理员专属 · 场景级分析与批量编辑</span>
+      </div>
+      <button type="button" aria-label="关闭全局 AI 助手" @click="emit('close')">×</button>
+    </header>
+
+    <div class="global-scene-assistant__scope">
+      <span>场景对象 {{ sceneObjects.length }}</span>
+      <span>可批量编辑 {{ editableCount }}</span>
+      <span>先规划，后确认</span>
+    </div>
+
+    <div class="global-scene-assistant__messages" aria-live="polite">
+      <article v-for="item in messages" :key="item.id" :class="['global-scene-assistant__message', 'is-' + item.role]">
+        <b>{{ item.role === 'user' ? '你' : 'AI 助手' }}</b>
+        <p>{{ item.text }}</p>
+      </article>
+      <div v-if="sending" class="global-scene-assistant__loading">正在检索场景对象并制定计划…</div>
+    </div>
+
+    <section v-if="plan" class="global-scene-assistant__plan">
+      <div class="global-scene-assistant__plan-title">
+        <strong>执行计划预览</strong>
+        <span>{{ plan.operations?.length || 0 }} 项操作</span>
+      </div>
+      <p v-if="plan.scopeSummary">{{ plan.scopeSummary }}</p>
+      <ol v-if="plan.operations?.length">
+        <li v-for="operation in plan.operations" :key="operation.targetId">
+          <b>{{ operation.targetName || objectById.get(operation.targetId)?.name || operation.targetId }}</b>
+          <span>{{ operation.instruction }}</span>
+          <small v-if="operation.reason">{{ operation.reason }}</small>
+        </li>
+      </ol>
+      <div v-if="plan.warnings?.length" class="global-scene-assistant__warnings">
+        <p v-for="warning in plan.warnings" :key="warning">{{ warning }}</p>
+      </div>
+      <button
+        v-if="plan.operations?.length"
+        type="button"
+        class="global-scene-assistant__execute"
+        :disabled="execution.busy"
+        @click="execute"
+      >{{ execution.busy ? '批量执行中…' : '确认并批量执行' }}</button>
+    </section>
+
+    <section v-if="execution.status" class="global-scene-assistant__execution" role="status">
+      <strong>{{ execution.status }}</strong>
+      <ul v-if="execution.results?.length">
+        <li v-for="item in execution.results" :key="item.targetId" :class="{ 'is-failed': !item.success }">
+          {{ item.targetName }}：{{ item.success ? '已应用' : '失败' }}<span v-if="item.error"> · {{ item.error }}</span>
+        </li>
+      </ul>
+      <button v-if="canUndo && !execution.busy" type="button" @click="emit('undo')">撤销最近一次批量修改</button>
+    </section>
+
+    <p v-if="error" class="global-scene-assistant__error">{{ error }}</p>
+    <div class="global-scene-assistant__composer">
+      <textarea
+        v-model="draft"
+        rows="3"
+        maxlength="4000"
+        placeholder="例如：检查所有道路模型的碰撞支撑面，找出缺失项并生成修复计划…"
+        @keydown.ctrl.enter.prevent="submit"
+      ></textarea>
+      <button type="button" :disabled="sending || !draft.trim()" @click="submit">{{ sending ? '分析中…' : '发送' }}</button>
+    </div>
+    <p class="global-scene-assistant__footnote">当前仅对已加载且具备程序化源码的模型执行批量 AI 编辑。只读底景和静态素材不会被自动改写；修改完成后请检查并手动保存。</p>
+  </aside>
+</template>
+
+<style scoped>
+.global-scene-assistant {
+  position: absolute;
+  z-index: 42;
+  top: 76px;
+  bottom: 42px;
+  left: 314px;
+  width: min(390px, calc(100vw - 660px));
+  min-width: 300px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid rgba(15, 42, 34, 0.16);
+  border-radius: 16px;
+  color: #17372d;
+  background: rgba(250, 250, 246, 0.98);
+  box-shadow: 0 18px 48px rgba(4, 22, 15, 0.22);
+  backdrop-filter: blur(18px);
+  font-size: 12px;
+}
+.global-scene-assistant__head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 15px; border-bottom:1px solid #e1e8e1; }
+.global-scene-assistant__head strong,.global-scene-assistant__head span { display:block; }
+.global-scene-assistant__head strong { font-size:14px; }
+.global-scene-assistant__head span { margin-top:3px; color:#6b8175; font-size:11px; }
+.global-scene-assistant__head button { width:28px; height:28px; border:0; border-radius:8px; background:transparent; color:#5e7569; font-size:20px; cursor:pointer; }
+.global-scene-assistant__scope { display:flex; flex-wrap:wrap; gap:6px; padding:9px 14px; border-bottom:1px solid #e7ece6; }
+.global-scene-assistant__scope span { padding:4px 7px; border-radius:6px; background:#edf3ee; color:#536b5e; }
+.global-scene-assistant__messages { flex:1; min-height:90px; overflow:auto; display:grid; align-content:start; gap:10px; padding:13px; }
+.global-scene-assistant__message { max-width:94%; padding:9px 11px; border:1px solid #e4e9e3; border-radius:11px; background:#fff; }
+.global-scene-assistant__message.is-user { justify-self:end; border-color:#cde5d8; background:#f0f8f3; }
+.global-scene-assistant__message b { color:#416253; font-size:11px; }
+.global-scene-assistant__message p { margin:4px 0 0; line-height:1.65; white-space:pre-wrap; }
+.global-scene-assistant__loading { color:#6c8276; line-height:1.6; }
+.global-scene-assistant__plan { flex:none; max-height:42%; overflow:auto; padding:12px 13px; border-top:1px solid #e1e8e1; background:#f6f8f4; }
+.global-scene-assistant__plan-title { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.global-scene-assistant__plan-title strong { font-size:12px; }
+.global-scene-assistant__plan-title span { color:#6b8175; }
+.global-scene-assistant__plan > p { margin:6px 0; color:#64796d; line-height:1.5; }
+.global-scene-assistant__plan ol { display:grid; gap:7px; margin:8px 0; padding-left:20px; }
+.global-scene-assistant__plan li { padding-left:2px; line-height:1.5; }
+.global-scene-assistant__plan li b,.global-scene-assistant__plan li span,.global-scene-assistant__plan li small { display:block; }
+.global-scene-assistant__plan li small { color:#788b80; }
+.global-scene-assistant__warnings { color:#8a5b31; line-height:1.5; }
+.global-scene-assistant__warnings p { margin:5px 0; }
+.global-scene-assistant__execute { width:100%; height:36px; border:0; border-radius:9px; background:#1d7659; color:white; font:inherit; font-weight:700; cursor:pointer; }
+.global-scene-assistant__execute:disabled { opacity:.55; cursor:wait; }
+.global-scene-assistant__execution { flex:none; max-height:24%; overflow:auto; padding:10px 13px; border-top:1px solid #e1e8e1; background:#fff; }
+.global-scene-assistant__execution strong { display:block; }
+.global-scene-assistant__execution ul { display:grid; gap:4px; margin:7px 0; padding-left:17px; line-height:1.5; }
+.global-scene-assistant__execution li.is-failed { color:#a54835; }
+.global-scene-assistant__execution button { border:1px solid #c8d8ce; border-radius:8px; padding:6px 9px; color:#315c47; background:#f4f8f4; cursor:pointer; font:inherit; }
+.global-scene-assistant__error { margin:7px 13px 0; color:#a54835; }
+.global-scene-assistant__composer { flex:none; display:flex; align-items:flex-end; gap:8px; padding:10px 12px; border-top:1px solid #e1e8e1; background:#fff; }
+.global-scene-assistant__composer textarea { flex:1; min-width:0; resize:vertical; min-height:64px; max-height:120px; padding:8px 9px; border:1px solid #d8e2da; border-radius:9px; outline:none; color:#17372d; font:inherit; line-height:1.5; }
+.global-scene-assistant__composer button { height:34px; padding:0 13px; border:0; border-radius:8px; background:#cdebdc; color:#174e3a; font:inherit; font-weight:700; cursor:pointer; }
+.global-scene-assistant__composer button:disabled { opacity:.45; cursor:not-allowed; }
+.global-scene-assistant__footnote { flex:none; margin:0; padding:8px 12px 10px; border-top:1px solid #edf0eb; color:#718579; font-size:10px; line-height:1.5; }
+@media (max-width: 1320px) { .global-scene-assistant { left:280px; width:min(370px,calc(100vw - 610px)); } }
+@media (max-width: 1080px) { .global-scene-assistant { left:250px; width:min(350px,calc(100vw - 570px)); } }
+@media (max-width: 860px) { .global-scene-assistant { left:232px; width:min(330px,calc(100vw - 500px)); } }
+</style>
