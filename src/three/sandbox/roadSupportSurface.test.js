@@ -112,6 +112,13 @@ describe('procedural road support surfaces', () => {
 
     expect(deck.userData).toMatchObject({ supportsStanding: true, walkable: true })
     expect(surfaces.flatMap(item => item.meshes)).toContain(deck)
+
+    const hits = new THREE.Raycaster(
+      new THREE.Vector3(0, 5, 0),
+      new THREE.Vector3(0, -1, 0),
+    ).intersectObject(deck, false)
+    expect(hits.length).toBeGreaterThan(0)
+    expect(hits[0].face.normal.y).toBeGreaterThan(0.99)
   })
 
   it('recovers the support deck on an AI replacement using the stable road-surface part ID', () => {
