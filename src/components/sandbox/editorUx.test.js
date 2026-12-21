@@ -110,3 +110,28 @@ describe('AI 任务展示辅助', () => {
     expect(describeModelTaskConflict(baseline, { ...current, rotation: { x: 0, y: 0.5, z: 0 } })).toContain('旋转过')
   })
 })
+
+describe('全局场景助手清单筛选与分批', () => {
+  const objects = [
+    { id: 'r1', name: '学院北路', category: 'road', sourceKind: 'workspace-model' },
+    { id: 'r2', name: '参考道路', category: 'road', sourceKind: 'reference-feature' },
+    { id: 'b1', name: '教学楼', category: 'building' },
+    { id: 't1', name: '香樟', category: 'tree' },
+    { id: 'w1', name: '人工湖', category: 'water' },
+  ];
+
+  it('按一个或多个对象类别筛选，同时保留只读参考对象', async () => {
+    const { filterSceneAssistantObjects } = await import('./editorUx.js');
+    expect(filterSceneAssistantObjects(objects, '检查所有道路').map(item => item.id)).toEqual(['r1', 'r2']);
+    expect(filterSceneAssistantObjects(objects, '检查道路和建筑').map(item => item.id)).toEqual(['r1', 'r2', 'b1']);
+    expect(filterSceneAssistantObjects(objects, '检查所有场景对象')).toHaveLength(5);
+  });
+
+  it('按固定上限分批，空清单也产生可解释批次', async () => {
+    const { buildSceneAssistantBatches } = await import('./editorUx.js');
+    const batches = buildSceneAssistantBatches(Array.from({ length: 137 }, (_, index) => ({ id: String(index) })), 60);
+    expect(batches.map(batch => batch.length)).toEqual([60, 60, 17]);
+    expect(buildSceneAssistantBatches([], 60)).toEqual([[]]);
+    expect(buildSceneAssistantBatches(objects, 1000)).toHaveLength(1);
+  });
+});
