@@ -526,3 +526,155 @@ export function refreshModelPhysicsRegistration(THREE, model, physicsRuntime) {
   }
   return added
 }
+
+
+function roundSpatialNumber(value) {
+  const numeric = Number(value)
+  if (!Number.isFinite(numeric)) return 0
+  return Math.round(numeric * 1000) / 1000
+}
+
+function normalizeSpatialBox(bounds) {
+  return {
+    minX: roundSpatialNumber(bounds.minX),
+    maxX: roundSpatialNumber(bounds.maxX),
+    minZ: roundSpatialNumber(bounds.minZ),
+    maxZ: roundSpatialNumber(bounds.maxZ),
+  }
+}
+
+function normalizeSpatialPolygon(points, holes) {
+  const roundRing = ring => (Array.isArray(ring) ? ring : []).map(point => [
+    roundSpatialNumber(point?.x ?? point?.[0]),
+    roundSpatialNumber(point?.z ?? point?.[1]),
+  ])
+  const outer = roundRing(points)
+  const inner = (Array.isArray(holes) ? holes : [])
+    .map(roundRing)
+    .filter(ring => ring.length >= 3)
+  return {
+    polygon: outer,
+    holes: inner,
+    pointCount: outer.length,
+  }
+}
+
+function spatialSortKey(value) {
+  return JSON.stringify(value)
+}
+
+function isSpatialMeshDescendant(mesh, root) {
+  let node = mesh
+  while (node) {
+    if (node === root) return true
+    node = node.parent
+  }
+  return false
+}
+
+/**
+ * Compare a model instance's live collision/support-surface registrations with
+ * registrations derived from the same live model. Used by the model edit
+ * verification lifecycle to prove that replacement did not leave stale
+ * obstacle/support handles or lose declared capabilities.
+ */
+export function verifyModelSpatialRegistration(THREE, model, collisionWorld) {
+  const ownerId = model?.userData?.sandboxModelId ? String(model.userData.sandboxModelId) : ''
+  if (!ownerId || !collisionWorld) {
+    return { consistent: false, issues: ['缺少模型所有者 ID 或碰撞世界'], expectedSummary: null, actualSummary: null }
+  }
+  const issues = []
+  model.updateWorldMatrix?.(true, true)
+
+  const expectedObstacles = collectModelMovementObstacles(THREE, model, ownerId)
+    .map(item => normalizeSpatialBox(item))
+  const expectedPolygons = []
+  const polygonColliders = model.userData?.proceduralModelCapabilityManifest?.capabilities?.spatial?.polygonColliders
+  if (Array.isArray(polygonColliders)) {
+    const toWorld = point => {
+      const world = new THREE.Vector3(Number(point?.x) || 0, 0, Number(point?.z) || 0).applyMatrix4(model.matrixWorld)
+      return { x: roundSpatialNumber(world.x), z: roundSpatialNumber(world.z) }
+    }
+    for (const collider of polygonColliders) {
+      if (!collider || collider.enabled === false || collider.blocksMovement === false) continue
+      if (!Array.isArray(collider.polygon) || collider.polygon.length < 3) continue
+      const outer = collider.polygon.map(toWorld)
+      const holes = (Array.isArray(collider.holes) ? collider.holes : [])
+        .filter(ring => Array.isArray(ring) && ring.length >= 3)
+        .map(ring => ring.map(toWorld))
+      expectedPolygons.push(normalizeSpatialPolygon(outer, holes))
+    }
+  }
+
+  const liveObstacles = Array.isArray(collisionWorld.obstacles)
+    ? collisionWorld.obstacles.filter(obstacle => obstacle?.ownerId === ownerId)
+    : []
+  const actualObstacles = []
+  const actualPolygons = []
+  for (const obstacle of liveObstacles) {
+    if (Array.isArray(obstacle.polygon)) {
+      actualPolygons.push(normalizeSpatialPolygon(obstacle.polygon, obstacle.holes))
+    } else {
+      actualObstacles.push(normalizeSpatialBox(obstacle))
+    }
+  }
+
+  const expectedObstacleKeys = expectedObstacles.map(spatialSortKey).sort()
+  const actualObstacleKeys = actualObstacles.map(spatialSortKey).sort()
+  if (expectedObstacleKeys.join('|') !== actualObstacleKeys.join('|')) {
+    issues.push('碰撞障碍注册与当前模型声明不一致（期望 ' + expectedObstacleKeys.length + ' 项，实际 ' + actualObstacleKeys.length + ' 项）')
+  }
+  const expectedPolygonKeys = expectedPolygons.map(spatialSortKey).sort()
+  const actualPolygonKeys = actualPolygons.map(spatialSortKey).sort()
+  if (expectedPolygonKeys.join('|') !== actualPolygonKeys.join('|')) {
+    issues.push('多边形障碍注册与当前模型声明不一致（期望 ' + expectedPolygonKeys.length + ' 项，实际 ' + actualPolygonKeys.length + ' 项）')
+  }
+
+  const expectedSurfaces = collectModelSupportSurfaces(model, ownerId)
+  const liveSurfaces = Array.isArray(collisionWorld.supportSurfaces)
+    ? collisionWorld.supportSurfaces.filter(surface => surface?.ownerId === ownerId)
+    : []
+  const summarizeSurface = surface => ({
+    surfaceId: String(surface.surfaceId),
+    targetPartId: String(surface.targetPartId || ''),
+    supportsStanding: surface.supportsStanding === true,
+    walkable: surface.walkable === true,
+    meshCount: Array.isArray(surface.meshes) ? surface.meshes.length : 0,
+  })
+  const expectedSurfaceList = expectedSurfaces.map(summarizeSurface)
+  const actualSurfaceList = liveSurfaces.map(summarizeSurface)
+  const expectedSurfaceKeys = expectedSurfaceList.map(spatialSortKey).sort()
+  const actualSurfaceKeys = actualSurfaceList.map(spatialSortKey).sort()
+  if (expectedSurfaceKeys.join('|') !== actualSurfaceKeys.join('|')) {
+    issues.push('支撑面注册与当前模型声明不一致（期望 ' + expectedSurfaceKeys.length + ' 项，实际 ' + actualSurfaceKeys.length + ' 项）')
+  }
+  for (const surface of liveSurfaces) {
+    for (const mesh of (Array.isArray(surface.meshes) ? surface.meshes : [])) {
+      if (!isSpatialMeshDescendant(mesh, model)) {
+        issues.push('支撑面 ' + surface.surfaceId + ' 仍引用旧模型或非当前模型的 Mesh')
+        break
+      }
+    }
+  }
+
+  const actualSummary = {
+    obstacles: actualObstacleKeys,
+    polygons: actualPolygonKeys,
+    supportSurfaces: actualSurfaceKeys,
+    obstacleCount: actualObstacles.length + actualPolygons.length,
+    supportSurfaceCount: liveSurfaces.length,
+  }
+  const expectedSummary = {
+    obstacles: expectedObstacleKeys,
+    polygons: expectedPolygonKeys,
+    supportSurfaces: expectedSurfaceKeys,
+    obstacleCount: expectedObstacles.length + expectedPolygons.length,
+    supportSurfaceCount: expectedSurfaces.length,
+  }
+  return {
+    consistent: issues.length === 0,
+    issues,
+    expectedSummary,
+    actualSummary,
+  }
+}

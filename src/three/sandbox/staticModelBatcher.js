@@ -22,7 +22,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { disposeOwnedGeometry } from '../world/proceduralGeometry.js'
 
 export const STATIC_BATCH_ROOT_NAME = '_staticBatchRoot'
-const STATIC_BATCH_MARK = 'staticBatched'
+export const STATIC_BATCH_MARK = 'staticBatched'
 
 const EMPTY_RESULT = Object.freeze({
   mergedMeshCount: 0,

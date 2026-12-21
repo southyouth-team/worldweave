@@ -9,6 +9,7 @@ import { createPolylineRoadModel } from '../sandbox/proceduralRoadGenerator.js'
 import { getRoadEndpoints, getRoadEdgeStations, getRoadStations, ROAD_CURVE_SUBDIVISIONS } from '../sandbox/roadEndpointMath.js'
 import { isPolylineRoadModel } from '../sandbox/roadEndpointMath.js'
 import { STATIC_BATCH_ROOT_NAME } from '../sandbox/staticModelBatcher.js'
+import { runGlobalAssistantOperations, undoGlobalAssistantSnapshots } from '../../components/sandbox/globalAssistantExecution.js'
 import { getReferenceCampusV2FeatureCollection } from '../../data/campus/reference-v2/referenceCampusV2.js'
 import { analyzeModelCollisionCompleteness } from '../sandbox/modelCollisionAnalyzer.js'
 import { resolveCampusWorldTransform } from '../../data/campus/campusLayout.js'
@@ -84,8 +85,17 @@ vi.mock('three', async importOriginal => {
       }
       this.shadowMap = {}
       this.info = { render: {}, memory: {} }
+      this.renderCalls = 0
+      this.lastRenderedScene = null
     }
-    getContext() { return { drawingBufferWidth: 800, drawingBufferHeight: 600 } }
+    render(scene, camera) {
+      this.renderCalls += 1
+      this.lastRenderedScene = scene
+      this.info.render.calls = this.renderCalls
+      if (typeof window !== 'undefined') window.__lastRenderedScene = scene
+      return undefined
+    }
+    getContext() { return { drawingBufferWidth: 800, drawingBufferHeight: 600, finish() {} } }
     getPixelRatio() { return 1 }
     setPixelRatio() {}
     setSize(width, height) {
@@ -3073,6 +3083,507 @@ describe('参考校园 v2 作为沙盒底景（sandboxFeatures）', () => {
         expect(Math.abs(builtBounds.max.y - originalBounds.max.y), feature.id + ' maxY').toBeLessThan(tolerance)
       }
       expect(maxSourceLength).toBeLessThan(120000)
+    } finally {
+      localEngine.dispose()
+    }
+  })
+})
+
+describe('模型修改完成生命周期与结果验收（实际引擎）', () => {
+  function createColoredPartModel({
+    color = '#a7a295',
+    roughness = 0.92,
+    size = 2,
+    width = size,
+    height = size,
+    depth = size,
+    partId = 'part-a',
+    partName = '主体部件',
+    spatial = null,
+  } = {}) {
+    const root = new THREE.Group()
+    root.name = '测试模型'
+    const part = new THREE.Group()
+    part.name = partName
+    part.userData = { componentId: partId, collisionPolicy: 'none' }
+    const material = new THREE.MeshStandardMaterial({ color, roughness })
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), material)
+    mesh.name = '主体网格'
+    part.add(mesh)
+    root.add(part)
+    if (spatial) {
+      root.userData.proceduralModelCapabilityManifest = {
+        version: 1,
+        parameters: [],
+        capabilities: {
+          spatial: {
+            colliders: spatial.colliderSize
+              ? [{
+                  id: 'collider-wall',
+                  targetPartId: partId,
+                  shape: 'box',
+                  center: { x: 0, y: 1, z: 0 },
+                  size: { x: spatial.colliderSize, y: 2, z: spatial.colliderSize },
+                  blocksMovement: true,
+                  enabled: true,
+                }]
+              : [],
+            surfaces: spatial.withSurface === true
+              ? [{
+                  id: 'surface-wall',
+                  targetPartId: partId,
+                  shape: 'mesh',
+                  supportsStanding: true,
+                  walkable: true,
+                  enabled: true,
+                }]
+              : [],
+          },
+        },
+      }
+    }
+    root.updateMatrixWorld(true)
+    return root
+  }
+
+  function createBatchableColored(color) {
+    const root = new THREE.Group()
+    root.name = '合批测试模型'
+    const material = new THREE.MeshStandardMaterial({ color, roughness: 0.9 })
+    const left = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), material)
+    left.position.x = -1
+    const right = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), material)
+    right.position.x = 1
+    root.add(left, right)
+    return root
+  }
+
+  function createTestModelSource({
+    color = '#a7a295',
+    size = 2,
+    partId = 'part-a',
+    partName = '主体部件',
+  } = {}) {
+    return `export const modelParameters = [{ id: 'surfaceColor', label: '表面颜色', type: 'color', default: '${color}' }];
+export const modelParts = [{ id: '${partId}', name: '${partName}' }];
+export const environmentBindings = [];
+export const modelCapabilityManifest = { version: 1, parameters: modelParameters, capabilities: { spatial: { colliders: [], surfaces: [] } } };
+export function createModel(THREE, params = {}) {
+  const root = new THREE.Group();
+  root.name = '测试道路';
+  const part = new THREE.Group();
+  part.name = '${partName}';
+  part.userData = { componentId: '${partId}', collisionPolicy: 'none' };
+  const material = new THREE.MeshStandardMaterial({ color: params.surfaceColor || '${color}', roughness: 0.92 });
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(${size}, 0.4, 2), material);
+  mesh.name = '主体网格';
+  part.add(mesh);
+  root.add(part);
+  return root;
+}
+`
+  }
+
+  async function executeTestSource(source, options = {}) {
+    const parameters = options.parameters || {}
+    const url = 'data:text/javascript;base64,' + Buffer.from(source, 'utf8').toString('base64')
+    const mod = await import(/* @vite-ignore */ url)
+    const model = mod.createModel(THREE, parameters)
+    model.userData = {
+      ...(model.userData || {}),
+      proceduralModelSource: source,
+      proceduralModelParameters: mod.modelParameters || [],
+      proceduralModelParts: mod.modelParts || [],
+      proceduralModelEnvironmentBindings: mod.environmentBindings || [],
+      proceduralModelCapabilityManifest: mod.modelCapabilityManifest || null,
+      proceduralModelCapabilityManifestSource: mod.modelCapabilityManifest ? 'module' : 'legacy',
+      proceduralModelParameterValues: parameters,
+    }
+    return model
+  }
+
+  function makeModificationResult(source, color, changeSummary = '已更新模型材质') {
+    return {
+      generatedCode: source,
+      parameters: [{ id: 'surfaceColor', label: '表面颜色', type: 'color', default: color }],
+      parts: [{ id: 'part-a', name: '主体部件' }],
+      modelCapabilityManifest: {
+        version: 1,
+        parameters: [{ id: 'surfaceColor', label: '表面颜色', type: 'color', default: color }],
+        capabilities: { spatial: { colliders: [], surfaces: [] } },
+      },
+      environmentBindings: [],
+      changeSummary,
+    }
+  }
+
+  it('单个程序化模型材质修改：实际场景 Mesh 材质属性变化并通过验收', async () => {
+    const localEngine = await createCallbackEngine({})
+    try {
+      const original = createColoredPartModel({ color: '#a7a295', roughness: 0.92 })
+      const id = localEngine.addSandboxModel(original, { name: '材质测试模型' })
+      const beforeState = localEngine.captureSandboxModelVerificationState(id)
+      const replacement = createColoredPartModel({ color: '#34363a', roughness: 0.82 })
+      const outcome = localEngine.replaceSandboxModelVerified(id, replacement, {
+        name: '材质测试模型',
+        instruction: '把路面材质改为黑色柏油材质',
+        beforeState,
+      })
+      expect(outcome.ok).toBe(true)
+      expect(outcome.status).toBe('success')
+      expect(localEngine.getSandboxModel(id)).toBe(replacement)
+      let renderedMaterial = null
+      replacement.traverse(object => {
+        if (!renderedMaterial && object.isMesh) renderedMaterial = object.material
+      })
+      expect(renderedMaterial.color.getHexString()).toBe('34363a')
+      expect(renderedMaterial.roughness).toBeCloseTo(0.82, 4)
+      const afterState = localEngine.captureSandboxModelVerificationState(id)
+      expect(afterState.model.materials.descriptors[afterState.model.materials.keys[0]].color).toBe('#34363a')
+      expect(outcome.verification.checks.every(check => check.passed)).toBe(true)
+      expect(original.parent).toBeNull()
+    } finally {
+      localEngine.dispose()
+    }
+  })
+
+  it('单个程序化模型几何修改：顶点/边界变化通过，只改材质不能冒充几何修改', async () => {
+    const localEngine = await createCallbackEngine({})
+    try {
+      const original = createColoredPartModel({ width: 2, height: 2, depth: 2 })
+      const id = localEngine.addSandboxModel(original, { name: '几何测试模型' })
+      const geometryReplacement = createColoredPartModel({ width: 4, height: 2, depth: 2 })
+      const passed = localEngine.replaceSandboxModelVerified(id, geometryReplacement, {
+        name: '几何测试模型',
+        instruction: '调整模型几何尺寸，把宽度加倍',
+      })
+      expect(passed.ok).toBe(true)
+      expect(passed.status).toBe('success')
+      const bounds = new THREE.Box3().setFromObject(geometryReplacement)
+      expect(bounds.getSize(new THREE.Vector3()).x).toBeCloseTo(4, 5)
+
+      const beforeFailure = localEngine.captureSandboxModelVerificationState(id)
+      const colorOnlyReplacement = createColoredPartModel({ width: 4, height: 2, depth: 2, color: '#34363a' })
+      const failed = localEngine.replaceSandboxModelVerified(id, colorOnlyReplacement, {
+        name: '几何测试模型',
+        instruction: '调整模型几何形状，改变几何结构',
+        beforeState: beforeFailure,
+      })
+      expect(failed.ok).toBe(false)
+      expect(failed.status).toBe('failed')
+      expect(failed.error).toContain('几何')
+      expect(localEngine.getSandboxModel(id)).toBe(geometryReplacement)
+      expect(colorOnlyReplacement.parent).toBeNull()
+    } finally {
+      localEngine.dispose()
+    }
+  })
+
+  it('单个程序化模型位置/旋转/缩放修改：实际实例 Transform 符合预期', async () => {
+    const localEngine = await createCallbackEngine({})
+    try {
+      const original = createColoredPartModel()
+      const id = localEngine.addSandboxModel(original, { name: '变换测试模型', position: { x: 0, y: 0, z: 0 } })
+      const replacement = createColoredPartModel()
+      const outcome = localEngine.replaceSandboxModelVerified(id, replacement, {
+        name: '变换测试模型',
+        instruction: '移动模型位置并旋转 90 度，然后放大 1.5 倍',
+        transform: {
+          position: { x: 6, y: 0, z: -2 },
+          rotation: { x: 0, y: Math.PI / 2, z: 0 },
+          scale: { x: 1.5, y: 1.5, z: 1.5 },
+        },
+        expected: {
+          transform: {
+            position: { x: 6, y: 0, z: -2 },
+            rotation: { x: 0, y: Math.PI / 2, z: 0 },
+            scale: { x: 1.5, y: 1.5, z: 1.5 },
+          },
+        },
+      })
+      expect(outcome.ok).toBe(true)
+      expect(outcome.status).toBe('success')
+      const committed = localEngine.getSandboxModel(id)
+      expect(committed.position.toArray()).toEqual([6, 0, -2])
+      expect(committed.rotation.y).toBeCloseTo(Math.PI / 2, 6)
+      expect(committed.scale.toArray()).toEqual([1.5, 1.5, 1.5])
+      expect(localEngine.captureSandboxModelVerificationState(id).spatial.consistent).toBe(true)
+    } finally {
+      localEngine.dispose()
+    }
+  })
+
+  it('模型替换后场景索引同步：模型映射、场景列表、选中态与旧实例清理一致', async () => {
+    const onModelsChange = vi.fn()
+    const onModelSelected = vi.fn()
+    const localEngine = await createCallbackEngine({
+      onSandboxModelsChange: onModelsChange,
+      onSandboxModelSelected: onModelSelected,
+    })
+    try {
+      const original = createColoredPartModel({ color: '#a7a295' })
+      const id = localEngine.addSandboxModel(original, { name: '索引用例' })
+      const oldGeometry = original.children[0].children[0].geometry
+      const disposeSpy = vi.spyOn(oldGeometry, 'dispose')
+      const replacement = createColoredPartModel({ color: '#34363a' })
+      const outcome = localEngine.replaceSandboxModelVerified(id, replacement, {
+        name: '索引用例（新）',
+        instruction: '把材质颜色改为深灰柏油',
+      })
+      expect(outcome.ok).toBe(true)
+      expect(localEngine.getSandboxModel(id)).toBe(replacement)
+      expect(localEngine.getSandboxModels().find(item => item.id === id)?.name).toBe('索引用例（新）')
+      expect(onModelsChange).toHaveBeenCalled()
+      expect(onModelsChange.mock.calls.at(-1)[0].find(item => item.id === id)?.name).toBe('索引用例（新）')
+      expect(onModelSelected.mock.calls.at(-1)[0]).toMatchObject({ id, name: '索引用例（新）' })
+      expect(original.parent).toBeNull()
+      expect(disposeSpy).toHaveBeenCalledTimes(1)
+      const state = localEngine.captureSandboxModelVerificationState(id)
+      expect(state.scene.registered).toBe(true)
+      expect(state.scene.inScene).toBe(true)
+      expect(state.scene.duplicateModelCount).toBe(1)
+    } finally {
+      localEngine.dispose()
+    }
+  })
+
+  it('模型替换后空间注册同步：碰撞/支撑面更新且不遗留旧 Mesh 引用', async () => {
+    const localEngine = await createCallbackEngine({})
+    try {
+      const original = createColoredPartModel({ spatial: { colliderSize: 2, withSurface: true } })
+      const id = localEngine.addSandboxModel(original, { name: '空间同步模型', position: { x: 4, y: 0, z: 3 } })
+      const beforeState = localEngine.captureSandboxModelVerificationState(id)
+      expect(beforeState.spatial.consistent).toBe(true)
+      expect(beforeState.spatial.live.obstacleCount).toBe(1)
+      expect(beforeState.spatial.live.supportSurfaceCount).toBe(1)
+
+      const replacement = createColoredPartModel({ spatial: { colliderSize: 4, withSurface: false } })
+      const outcome = localEngine.replaceSandboxModelVerified(id, replacement, {
+        name: '空间同步模型',
+        instruction: '修改碰撞体与支撑面空间属性',
+        beforeState,
+      })
+      expect(outcome.ok).toBe(true)
+      expect(outcome.status).toBe('success')
+      expect(outcome.verification.diff.spatialChanged).toBe(true)
+      const afterState = localEngine.captureSandboxModelVerificationState(id)
+      expect(afterState.spatial.consistent).toBe(true)
+      expect(afterState.spatial.live.obstacleCount).toBe(1)
+      expect(afterState.spatial.live.supportSurfaceCount).toBe(0)
+      expect(afterState.spatial.liveSignature).not.toBe(beforeState.spatial.liveSignature)
+      expect(afterState.spatial.manifestSignature).not.toBe(beforeState.spatial.manifestSignature)
+    } finally {
+      localEngine.dispose()
+    }
+  })
+
+  it('静态合批缓存一致性：旧实例 staticBatched 标记不会让新模型跳过合批', async () => {
+    const localEngine = await createCallbackEngine({})
+    try {
+      const original = createBatchableColored('#a7a295')
+      const id = localEngine.addSandboxModel(original, { name: '合批测试模型' })
+      expect(original.userData.staticBatched).toBe(true)
+      expect(original.getObjectByName(STATIC_BATCH_ROOT_NAME)).toBeTruthy()
+
+      const replacement = createBatchableColored('#34363a')
+      // 模拟全局 AI 路径 ...userData 展开把旧实例的合批标记带入新实例 userData。
+      replacement.userData = { staticBatched: true }
+      const outcome = localEngine.replaceSandboxModelVerified(id, replacement, {
+        name: '合批测试模型',
+        instruction: '把材质颜色改为深灰柏油',
+      })
+      expect(outcome.ok).toBe(true)
+      expect(outcome.status).toBe('success')
+      expect(replacement.userData.staticBatched).toBe(true)
+      const batchRoot = replacement.getObjectByName(STATIC_BATCH_ROOT_NAME)
+      expect(batchRoot).toBeTruthy()
+      expect(batchRoot.children).toHaveLength(1)
+      expect(batchRoot.children[0].userData.staticBatchSourceCount).toBe(2)
+      expect(original.parent).toBeNull()
+      expect(localEngine.captureSandboxModelVerificationState(id).spatial.consistent).toBe(true)
+    } finally {
+      localEngine.dispose()
+    }
+  })
+
+  it('渲染更新：替换后请求渲染刷新，实际渲染通道收到包含新实例的场景', async () => {
+    const localEngine = await createCallbackEngine({})
+    try {
+      const original = createColoredPartModel({ color: '#a7a295' })
+      const id = localEngine.addSandboxModel(original, { name: '渲染测试模型' })
+      const beforeCounters = localEngine.getRenderUpdateCounters()
+      const replacement = createColoredPartModel({ color: '#34363a' })
+      const outcome = localEngine.replaceSandboxModelVerified(id, replacement, {
+        name: '渲染测试模型',
+        instruction: '把材质颜色改成黑色柏油',
+      })
+      expect(outcome.ok).toBe(true)
+      const afterCounters = localEngine.getRenderUpdateCounters()
+      expect(afterCounters.requestCount).toBeGreaterThan(beforeCounters.requestCount)
+      const benchmark = window.__campusDebug.benchmark(1)
+      expect(benchmark.calls).toBeGreaterThan(0)
+      expect(window.__lastRenderedScene).toBeTruthy()
+      expect(window.__lastRenderedScene.children.includes(replacement)).toBe(true)
+      expect(window.__lastRenderedScene.children.includes(original)).toBe(false)
+      expect(localEngine.captureSandboxModelVerificationState(id).render.requestCount)
+        .toBeGreaterThan(beforeCounters.requestCount)
+    } finally {
+      localEngine.dispose()
+    }
+  })
+
+  it('修改失败回滚：原模型保持可用、无重复实例、空间注册还原、其他模型不受影响', async () => {
+    const localEngine = await createCallbackEngine({})
+    try {
+      const original = createColoredPartModel({ color: '#a7a295', spatial: { colliderSize: 2, withSurface: true } })
+      const id = localEngine.addSandboxModel(original, { name: '回滚测试模型', position: { x: 2, y: 0, z: 1 } })
+      const other = createColoredPartModel({ color: '#c0392b' })
+      const otherId = localEngine.addSandboxModel(other, { name: '其他模型', position: { x: -8, y: 0, z: 5 } })
+      localEngine.selectSandboxModel(id)
+      const beforeState = localEngine.captureSandboxModelVerificationState(id)
+      const replacement = createColoredPartModel({
+        color: '#34363a',
+        spatial: { colliderSize: 5, withSurface: false },
+      })
+      const replacementGeometry = replacement.children[0].children[0].geometry
+      const disposeSpy = vi.spyOn(replacementGeometry, 'dispose')
+      const outcome = localEngine.replaceSandboxModelVerified(id, replacement, {
+        name: '回滚测试模型',
+        instruction: '调整模型几何形状，改变几何结构',
+        beforeState,
+      })
+      expect(outcome.ok).toBe(false)
+      expect(outcome.status).toBe('failed')
+      expect(outcome.error).toContain('几何')
+      expect(disposeSpy).toHaveBeenCalled()
+      expect(replacement.parent).toBeNull()
+      expect(localEngine.getSandboxModel(id)).toBe(original)
+      expect(localEngine.getSandboxModel(otherId)).toBe(other)
+      const afterState = localEngine.captureSandboxModelVerificationState(id)
+      expect(afterState.model.geometry.key).toBe(beforeState.model.geometry.key)
+      expect(afterState.model.parts.partMaterials).toEqual(beforeState.model.parts.partMaterials)
+      expect(afterState.scene.inScene).toBe(true)
+      expect(afterState.scene.visibleChain).toBe(true)
+      expect(afterState.scene.duplicateModelCount).toBe(1)
+      expect(afterState.spatial.consistent).toBe(true)
+      expect(afterState.spatial.liveSignature).toBe(beforeState.spatial.liveSignature)
+      expect(localEngine.getSandboxModelSpatialState(id).consistent).toBe(true)
+      expect(other.children[0].children[0].material.color.getHexString()).toBe('c0392b')
+    } finally {
+      localEngine.dispose()
+    }
+  })
+
+  it('旧实例保存的过期参数值不会覆盖新源码默认材质（首次验收失败后按新默认值重试成功）', async () => {
+    const localEngine = await createCallbackEngine({})
+    try {
+      // 复现共享存档中的破损状态：源码默认已是深灰柏油，但实例参数值仍是旧的浅色。
+      const darkSource = createTestModelSource({ color: '#3a3d40' })
+      const seed = await executeTestSource(darkSource, { parameters: { surfaceColor: '#a7a295' } })
+      const id = localEngine.addSandboxModel(seed, { name: '南门大道（西幅）' })
+      expect(seed.children[0].children[0].material.color.getHexString()).toBe('a7a295')
+
+      const newSource = createTestModelSource({ color: '#34363a' })
+      const outcome = await runGlobalAssistantOperations({
+        operations: [{ targetId: id, instruction: '将路面材质改为黑色柏油材质' }],
+        engine: localEngine,
+        executeSource: executeTestSource,
+        requestModification: async () => makeModificationResult(newSource, '#34363a'),
+      })
+      expect(outcome.results).toHaveLength(1)
+      expect(outcome.results[0].status).toBe('success')
+      expect(outcome.results[0].success).toBe(true)
+      const committed = localEngine.getSandboxModel(id)
+      expect(committed.children[0].children[0].material.color.getHexString()).toBe('34363a')
+      expect(committed.userData.proceduralModelParameterValues.surfaceColor).toBe('#34363a')
+      expect(localEngine.captureSandboxModelVerificationState(id).spatial.consistent).toBe(true)
+    } finally {
+      localEngine.dispose()
+    }
+  })
+
+  it('批量执行部分失败/待视觉验收：独立计数、失败回滚、可重试失败项、撤销恢复且通过验收', async () => {
+    const localEngine = await createCallbackEngine({})
+    try {
+      const lightSource = createTestModelSource({ color: '#a7a295' })
+      const ids = []
+      for (let index = 0; index < 4; index += 1) {
+        const seed = await executeTestSource(lightSource, { parameters: { surfaceColor: '#a7a295' } })
+        ids.push(localEngine.addSandboxModel(seed, { name: '批量模型 ' + (index + 1), position: { x: index * 6, y: 0, z: 0 } }))
+      }
+      const beforeStates = Object.fromEntries(ids.map(id => [id, localEngine.captureSandboxModelVerificationState(id)]))
+      const originalRefs = ids.map(id => localEngine.getSandboxModel(id))
+      let retryFixed = false
+      const darkSourceA = createTestModelSource({ color: '#34363a' })
+      const darkSourceB = createTestModelSource({ color: '#3a3d40' })
+      const largeLightSource = createTestModelSource({ color: '#a7a295', size: 3 })
+      const requestModification = async payload => {
+        if (payload.targetId === ids[0]) return makeModificationResult(darkSourceA, '#34363a')
+        if (payload.targetId === ids[1]) {
+          if (!retryFixed) return makeModificationResult(lightSource, '#a7a295', '试图修改但源码未变')
+          return makeModificationResult(darkSourceA, '#34363a')
+        }
+        if (payload.targetId === ids[2]) return makeModificationResult(darkSourceB, '#3a3d40')
+        if (payload.targetId === ids[3]) return makeModificationResult(largeLightSource, '#a7a295', '调整整体观感')
+        throw new Error('未知目标')
+      }
+      const operations = [
+        { targetId: ids[0], targetName: '批量模型 1', instruction: '将材质改为黑色柏油材质' },
+        { targetId: ids[1], targetName: '批量模型 2', instruction: '将材质改为黑色柏油材质' },
+        { targetId: ids[2], targetName: '批量模型 3', instruction: '将材质改为黑色柏油材质' },
+        { targetId: ids[3], targetName: '批量模型 4', instruction: '让整体看起来更精致自然一些' },
+      ]
+      const firstBatch = await runGlobalAssistantOperations({
+        operations,
+        engine: localEngine,
+        requestModification,
+        executeSource: executeTestSource,
+      })
+      expect(firstBatch.results.map(item => item.status)).toEqual(['success', 'failed', 'success', 'pending'])
+      expect(firstBatch.results.map(item => item.success)).toEqual([true, false, true, false])
+      expect(firstBatch.results[1].error).toBeTruthy()
+      expect(firstBatch.failedOperations.map(item => item.targetId)).toEqual([ids[1]])
+      expect(firstBatch.snapshots.map(item => item.id).sort()).toEqual([ids[0], ids[2], ids[3]].sort())
+
+      // 成功/待视觉项实际生效；失败项已回滚保持原实例与浅色材质。
+      expect(localEngine.getSandboxModel(ids[0]).children[0].children[0].material.color.getHexString()).toBe('34363a')
+      expect(localEngine.getSandboxModel(ids[2]).children[0].children[0].material.color.getHexString()).toBe('3a3d40')
+      expect(localEngine.getSandboxModel(ids[3]).children[0].children[0].geometry.parameters.width).toBe(3)
+      expect(localEngine.getSandboxModel(ids[1])).toBe(originalRefs[1])
+      expect(localEngine.getSandboxModel(ids[1]).children[0].children[0].material.color.getHexString()).toBe('a7a295')
+      expect(firstBatch.results[3].pendingReason).toContain('待视觉验收')
+
+      // 重试失败项：成功后应纳入成功计数并可撤销。
+      retryFixed = true
+      const retryBatch = await runGlobalAssistantOperations({
+        operations: firstBatch.failedOperations,
+        engine: localEngine,
+        requestModification,
+        executeSource: executeTestSource,
+      })
+      expect(retryBatch.results).toHaveLength(1)
+      expect(retryBatch.results[0].status).toBe('success')
+      expect(retryBatch.failedOperations).toHaveLength(0)
+      expect(localEngine.getSandboxModel(ids[1]).children[0].children[0].material.color.getHexString()).toBe('34363a')
+
+      // 撤销所有已应用项（成功 3 + 待视觉 1）并逐项通过恢复验收。
+      const undo = await undoGlobalAssistantSnapshots({
+        snapshots: [...firstBatch.snapshots, ...retryBatch.snapshots],
+        engine: localEngine,
+        executeSource: executeTestSource,
+      })
+      expect(undo.results.every(item => item.status === 'success')).toBe(true)
+      expect(undo.failedSnapshots).toEqual([])
+      for (const id of ids) {
+        const restored = localEngine.getSandboxModel(id)
+        expect(restored).toBeTruthy()
+        expect(restored.children[0].children[0].material.color.getHexString()).toBe('a7a295')
+        expect(restored.children[0].children[0].geometry.parameters.width).toBe(2)
+        const state = localEngine.captureSandboxModelVerificationState(id)
+        expect(state.model.geometry.key).toBe(beforeStates[id].model.geometry.key)
+        expect(state.model.parts.partMaterials).toEqual(beforeStates[id].model.parts.partMaterials)
+        expect(state.spatial.consistent).toBe(true)
+      }
     } finally {
       localEngine.dispose()
     }

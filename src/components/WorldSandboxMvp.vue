@@ -5,6 +5,7 @@ import { createCampusEngine } from '../three/engine/createCampusEngine.js'
 import { executeProceduralModel } from '../three/sandbox/executeProceduralModel.js'
 import { createCapabilityControlDocument } from '../three/sandbox/capabilityControl.js'
 import { resolveProceduralModelParts } from '../three/sandbox/modelCapabilityManifest.js'
+import { executeEditedProceduralModel } from '../three/sandbox/proceduralModelEdit.js'
 import { analyzeModelCollisionCompleteness } from '../three/sandbox/modelCollisionAnalyzer.js'
 import { createSceneAssetGeneratorRegistry } from '../three/world/campus/sceneAssetGeneratorRegistry.js'
 import { createProceduralAssetClient } from './sandbox/proceduralAssetClient.js'
@@ -26,6 +27,10 @@ import AiOptimizeDialog from './sandbox/AiOptimizeDialog.vue'
 import AiTasksDock from './sandbox/AiTasksDock.vue'
 import AiResultReview from './sandbox/AiResultReview.vue'
 import GlobalSceneAssistant from './sandbox/GlobalSceneAssistant.vue'
+import {
+  runGlobalAssistantOperations as runGlobalAssistantOperationsImpl,
+  undoGlobalAssistantSnapshots,
+} from './sandbox/globalAssistantExecution.js'
 import {
   aiTaskModeLabel,
   buildSceneResourceItems,
@@ -95,7 +100,8 @@ const globalAssistantMinimized = ref(false)
 const leftSidebarOpen = ref(true)
 const rightSidebarOpen = ref(true)
 const globalAssistantHistory = ref([])
-const globalAssistantExecution = ref({ busy: false, status: '', results: [] })
+const globalAssistantExecution = ref({ busy: false, status: '', results: [], canRetry: false })
+const globalAssistantFailedOperations = ref([])
 
 // ---- AI 优化后台任务队列（不占全屏工作台、可取消、可排队） ----
 const AI_TASK_MAX_CONCURRENT = 1
@@ -810,161 +816,94 @@ async function requestGlobalAssistantModification(payload) {
   return body.data || body.result || body
 }
 async function runGlobalAssistantOperations(operations) {
-  globalAssistantExecution.value = { busy: true, status: '正在按计划逐个生成并校验候选模型…', results: [] }
-  const snapshots = []
-  const results = []
-  for (const operation of operations) {
-    const targetId = String(operation?.targetId || '')
-    const current = engine?.getSandboxModel?.(targetId)
-    const userData = current?.userData || {}
-    const source = typeof userData.proceduralModelSource === 'string' ? userData.proceduralModelSource : ''
-    const targetName = current?.name || operation?.targetName || targetId
-    if (!current || !source || !targetId || typeof operation?.instruction !== 'string' || !operation.instruction.trim()) {
-      results.push({ targetId, targetName, success: false, error: '目标已不存在或不具备可编辑程序化源码' })
-      globalAssistantExecution.value = { busy: true, status: '已处理 ' + results.length + ' / ' + operations.length + ' 项…', results: [...results] }
-      continue
-    }
-    const snapshot = {
-      id: targetId,
-      name: current.name,
-      userData: clonePlainData(userData, {}),
-      position: { x: current.position.x, y: current.position.y, z: current.position.z },
-      quaternion: { x: current.quaternion.x, y: current.quaternion.y, z: current.quaternion.z, w: current.quaternion.w },
-      scale: { x: current.scale.x, y: current.scale.y, z: current.scale.z },
-    }
-    try {
-      const values = { ...(userData.proceduralModelParameterValues || {}) }
-      const result = await requestGlobalAssistantModification({
-        targetId,
-        source,
-        instruction: operation.instruction,
-        objectType: userData.proceduralModelConfig?.objectType || '独立 3D 模型',
-        parameters: userData.proceduralModelParameters || [],
-        parameterValues: values,
-        parts: userData.proceduralModelParts || [],
-        environmentBindings: userData.proceduralModelEnvironmentBindings || [],
-        modelCapabilityManifest: userData.proceduralModelCapabilityManifest || null,
-        geometryDiagnostics: userData.proceduralModelGeometryDiagnostics || null,
-      })
-      const previousControl = userData.proceduralModelCapabilityControlDocument || null
-      let replacement = await executeProceduralModel(result.generatedCode, {
-        timeoutMs: 60000,
-        parameters: values,
-        capabilityControlDocument: previousControl,
-      })
-      const moduleDefinitions = Array.isArray(replacement.userData?.proceduralModelParameters) ? replacement.userData.proceduralModelParameters : []
-      const manifest = result.modelCapabilityManifest && typeof result.modelCapabilityManifest === 'object'
-        ? result.modelCapabilityManifest
-        : (replacement.userData?.proceduralModelCapabilityManifest || userData.proceduralModelCapabilityManifest || null)
-      const definitions = Array.isArray(manifest?.parameters)
-        ? manifest.parameters
-        : (Array.isArray(result.parameters) ? result.parameters : moduleDefinitions)
-      const parts = resolveProceduralModelParts({
-        moduleParts: replacement.userData?.proceduralModelParts || [],
-        modulePartsSource: replacement.userData?.proceduralModelPartsSource,
-        responseParts: result.parts,
-        currentParts: userData.proceduralModelParts || [],
-      })
-      const environmentBindings = Array.isArray(manifest?.capabilities?.environmentBindings)
-        ? manifest.capabilities.environmentBindings
-        : (Array.isArray(result.environmentBindings) ? result.environmentBindings : (userData.proceduralModelEnvironmentBindings || []))
-      const resolvedValues = modelParameterDefaults(definitions, values)
-      replacement.userData = {
-        ...userData,
-        ...(replacement.userData || {}),
-        sandboxModelId: targetId,
-        proceduralModelSource: result.generatedCode,
-        proceduralModelParameters: definitions,
-        proceduralModelParts: parts,
-        proceduralModelEnvironmentBindings: environmentBindings,
-        proceduralModelCapabilityManifest: manifest || {
-          version: 1,
-          parameters: definitions,
-          capabilities: environmentBindings.length ? { environmentBindings } : {},
-        },
-        proceduralModelCapabilityControlDocument: replacement.userData?.proceduralModelCapabilityControlDocument
-          || createCapabilityControlDocument({ manifest, previousDocument: previousControl }),
-        proceduralModelParameterValues: resolvedValues,
-        proceduralModelConfig: { ...(userData.proceduralModelConfig || {}), updatedAt: new Date().toISOString() },
-        proceduralModelChatHistory: [
-          ...(Array.isArray(userData.proceduralModelChatHistory) ? userData.proceduralModelChatHistory : []),
-          { id: 'global-' + Date.now() + '-user', role: 'user', text: operation.instruction, at: new Date().toISOString() },
-          { id: 'global-' + Date.now() + '-assistant', role: 'assistant', text: result.changeSummary || '全局 AI 已完成模型修改', at: new Date().toISOString() },
-        ],
+  const list = Array.isArray(operations) ? operations.slice(0, 100) : []
+  if (!list.length || !engine) return
+  globalAssistantExecution.value = { busy: true, status: '正在按计划逐个生成并校验候选模型…', results: [], canRetry: false }
+  const batch = await runGlobalAssistantOperationsImpl({
+    operations: list,
+    engine,
+    requestModification: requestGlobalAssistantModification,
+    executeSource: executeProceduralModel,
+    onProgress: ({ processed, total, results, failedOperations }) => {
+      globalAssistantExecution.value = {
+        busy: true,
+        status: '已处理 ' + processed + ' / ' + total + ' 项…',
+        results: [...results],
+        canRetry: failedOperations.length > 0,
       }
-      replacement.name = current.name
-      replacement.position.set(snapshot.position.x, snapshot.position.y, snapshot.position.z)
-      replacement.quaternion.set(snapshot.quaternion.x, snapshot.quaternion.y, snapshot.quaternion.z, snapshot.quaternion.w)
-      replacement.scale.set(snapshot.scale.x, snapshot.scale.y, snapshot.scale.z)
-      replacement.updateMatrixWorld(true)
-      if (!engine.replaceSandboxModel(targetId, replacement, { name: current.name })) {
-        throw new Error('引擎拒绝替换目标模型，原模型保持不变')
-      }
-      objectsById.set(targetId, replacement)
-      if (String(selected?.userData?.sandboxModelId || '') === targetId) selected = replacement
-      snapshots.push(snapshot)
-      results.push({ targetId, targetName, success: true })
-    } catch (error) {
-      results.push({ targetId, targetName, success: false, error: error?.message || '模型修改失败' })
-    }
-    globalAssistantExecution.value = {
-      busy: true,
-      status: '已处理 ' + results.length + ' / ' + operations.length + ' 项：' + targetName,
-      results: [...results],
-    }
-  }
-  if (snapshots.length) {
-    globalAssistantHistory.value.push({ id: 'global-batch-' + Date.now(), snapshots })
+    },
+    onOperationApplied: ({ targetId, model }) => {
+      const committed = engine?.getSandboxModel?.(targetId) || model
+      if (committed) objectsById.set(targetId, committed)
+      if (String(selected?.userData?.sandboxModelId || '') === targetId && committed) selected = committed
+    },
+  })
+  globalAssistantFailedOperations.value = batch.failedOperations
+  if (batch.snapshots.length) {
+    globalAssistantHistory.value.push({ id: 'global-batch-' + Date.now(), snapshots: batch.snapshots })
     if (globalAssistantHistory.value.length > 10) globalAssistantHistory.value.shift()
     syncObjects()
     saveStatus.value = '全局 AI 修改待保存'
   }
-  const succeeded = results.filter(item => item.success).length
-  const failed = results.length - succeeded
+  const succeeded = batch.results.filter(item => item.status === 'success').length
+  const pending = batch.results.filter(item => item.status === 'pending').length
+  const failed = batch.results.filter(item => item.status === 'failed').length
+  const pendingText = pending ? '，待视觉验收 ' + pending + ' 项' : ''
+  const failedText = failed ? '，失败 ' + failed + ' 项（已回滚，可重试失败项）' : ''
+  const summaryText = '批量执行完成：成功 ' + succeeded + ' 项（已通过实际场景验证）' + pendingText + failedText + '。'
   globalAssistantExecution.value = {
     busy: false,
-    status: '批量执行完成：成功 ' + succeeded + ' 项，失败 ' + failed + ' 项。源码已通过隔离构建；未执行逐模型截图视觉复核，请检查后保存。',
-    results,
+    status: summaryText,
+    results: batch.results,
+    canRetry: failed > 0 && batch.failedOperations.length > 0,
   }
-  message.value = '全局 AI 批量修改完成：成功 ' + succeeded + ' 项，失败 ' + failed + ' 项；请检查场景并保存。'
+  message.value = '全局 AI 批量修改完成：成功 ' + succeeded + ' 项'
+    + (pending ? '，待视觉验收 ' + pending + ' 项' : '')
+    + '，失败 ' + failed + ' 项；请检查场景并保存。'
+}
+function retryFailedGlobalAssistant() {
+  if (!isAdmin.value || globalAssistantExecution.value.busy || !engine || !globalAssistantFailedOperations.value.length) return
+  const operations = globalAssistantFailedOperations.value.slice()
+  void runGlobalAssistantOperations(operations)
 }
 async function undoGlobalAssistantBatch() {
   if (!isAdmin.value || globalAssistantExecution.value.busy || !globalAssistantHistory.value.length || !engine) return
   const batch = globalAssistantHistory.value.pop()
-  globalAssistantExecution.value = { busy: true, status: '正在恢复最近一次批量修改前的模型版本…', results: [] }
-  const results = []
-  for (const snapshot of [...batch.snapshots].reverse()) {
-    try {
-      const current = engine.getSandboxModel(snapshot.id)
-      if (!current) throw new Error('目标模型已不存在')
-      const data = snapshot.userData || {}
-      const source = String(data.proceduralModelSource || '')
-      if (!source) throw new Error('历史版本缺少程序化源码')
-      const restored = await executeProceduralModel(source, {
-        timeoutMs: 60000,
-        parameters: data.proceduralModelParameterValues || {},
-        capabilityControlDocument: data.proceduralModelCapabilityControlDocument || null,
-      })
-      restored.userData = clonePlainData(data, {})
-      restored.name = snapshot.name
-      restored.position.set(snapshot.position.x, snapshot.position.y, snapshot.position.z)
-      restored.quaternion.set(snapshot.quaternion.x, snapshot.quaternion.y, snapshot.quaternion.z, snapshot.quaternion.w)
-      restored.scale.set(snapshot.scale.x, snapshot.scale.y, snapshot.scale.z)
-      restored.updateMatrixWorld(true)
-      if (!engine.replaceSandboxModel(snapshot.id, restored, { name: snapshot.name })) throw new Error('引擎拒绝恢复历史模型')
-      objectsById.set(snapshot.id, restored)
-      if (String(selected?.userData?.sandboxModelId || '') === snapshot.id) selected = restored
-      results.push({ targetId: snapshot.id, targetName: snapshot.name, success: true })
-    } catch (error) {
-      results.push({ targetId: snapshot.id, targetName: snapshot.name, success: false, error: error?.message || '恢复失败' })
-    }
+  globalAssistantExecution.value = { busy: true, status: '正在恢复最近一次批量修改前的模型版本…', results: [], canRetry: false }
+  const outcome = await undoGlobalAssistantSnapshots({
+    snapshots: batch.snapshots,
+    engine,
+    executeSource: executeProceduralModel,
+    onProgress: ({ processed, total, results }) => {
+      if (processed < total) {
+        globalAssistantExecution.value = {
+          busy: true,
+          status: '已恢复 ' + processed + ' / ' + total + ' 项…',
+          results: [...results],
+          canRetry: false,
+        }
+      }
+    },
+  })
+  for (const item of outcome.results) {
+    if (!item.success) continue
+    const restored = engine?.getSandboxModel?.(item.targetId)
+    if (!restored) continue
+    objectsById.set(item.targetId, restored)
+    if (String(selected?.userData?.sandboxModelId || '') === item.targetId) selected = restored
+  }
+  if (outcome.failedSnapshots.length) {
+    globalAssistantHistory.value.push({ id: 'global-batch-retry-' + Date.now(), snapshots: outcome.failedSnapshots })
   }
   syncObjects()
   saveStatus.value = '批量修改已撤销，待保存'
+  const succeeded = outcome.results.filter(item => item.status === 'success').length
+  const failed = outcome.results.filter(item => item.status !== 'success').length
   globalAssistantExecution.value = {
     busy: false,
-    status: '撤销完成：成功恢复 ' + results.filter(item => item.success).length + ' 项，失败 ' + results.filter(item => !item.success).length + ' 项。请保存场景。',
-    results,
+    status: '撤销完成：成功恢复 ' + succeeded + ' 项，失败 ' + failed + ' 项。请保存场景。',
+    results: outcome.results,
+    canRetry: false,
   }
 }
 function toggleSceneDrawer() {
@@ -1367,6 +1306,8 @@ async function runModelVisualQualityControl(originalPrompt, options = {}) {
         true,
         result.environmentBindings,
         result.modelCapabilityManifest,
+        null,
+        { instruction },
       )
       if (editingModel.value) editingModel.value.userData.proceduralModelVisualQuality = latestReport
       await nextTick()
@@ -1447,6 +1388,8 @@ async function runModelCollisionQualityControl() {
       false,
       result.environmentBindings,
       result.modelCapabilityManifest,
+      null,
+      { instruction: '补齐模型碰撞声明与空间能力' },
     )
   }
   return false
@@ -3541,61 +3484,46 @@ function modelParameterDefaults(definitions, existing = {}) {
   }
   return values
 }
-async function replaceEditedModel(source, values, definitions, parts, summary = '模型已更新', recordHistory = true, environmentBindings = null, modelCapabilityManifest = null, capabilityControlDocument = null) {
+async function replaceEditedModel(source, values, definitions, parts, summary = '模型已更新', recordHistory = true, environmentBindings = null, modelCapabilityManifest = null, capabilityControlDocument = null, options = {}) {
   const current = editingModel.value
   if (!current) throw new Error('当前没有正在编辑的模型')
   const id = current.userData.sandboxModelId
   const previousCapabilityControlDocument = capabilityControlDocument
     || current.userData.proceduralModelCapabilityControlDocument || null
-  let replacement = await executeProceduralModel(source, {
-    timeoutMs: 60000,
-    parameters: values,
-    capabilityControlDocument: previousCapabilityControlDocument,
-  })
-  const moduleDefinitions = Array.isArray(replacement.userData?.proceduralModelParameters) ? replacement.userData.proceduralModelParameters : []
-  const moduleParts = Array.isArray(replacement.userData?.proceduralModelParts) ? replacement.userData.proceduralModelParts : []
-  const moduleEnvironmentBindings = Array.isArray(replacement.userData?.proceduralModelEnvironmentBindings)
-    ? replacement.userData.proceduralModelEnvironmentBindings : []
-  const moduleCapabilityManifest = replacement.userData?.proceduralModelCapabilityManifest
-    && typeof replacement.userData.proceduralModelCapabilityManifest === 'object'
-    ? replacement.userData.proceduralModelCapabilityManifest : null
-  // Prefer the manifest exported by the exact source that Worker just executed.
-  // The API envelope may contain a compatibility fallback to the previous manifest.
-  const hasModuleManifest = replacement.userData.proceduralModelCapabilityManifestSource === 'module'
-  const resolvedCapabilityManifest = hasModuleManifest
-    ? moduleCapabilityManifest
-    : (modelCapabilityManifest && typeof modelCapabilityManifest === 'object'
+  const explicitValues = options?.explicitValues && typeof options.explicitValues === 'object'
+    ? options.explicitValues
+    : {}
+  const resultLike = {
+    generatedCode: source,
+    parameters: Array.isArray(definitions) ? definitions : [],
+    parts: Array.isArray(parts) ? parts : [],
+    environmentBindings: Array.isArray(environmentBindings) ? environmentBindings : undefined,
+    modelCapabilityManifest: modelCapabilityManifest && typeof modelCapabilityManifest === 'object'
       ? modelCapabilityManifest
-      : (current.userData.proceduralModelCapabilityManifest || moduleCapabilityManifest || null))
-  const manifestCapabilities = resolvedCapabilityManifest?.capabilities && typeof resolvedCapabilityManifest.capabilities === 'object'
-    ? resolvedCapabilityManifest.capabilities : {}
-  const resolvedDefinitions = Array.isArray(resolvedCapabilityManifest?.parameters)
-    ? resolvedCapabilityManifest.parameters
-    : (Array.isArray(definitions) && definitions.length ? definitions : moduleDefinitions)
-  const resolvedParts = resolveProceduralModelParts({
-    moduleParts,
-    modulePartsSource: replacement.userData.proceduralModelPartsSource,
-    responseParts: parts,
-    currentParts: current.userData.proceduralModelParts,
+      : null,
+  }
+  const built = await executeEditedProceduralModel({
+    source,
+    result: resultLike,
+    currentUserData: current.userData,
+    previousDefinitions: current.userData.proceduralModelParameters || [],
+    previousValues: current.userData.proceduralModelParameterValues || {},
+    explicitValues,
+    resetToDefaults: options?.resetToDefaults === true,
+    capabilityControlDocument: previousCapabilityControlDocument,
+    executeSource: executeProceduralModel,
+    timeoutMs: 60000,
   })
-  const resolvedEnvironmentBindings = Array.isArray(manifestCapabilities.environmentBindings)
-    ? manifestCapabilities.environmentBindings
-    : (Array.isArray(environmentBindings)
-      ? environmentBindings
-      : (moduleEnvironmentBindings.length ? moduleEnvironmentBindings : (current.userData.proceduralModelEnvironmentBindings || [])))
-  const finalCapabilityManifest = resolvedCapabilityManifest || {
+  let replacement = built.replacement
+  const resolvedDefinitions = built.definitions
+  const resolvedParts = built.parts
+  const resolvedEnvironmentBindings = built.environmentBindings
+  const finalCapabilityManifest = built.manifest || {
     version: 1,
     parameters: resolvedDefinitions,
     capabilities: resolvedEnvironmentBindings.length ? { environmentBindings: resolvedEnvironmentBindings } : {},
   }
-  const resolvedValues = modelParameterDefaults(resolvedDefinitions, values)
-  if (JSON.stringify(resolvedValues) !== JSON.stringify(values || {})) {
-    replacement = await executeProceduralModel(source, {
-      timeoutMs: 60000,
-      parameters: resolvedValues,
-      capabilityControlDocument: previousCapabilityControlDocument,
-    })
-  }
+  const resolvedValues = built.values
   replacement.userData = {
     ...(replacement.userData || {}),
     proceduralModelSource: source,
@@ -3603,7 +3531,7 @@ async function replaceEditedModel(source, values, definitions, parts, summary = 
     proceduralModelParts: resolvedParts,
     proceduralModelEnvironmentBindings: resolvedEnvironmentBindings,
     proceduralModelCapabilityManifest: finalCapabilityManifest,
-    proceduralModelCapabilityControlDocument: replacement.userData.proceduralModelCapabilityControlDocument
+    proceduralModelCapabilityControlDocument: replacement.userData?.proceduralModelCapabilityControlDocument
       || createCapabilityControlDocument({ manifest: finalCapabilityManifest, previousDocument: previousCapabilityControlDocument }),
     proceduralModelParameterValues: resolvedValues,
     worldState: { ...(current.userData.worldState || {}) },
@@ -3615,13 +3543,34 @@ async function replaceEditedModel(source, values, definitions, parts, summary = 
     proceduralModelDraftSpec: current.userData.proceduralModelDraftSpec || replacement.userData.proceduralModelDraftSpec || null,
   }
   replacement.name = current.name
+  let finalSummary = summary
+  let beforeState = null
   if (isDraftModel.value) {
     replacement.position.copy(current.position)
     replacement.quaternion.copy(current.quaternion)
     replacement.scale.copy(current.scale)
     replacement.updateMatrixWorld(true)
-  } else if (!engine.replaceSandboxModel(id, replacement, { name: current.name })) {
-    throw new Error('模型替换失败，原模型已保留')
+  } else {
+    beforeState = options?.beforeState || engine?.captureSandboxModelVerificationState?.(id) || null
+    const verificationMode = options?.verificationMode === 'restore'
+      ? 'restore'
+      : (options?.verificationMode === 'sync-only' ? 'sync-only' : 'edit')
+    const outcome = engine.replaceSandboxModelVerified(id, replacement, {
+      name: current.name,
+      instruction: typeof options?.instruction === 'string' ? options.instruction : summary,
+      changeSummary: summary,
+      expected: options?.expected || null,
+      verificationMode,
+      targetState: options?.targetState || null,
+      compareTransform: options?.compareTransform === true,
+      beforeState,
+    })
+    if (!outcome?.ok) {
+      const error = new Error(outcome?.error || '模型替换后验收失败，原模型已恢复')
+      error.verification = outcome?.verification || null
+      throw error
+    }
+    if (outcome.status === 'pending') finalSummary = summary + '（待视觉验收）'
   }
   if (recordHistory) {
     editHistory.value.push({
@@ -3632,16 +3581,19 @@ async function replaceEditedModel(source, values, definitions, parts, summary = 
       environmentBindings: current.userData.proceduralModelEnvironmentBindings || [],
       modelCapabilityManifest: current.userData.proceduralModelCapabilityManifest || null,
       capabilityControlDocument: current.userData.proceduralModelCapabilityControlDocument || null,
+      modelState: beforeState?.model || null,
     })
     if (editHistory.value.length > 10) editHistory.value.shift()
   }
   if (id) {
-    objectsById.set(id, replacement)
-    selected = replacement
+    const committed = engine?.getSandboxModel?.(id) || replacement
+    objectsById.set(id, committed)
+    selected = committed
+    replacement = committed
   }
   editingModel.value = replacement
   syncObjects()
-  message.value = summary
+  message.value = finalSummary
 }
 async function handleModelEdit(payload) {
   const current = editingModel.value
@@ -3685,7 +3637,23 @@ async function handleModelEdit(payload) {
     const result = body.data || body.result || body
     const definitions = Array.isArray(result.parameters) ? result.parameters : (Array.isArray(result.modelParameters) ? result.modelParameters : [])
     const parts = Array.isArray(result.parts) ? result.parts : (Array.isArray(result.modelParts) ? result.modelParts : [])
-    await replaceEditedModel(result.generatedCode, values, definitions, parts, result.changeSummary || 'AI 已完成模型调整', true, result.environmentBindings, result.modelCapabilityManifest)
+    await replaceEditedModel(
+      result.generatedCode,
+      values,
+      definitions,
+      parts,
+      result.changeSummary || 'AI 已完成模型调整',
+      true,
+      result.environmentBindings,
+      result.modelCapabilityManifest,
+      null,
+      {
+        instruction: payload?.instruction || '',
+        explicitValues: payload?.parameterValues && typeof payload.parameterValues === 'object'
+          ? { ...payload.parameterValues }
+          : {},
+      },
+    )
     appendModelChat('assistant', result.changeSummary || 'AI 已完成模型调整', { type: 'edit-result' })
     // 所有 AI 修改后的模型都做一次视觉质检；复检以修改前的截图为基线
     await runModelVisualQualityControl(
@@ -3706,7 +3674,22 @@ async function undoModelEdit() {
   editBusy.value = true
   editError.value = ''
   try {
-    await replaceEditedModel(snapshot.source, snapshot.values, snapshot.definitions, snapshot.parts, '已恢复上一版本', false, snapshot.environmentBindings, snapshot.modelCapabilityManifest, snapshot.capabilityControlDocument)
+    await replaceEditedModel(
+      snapshot.source,
+      snapshot.values,
+      snapshot.definitions,
+      snapshot.parts,
+      '已恢复上一版本',
+      false,
+      snapshot.environmentBindings,
+      snapshot.modelCapabilityManifest,
+      snapshot.capabilityControlDocument,
+      {
+        verificationMode: snapshot.modelState ? 'restore' : 'sync-only',
+        targetState: snapshot.modelState || null,
+        instruction: '',
+      },
+    )
   } catch (error) {
     editHistory.value.push(snapshot)
     editError.value = error?.message || '恢复失败'
@@ -3715,10 +3698,60 @@ async function undoModelEdit() {
   }
 }
 
+function describeParameterChangeVerification(definition, parameterId) {
+  const text = [
+    parameterId,
+    definition?.label,
+    definition?.description,
+    definition?.group,
+    definition?.type,
+  ].filter(Boolean).join(' ').toLowerCase()
+  if (definition?.type === 'color' || /color|colour|颜色|色彩|色值/.test(text)) {
+    return {
+      instruction: '修改材质颜色参数',
+      expected: { categories: ['material'], material: { fieldGroups: [['color']], fields: ['color'] } },
+    }
+  }
+  if (/emissive|发光|glow/.test(text)) {
+    return {
+      instruction: '修改发光材质参数',
+      expected: { categories: ['material'], material: { fieldGroups: [['emissive', 'emissiveIntensity']], fields: ['emissive', 'emissiveIntensity'] } },
+    }
+  }
+  if (/rough|粗糙|光滑|哑光/.test(text)) {
+    return {
+      instruction: '修改材质粗糙度参数',
+      expected: { categories: ['material'], material: { fieldGroups: [['roughness']], fields: ['roughness'] } },
+    }
+  }
+  if (/metal|金属/.test(text)) {
+    return {
+      instruction: '修改材质金属度参数',
+      expected: { categories: ['material'], material: { fieldGroups: [['metalness']], fields: ['metalness'] } },
+    }
+  }
+  if (/opacity|transparent|透明/.test(text)) {
+    return {
+      instruction: '修改材质透明度参数',
+      expected: { categories: ['material'], material: { fieldGroups: [['opacity', 'transparent']], fields: ['opacity', 'transparent'] } },
+    }
+  }
+  if (/width|height|size|depth|length|radius|crown|thickness|scale|尺寸|宽度|高度|长度|厚度|半径|比例|尺寸|距离|偏移|offset/.test(text)) {
+    return {
+      instruction: '修改模型几何尺寸参数',
+      expected: { categories: ['geometry'] },
+    }
+  }
+  return { instruction: '参数更新 ' + String(parameterId || ''), expected: null }
+}
+
 async function handleParameterChange(payload) {
   const current = editingModel.value
   if (!current || editBusy.value || !payload?.id) return
   const values = { ...(current.userData.proceduralModelParameterValues || {}), [payload.id]: payload.value }
+  const definition = (current.userData.proceduralModelParameters || [])
+    .find(item => item?.id === payload.id) || null
+  const verification = describeParameterChangeVerification(definition, payload.id)
   editBusy.value = true
   editError.value = ''
   try {
@@ -3728,6 +3761,15 @@ async function handleParameterChange(payload) {
       current.userData.proceduralModelParameters || [],
       current.userData.proceduralModelParts || [],
       '参数已更新',
+      true,
+      current.userData.proceduralModelEnvironmentBindings || [],
+      current.userData.proceduralModelCapabilityManifest || null,
+      null,
+      {
+        instruction: verification.instruction,
+        expected: verification.expected,
+        explicitValues: { [payload.id]: payload.value },
+      },
     )
   } catch (error) {
     editError.value = error?.message || '参数更新失败'
@@ -5424,6 +5466,7 @@ onBeforeUnmount(() => {
       @minimize="minimizeGlobalAssistant"
       @execute="applyGlobalAssistantPlan"
       @undo="undoGlobalAssistantBatch"
+      @retry="retryFailedGlobalAssistant"
     />
     <button
       v-if="isAdmin && globalAssistantOpen && globalAssistantMinimized"

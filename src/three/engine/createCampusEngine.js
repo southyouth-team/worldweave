@@ -34,7 +34,7 @@ import {
 } from './weatherRuntime.js'
 import { applyEnvironmentBindings, applyWorldStateBindings } from './worldStateRuntime.js'
 import { applySandboxLightingState } from './sandboxLightingRuntime.js'
-import { refreshModelPhysicsRegistration, refreshModelSpatialRegistration } from './modelSpatialRuntime.js'
+import { refreshModelPhysicsRegistration, refreshModelSpatialRegistration, verifyModelSpatialRegistration } from './modelSpatialRuntime.js'
 import {
   collectModelWaterVolumes,
   samplePlayerWaterState,
@@ -47,7 +47,14 @@ import { createSandboxInteractionIndex } from './sandboxInteractionRuntime.js'
 import { executeSandboxInteractionAction } from './sandboxActionRuntime.js'
 import { resolveSandboxInteriorEntryPoint } from './sandboxInteriorRuntime.js'
 import { clonePlacedSandboxModel, disposeSandboxMaterial } from './sandboxModelLifecycle.js'
-import { batchStaticModel, explainBatching, resolveStaticBatchPartId } from '../sandbox/staticModelBatcher.js'
+import { batchStaticModel, explainBatching, resolveStaticBatchPartId, STATIC_BATCH_MARK, STATIC_BATCH_ROOT_NAME } from '../sandbox/staticModelBatcher.js'
+import {
+  canonicalize,
+  captureModelState,
+  verifyModelModification,
+  verifyModelRestore,
+  summarizeVerificationReport,
+} from '../sandbox/modelEditVerification.js'
 import { createIndoorFloor, getStairTraversalPoints, getStairStepHeight, isAtStairLanding, getIndoorInteractionPrompt, planIndoorFloorRoute } from '../indoor/indoorScene.js'
 import { indoorBuildingDefinitions, validateIndoorBuilding, createIndoorBuildingFromFootprint, transformIndoorFootprint } from '../indoor/indoorBuildingDefinitions.js'
 import { CAMPUS_PLAYER_SPAWN_PIXEL, mapPixelToWorld, resolveCampusWorldTransform } from '../../data/campus/campusLayout.js'
@@ -217,6 +224,7 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
   let activeHorizonGround = null
   let referenceLod = null
   let renderedFrameCount = 0
+  let renderRequestCount = 0
   let engineReadyAtMs = null
   let campusDebugApi = null
   let editorPreviewActive = false
@@ -2490,15 +2498,159 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
       : null
   }
 
-  function replaceSandboxModel(id, replacement, metadata = {}) {
-    const current = sandboxModels.get(String(id))
-    if (!current || sandboxPlacementState?.model === current || !replacement?.isObject3D || replacement.parent) return false
-    if (activeSandboxInterior?.modelId === String(id)) return false
+  function summarizeSpatialManifest(manifest) {
+    const capabilities = manifest?.capabilities && typeof manifest.capabilities === 'object'
+      ? manifest.capabilities
+      : {}
+    const spatial = capabilities.spatial && typeof capabilities.spatial === 'object'
+      ? capabilities.spatial
+      : {}
+    return {
+      colliders: Array.isArray(spatial.colliders) ? spatial.colliders : [],
+      surfaces: Array.isArray(spatial.surfaces) ? spatial.surfaces : [],
+      polygonColliders: Array.isArray(spatial.polygonColliders) ? spatial.polygonColliders : [],
+      waterVolumes: Array.isArray(spatial.waterVolumes) ? spatial.waterVolumes : [],
+      traversability: spatial.traversability && typeof spatial.traversability === 'object'
+        ? spatial.traversability
+        : null,
+      interior: capabilities.interior && typeof capabilities.interior === 'object'
+        ? capabilities.interior
+        : null,
+    }
+  }
+
+  function getSandboxModelSpatialState(id) {
+    const key = String(id)
+    const model = sandboxModels.get(key)
+    if (!model) {
+      return {
+        exists: false,
+        ownerId: key,
+        consistent: false,
+        issues: ['目标模型不存在'],
+        manifestSignature: '',
+        liveSignature: '',
+        interactionsSignature: '',
+        waterVolumesSignature: '',
+        physicsSignature: '',
+        live: null,
+      }
+    }
+    const verification = verifyModelSpatialRegistration(THREE, model, collisionWorld)
+    const manifest = summarizeSpatialManifest(model.userData?.proceduralModelCapabilityManifest)
+    const interactions = typeof sandboxInteractionIndex.getRegistrationSummary === 'function'
+      ? sandboxInteractionIndex.getRegistrationSummary(key)
+      : { registered: false, entryCount: 0, targets: [] }
+    const waterVolumes = (sandboxWaterVolumes.get(key) || [])
+      .map(item => ({
+        id: String(item.id),
+        targetPartId: String(item.targetPartId || ''),
+        surfacePartId: item.surfacePartId ? String(item.surfacePartId) : null,
+        center: item.center,
+        size: item.size,
+        bottomY: Number(item.bottomY),
+        depth: Number(item.depth),
+      }))
+      .sort((left, right) => left.id.localeCompare(right.id))
+    const physics = typeof physicsRuntime?.getOwnerBodiesSummary === 'function'
+      ? physicsRuntime.getOwnerBodiesSummary(key)
+      : []
+    const manifestSignature = canonicalize(manifest)
+    const interactionsSignature = canonicalize(interactions)
+    const waterVolumesSignature = canonicalize(waterVolumes)
+    const physicsSignature = canonicalize(physics)
+    const liveSignature = canonicalize({
+      spatial: verification.actualSummary,
+      interactions,
+      waterVolumes,
+      physics,
+    })
+    return {
+      exists: true,
+      ownerId: key,
+      consistent: verification.consistent,
+      issues: verification.issues,
+      manifestSignature,
+      liveSignature,
+      interactionsSignature,
+      waterVolumesSignature,
+      physicsSignature,
+      live: verification.actualSummary,
+    }
+  }
+
+  function isSandboxModelRenderAttached(model) {
+    if (!model) return false
+    let node = model
+    while (node) {
+      if (node === scene || node === referenceTreeProxyGroup) return true
+      node = node.parent
+    }
+    return false
+  }
+
+  function hasVisibleModelChain(model) {
+    if (!model) return false
+    let node = model
+    while (node) {
+      if (node.visible === false) return false
+      node = node.parent
+    }
+    return true
+  }
+
+  function countSandboxModelRoots(id) {
+    const key = String(id)
+    let count = 0
+    const roots = [scene, referenceTreeProxyGroup].filter(Boolean)
+    for (const root of roots) {
+      for (const child of root.children || []) {
+        if (child?.userData?.sandboxModelId !== undefined
+          && String(child.userData.sandboxModelId) === key) count += 1
+      }
+    }
+    return count
+  }
+
+  function captureSandboxModelVerificationState(id, options = {}) {
+    const key = String(id)
+    const model = sandboxModels.get(key) || null
+    const previousModel = options.previousModel || null
+    return {
+      model: captureModelState(model),
+      scene: {
+        sandboxModelId: model?.userData?.sandboxModelId ? String(model.userData.sandboxModelId) : null,
+        uuid: model?.uuid || null,
+        registered: Boolean(model && sandboxModels.get(key) === model),
+        inScene: isSandboxModelRenderAttached(model),
+        visibleChain: model ? hasVisibleModelChain(model) : false,
+        matrixWorldFinite: Boolean(model?.matrixWorld?.elements?.every(Number.isFinite)),
+        previousModelDetached: previousModel ? !previousModel.parent : true,
+        previousModelInScene: previousModel ? isSandboxModelRenderAttached(previousModel) : false,
+        duplicateModelCount: countSandboxModelRoots(key),
+      },
+      spatial: getSandboxModelSpatialState(key),
+      render: {
+        requestCount: renderRequestCount,
+        renderedFrameCount,
+      },
+    }
+  }
+
+  function performSandboxModelReplacement(id, replacement, metadata = {}, verify = null) {
+    const key = String(id)
+    const current = sandboxModels.get(key)
+    if (!current || sandboxPlacementState?.model === current || !replacement?.isObject3D || replacement.parent) {
+      return { ok: false, error: '引擎拒绝替换目标模型，原模型保持不变', report: null }
+    }
+    if (activeSandboxInterior?.modelId === key) {
+      return { ok: false, error: '当前正处于该模型室内视图，无法替换模型', report: null }
+    }
     // 参考底景覆盖身份属于实例：AI 修改/重建几何时保留，避免替换后丢失与底景的覆盖关系。
     const referenceFeatureMeta = {}
-    for (const key of ['referenceFeatureId', 'referenceFeatureOverrideMode', 'referenceFeatureName', 'referenceFeaturePrompt']) {
-      if (current.userData?.[key] !== undefined && replacement.userData?.[key] === undefined && metadata.userData?.[key] === undefined) {
-        referenceFeatureMeta[key] = current.userData[key]
+    for (const metaKey of ['referenceFeatureId', 'referenceFeatureOverrideMode', 'referenceFeatureName', 'referenceFeaturePrompt']) {
+      if (current.userData?.[metaKey] !== undefined && replacement.userData?.[metaKey] === undefined && metadata.userData?.[metaKey] === undefined) {
+        referenceFeatureMeta[metaKey] = current.userData[metaKey]
       }
     }
     const preservedEntrance = current.userData?.indoorEntrance
@@ -2512,7 +2664,7 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
       worldState: metadata.userData?.worldState ?? replacement.userData?.worldState ?? current.userData?.worldState ?? {},
       environmentOverrides: metadata.userData?.environmentOverrides
         ?? replacement.userData?.environmentOverrides ?? current.userData?.environmentOverrides ?? {},
-      sandboxModelId: String(id),
+      sandboxModelId: key,
       isSandboxModel: true,
     }
     if (preservedEntrance && !replacement.userData.indoorEntrance) {
@@ -2523,6 +2675,10 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     const preserveReferenceAuto = metadata.preserveReferenceAuto === true && current.userData?.referenceFeatureAuto === true
     if (preserveReferenceAuto) replacement.userData.referenceFeatureAuto = true
     else delete replacement.userData.referenceFeatureAuto
+    // 合批标记是旧实例的运行时缓存状态；若新实例没有对应合批根节点，必须清除后重新合批。
+    if (replacement.userData[STATIC_BATCH_MARK] && !replacement.getObjectByName?.(STATIC_BATCH_ROOT_NAME)) {
+      delete replacement.userData[STATIC_BATCH_MARK]
+    }
     replacement.name = metadata.name || current.name || replacement.name
     const transform = metadata.transform
     if (transform) {
@@ -2531,7 +2687,14 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
       } else {
         replacement.position.copy(current.position)
       }
-      if (transform.rotation) {
+      if (transform.quaternion) {
+        replacement.quaternion.set(
+          Number(transform.quaternion.x) || 0,
+          Number(transform.quaternion.y) || 0,
+          Number(transform.quaternion.z) || 0,
+          Number.isFinite(Number(transform.quaternion.w)) ? Number(transform.quaternion.w) : 1,
+        )
+      } else if (transform.rotation) {
         replacement.rotation.set(transform.rotation.x, transform.rotation.y, transform.rotation.z)
       } else {
         replacement.rotation.copy(current.rotation)
@@ -2547,11 +2710,17 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
       replacement.scale.copy(current.scale)
     }
     replacement.traverse(object => { if (object.isMesh) { object.castShadow = true; object.receiveShadow = true } })
+    replacement.updateMatrixWorld(true)
     const keepAsTreeProxy = replacement.userData?.referenceTreeProxy === true && referenceTreeProxyGroup
     const parent = keepAsTreeProxy ? referenceTreeProxyGroup : scene
+    const currentParent = current.parent
+    const wasSelected = sandboxSelectedModel === current
+
+    // 新实例先进入渲染树，旧实例暂时只移出、不释放，验收失败时可以原样恢复。
+    currentParent?.remove(current)
     parent.add(replacement)
-    removeSandboxModelSpatialRegistration(id)
-    sandboxModels.set(String(id), replacement)
+    removeSandboxModelSpatialRegistration(key)
+    sandboxModels.set(key, replacement)
     refreshSandboxModelSpatial(replacement)
     applyWorldStateBindings(replacement, replacement.userData.worldState || {})
     applySandboxLightingState(replacement, replacement.userData.worldState || {})
@@ -2559,25 +2728,127 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     batchStaticModel(replacement)
     registerSandboxModelAnimation(replacement)
     if (isAnyStretchableRoadModel(replacement)) rebuildSandboxRoadJunctions()
-    const wasSelected = sandboxSelectedModel === current
-    if (wasSelected) sandboxSelectedModel = replacement
     if (current.userData?.referenceTreeProxy) deactivateReferenceTreeBatchModel(current)
-    current.parent?.remove(current)
-    disposeObjectGroup(current)
-    if (wasSelected) selectSandboxModel(id)
+    if (replacement.userData?.referenceTreeProxy) activateReferenceTreeBatchModel(replacement)
     referenceLod?.removeRoot(current)
     referenceLod?.addRoot(replacement)
-    if (replacement.userData?.referenceTreeProxy) activateReferenceTreeBatchModel(replacement)
     refreshCameraObstructionRoots()
     invalidateShadowMap()
     requestFrame()
+
+    let report = null
+    let verificationError = ''
+    if (typeof verify === 'function') {
+      try {
+        const afterState = captureSandboxModelVerificationState(key, { previousModel: current })
+        report = verify({ beforeState: metadata.beforeState || null, afterState })
+        if (!report) verificationError = '修改结果验收未返回报告'
+        else if (report.status === 'failed') verificationError = report.summary || '修改结果未通过实际场景验收'
+      } catch (error) {
+        verificationError = error?.message || '修改结果验收异常'
+        report = null
+      }
+    }
+
+    if (verificationError) {
+      // 回滚：移除并释放新实例，原模型重新挂载并重建全部运行时注册。
+      replacement.parent?.remove(replacement)
+      if (replacement.userData?.referenceTreeProxy) deactivateReferenceTreeBatchModel(replacement)
+      referenceLod?.removeRoot(replacement)
+      removeSandboxModelSpatialRegistration(key)
+      disposeObjectGroup(replacement)
+      sandboxModels.set(key, current)
+      if (currentParent) currentParent.add(current)
+      else parent.add(current)
+      refreshSandboxModelSpatial(current)
+      registerSandboxModelAnimation(current)
+      if (current.userData?.referenceTreeProxy) activateReferenceTreeBatchModel(current)
+      referenceLod?.addRoot(current)
+      if (isAnyStretchableRoadModel(current)) rebuildSandboxRoadJunctions()
+      refreshCameraObstructionRoots()
+      invalidateShadowMap()
+      requestFrame()
+      return { ok: false, error: verificationError, report }
+    }
+
+    // 提交：释放旧实例并完成选择态与 UI 回调同步。
+    disposeObjectGroup(current)
+    if (wasSelected) {
+      sandboxSelectedModel = replacement
+      selectSandboxModel(key)
+    }
     callbacks.onSandboxModelsChange?.(getSandboxModels())
-    if (!wasSelected) callbacks.onSandboxModelSelected?.({
-      id: String(id),
-      name: replacement.name,
-      spec: replacement.userData.objectSculptSpec || null,
+    if (!wasSelected) {
+      callbacks.onSandboxModelSelected?.({
+        id: key,
+        name: replacement.name,
+        spec: replacement.userData.objectSculptSpec || null,
+      })
+    }
+    return { ok: true, report }
+  }
+
+  function replaceSandboxModel(id, replacement, metadata = {}) {
+    return performSandboxModelReplacement(id, replacement, metadata, null).ok === true
+  }
+
+  function replaceSandboxModelVerified(id, replacement, metadata = {}) {
+    const key = String(id)
+    const current = sandboxModels.get(key)
+    if (!current) {
+      return { ok: false, status: 'failed', error: '目标模型不存在', report: null, verification: null }
+    }
+    const beforeState = metadata.beforeState || captureSandboxModelVerificationState(key)
+    if (!beforeState?.model?.exists) {
+      return { ok: false, status: 'failed', error: '无法采集原模型状态', report: null, verification: null }
+    }
+    const verificationMode = metadata.verificationMode === 'restore'
+      ? 'restore'
+      : (metadata.verificationMode === 'sync-only' ? 'sync-only' : 'edit')
+    const result = performSandboxModelReplacement(key, replacement, { ...metadata, beforeState }, ({ beforeState: capturedBefore, afterState }) => {
+      if (verificationMode === 'restore') {
+        return verifyModelRestore({
+          before: capturedBefore || beforeState,
+          after: afterState,
+          targetState: metadata.targetState || beforeState.model,
+          compareTransform: metadata.compareTransform === true,
+          instruction: metadata.instruction || '',
+        })
+      }
+      if (verificationMode === 'sync-only') {
+        return verifyModelModification({
+          instruction: '',
+          before: capturedBefore || beforeState,
+          after: afterState,
+          mode: 'sync-only',
+        })
+      }
+      return verifyModelModification({
+        instruction: metadata.instruction || '',
+        before: capturedBefore || beforeState,
+        after: afterState,
+        expected: metadata.expected || null,
+        mode: 'edit',
+      })
     })
-    return true
+    if (!result.ok) {
+      return {
+        ok: false,
+        status: 'failed',
+        error: result.error || '模型替换后验收失败，已恢复原模型',
+        report: result.report || null,
+        verification: summarizeVerificationReport(result.report || null),
+      }
+    }
+    const report = result.report || null
+    const status = report?.status === 'pending' ? 'pending' : 'success'
+    return {
+      ok: true,
+      status,
+      error: '',
+      report,
+      verification: summarizeVerificationReport(report),
+    }
   }
 
   function clearSandboxSelectionHelper() {
@@ -5296,6 +5567,7 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
           sandboxModelCount: sandboxModels.size,
           referenceAutoModelCount: getReferenceFeatureAutoModelIds().length,
           renderedFrameCount,
+          renderRequestCount,
           lastRenderCostMs: Number((Number(lastRenderCostMs) || 0).toFixed(3)),
           render: renderer ? { ...renderer.info.render } : null,
           memory: renderer ? { ...renderer.info.memory } : null,
@@ -6588,6 +6860,7 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
   }
 
   function requestFrame() {
+    renderRequestCount += 1
     if (disposed || frameId) return
     frameId = requestAnimationFrame(animate)
   }
@@ -7798,5 +8071,5 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     initialized = false
   }
 
-  return { init, getPhysicsDiagnostics, getMotionProbeReport: () => motionProbe?.analyze() ?? null, getPlayerWaterState, captureSandboxThumbnail, setMode, setViewMode, setVirtualKey, setTransportMode, loadPlayerCharacter, setPlayerCharacterModel, setPlayerCharacterPreset, setPlayerCharacterGender, setPlayerCharacterHeight, getPlayerCharacterPresetState, setPlayerCharacterAnimation, restorePlayerCharacterFallback, serializePlayerCharacter, restorePlayerCharacterFromSnapshot, getPlayerCharacterInfo, refreshSandboxModelSpatial, setSandboxModelTransform, setEnvironment, setSandboxModelEnvironmentOverride, clearSandboxModelEnvironmentOverride, resetView, getSandboxWorldState, setSandboxChunkManagement, setSandboxChunkSelection, expandSandboxWorld, removeSandboxWorldChunk, restoreSandboxWorld, addSandboxModel, replaceSandboxModel, getSandboxModels, getSandboxModel, focusSandboxModel, serializeSandboxModel, getReferenceFeatureGeometry, getReferenceFeatureBuildingSource, attachModelToReferenceFeature, restoreReferenceFeatureModel, materializeReferenceAutoModel, getReferenceFeatureAutoModelIds, getReferenceEditableFeaturesSummary: () => referenceEditableFeaturesSummary ? { ...referenceEditableFeaturesSummary, byType: { ...referenceEditableFeaturesSummary.byType }, errors: referenceEditableFeaturesSummary.errors.map(item => ({ ...item })) } : null, getReferenceEditableBuildingsSummary: () => referenceEditableFeaturesSummary ? { ...referenceEditableFeaturesSummary, byType: { ...referenceEditableFeaturesSummary.byType }, errors: referenceEditableFeaturesSummary.errors.map(item => ({ ...item })) } : null, getReferenceFeatureOverrides, restoreReferenceFeatureOverrides, getPlayerPosition, getSandboxModelState, setSandboxModelState, applySandboxModelInteraction, selectSandboxModel, setSandboxTransformMode, addSandboxRoadPoint, removeSandboxRoadPoint, beginSandboxRoadBreakpointPick: () => sandboxRoadEditor?.beginBreakpointPick?.() ?? false, cancelSandboxRoadBreakpointPick: () => sandboxRoadEditor?.cancelBreakpointPick?.() ?? false, beginSandboxRoadDrawing, addSandboxRoadDrawingPoint, finishSandboxRoadDrawing, cancelSandboxRoadDrawing, getSandboxRoadDrawingState, beginSandboxFootprintDrawing, beginSandboxFootprintSketch, addSandboxFootprintSketchPoint, undoSandboxFootprintSketchPoint, finishSandboxFootprintSketch, cancelSandboxFootprintSketch, addSandboxFootprintBreakpoint, removeSandboxFootprintBreakpoint, cancelSandboxFootprintDrawing, clearSandboxFootprintRegion, getSandboxFootprintDrawingState, beginSandboxModelPlacement, confirmSandboxModelPlacement, cancelSandboxModelPlacement, unlockSandboxPlacementCandidate, removeSandboxModel, duplicateSandboxModel, enterIndoorPrototype, enterIndoorBuilding, beginGeneratedAssetPlacement, confirmGeneratedAssetPlacement, cancelGeneratedAssetPlacement, moveGeneratedAsset, rotateGeneratedAsset, removeGeneratedAsset, getGeneratedAssets, getIndoorBuildingDefinition, updateIndoorBuildingDefinition, switchIndoorFloor, navigateToIndoorFloor, exitIndoorPrototype, selectObject, clearSelection, updateSceneObject, previewRpgMap, setBuildingTemplates, previewCampusPlan, clearRpgPreview, setWeatherMode, getWeatherModeState, addSandboxWorldChunk, getSandboxExpandMarkerDirections, getSandboxExpandMarkers, dispose, get initialized() { return initialized } }
+  return { init, getPhysicsDiagnostics, getMotionProbeReport: () => motionProbe?.analyze() ?? null, getPlayerWaterState, captureSandboxThumbnail, setMode, setViewMode, setVirtualKey, setTransportMode, loadPlayerCharacter, setPlayerCharacterModel, setPlayerCharacterPreset, setPlayerCharacterGender, setPlayerCharacterHeight, getPlayerCharacterPresetState, setPlayerCharacterAnimation, restorePlayerCharacterFallback, serializePlayerCharacter, restorePlayerCharacterFromSnapshot, getPlayerCharacterInfo, refreshSandboxModelSpatial, setSandboxModelTransform, setEnvironment, setSandboxModelEnvironmentOverride, clearSandboxModelEnvironmentOverride, resetView, getSandboxWorldState, setSandboxChunkManagement, setSandboxChunkSelection, expandSandboxWorld, removeSandboxWorldChunk, restoreSandboxWorld, addSandboxModel, replaceSandboxModel, replaceSandboxModelVerified, captureSandboxModelVerificationState, getSandboxModelSpatialState, getRenderUpdateCounters: () => ({ requestCount: renderRequestCount, renderedFrameCount }), getSandboxModels, getSandboxModel, focusSandboxModel, serializeSandboxModel, getReferenceFeatureGeometry, getReferenceFeatureBuildingSource, attachModelToReferenceFeature, restoreReferenceFeatureModel, materializeReferenceAutoModel, getReferenceFeatureAutoModelIds, getReferenceEditableFeaturesSummary: () => referenceEditableFeaturesSummary ? { ...referenceEditableFeaturesSummary, byType: { ...referenceEditableFeaturesSummary.byType }, errors: referenceEditableFeaturesSummary.errors.map(item => ({ ...item })) } : null, getReferenceEditableBuildingsSummary: () => referenceEditableFeaturesSummary ? { ...referenceEditableFeaturesSummary, byType: { ...referenceEditableFeaturesSummary.byType }, errors: referenceEditableFeaturesSummary.errors.map(item => ({ ...item })) } : null, getReferenceFeatureOverrides, restoreReferenceFeatureOverrides, getPlayerPosition, getSandboxModelState, setSandboxModelState, applySandboxModelInteraction, selectSandboxModel, setSandboxTransformMode, addSandboxRoadPoint, removeSandboxRoadPoint, beginSandboxRoadBreakpointPick: () => sandboxRoadEditor?.beginBreakpointPick?.() ?? false, cancelSandboxRoadBreakpointPick: () => sandboxRoadEditor?.cancelBreakpointPick?.() ?? false, beginSandboxRoadDrawing, addSandboxRoadDrawingPoint, finishSandboxRoadDrawing, cancelSandboxRoadDrawing, getSandboxRoadDrawingState, beginSandboxFootprintDrawing, beginSandboxFootprintSketch, addSandboxFootprintSketchPoint, undoSandboxFootprintSketchPoint, finishSandboxFootprintSketch, cancelSandboxFootprintSketch, addSandboxFootprintBreakpoint, removeSandboxFootprintBreakpoint, cancelSandboxFootprintDrawing, clearSandboxFootprintRegion, getSandboxFootprintDrawingState, beginSandboxModelPlacement, confirmSandboxModelPlacement, cancelSandboxModelPlacement, unlockSandboxPlacementCandidate, removeSandboxModel, duplicateSandboxModel, enterIndoorPrototype, enterIndoorBuilding, beginGeneratedAssetPlacement, confirmGeneratedAssetPlacement, cancelGeneratedAssetPlacement, moveGeneratedAsset, rotateGeneratedAsset, removeGeneratedAsset, getGeneratedAssets, getIndoorBuildingDefinition, updateIndoorBuildingDefinition, switchIndoorFloor, navigateToIndoorFloor, exitIndoorPrototype, selectObject, clearSelection, updateSceneObject, previewRpgMap, setBuildingTemplates, previewCampusPlan, clearRpgPreview, setWeatherMode, getWeatherModeState, addSandboxWorldChunk, getSandboxExpandMarkerDirections, getSandboxExpandMarkers, dispose, get initialized() { return initialized } }
 }

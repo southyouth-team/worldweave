@@ -436,6 +436,20 @@ export class PhysicsRuntime {
     return this.bodies.get(String(id)) || null
   }
 
+  getOwnerBodiesSummary(ownerId) {
+    if (ownerId == null) return []
+    const key = String(ownerId)
+    return [...this.bodies.values()]
+      .filter(entry => entry.ownerId === key)
+      .map(entry => ({
+        id: String(entry.id),
+        kind: String(entry.kind || ''),
+        vertexCount: Number.isFinite(Number(entry.vertexCount)) ? Number(entry.vertexCount) : null,
+        triangleCount: Number.isFinite(Number(entry.triangleCount)) ? Number(entry.triangleCount) : null,
+      }))
+      .sort((left, right) => left.id.localeCompare(right.id))
+  }
+
   dispose() {
     if (this.disposed) return
     for (const entry of this.bodies.values()) {

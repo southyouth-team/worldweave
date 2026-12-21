@@ -67,7 +67,25 @@ export function createSandboxInteractionIndex(THREE) {
     return nearest
   }
 
-  return { register, unregister, findNearest, clear: () => models.clear() }
+  function getRegistrationSummary(id) {
+    const key = String(id ?? '')
+    const entry = models.get(key)
+    if (!entry) return { registered: false, entryCount: 0, targets: [] }
+    return {
+      registered: true,
+      entryCount: entry.entries.length,
+      targets: entry.entries.map(item => ({
+        targetPartId: item.target?.userData?.componentId != null
+          ? String(item.target.userData.componentId)
+          : null,
+        action: typeof item.config?.action === 'string' ? item.config.action : null,
+        stateKey: typeof item.config?.stateKey === 'string' ? item.config.stateKey : null,
+        radius: Number.isFinite(Number(item.radius)) ? Math.round(Number(item.radius) * 1000) / 1000 : null,
+      })).sort((left, right) => JSON.stringify(left).localeCompare(JSON.stringify(right))),
+    }
+  }
+
+  return { register, unregister, findNearest, getRegistrationSummary, clear: () => models.clear() }
 }
 
 /**

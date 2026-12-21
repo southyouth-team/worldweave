@@ -9,7 +9,7 @@ const props = defineProps({
   canUndo: { type: Boolean, default: false },
   minimized: { type: Boolean, default: false },
 })
-const emit = defineEmits(['close', 'minimize', 'execute', 'undo'])
+const emit = defineEmits(['close', 'minimize', 'execute', 'undo', 'retry'])
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001/api/v1'
 const draft = ref('')
 const sending = ref(false)
@@ -24,6 +24,12 @@ const objectById = computed(() => new Map(props.sceneObjects.map(item => [String
 const editableCount = computed(() => props.sceneObjects.filter(item => item.editable && item.procedural).length)
 const referenceRoadCount = computed(() => props.sceneObjects.filter(item => item.sourceKind === 'reference-feature' && item.category === 'road').length)
 const workspaceModelCount = computed(() => props.sceneObjects.length - referenceRoadCount.value)
+
+function resultStatusLabel(item) {
+  if (item?.status === 'pending') return '待视觉验收'
+  if (item?.status === 'success' || item?.success === true) return '已应用并验证'
+  return '失败'
+}
 
 function append(role, text) {
   messages.value.push({ id: role + '-' + Date.now() + '-' + messages.value.length, role, text })
@@ -188,10 +194,15 @@ function execute() {
     <section v-if="execution.status" class="global-scene-assistant__execution" role="status">
       <strong>{{ execution.status }}</strong>
       <ul v-if="execution.results?.length">
-        <li v-for="item in execution.results" :key="item.targetId" :class="{ 'is-failed': !item.success }">
-          {{ item.targetName }}：{{ item.success ? '已应用' : '失败' }}<span v-if="item.error"> · {{ item.error }}</span>
+        <li
+          v-for="item in execution.results"
+          :key="item.targetId + '-' + resultStatusLabel(item)"
+          :class="{ 'is-failed': !item.success && item.status !== 'pending', 'is-pending': item.status === 'pending' }"
+        >
+          {{ item.targetName }}：{{ resultStatusLabel(item) }}<span v-if="item.error"> · {{ item.error }}</span><span v-if="item.status === 'pending' && item.pendingReason"> · {{ item.pendingReason }}</span>
         </li>
       </ul>
+      <button v-if="execution.canRetry && !execution.busy" type="button" @click="emit('retry')">重试失败项</button>
       <button v-if="canUndo && !execution.busy" type="button" @click="emit('undo')">撤销最近一次批量修改（本次会话）</button>
     </section>
 
@@ -264,6 +275,7 @@ function execute() {
 .global-scene-assistant__execution strong { display:block; }
 .global-scene-assistant__execution ul { display:grid; gap:4px; margin:7px 0; padding-left:17px; line-height:1.5; }
 .global-scene-assistant__execution li.is-failed { color:#a54835; }
+.global-scene-assistant__execution li.is-pending { color:#8a5b31; }
 .global-scene-assistant__execution button { border:1px solid #c8d8ce; border-radius:8px; padding:6px 9px; color:#315c47; background:#f4f8f4; cursor:pointer; font:inherit; }
 .global-scene-assistant__error { margin:7px 13px 0; color:#a54835; }
 .global-scene-assistant__composer { flex:none; display:flex; align-items:flex-end; gap:8px; padding:10px 12px; border-top:1px solid #e1e8e1; background:#fff; }
