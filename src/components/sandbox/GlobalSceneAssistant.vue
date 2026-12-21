@@ -59,6 +59,7 @@ async function submit() {
         successfulBatches: 0,
         uneditableCount: candidates.filter(item => !item.editable || !item.procedural).length,
       },
+      operationOverflowCount: 0,
     }
     const seenOperations = new Set()
     for (let index = 0; index < batches.length; index += 1) {
@@ -86,7 +87,7 @@ async function submit() {
           const id = String(operation?.targetId || '')
           if (!id || seenOperations.has(id)) continue
           seenOperations.add(id)
-          if (aggregate.operations.length < 100) aggregate.operations.push(operation)
+          if (aggregate.operations.length < 100) aggregate.operations.push(operation)\n          else aggregate.operationOverflowCount += 1
         }
         for (const warning of Array.isArray(payload.warnings) ? payload.warnings : []) {
           if (!aggregate.warnings.includes(warning)) aggregate.warnings.push(warning)
@@ -99,10 +100,10 @@ async function submit() {
         append('assistant', '场景清单批次 ' + (index + 1) + ' / ' + batches.length + ' 失败；继续处理后续批次。')
       }
     }
-    if (candidates.some(item => item.sourceKind === 'reference-feature')) {
+    if (aggregate.coverage.uneditableCount > 0) {\n      aggregate.warnings.push('本次范围内有 ' + aggregate.coverage.uneditableCount + ' 个不可编辑对象，仅参与元数据盘点，不会进入修改操作。')\n    }\n    if (candidates.some(item => item.sourceKind === 'reference-feature')) {
       aggregate.warnings.push('只读参考要素可以参与名称和类别盘点，但当前没有底景网格级碰撞检测和持久化编辑能力。')
     }
-    if (aggregate.operations.length >= 100) aggregate.warnings.push('本次计划最多保留 100 项操作；如需处理更多目标，请按区域或类型拆分任务。')
+    if (aggregate.operationOverflowCount > 0) {\n      aggregate.complete = false\n      aggregate.warnings.push('本次有 ' + aggregate.operationOverflowCount + ' 项操作超出 100 项计划上限；请按区域或类型拆分任务后重新提交，当前禁止执行不完整计划。')\n    }
     if (!aggregate.complete) {
       aggregate.warnings.push('本次分析未完整覆盖全部目标。为避免部分结果被误当成完整计划，当前禁止批量执行；请重新提交任务重试失败批次。')
     }
