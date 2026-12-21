@@ -117,6 +117,8 @@ jobs:
           file: ${{ matrix.file }}
           platforms: linux/amd64
           push: true
+          # 关闭 attestation/provenance：部分镜像仓库（如阿里云 ACR）不接受 OCI empty manifest。
+          provenance: false
           build-args: ${{ matrix.build_args }}
           tags: ${{ steps.tags.outputs.tags }}
           cache-from: type=gha,scope=${{ matrix.name }}
