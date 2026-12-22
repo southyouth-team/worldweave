@@ -33,7 +33,7 @@ const deletedFeatureIds = ref([])
 const authHeaders = () => ({ 'X-Dev-User-Id': props.devUserId })
 const mapApiPath = () => `/campuses/${props.campusId}/maps/${props.mapId}`
 async function apiRequest(path, options = {}) {
-  const response = await fetch(`${props.apiBase}${path}`, { ...options, headers: { ...authHeaders(), ...(options.headers || {}) } })
+  const response = await fetch(`${props.apiBase}${path}`, { credentials: 'include', ...options, headers: { ...authHeaders(), ...(options.headers || {}) } })
   const payload = options.raw ? await response.blob() : await response.json().catch(() => ({}))
   if (!response.ok) {
     const error = new Error(typeof payload?.message === 'string' ? payload.message : `地图服务请求失败：HTTP ${response.status}`)

@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AiSettingsModule } from '../ai-settings/ai-settings.module';
 import { DevIdentityGuard } from '../../common/dev-identity.guard';
 import { AssetsController } from './assets.controller';
 import { AssetsService } from './assets.service';
@@ -17,6 +18,7 @@ import { SceneAssistantController } from './scene-assistant.controller';
 import { SceneAssistantService } from './scene-assistant.service';
 
 @Module({
+  imports: [AiSettingsModule],
   controllers: [AssetsController, ImageGenerationController, VisualAssetsController, ProceduralAssetsController, BuildingDesignController, BuildingTemplatesController, HomepageSnapshotController, SceneAssistantController],
   providers: [AssetsService, RecognitionService, ImageGenerationService, BuildingDesignService, BuildingTemplatesService, HomepageSnapshotService, SceneAssistantService, DevIdentityGuard],
   exports: [HomepageSnapshotService],

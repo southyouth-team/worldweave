@@ -479,4 +479,84 @@ describe('Campus map API (PostGIS integration)', () => {
     expect(loaded.body.document.schemaVersion).toBe(2);
   });
 
+  it('stores per-user AI settings encrypted and never returns plaintext keys', async () => {
+    const userId = '55555555-5555-4555-8555-555555555555';
+    const previousKey = process.env.AI_SETTINGS_ENCRYPTION_KEY;
+    process.env.AI_SETTINGS_ENCRYPTION_KEY = 'e2e-ai-settings-encryption-secret';
+    const headers = { 'X-Dev-User-Id': userId };
+    const settingsUrl = `${base}/me/ai-settings`;
+    try {
+      await db.query('DELETE FROM app_user WHERE id=$1', [userId]);
+      await db.query(
+        "INSERT INTO app_user (id, username, display_name, password_hash) VALUES ($1,$2,$3,'e2e-not-a-real-hash')",
+        [userId, 'e2e-ai-settings-' + Date.now(), 'AI 设置测试用户'],
+      );
+
+      await request(app.getHttpServer()).get(settingsUrl).expect(401);
+
+      const initial = await request(app.getHttpServer()).get(settingsUrl).set(headers).expect(200);
+      expect(initial.body.vision.configured).toBe(false);
+      expect(initial.body.image.configured).toBe(false);
+
+      const saved = await request(app.getHttpServer())
+        .put(settingsUrl).set(headers)
+        .send({
+          vision: {
+            apiKey: 'sk-e2e-vision-1234abcd',
+            baseUrl: ' https://vision.e2e.example.com/v1/ ',
+            model: ' e2e-chat ',
+          },
+          image: {
+            apiKey: 'sk-e2e-image-9876wxyz',
+            baseUrl: 'http://localhost:9000/v1',
+            model: 'e2e-image',
+          },
+        })
+        .expect(200);
+      expect(saved.body.vision).toMatchObject({
+        configured: true,
+        apiKeyMasked: 'sk-***abcd',
+        baseUrl: 'https://vision.e2e.example.com/v1',
+        model: 'e2e-chat',
+        effectiveSource: 'user',
+      });
+      expect(saved.body.image.apiKeyMasked).toBe('sk-***wxyz');
+      expect(JSON.stringify(saved.body)).not.toContain('sk-e2e-vision-1234abcd');
+      expect(JSON.stringify(saved.body)).not.toContain('sk-e2e-image-9876wxyz');
+
+      const rows = await db.query('SELECT * FROM user_ai_settings WHERE user_id=$1', [userId]);
+      expect(rows).toHaveLength(1);
+      expect(rows[0].vision_api_key_encrypted).toMatch(/^v1:/);
+      expect(rows[0].vision_api_key_encrypted).not.toContain('sk-e2e-vision-1234abcd');
+      expect(rows[0].image_api_key_encrypted).toMatch(/^v1:/);
+      expect(rows[0].image_api_key_encrypted).not.toContain('sk-e2e-image-9876wxyz');
+
+      // 留空 apiKey 时保留原密钥，只更新 baseUrl 与 model。
+      const updated = await request(app.getHttpServer())
+        .put(settingsUrl).set(headers)
+        .send({ vision: { baseUrl: 'https://vision2.e2e.example.com/v1', model: 'e2e-chat-2' } })
+        .expect(200);
+      expect(updated.body.vision.apiKeyMasked).toBe('sk-***abcd');
+      expect(updated.body.vision.model).toBe('e2e-chat-2');
+      expect(updated.body.image.configured).toBe(true);
+
+      await request(app.getHttpServer())
+        .put(settingsUrl).set(headers)
+        .send({ vision: { apiKey: '', baseUrl: 'not-a-url', model: 'e2e-chat-3' } })
+        .expect(400);
+      const afterInvalid = await request(app.getHttpServer()).get(settingsUrl).set(headers).expect(200);
+      expect(afterInvalid.body.vision.baseUrl).toBe('https://vision2.e2e.example.com/v1');
+
+      const cleared = await request(app.getHttpServer()).delete(settingsUrl).set(headers).expect(200);
+      expect(cleared.body.vision.configured).toBe(false);
+      expect(cleared.body.image.configured).toBe(false);
+      const remaining = await db.query('SELECT user_id FROM user_ai_settings WHERE user_id=$1', [userId]);
+      expect(remaining).toHaveLength(0);
+    } finally {
+      await db.query('DELETE FROM app_user WHERE id=$1', [userId]);
+      if (previousKey === undefined) delete process.env.AI_SETTINGS_ENCRYPTION_KEY;
+      else process.env.AI_SETTINGS_ENCRYPTION_KEY = previousKey;
+    }
+  });
+
 });

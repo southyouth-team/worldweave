@@ -229,6 +229,7 @@ async function generateImage() {
   try {
     const response = await fetch(API_BASE + '/assets/ai-image/generate', {
       method: 'POST',
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
         'X-Dev-User-Id': DEV_USER_ID,
@@ -278,6 +279,7 @@ async function approveReferenceImage() {
     })
     const response = await fetch(API_BASE + '/assets/ai-image/approve-reference', {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json', 'X-Dev-User-Id': DEV_USER_ID },
       body: JSON.stringify({ imageDataUrl }),
     })
@@ -315,6 +317,7 @@ async function analyzeBuildingReference() {
     message.value = '正在调用 deepseek-flash 分析建筑立面、楼层、屋顶和窗户参数……'
     const response = await fetch(API_BASE + '/assets/ai-image/analyze-building', {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json', 'X-Dev-User-Id': DEV_USER_ID },
       body: JSON.stringify({ imageDataUrl, approvalToken: imageApprovalToken.value }),
     })

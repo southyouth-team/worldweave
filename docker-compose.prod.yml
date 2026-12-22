@@ -62,6 +62,10 @@ services:
       IMAGE_MODEL: ${IMAGE_MODEL:-}
       VISION_API_KEY: ${VISION_API_KEY:-}
       VISION_API_BASE_URL: ${VISION_API_BASE_URL:-}
+      VISION_MODEL: ${VISION_MODEL:-}
+      # 可选：用户自带 AI Key 加密密钥；未设置时由 ASSET_TOKEN_SECRET / VISION_API_KEY 派生。
+      AI_SETTINGS_ENCRYPTION_KEY: ${AI_SETTINGS_ENCRYPTION_KEY:-}
+      ASSET_TOKEN_SECRET: ${ASSET_TOKEN_SECRET:-}
     volumes:
       - worldweave-uploads:/data/uploads
     depends_on:

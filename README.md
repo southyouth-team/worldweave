@@ -259,9 +259,19 @@ curl -fsSL https://raw.githubusercontent.com/southyouth-team/worldweave/main/scr
 | `ASSET_STORAGE_DIR` | 上传、发布快照的持久化目录 |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD` / `ADMIN_DISPLAY_NAME` | 初始管理员（生产必填） |
 | `AUTH_ALLOW_DEV_HEADER` | 是否允许开发用 `X-Dev-User-Id` 兼容层；生产建议 `false` |
-| `IMAGE_API_KEY` / `IMAGE_API_BASE_URL` / `IMAGE_MODEL` | AI 图像/模型生成服务 |
-| `VISION_API_KEY` / `VISION_API_BASE_URL` | 视觉质检服务（未单独配置时复用图像配置） |
+| `IMAGE_API_KEY` / `IMAGE_API_BASE_URL` / `IMAGE_MODEL` | AI 图像/模型生成服务（站点默认） |
+| `VISION_API_KEY` / `VISION_API_BASE_URL` / `VISION_MODEL` | 视觉/文本模型服务（站点默认；图片生成未单独配置时复用其鉴权与 Base URL） |
+| `AI_SETTINGS_ENCRYPTION_KEY` | 可选：加密用户自带 AI API Key 的密钥（AES-256-GCM）。未配置时按 `ASSET_TOKEN_SECRET` → `VISION_API_KEY` 顺序派生；修改后已保存的用户 Key 需重新填写 |
+| `ASSET_TOKEN_SECRET` | 可选：服务端签名密钥（同时作为用户 AI Key 加密密钥的次级回退来源）；不随用户凭证变化 |
 | `VITE_API_BASE_URL` | 前端访问的后端地址 |
+
+### 用户自带 AI API Key
+
+登录用户在编辑台顶栏点击「AI 设置」可填写自己的 AI 凭证，分别配置「文本 / 视觉模型」（模型生成与修改、识图、建筑参数设计、视觉质检、全局 AI 助手）和可选的「图像生成模型」。对应类别的 AI 请求会优先使用该用户自己的凭证；未配置的类别回退到站点环境变量默认配置，只配置文本/视觉模型不会改变图像生成使用的凭证。
+
+- API Key 只保存在服务端 `user_ai_settings` 表，使用 AES-256-GCM（随机 IV）加密，接口与前端只显示掩码，不写日志，不写入浏览器存储。
+- 加密密钥按 `AI_SETTINGS_ENCRYPTION_KEY` → `ASSET_TOKEN_SECRET` → `VISION_API_KEY` 顺序解析；三者都未配置时无法保存用户凭证。
+- 该功能依赖登录会话（生产环境 `AUTH_ALLOW_DEV_HEADER=false`），接口为 `/api/v1/me/ai-settings`。
 
 ## 项目结构
 
@@ -320,6 +330,7 @@ public/                   favicon、manifest、静态数据
 | `POST` | `/api/v1/admin/collab/force-unlock` | 管理员强制解锁并写审计日志 |
 | `POST` | `/api/v1/admin/scene-assistant/plan` | 管理员全局 AI 场景分析与批量编辑计划（仅规划，不直接写入场景） |
 | `POST` | `/api/v1/admin/scene-assistant/execute` | 管理员确认后执行单个批量模型修改任务，返回候选源码供前端隔离构建 |
+| `GET` / `PUT` / `DELETE` | `/api/v1/me/ai-settings` | 读取 / 保存 / 清除当前登录用户自己的 AI 凭证配置（API Key 仅返回掩码） |
 | `GET` / `PUT` | `/api/v1/admin/email-settings` | 读取 / 保存邮件通知配置（密码不回传） |
 | `POST` | `/api/v1/admin/email-settings/test` | 发送测试邮件 |
 | `GET` | `/api/v1/admin/email-settings/log` | 最近邮件发送记录 |
@@ -350,7 +361,7 @@ npm test
 npm run build
 ```
 
-后端测试使用 Jest，前端使用 Vitest；当前前端 1167 项、后端 146 项测试通过。
+后端测试使用 Jest，前端使用 Vitest；当前前端 1335 项、后端 197 项测试通过。
 
 ## 安全部署
 

@@ -260,6 +260,7 @@ docker compose --env-file .env.production -f docker-compose.prod.yml logs -f web
 - **登录后接口 401**：确认 `PUBLIC_ORIGIN`、HTTPS 和 Cookie 域一致。
 - **上传/发布 413**：Caddy 已设 30MB，Express 也放宽到 30MB；如果外层还有 CDN/反代，也要同步调大。
 - **AI 生成超时**：确认云主机到 AI 服务的网络和超时设置。
+- **用户「AI 设置」保存后仍使用站点默认 / 提示已保存密钥无法解密**：确认 `AI_SETTINGS_ENCRYPTION_KEY`（未配置时依次回退 `ASSET_TOKEN_SECRET`、`VISION_API_KEY`）在所有 server 实例上一致；更换密钥后旧密文无法解密，需要用户重新填写自己的 API Key。
 
 ## 11. 迁移策略
 
@@ -274,6 +275,16 @@ DB_MIGRATIONS_RUN=true
 1. 先把所有实例设为 `DB_MIGRATIONS_RUN=false`；
 2. 发布前单独启动一个临时 server 容器执行迁移；
 3. 确认迁移完成后再滚动启动新实例。
+
+## 11.1 用户自带 AI API Key（可选配置）
+
+登录用户可在编辑台顶栏「AI 设置」中保存自己的 AI 凭证（文本/视觉模型与可选图像生成模型），对应 AI 请求会优先使用用户凭证，未配置时回退站点环境变量默认值。
+
+- 数据保存在新增迁移创建的 `user_ai_settings` 表，随 `DB_MIGRATIONS_RUN=true` 自动执行；多实例部署请在发布流程中执行迁移。
+- API Key 使用 AES-256-GCM（随机 IV）加密落库，接口只返回掩码，不写日志。
+- 加密密钥解析顺序：`AI_SETTINGS_ENCRYPTION_KEY` → `ASSET_TOKEN_SECRET` → `VISION_API_KEY`。推荐在 `.env.production` 中显式设置 `AI_SETTINGS_ENCRYPTION_KEY`（例如 `openssl rand -base64 32`）；不配置也能工作，但所有实例必须使用同一组回退环境变量。
+- `docker-compose.prod.yml` 会透传 `AI_SETTINGS_ENCRYPTION_KEY` 与 `ASSET_TOKEN_SECRET`（均为可选）。`ASSET_TOKEN_SECRET` 同时用于服务端短时签名凭证，不随用户凭证变化。
+- 更换加密密钥会导致已保存的用户 API Key 解密失败；系统会按未配置处理并回退站点默认，用户重新填写即可。
 
 ## 12. 之后可以补的运维项
 

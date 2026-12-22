@@ -1,6 +1,9 @@
 import { BadRequestException, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { ConfigService } from '@nestjs/config';
+import { AiCredentialsService } from '../ai-settings/ai-credentials.service';
+import { ResolvedAiCredentials, resolveSiteAiCredentials } from '../ai-settings/ai-credentials.site';
+import type { AiCredentialPurpose } from '../ai-settings/ai-settings.validation';
 import { validateObjectModelSpecV3 } from '../../shared/object-model-spec-v3';
 import { normalizeObjectModelParameterSchema } from '../../shared/object-model-parameter-schema';
 
@@ -18,6 +21,7 @@ export class BuildingDesignService {
   private readonly logger = new Logger(BuildingDesignService.name);
 
   private tokenSecret() {
+    // 凭证签名密钥属于服务端安全边界，只读服务端环境变量，不随用户 AI 凭证变化。
     const secret = this.config.get<string>('ASSET_TOKEN_SECRET') || this.config.get<string>('VISION_API_KEY');
     if (!secret) throw new ServiceUnavailableException('缺少 ASSET_TOKEN_SECRET 或 VISION_API_KEY，无法安全签发建筑模板凭证');
     return secret;
@@ -50,7 +54,16 @@ export class BuildingDesignService {
     try { return this.verifyToken(tokenInput, 'design', digest); } catch { return false; }
   }
 
-  constructor(private readonly config: ConfigService) {}
+  constructor(
+    private readonly config: ConfigService,
+    private readonly aiCredentials?: AiCredentialsService,
+  ) {}
+
+  /** 按当前请求用户解析视觉模型凭证；未配置用户凭证时回退站点环境变量。 */
+  private resolveAiCredentials(purpose: AiCredentialPurpose, userId?: string | null): Promise<ResolvedAiCredentials> {
+    if (this.aiCredentials) return this.aiCredentials.resolve(purpose, userId);
+    return Promise.resolve(resolveSiteAiCredentials(this.config, purpose));
+  }
 
   /** 用户确认预览图后签发绑定图片摘要的 15 分钟短时凭证。 */
   approveReference(imageDataUrlInput: unknown) {
@@ -77,7 +90,7 @@ export class BuildingDesignService {
    * 结构化物体重建：从用户已确认的参考图提取 ObjectSculptSpec 组件树。
    * 只接受 JSON 描述，不生成或执行 JavaScript/TypeScript。
    */
-  async addObjectParameters(objectSculptSpecInput: unknown, instructionInput: unknown) {
+  async addObjectParameters(objectSculptSpecInput: unknown, instructionInput: unknown, userId?: string | null) {
     const current = objectSculptSpecInput as Record<string, any> | undefined;
     const instruction = typeof instructionInput === 'string' ? instructionInput.trim().slice(0, 3000) : '';
     if (!current || current.schemaVersion !== '3.0' || !Array.isArray(current.componentTree)
@@ -89,9 +102,7 @@ export class BuildingDesignService {
       throw new BadRequestException(error instanceof Error ? error.message : 'ObjectModelSpec 3.0 校验失败');
     }
     if (!instruction) throw new BadRequestException('请描述希望新增的模型参数');
-    const apiKey = this.config.get<string>('VISION_API_KEY');
-    const model = this.config.get<string>('VISION_MODEL');
-    const baseUrl = (this.config.get<string>('VISION_API_BASE_URL') || 'https://api.openai.com/v1').replace(/\/+$/, '');
+    const { apiKey, model, baseUrl } = await this.resolveAiCredentials('vision', userId);
     if (!apiKey || !model) throw new ServiceUnavailableException('AI 参数设计未配置视觉模型');
     let response: Response;
     try {
@@ -197,7 +208,7 @@ export class BuildingDesignService {
     };
   }
 
-  async analyzeReference(imageDataUrlInput: unknown, approvalTokenInput: unknown, promptInput?: unknown) {
+  async analyzeReference(imageDataUrlInput: unknown, approvalTokenInput: unknown, promptInput?: unknown, userId?: string | null) {
     const image = this.parseReferenceImage(imageDataUrlInput);
     const promptContext = typeof promptInput === 'string' ? promptInput.trim().slice(0, 4000) : '';
     if (typeof approvalTokenInput !== 'string' || !approvalTokenInput) {
@@ -210,9 +221,7 @@ export class BuildingDesignService {
       throw new BadRequestException('图片确认凭证无效、已过期或与当前预览图片不一致，请重新确认图片预览');
     }
 
-    const apiKey = this.config.get<string>('VISION_API_KEY');
-    const model = this.config.get<string>('VISION_MODEL');
-    const baseUrl = (this.config.get<string>('VISION_API_BASE_URL') || 'https://api.openai.com/v1').replace(/\/+$/, '');
+    const { apiKey, model, baseUrl } = await this.resolveAiCredentials('vision', userId);
     if (!apiKey || !model) {
       throw new ServiceUnavailableException('建筑参考图识别未配置视觉模型，请检查现有 VISION_API_KEY、VISION_MODEL 和 VISION_API_BASE_URL');
     }
@@ -319,6 +328,7 @@ export class BuildingDesignService {
     imageDataUrlInput: unknown,
     approvalTokenInput: unknown,
     promptInput?: unknown,
+    userId?: string | null,
   ) {
     const category = typeof categoryInput === 'string' ? categoryInput.trim().toLowerCase() : '';
     const objectType = typeof objectTypeInput === 'string' ? objectTypeInput.trim() : '';
@@ -348,9 +358,7 @@ export class BuildingDesignService {
       decoration: '识别景观装饰。JSON 字段：form(rock/flowerbed)、rockShape(boulder/rugged/stacked)、rockCount(1-8 整数)、borderShape(rectangle/round/organic)、flowerCount(0-40 整数)、layerCount(1-5 整数)、ornamentLevel(0-3 整数)。',
       sports: '识别运动设施。JSON 字段：form(basketball-hoop)、supportType(single/dual/wall)、backboardShape(rectangle/fan)、rimVisible(布尔值)、baseType(fixed/mobile)、braceCount(0-6 整数)。',
     };
-    const apiKey = this.config.get<string>('VISION_API_KEY');
-    const model = this.config.get<string>('VISION_MODEL');
-    const baseUrl = (this.config.get<string>('VISION_API_BASE_URL') || 'https://api.openai.com/v1').replace(/\/+$/, '');
+    const { apiKey, model, baseUrl } = await this.resolveAiCredentials('vision', userId);
     if (!apiKey || !model) throw new ServiceUnavailableException('场景资产视觉识别未配置视觉模型，请检查 VISION_API_KEY、VISION_MODEL 和 VISION_API_BASE_URL');
     let response: Response;
     try {

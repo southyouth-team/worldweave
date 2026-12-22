@@ -1,5 +1,7 @@
 import { BadRequestException, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { AiCredentialsService } from '../ai-settings/ai-credentials.service';
+import { ResolvedAiCredentials, resolveSiteAiCredentials } from '../ai-settings/ai-credentials.site';
 import { ImageGenerationService } from './image-generation.service';
 
 type SceneObjectSummary = {
@@ -26,9 +28,17 @@ export class SceneAssistantService {
   constructor(
     private readonly config: ConfigService,
     private readonly imageGeneration: ImageGenerationService,
+    private readonly aiCredentials?: AiCredentialsService,
   ) {}
 
-  async executeOperation(input: unknown) {
+  private resolveAiCredentials(userId?: string | null): Promise<ResolvedAiCredentials> {
+    // 全局助手保留既有回退：视觉配置缺省时可复用 IMAGE_API_KEY / IMAGE_API_BASE_URL。
+    const options = { allowImageEnvFallback: true };
+    if (this.aiCredentials) return this.aiCredentials.resolve('vision', userId, options);
+    return Promise.resolve(resolveSiteAiCredentials(this.config, 'vision', options));
+  }
+
+  async executeOperation(input: unknown, userId?: string | null) {
     const body = input && typeof input === 'object' ? input as Record<string, unknown> : {};
     const targetId = typeof body.targetId === 'string' ? body.targetId.trim() : '';
     const source = typeof body.source === 'string' ? body.source : '';
@@ -49,11 +59,12 @@ export class SceneAssistantService {
       body.modelCapabilityManifest,
       body.geometryDiagnostics,
       undefined,
+      userId,
     );
     return { targetId, ...result };
   }
 
-  async createPlan(input: unknown) {
+  async createPlan(input: unknown, userId?: string | null) {
     const body = input && typeof input === 'object' ? input as Record<string, unknown> : {};
     const message = typeof body.message === 'string' ? body.message.trim() : '';
     if (!message) throw new BadRequestException('请输入场景管理需求');
@@ -92,11 +103,7 @@ export class SceneAssistantService {
       ids.add(item.id);
     }
 
-    const apiKey = this.config.get<string>('VISION_API_KEY') || this.config.get<string>('IMAGE_API_KEY');
-    const model = this.config.get<string>('VISION_MODEL');
-    const baseUrl = (this.config.get<string>('VISION_API_BASE_URL')
-      || this.config.get<string>('IMAGE_API_BASE_URL')
-      || 'https://api.openai.com/v1').replace(/\/+$/, '');
+    const { apiKey, model, baseUrl } = await this.resolveAiCredentials(userId);
     if (!apiKey || !model) {
       throw new ServiceUnavailableException('全局 AI 助手未配置视觉对话模型，请检查 VISION_API_KEY、VISION_MODEL 和 VISION_API_BASE_URL');
     }
