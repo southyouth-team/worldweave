@@ -125,7 +125,7 @@
             <span class="toggle-copy">
               <strong>允许成员使用站点默认 AI API</strong>
               <small>
-                关闭后未配置个人 AI 凭证的成员无法使用 AI 功能，会被提示去「AI 设置」填写自己的 Key / Base URL / 模型名；已配置个人凭证的成员不受影响。
+                关闭后未配置个人 AI 凭证的普通成员无法使用站点默认 AI API，会被提示去「AI 设置」填写自己的 Key / Base URL / 模型名；已配置个人凭证的成员不受影响；管理员仍可使用站点默认配置。
               </small>
             </span>
           </label>

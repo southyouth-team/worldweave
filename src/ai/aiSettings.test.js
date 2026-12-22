@@ -10,9 +10,11 @@ import {
   canTestAiConnection,
   createAiSettingsClient,
   createAiSettingsForm,
+  describeAiSettingsHint,
   describeEffectiveSource,
   formatAiConnectionTestResult,
   hasAiSettingsPayload,
+  isAdminSiteDefaultExempt,
 } from './aiSettings.js'
 
 const BASE_URL = 'http://localhost:3001/api/v1'
@@ -45,6 +47,7 @@ const statusPayload = {
   },
   siteDefaults: { vision: true, image: true },
   aiDefaultApiEnabled: true,
+  isAdmin: false,
 }
 
 describe('aiSettings API 客户端', () => {
@@ -211,6 +214,63 @@ describe('aiSettings 表单纯逻辑', () => {
       siteDefaults: { vision: false, image: false },
     }, 'vision')).toEqual({ key: 'none', label: '未配置' })
     expect(describeEffectiveSource(null, 'image')).toEqual({ key: 'none', label: '未配置' })
+  })
+
+  it('区分管理员豁免与普通成员的站点默认提示', () => {
+    const memberDisabled = {
+      vision: { configured: false, effectiveSource: 'none' },
+      image: { configured: false, effectiveSource: 'none' },
+      siteDefaults: { vision: false, image: false },
+      aiDefaultApiEnabled: false,
+      isAdmin: false,
+    }
+    expect(isAdminSiteDefaultExempt(memberDisabled)).toBe(false)
+    expect(describeAiSettingsHint(memberDisabled, 'vision', '默认提示')).toEqual({
+      key: 'disabled',
+      text: '站点已关闭默认 AI API，请填写你自己的 API Key、Base URL 和模型名。',
+    })
+
+    const adminExempt = {
+      vision: { configured: false, effectiveSource: 'site' },
+      image: { configured: false, effectiveSource: 'site' },
+      siteDefaults: { vision: true, image: true },
+      aiDefaultApiEnabled: false,
+      isAdmin: true,
+    }
+    expect(isAdminSiteDefaultExempt(adminExempt)).toBe(true)
+    expect(describeEffectiveSource(adminExempt, 'vision')).toEqual({ key: 'site', label: '站点默认' })
+    const adminHint = describeAiSettingsHint(adminExempt, 'vision', '默认提示')
+    expect(adminHint.key).toBe('admin-exempt')
+    expect(adminHint.text).toContain('管理员不受此限制')
+    expect(adminHint.text).toContain('仍可使用站点默认配置')
+    expect(adminHint.text).not.toBe('站点已关闭默认 AI API，请填写你自己的 API Key、Base URL 和模型名。')
+
+    const adminPartiallyConfigured = {
+      vision: { configured: false, effectiveSource: 'none' },
+      image: { configured: false, effectiveSource: 'site' },
+      siteDefaults: { vision: false, image: true },
+      aiDefaultApiEnabled: false,
+      isAdmin: true,
+    }
+    expect(describeAiSettingsHint(adminPartiallyConfigured, 'vision', '默认提示')).toEqual({
+      key: 'unconfigured',
+      text: '站点未提供该用途的默认配置，请填写你自己的凭证或联系管理员。',
+    })
+    expect(describeAiSettingsHint(adminPartiallyConfigured, 'image', '默认提示').key).toBe('admin-exempt')
+
+    const memberEnabled = { ...statusPayload, isAdmin: false }
+    expect(describeAiSettingsHint(memberEnabled, 'vision', '默认提示')).toEqual({ key: 'default', text: '默认提示' })
+
+    const memberEnabledMissing = {
+      ...memberEnabled,
+      vision: { configured: false, effectiveSource: 'none' },
+      siteDefaults: { vision: false, image: true },
+    }
+    expect(describeAiSettingsHint(memberEnabledMissing, 'vision', '默认提示')).toEqual({
+      key: 'unconfigured',
+      text: '站点未提供该用途的默认配置，请填写你自己的凭证或联系管理员。',
+    })
+    expect(describeAiSettingsHint(null, 'vision', '默认提示')).toEqual({ key: 'default', text: '默认提示' })
   })
 
   it('组装测试连接请求体时只提交已填写的 API Key，并根据 Saved 状态判断能否测试', () => {

@@ -16,9 +16,11 @@ function createCredentials(
   configValues: Record<string, string | undefined>,
   groups: Record<string, any> = {},
   aiDefaultApiEnabled?: boolean,
+  getUserRole: jest.Mock = jest.fn(async () => 'member'),
 ) {
   const settings = {
     getDecryptedGroup: jest.fn(async (_userId: string, purpose: string) => groups[purpose] || null),
+    getUserRole,
   };
   const siteSettings = aiDefaultApiEnabled === undefined
     ? undefined
@@ -33,6 +35,7 @@ function createCredentials(
     config,
     credentials: new AiCredentialsService(config, settings as never, siteSettings as never),
     settings,
+    getUserRole,
   };
 }
 
@@ -261,6 +264,91 @@ describe('AI 凭证解析接入实际 AI 调用点', () => {
     expect(await credentials.isSiteDefaultAvailable('vision')).toBe(false);
     expect(await credentials.isSiteDefaultAvailable('image')).toBe(false);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('站点关闭默认 AI API 时，管理员未配置个人凭证仍回退站点 env 并成功调用 AI', async () => {
+    const { config, credentials, getUserRole } = createCredentials(
+      {
+        IMAGE_API_KEY: 'site-image-key',
+        IMAGE_API_BASE_URL: 'http://site-image.local/v1',
+        IMAGE_MODEL: 'site-image-model',
+        VISION_API_KEY: 'site-vision-key',
+        VISION_API_BASE_URL: 'http://site-vision.local/v1',
+        VISION_MODEL: 'site-vision-model',
+      },
+      {},
+      false,
+      jest.fn(async () => 'admin'),
+    );
+    const fetchMock = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ data: [{ b64_json: PNG.toString('base64') }] }),
+    });
+    global.fetch = fetchMock as never;
+
+    const imageService = new ImageGenerationService(config, credentials);
+    const image = await imageService.generate('校园教学楼', USER_ID);
+    expect(fetchMock.mock.calls[0][0]).toBe('http://site-image.local/v1/images/generations');
+    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe('Bearer site-image-key');
+    expect(image.model).toBe('site-image-model');
+    expect(getUserRole).toHaveBeenCalledWith(USER_ID);
+
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ choices: [{ message: { content: JSON.stringify(minimalObjectSpec) } }] }),
+    });
+    const object = await imageService.generateObjectFromPrompt(
+      '一个测试盒子', '物体', 'stylized', true, undefined, undefined, USER_ID,
+    );
+    expect(fetchMock.mock.calls[1][0]).toBe('http://site-vision.local/v1/chat/completions');
+    expect(fetchMock.mock.calls[1][1].headers.Authorization).toBe('Bearer site-vision-key');
+    expect(object.provider).toBe('http://site-vision.local/v1');
+
+    const db = {
+      query: jest.fn(async (sql: string) => {
+        if (/FROM campus_member/.test(sql)) return [{ role: 'owner' }];
+        if (/FROM campus_asset WHERE/.test(sql)) return [{ id: '1' }];
+        if (/SELECT id,status,created_at FROM campus_recognition_result/.test(sql)) return [];
+        if (/INSERT INTO campus_recognition_result/.test(sql)) return [{ id: '9', status: 'queued', created_at: 'now' }];
+        return [];
+      }),
+    };
+    const recognition = new RecognitionService(db as never, config, credentials);
+    await expect(recognition.recognize(USER_ID, '10', '20', '1')).resolves.toMatchObject({ id: '9', status: 'queued' });
+  });
+
+  it('管理员配置了个人凭证时仍优先使用个人凭证；站点 env 缺少用途默认时保留原有未配置报错', async () => {
+    const adminRole = jest.fn(async () => 'admin');
+    const { config, credentials } = createCredentials(
+      {},
+      {
+        image: { apiKey: 'user-image-key', baseUrl: 'https://user-image.example.com/v1', model: 'user-image-model' },
+      },
+      false,
+      adminRole,
+    );
+    const imageService = new ImageGenerationService(config, credentials);
+    const fetchMock = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ data: [{ b64_json: PNG.toString('base64') }] }),
+    });
+    global.fetch = fetchMock as never;
+
+    const image = await imageService.generate('校园教学楼', USER_ID);
+    expect(fetchMock.mock.calls[0][0]).toBe('https://user-image.example.com/v1/images/generations');
+    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe('Bearer user-image-key');
+    expect(image.model).toBe('user-image-model');
+
+    // 管理员未配置 vision 个人凭证且站点未提供 VISION 配置时，沿用调用点原有「未配置」报错而非 503 开关提示。
+    await expect(imageService.generateObjectFromPrompt(
+      '一个测试盒子', '物体', 'stylized', true, undefined, undefined, USER_ID,
+    )).rejects.toThrow('提示词模型生成未配置视觉模型');
+
+    await expect(imageService.generate('校园教学楼', USER_ID)).resolves.toMatchObject({ model: 'user-image-model' });
+    const { credentials: emptyImageCredentials } = createCredentials({}, {}, false, adminRole);
+    const emptyImageService = new ImageGenerationService(createConfig({}), emptyImageCredentials);
+    await expect(emptyImageService.generate('校园教学楼', USER_ID))
+      .rejects.toThrow('图片生成服务未配置鉴权信息');
   });
 
   it('站点关闭默认 AI API 后，已配置个人图像/视觉凭证的用户仍可正常调用 AI', async () => {

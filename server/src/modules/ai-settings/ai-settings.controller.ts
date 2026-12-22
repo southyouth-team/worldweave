@@ -5,7 +5,7 @@ import { DevIdentityGuard } from '../../common/dev-identity.guard';
 import { AiConnectionTestService } from './ai-connection-test.service';
 import { AiSettingsService } from './ai-settings.service';
 
-type AuthedRequest = Request & { user?: { id?: string } };
+type AuthedRequest = Request & { user?: { id?: string; role?: 'admin' | 'member' } };
 
 @ApiTags('me-ai-settings')
 @Controller('me/ai-settings')
@@ -19,19 +19,20 @@ export class AiSettingsController {
   @Get()
   @ApiOperation({ summary: '读取当前用户的 AI 凭证配置状态（仅掩码，不回显明文）' })
   get(@Req() request: AuthedRequest) {
-    return this.service.getStatus(request.user?.id);
+    // role 来自服务端会话（开发环境仅 X-Dev-User-Id 时为 undefined，由服务按 userId 查库）。
+    return this.service.getStatus(request.user?.id, request.user?.role);
   }
 
   @Put()
   @ApiOperation({ summary: '保存或更新当前用户的 AI 凭证配置（按 vision / image 分组）' })
   save(@Req() request: AuthedRequest, @Body() body: unknown) {
-    return this.service.update(request.user?.id, body);
+    return this.service.update(request.user?.id, body, request.user?.role);
   }
 
   @Delete()
   @ApiOperation({ summary: '清除当前用户的全部 AI 凭证配置，回退站点默认' })
   clear(@Req() request: AuthedRequest) {
-    return this.service.clear(request.user?.id);
+    return this.service.clear(request.user?.id, request.user?.role);
   }
 
   @Post('test')
