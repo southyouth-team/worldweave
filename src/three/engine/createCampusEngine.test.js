@@ -8,7 +8,8 @@ import { createBuiltinSandboxModel, listBuiltinAssets } from '../sandbox/builtin
 import { createPolylineRoadModel } from '../sandbox/proceduralRoadGenerator.js'
 import { getRoadEndpoints, getRoadEdgeStations, getRoadStations, ROAD_CURVE_SUBDIVISIONS } from '../sandbox/roadEndpointMath.js'
 import { isPolylineRoadModel } from '../sandbox/roadEndpointMath.js'
-import { STATIC_BATCH_ROOT_NAME } from '../sandbox/staticModelBatcher.js'
+import { STATIC_BATCH_MARK, STATIC_BATCH_ROOT_NAME } from '../sandbox/staticModelBatcher.js'
+import { applySandboxGlbEditsToModel, normalizeSandboxGlbObject } from '../../components/sandbox/sandboxGlb.js'
 import { runGlobalAssistantOperations, undoGlobalAssistantSnapshots } from '../../components/sandbox/globalAssistantExecution.js'
 import { getReferenceCampusV2TestCollection } from '../../data/campus/reference-v2/referenceCampusV2.fixture.js'
 import { addReferenceSandboxChunk, createReferenceSandboxWorldState } from '../world/campus/campusReferenceSandbox.js'
@@ -391,6 +392,42 @@ describe('共享程序化几何生命周期', () => {
 
     expect(engine.removeSandboxModel(firstId)).toBe(true)
     expect(spies.every(spy => spy.mock.calls.length === 0)).toBe(true)
+  })
+})
+
+describe('GLB 编辑层引擎接线', () => {
+  it('GLB 模型跳过静态合批，保存编辑后刷新外观与碰撞注册', () => {
+    const scene = new THREE.Group()
+    const shared = new THREE.MeshStandardMaterial({ name: 'Metal', color: '#808080' })
+    const first = new THREE.Mesh(new THREE.BoxGeometry(1, 2, 1), shared)
+    first.name = 'A'
+    first.position.set(0, 1, 0)
+    const second = new THREE.Mesh(new THREE.BoxGeometry(1, 2, 1), shared)
+    second.name = 'B'
+    second.position.set(2, 1, 0)
+    scene.add(first, second)
+    const root = normalizeSandboxGlbObject(scene, {
+      name: 'GLB 测试',
+      markers: { sandboxGlbAssetId: 'sglb-12345678-1234-4123-8123-123456789abc' },
+    })
+    const id = engine.addSandboxModel(root, { position: { x: 0, y: 0, z: 0 } })
+    const model = engine.getSandboxModel(id)
+
+    expect(model.userData[STATIC_BATCH_MARK]).toBeUndefined()
+    expect(model.getObjectByName('A')).toBeTruthy()
+    expect(model.getObjectByName('B')).toBeTruthy()
+
+    applySandboxGlbEditsToModel(model, {
+      parts: { A: { hidden: true } },
+      materials: { Metal: { color: '#ff0000' } },
+      colliders: { bounds: false, parts: { B: true } },
+    })
+    expect(engine.refreshSandboxModelPresentation(id)).toBe(true)
+    expect(model.getObjectByName('A').visible).toBe(false)
+    expect(model.getObjectByName('B').material.color.getHexString()).toBe('ff0000')
+    const spatial = engine.getSandboxModelSpatialState(id)
+    expect(spatial.consistent).toBe(true)
+    expect(spatial.live.obstacleCount).toBe(1)
   })
 })
 

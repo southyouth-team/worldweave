@@ -7,6 +7,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { access, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { basename, isAbsolute, relative, resolve, sep } from 'node:path';
 import { validateObjectModelSpecV3 } from '../../shared/object-model-spec-v3';
+import { SANDBOX_GLB_ID_PATTERN } from './sandbox-glb.service';
 
 
 export interface UploadedAsset {
@@ -306,6 +307,12 @@ export class AssetsService {
 
   async saveProceduralAsset(userId: string, input: Record<string, unknown>) {
     if (!userId) throw new BadRequestException('缺少资产保存用户身份');
+    const wantsGlbAsset = Boolean(
+      (input?.glb && typeof input.glb === 'object' && !Array.isArray(input.glb))
+      || input?.format === 'glb-model'
+      || input?.assetType === 'glb',
+    );
+    if (wantsGlbAsset) return this.saveGlbAsset(userId, input);
     const sourceCode = input?.sourceCode;
     if (typeof sourceCode !== 'string' || !sourceCode.trim()) {
       throw new BadRequestException('程序化模型源码不能为空');
@@ -346,13 +353,6 @@ export class AssetsService {
       throw new BadRequestException('程序化模型资产数据不能超过 2 MB');
     }
 
-    const directory = resolve(this.storageDir, 'campus-visual-assets', 'procedural');
-    await mkdir(directory, { recursive: true });
-    const absolutePath = resolve(directory, assetId + '.json');
-    const temporaryPath = absolutePath + '.tmp';
-    await writeFile(temporaryPath, serialized, { encoding: 'utf8', flag: 'wx' });
-    const { rename } = await import('node:fs/promises');
-    await rename(temporaryPath, absolutePath);
     const record = {
       assetId,
       name,
@@ -366,6 +366,102 @@ export class AssetsService {
       createdAt: now,
       updatedAt: now,
     };
+    await this.writeProceduralAssetRecord(record as unknown as Record<string, unknown>, serialized);
+    return { ...record };
+  }
+
+  /**
+   * 保存 GLB 场景模型资产：库存里只存 GLB 引用（assetId/原文件名/当前 GLB 编辑数据），
+   * 实际二进制仍由 sandbox-glb 存储提供；删除库存记录不会影响场景里已放置的模型。
+   */
+  private async saveGlbAsset(userId: string, input: Record<string, unknown>) {
+    const glbInput = input?.glb && typeof input.glb === 'object' && !Array.isArray(input.glb)
+      ? input.glb as Record<string, unknown>
+      : {};
+    const sandboxAssetId = String(glbInput.assetId || input?.glbAssetId || '').trim();
+    if (!SANDBOX_GLB_ID_PATTERN.test(sandboxAssetId)) {
+      throw new BadRequestException('GLB 模型引用无效：assetId 格式不正确');
+    }
+    const meta = await this.readSandboxGlbMeta(sandboxAssetId);
+    if (!meta) {
+      throw new BadRequestException('GLB 资源不存在或已失效，无法存入资产库');
+    }
+    const rawName = typeof input.name === 'string' && input.name.trim() ? input.name.trim() : '未命名 GLB 模型';
+    const name = rawName.slice(0, 160);
+    const category = typeof input.category === 'string' && input.category.trim()
+      ? input.category.trim().slice(0, 80) : 'sandbox-model';
+    const objectType = typeof input.objectType === 'string' && input.objectType.trim()
+      ? input.objectType.trim().slice(0, 120) : 'GLB 模型';
+    const rawEdits = input.edits ?? input.sandboxGlbEdits ?? null;
+    if (rawEdits !== null && rawEdits !== undefined
+      && (typeof rawEdits !== 'object' || Array.isArray(rawEdits))) {
+      throw new BadRequestException('GLB 编辑数据格式无效');
+    }
+    const edits = rawEdits && typeof rawEdits === 'object' ? rawEdits : null;
+    const glb = {
+      assetId: sandboxAssetId,
+      originalName: String(meta.originalName || glbInput.originalName || 'model.glb').slice(0, 255),
+      contentUrl: `/api/v1/assets/sandbox-glb/${sandboxAssetId}/content`,
+      ...(Number.isFinite(Number(meta.sizeBytes)) ? { sizeBytes: Number(meta.sizeBytes) } : {}),
+      ...(typeof meta.sha256 === 'string' && meta.sha256 ? { sha256: meta.sha256 } : {}),
+    };
+    const assetId = randomUUID();
+    const now = new Date().toISOString();
+    const payload = {
+      schemaVersion: 1,
+      assetId,
+      name,
+      category,
+      objectType,
+      format: 'glb-model',
+      glb,
+      edits,
+      createdAt: now,
+      updatedAt: now,
+    };
+    const serialized = JSON.stringify(payload);
+    if (Buffer.byteLength(serialized, 'utf8') > MAX_PROCEDURAL_ASSET_BYTES) {
+      throw new BadRequestException('GLB 模型资产数据不能超过 2 MB');
+    }
+    const record = {
+      assetId,
+      name,
+      category,
+      objectType,
+      format: 'glb-model' as const,
+      filePath: 'procedural/' + assetId + '.json',
+      checksumSha256: createHash('sha256').update(serialized).digest('hex'),
+      sizeBytes: Buffer.byteLength(serialized, 'utf8'),
+      createdBy: userId,
+      createdAt: now,
+      updatedAt: now,
+      glb,
+    };
+    await this.writeProceduralAssetRecord(record as unknown as Record<string, unknown>, serialized);
+    return { ...record };
+  }
+
+  private async readSandboxGlbMeta(assetId: string): Promise<Record<string, any> | null> {
+    try {
+      const metaPath = resolve(this.storageDir, 'sandbox-glb', 'meta', `${assetId}.json`);
+      const raw = await readFile(metaPath, 'utf8');
+      const meta = JSON.parse(raw);
+      if (!meta || typeof meta !== 'object' || meta.assetId !== assetId) return null;
+      return meta as Record<string, any>;
+    } catch {
+      return null;
+    }
+  }
+
+  private async writeProceduralAssetRecord(record: Record<string, unknown>, serialized: string) {
+    const assetId = String(record.assetId);
+    const directory = resolve(this.storageDir, 'campus-visual-assets', 'procedural');
+    await mkdir(directory, { recursive: true });
+    const absolutePath = resolve(directory, assetId + '.json');
+    const temporaryPath = absolutePath + '.tmp';
+    await writeFile(temporaryPath, serialized, { encoding: 'utf8', flag: 'wx' });
+    const { rename } = await import('node:fs/promises');
+    await rename(temporaryPath, absolutePath);
     try {
       await this.enqueueVisualManifestUpdate(async () => {
         const visualManifest = await this.readVisualManifest();
@@ -378,7 +474,6 @@ export class AssetsService {
       await rm(absolutePath, { force: true });
       throw error;
     }
-    return { ...record };
   }
 
   async listProceduralAssets(userId: string) {
@@ -393,6 +488,8 @@ export class AssetsService {
         category: record.category,
         objectType: record.objectType,
         format: record.format,
+        assetType: record.format === 'glb-model' ? 'glb' : 'procedural',
+        ...(record.glb && typeof record.glb === 'object' ? { glb: { ...record.glb } } : {}),
         filePath: record.filePath,
         checksumSha256: record.checksumSha256,
         sizeBytes: record.sizeBytes,
@@ -421,8 +518,19 @@ export class AssetsService {
         throw new NotFoundException('程序化模型资产校验失败');
       }
       const payload = JSON.parse(content);
+      if (record.format === 'glb-model' || payload.format === 'glb-model') {
+        return {
+          ...record,
+          format: 'glb-model',
+          assetType: 'glb',
+          glb: payload.glb && typeof payload.glb === 'object' ? payload.glb : (record.glb || null),
+          edits: payload.edits && typeof payload.edits === 'object' && !Array.isArray(payload.edits)
+            ? payload.edits : null,
+        };
+      }
       return {
         ...record,
+        assetType: 'procedural',
         sourceCode: payload.sourceCode,
         manifest: payload.manifest,
         parameters: Array.isArray(payload.parameters) ? payload.parameters : [],

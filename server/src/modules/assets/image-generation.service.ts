@@ -6,6 +6,7 @@ import type { AiCredentialPurpose } from '../ai-settings/ai-settings.validation'
 import { validateObjectModelSpecV3 } from '../../shared/object-model-spec-v3';
 import { normalizeObjectModelParameterSchema } from '../../shared/object-model-parameter-schema';
 import { applyObjectModelChangeSet, getObjectModelRevision } from '../../shared/object-model-change-set';
+import { normalizeGlbAiEditResult } from '../../shared/glb-edit-operations';
 
 const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
 
@@ -1737,6 +1738,251 @@ export class ImageGenerationService {
       modelCapabilityManifest: normalizedReturnedManifest,
       environmentBindings: returnedEnvironmentBindings,
       changeSummary: typeof result.changeSummary === 'string' ? result.changeSummary : '模型已更新',
+      generatedAt: new Date().toISOString(),
+    };
+  }
+
+  /**
+   * AI 直接编辑已上传的 GLB 模型：原 GLB（assetId）保持为本体，AI 只返回结构化编辑操作
+   * （材质、部件显隐/变换/删除/复制、新增简单参数化部件、碰撞开关），不返回也不执行代码。
+   * 沿用现有视觉模型凭证解析（用户自己的配置优先，否则站点默认，受站点开关约束）。
+   */
+  async modifyGlbObjectFromInstruction(bodyInput: unknown, userId?: string | null): Promise<any> {
+    const body = bodyInput && typeof bodyInput === 'object' && !Array.isArray(bodyInput)
+      ? bodyInput as Record<string, any> : {};
+    const instruction = typeof body.instruction === 'string' ? body.instruction.trim().slice(0, 12000) : '';
+    if (!instruction) throw new BadRequestException('GLB 模型调整指令不能为空');
+    const referenceImage = typeof body.referenceImageDataUrl === 'string' ? body.referenceImageDataUrl : '';
+    if (referenceImage && (!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(referenceImage)
+      || Buffer.byteLength(referenceImage, 'utf8') > 14 * 1024 * 1024)) {
+      throw new BadRequestException('调整参考图片格式无效或超过 10 MB');
+    }
+    const isRecord = (value: unknown): value is Record<string, any> =>
+      Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+    const cleanText = (value: unknown, max = 200) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
+    const clampUnit = (value: unknown, fallback = 0) => {
+      const number = Number(value);
+      return Number.isFinite(number) ? Math.min(1, Math.max(0, number)) : fallback;
+    };
+    const sanitizeVector = (value: unknown, fallback: number[]): number[] => {
+      if (Array.isArray(value)) {
+        const numbers = [0, 1, 2].map((index) => Number(value[index]));
+        return numbers.every(Number.isFinite) ? numbers : fallback;
+      }
+      if (isRecord(value)) {
+        const numbers = ['x', 'y', 'z'].map((axis) => Number(value[axis]));
+        return numbers.every(Number.isFinite) ? numbers : fallback;
+      }
+      return fallback;
+    };
+    const screenshots: Array<{ label: string; imageDataUrl: string }> = [];
+    for (const item of (Array.isArray(body.screenshots) ? body.screenshots : []).slice(0, 4)) {
+      if (!isRecord(item)) continue;
+      const imageDataUrl = typeof item.imageDataUrl === 'string' ? item.imageDataUrl : '';
+      if (!imageDataUrl) continue;
+      if (!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(imageDataUrl)
+        || Buffer.byteLength(imageDataUrl, 'utf8') > 14 * 1024 * 1024) {
+        throw new BadRequestException('GLB 模型截图格式无效或超过 10 MB');
+      }
+      screenshots.push({ label: cleanText(item.label, 40) || 'view', imageDataUrl });
+    }
+    const sanitizeDimensions = (input: unknown): Record<string, number> | undefined => {
+      if (!isRecord(input)) return undefined;
+      const result: Record<string, number> = {};
+      for (const key of ['width', 'height', 'depth', 'radius', 'radiusTop', 'radiusBottom']) {
+        if (input[key] === undefined || input[key] === null) continue;
+        const number = Number(input[key]);
+        if (Number.isFinite(number)) result[key] = Math.min(200, Math.max(0.02, number));
+      }
+      return Object.keys(result).length ? result : undefined;
+    };
+    const contextParts = (Array.isArray(body.parts) ? body.parts : [])
+      .slice(0, 500)
+      .map((part: any) => {
+        if (!isRecord(part)) return null;
+        const id = cleanText(part.id, 200);
+        if (!id) return null;
+        const source = part.source === 'addition' ? 'addition' : 'glb';
+        const entry: Record<string, any> = {
+          id,
+          name: cleanText(part.name, 160) || id,
+          source,
+          materialIds: Array.isArray(part.materialIds)
+            ? part.materialIds.filter((item: unknown) => typeof item === 'string').slice(0, 8).map((item: string) => item.slice(0, 200))
+            : [],
+          hidden: part.hidden === true,
+          deleted: part.deleted === true,
+          position: sanitizeVector(part.position, [0, 0, 0]),
+          rotation: sanitizeVector(part.rotation, [0, 0, 0]),
+          scale: sanitizeVector(part.scale, [1, 1, 1]),
+        };
+        if (source === 'addition') {
+          entry.kind = part.kind === 'copy' ? 'copy' : 'primitive';
+          if (entry.kind === 'primitive') {
+            entry.shape = ['box', 'cylinder', 'cone', 'sphere'].includes(part.shape) ? part.shape : 'box';
+            const dimensions = sanitizeDimensions(part.dimensions);
+            if (dimensions) entry.dimensions = dimensions;
+          } else {
+            entry.sourcePartId = cleanText(part.sourcePartId, 200);
+          }
+          entry.blocksMovement = part.blocksMovement === true;
+        }
+        return entry;
+      })
+      .filter(Boolean);
+    const contextMaterials = (Array.isArray(body.materials) ? body.materials : [])
+      .slice(0, 500)
+      .map((material: any) => {
+        if (!isRecord(material)) return null;
+        const id = cleanText(material.id, 200);
+        if (!id) return null;
+        const color = cleanText(material.color, 16).toLowerCase();
+        const entry: Record<string, any> = {
+          id,
+          color: /^#[0-9a-f]{6}$/.test(color) ? color : '#ffffff',
+          roughness: clampUnit(material.roughness, 0.5),
+          metalness: clampUnit(material.metalness, 0),
+          opacity: clampUnit(material.opacity, 1),
+          sharedByParts: Math.max(0, Math.floor(Number(material.sharedByParts) || 0)),
+        };
+        const additionId = cleanText(material.additionId, 120);
+        if (additionId) entry.additionId = additionId;
+        return entry;
+      })
+      .filter(Boolean);
+    const rawBounds = isRecord(body.bounds) ? body.bounds : {};
+    const bounds = {
+      width: Math.max(0, Number(rawBounds.width) || 0),
+      height: Math.max(0, Number(rawBounds.height) || 0),
+      depth: Math.max(0, Number(rawBounds.depth) || 0),
+    };
+    let contextEdits: Record<string, any> | null = null;
+    if (isRecord(body.edits)) {
+      const serialized = JSON.stringify(body.edits);
+      if (serialized.length <= 80000) contextEdits = body.edits;
+    }
+    const history = (Array.isArray(body.history) ? body.history : [])
+      .slice(-16)
+      .map((item: any) => {
+        if (!isRecord(item)) return null;
+        const text = cleanText(item.text, 4000);
+        if (!text) return null;
+        return { role: item.role === 'assistant' ? 'assistant' : 'user', text };
+      })
+      .filter(Boolean) as Array<{ role: 'user' | 'assistant'; text: string }>;
+    const context = {
+      assetId: cleanText(body.assetId, 120) || null,
+      name: cleanText(body.name, 160) || null,
+      originalName: cleanText(body.originalName, 200) || null,
+      objectType: cleanText(body.objectType, 80) || 'GLB 模型',
+      selectedPartId: cleanText(body.selectedPartId, 200) || null,
+      bounds,
+      parts: contextParts,
+      materials: contextMaterials,
+      edits: contextEdits,
+      instruction,
+    };
+
+    const { apiKey, model, baseUrl } = await this.resolveAiCredentials('vision', userId);
+    if (!apiKey || !model) {
+      throw new ServiceUnavailableException('GLB 模型 AI 编辑未配置视觉模型服务，请在「AI 设置」中配置或联系管理员');
+    }
+    const configuredTimeout = Number(this.config.get<string>('VISION_REQUEST_TIMEOUT_MS') || 600000);
+    const timeoutMs = Number.isFinite(configuredTimeout)
+      ? Math.min(900000, Math.max(30000, Math.floor(configuredTimeout))) : 600000;
+
+    const system = [
+      'You are the AI editor for an uploaded GLB scene model inside a 3D sandbox.',
+      'The original GLB asset (assetId) is immutable and remains the model body; every change is stored as an edit layer on top of it (material overrides, part visibility/transform/delete, duplicated parts and simple parametric additions). Never claim to modify geometry inside the original GLB file.',
+      'Return exactly one valid JSON object only, without Markdown fences or any text outside JSON, with keys: reply (short Chinese message to the user), changeSummary (concise Chinese summary of this turn), operations (array of structured edit operations).',
+      'Allowed operations (strict schema; do not invent other op names):',
+      '1. { "op": "setMaterial", "partId": "<existing partId>", "color"?: "#rrggbb", "roughness"?: 0..1, "metalness"?: 0..1, "opacity"?: 0..1 } or { "op": "setMaterial", "materialId": "<existing materialId>", ...same fields }. opacity < 1 makes the material transparent. If a material is shared by multiple parts (see sharedByParts), changing it affects all parts sharing it; duplicate the part first if only one part should change.',
+      '2. { "op": "setVisibility", "partId": "<existing partId>", "visible": true|false }',
+      '3. { "op": "setTransform", "partId": "<existing partId>", "position"?: [x,y,z], "rotation"?: [rx,ry,rz], "scale"?: [sx,sy,sz] }. Rotation is local Euler radians [x,y,z]; a 90° turn around Y is [0, 1.5708, 0]. Units are meters.',
+      '4. { "op": "deletePart", "partId": "<existing partId>" }',
+      '5. { "op": "duplicatePart", "partId": "<existing partId>", "newPartId"?: "...", "name"?: "...", "offset"?: [dx,dy,dz], "position"?: [x,y,z], "rotation"?: [rx,ry,rz], "scale"?: [sx,sy,sz], "color"?: "#rrggbb", "roughness"?: 0..1, "metalness"?: 0..1, "opacity"?: 0..1, "blocksMovement"?: true|false }. Default offset is [1, 0, 0] when no position/offset is given.',
+      '6. { "op": "addPrimitive", "partId"?: "...", "name": "中文名称", "shape": "box"|"cylinder"|"cone"|"sphere", "dimensions": { ... }, "position": [x,y,z], "rotation"?: [rx,ry,rz], "scale"?: [sx,sy,sz], "color"?: "#rrggbb", "roughness"?: 0..1, "metalness"?: 0..1, "opacity"?: 0..1, "blocksMovement"?: true|false }. Dimensions per shape: box {width,height,depth}; cylinder {radiusTop,radiusBottom,height}; cone {radius,height}; sphere {radius}. The primitive geometry is centered at "position" in model root local coordinates: origin is footprint center at ground level (y=0), +Y up, units meters. Place a box resting on the ground at y = height / 2. Use addPrimitive to add simple parts such as canopies/awnings, steps, door frames, signs, beams or pillars.',
+      '7. { "op": "setCollider", "partId": "<existing partId or addition id>", "blocksMovement": true|false } or { "op": "setCollider", "target": "bounds", "blocksMovement": true|false }. Enabling a part collider automatically disables the whole-model bounds collider.',
+      'Rules:',
+      '- Only target part/material IDs present in the JSON context. For addPrimitive/duplicatePart you may propose a short unique new partId (e.g. "awning-1").',
+      '- Context parts include source "glb" (original GLB parts with stable path IDs) and source "addition" (edit-layer additions from earlier turns); materials include effective values and sharedByParts; bounds gives the whole model bounding box; edits is the current edit layer.',
+      '- When selectedPartId is non-empty, restrict edits to that part unless the user explicitly requests a global change.',
+      '- Use the multi-turn history and current edits to understand previous turns. Return only the new operations for the current instruction, minimal and faithful to the request; do not alter unrelated parts.',
+      '- Do not return JavaScript code, expressions, scripts, HTML, Markdown, eval payloads, or API keys. Only structured JSON operations.',
+      '- Return at most 40 operations. If the request is a question or cannot be done with these operations, return operations: [] and explain in reply.',
+    ].join('\n');
+    const userContent: any[] = [{ type: 'text', text: JSON.stringify(context) }];
+    for (const shot of screenshots) {
+      userContent.push({ type: 'text', text: 'Current GLB model render screenshot: ' + shot.label });
+      userContent.push({ type: 'image_url', image_url: { url: shot.imageDataUrl, detail: 'high' } });
+    }
+    if (referenceImage) {
+      userContent.push({ type: 'text', text: 'User provided reference image (visual target for this edit).' });
+      userContent.push({ type: 'image_url', image_url: { url: referenceImage, detail: 'high' } });
+    }
+    const conversation: any[] = [{ role: 'system', content: system }];
+    for (const item of history) conversation.push({ role: item.role, content: item.text });
+    conversation.push({ role: 'user', content: userContent });
+
+    let result: any = null;
+    const maxEditAttempts = 2;
+    for (let attempt = 1; attempt <= maxEditAttempts; attempt += 1) {
+      let response: Response;
+      try {
+        response = await fetch(baseUrl + '/chat/completions', {
+          method: 'POST',
+          headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
+          signal: AbortSignal.timeout(timeoutMs),
+          body: JSON.stringify({
+            model,
+            temperature: 0.2,
+            response_format: { type: 'json_object' },
+            messages: conversation,
+          }),
+        });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        this.logger.error('GLB 模型 AI 编辑请求失败：' + message);
+        throw new ServiceUnavailableException('GLB 模型 AI 编辑服务连接失败');
+      }
+      if (!response.ok) {
+        // 不把上游响应体写入日志或错误响应，避免把凭证/内部地址透出。
+        await response.text().catch(() => '');
+        this.logger.warn('GLB 模型 AI 编辑 API HTTP ' + response.status);
+        throw new ServiceUnavailableException('GLB 模型 AI 编辑失败（HTTP ' + response.status + '）');
+      }
+      const payload = await response.json() as any;
+      const raw = payload?.choices?.[0]?.message?.content;
+      if (typeof raw !== 'string' || !raw.trim()) {
+        throw new ServiceUnavailableException('AI 未返回 GLB 模型编辑结果');
+      }
+      try {
+        const cleaned = raw.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+        const parsed = JSON.parse(cleaned);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          throw new Error('not an object');
+        }
+        result = parsed;
+      } catch {
+        this.logger.warn('GLB 模型 AI 编辑响应不是有效 JSON（' + attempt + '/' + maxEditAttempts + '）');
+        if (attempt < maxEditAttempts) {
+          conversation.push({ role: 'assistant', content: raw.slice(0, 4000) });
+          conversation.push({
+            role: 'user',
+            content: '上一次响应不是有效 JSON 对象。请只返回一个 JSON 对象，包含 reply、changeSummary、operations 三个字段，不要 Markdown 代码块或解释文字。',
+          });
+          continue;
+        }
+        throw new ServiceUnavailableException('AI GLB 模型编辑结果不是有效 JSON（已启用 JSON 输出模式，请检查上游模型响应）');
+      }
+      break;
+    }
+    if (!result) throw new ServiceUnavailableException('AI GLB 模型编辑结果为空');
+    const normalized = normalizeGlbAiEditResult(result);
+    return {
+      reply: normalized.reply,
+      changeSummary: normalized.changeSummary,
+      operations: normalized.operations,
       generatedAt: new Date().toISOString(),
     };
   }

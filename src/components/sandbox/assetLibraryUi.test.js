@@ -2,11 +2,15 @@ import { describe, expect, it, vi } from 'vitest'
 import { BUILTIN_CATEGORY_LABELS, listBuiltinAssets } from '../../three/sandbox/builtinAssetAdapter.js'
 import { isStretchableRoadModel as isStretchableRoadModelFromEngine } from '../../three/sandbox/roadEndpointMath.js'
 import {
+  buildGlbAssetPayload,
+  buildGlbSnapshotLoadInput,
   buildProceduralAssetPayload,
   canArchiveSandboxModel,
   createRoadEditPersistence,
   getSelectedModelState,
   groupBuiltinAssetsByCategory,
+  isGlbAssetRecord,
+  isGlbSandboxModel,
   isStretchableRoadModel,
 } from './assetLibraryUi.js'
 
@@ -211,5 +215,93 @@ describe('groupBuiltinAssetsByCategory', () => {
     expect(groups).toHaveLength(7)
     expect(groups[0].items).toEqual([{ category: 'vegetation', objectType: 'tree', label: '乔木' }])
     expect(groups.flatMap(group => group.items).some(item => item.category === 'mystery')).toBe(false)
+  })
+})
+
+describe('GLB 场景模型入库与复用', () => {
+  const GLB_ASSET_ID = 'sglb-12345678-1234-4123-8123-123456789abc'
+  function glbModel(userData = {}) {
+    return {
+      name: '长椅',
+      userData: {
+        sandboxGlbAssetId: GLB_ASSET_ID,
+        sandboxGlbOriginalName: 'bench.glb',
+        sandboxGlbSizeBytes: 2048,
+        sandboxGlbSha256: 'hash',
+        sandboxGlbEdits: {
+          version: 1,
+          parts: { Body: { hidden: true } },
+          materials: { Metal: { color: '#ff0000' } },
+          colliders: { bounds: false, parts: { Body: true } },
+          additions: [{ id: 'awning-1', kind: 'primitive', name: '雨棚', shape: 'box', dimensions: { width: 2, height: 0.2, depth: 1 }, position: [0, 2, 0], color: '#888888' }],
+        },
+        ...userData,
+      },
+    }
+  }
+
+  it('识别 GLB 模型并开放编辑与入库资格', () => {
+    const model = glbModel()
+    expect(isGlbSandboxModel(model)).toBe(true)
+    expect(isGlbSandboxModel(fakeModel({}))).toBe(false)
+    expect(canArchiveSandboxModel(model)).toBe(true)
+    expect(getSelectedModelState(model)).toEqual({ editable: true, canArchive: true })
+    expect(isGlbAssetRecord({ format: 'glb-model' })).toBe(true)
+    expect(isGlbAssetRecord({ assetType: 'glb' })).toBe(true)
+    expect(isGlbAssetRecord({ glb: { assetId: GLB_ASSET_ID } })).toBe(true)
+    expect(isGlbAssetRecord({ format: 'procedural-module' })).toBe(false)
+  })
+
+  it('构建 GLB 资产入库载荷，包含引用与当前编辑数据', () => {
+    const payload = buildGlbAssetPayload(glbModel(), '我的长椅')
+    expect(payload).toMatchObject({
+      name: '我的长椅',
+      category: 'sandbox-model',
+      objectType: 'GLB 模型',
+      glb: {
+        assetId: GLB_ASSET_ID,
+        originalName: 'bench.glb',
+        contentUrl: `/api/v1/assets/sandbox-glb/${GLB_ASSET_ID}/content`,
+        sizeBytes: 2048,
+        sha256: 'hash',
+      },
+    })
+    expect(payload.edits).toMatchObject({
+      parts: { Body: { hidden: true } },
+      materials: { Metal: { color: '#ff0000' } },
+      colliders: { bounds: false, parts: { Body: true } },
+    })
+    expect(payload.edits.additions).toHaveLength(1)
+    expect(payload.sourceCode).toBeUndefined()
+    expect(() => buildGlbAssetPayload(fakeModel({}), '无 GLB')).toThrow('GLB 模型缺少 assetId')
+  })
+
+  it('未修改的 GLB 入库载荷不带 edits，放置时构造出可加载 GLB 与编辑层的输入', () => {
+    const plain = buildGlbAssetPayload(glbModel({ sandboxGlbEdits: null }), '长椅')
+    expect(plain).not.toHaveProperty('edits')
+    const record = {
+      assetId: 'asset-1',
+      name: '库存长椅',
+      format: 'glb-model',
+      glb: {
+        assetId: GLB_ASSET_ID,
+        originalName: 'bench.glb',
+        contentUrl: `/api/v1/assets/sandbox-glb/${GLB_ASSET_ID}/content`,
+      },
+      edits: {
+        parts: { Body: { hidden: true } },
+        additions: [{ id: 'awning-1', kind: 'primitive', name: '雨棚', shape: 'box', dimensions: { width: 2, height: 0.2, depth: 1 }, position: [0, 2, 0] }],
+      },
+    }
+    const loadInput = buildGlbSnapshotLoadInput(record)
+    expect(loadInput.name).toBe('库存长椅')
+    expect(loadInput.sandboxGlb).toMatchObject({
+      assetId: GLB_ASSET_ID,
+      originalName: 'bench.glb',
+      edits: { parts: { Body: { hidden: true } } },
+    })
+    expect(loadInput.sandboxGlb.edits.additions).toHaveLength(1)
+    expect(buildGlbSnapshotLoadInput({ format: 'procedural-module' })).toBeNull()
+    expect(buildGlbSnapshotLoadInput({ format: 'glb-model', glb: {} })).toBeNull()
   })
 })
