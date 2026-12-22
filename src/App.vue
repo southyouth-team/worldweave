@@ -626,9 +626,14 @@ onMounted(async () => {
         referenceLoad.isFallback ? '（仓库内置示例/降级数据）' : '（来自后端接口）',
       )
     }
-    if (publishedWorld && !publishedReferenceWorld) {
+    if (publishedWorld) {
+      // 参考校园发布快照也恢复世界：重建扩建/回收地块的地面、边框、可行走范围与总览取景；
+      // 无效或旧格式 world 返回 false 时保留默认参考校园世界。
       const restoredWorld = engine.restoreSandboxWorld?.(publishedWorld)
-      if (!restoredWorld) console.warn('[HomepageSnapshot] 世界区块恢复失败，保留默认区块')
+      if (!restoredWorld) {
+        if (publishedReferenceWorld) console.info('[ReferenceCampus] 已发布快照的世界区块无效或为旧格式，保留默认参考校园世界')
+        else console.warn('[HomepageSnapshot] 世界区块恢复失败，保留默认区块')
+      }
     }
     if (publishedReferenceWorld) {
       console.info('[ReferenceCampus] 已发布快照基于参考校园底景，首页保留参考校园并叠加发布模型')

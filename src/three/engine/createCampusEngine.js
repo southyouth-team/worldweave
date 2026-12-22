@@ -149,11 +149,11 @@ function getObjectLocalBounds(THREE, root) {
 
 export function createCampusEngine(container, callbacks = {}, options = {}) {
   const isBlankSandbox = options.sceneType === 'blank-sandbox'
+  // 参考校园场景同时服务首页（仅展示，无 sandboxFeatures）与沙盒页（开放模型/地块/角色覆盖层）。
+  const isReferenceCampus = !isBlankSandbox && options.sceneType === 'campus-reference'
   // 沙盒页也可把校园参考数据 v2 作为固定底景（sceneType='campus-reference' + sandboxFeatures=true）：
   // 底景、碰撞、出生点、相机、雾、阴影、步速沿用首页参考场景，仅额外开放沙盒模型/地块/角色覆盖层能力。
-  const isReferenceSandbox = !isBlankSandbox
-    && options.sceneType === 'campus-reference'
-    && options.sandboxFeatures === true
+  const isReferenceSandbox = isReferenceCampus && options.sandboxFeatures === true
   const sandboxFeaturesEnabled = isBlankSandbox || isReferenceSandbox
   const isRpgSample = options.sceneType === 'rpg-sample' || isBlankSandbox
   // 参考数据 v2 的场景换算（1 世界单位 = 1 m）由 dataset metadata 声明；旧校园/沙盒回落 150 宽世界。
@@ -795,8 +795,10 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
 
   function getSandboxWorldState() {
     if (isBlankSandbox) return campus?.userData?.getWorldState?.() || null
-    if (isReferenceSandbox) {
+    if (isReferenceCampus) {
       if (!referenceSandboxWorld) {
+        // 首页参考场景在未恢复发布世界前没有地块世界状态；沙盒仍初始化默认参考世界。
+        if (!isReferenceSandbox) return null
         referenceSandboxWorld = createReferenceSandboxWorldState(campus?.userData?.contentBounds || null)
       }
       return cloneSandboxWorldState(referenceSandboxWorld)
@@ -836,9 +838,14 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     return samplePlayerWaterState(THREE, volumes, cameraRig?.player, input?.playerEyeHeight)
   }
 
+  // 首页参考场景只有在恢复发布世界后才按 sampleBounds 取景；默认参考校园仍沿用原 contentBounds 首次构图。
+  function hasReferenceWorldOverview() {
+    return isReferenceCampus && Boolean(referenceSandboxWorld)
+  }
+
   function focusSandboxOverview() {
-    if (!sandboxFeaturesEnabled || !cameraRig) return false
-    const bounds = isBlankSandbox || isReferenceSandbox
+    if (!cameraRig || !(sandboxFeaturesEnabled || hasReferenceWorldOverview())) return false
+    const bounds = isBlankSandbox || isReferenceCampus
       ? campus?.userData?.sampleBounds || campus?.userData?.contentBounds
       : campus?.userData?.contentBounds
     if (!bounds) return false
@@ -847,7 +854,8 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     const centerX = Number.isFinite(bounds.centerX) ? bounds.centerX : 0
     const centerZ = Number.isFinite(bounds.centerZ) ? bounds.centerZ : 0
     cameraRig.focusBounds(width, depth, centerX, centerZ, { immediate: true })
-    if (cameraRig.orbit) {
+    // 沙盒自由总览沿用可近距离观察的轨道限制；首页普通总览交给 CameraRig 按总览跨度自适应。
+    if (sandboxFeaturesEnabled && cameraRig.orbit) {
       cameraRig.orbit.minDistance = 4
       cameraRig.orbit.maxDistance = Math.max(1200, Math.max(width, depth) * 4)
     }
@@ -1010,10 +1018,35 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     return true
   }
 
+  function ensureReferenceSandboxGroundGroup() {
+    if (referenceSandboxGroundGroup) return referenceSandboxGroundGroup
+    if (!campus) return null
+    referenceSandboxGroundGroup = new THREE.Group()
+    referenceSandboxGroundGroup.name = 'sandbox-reference-ground-chunks'
+    campus.add(referenceSandboxGroundGroup)
+    return referenceSandboxGroundGroup
+  }
+
+  // 参考地块世界启用后地面由各现存地块独立提供：隐藏整块参考底图与底板（回收后露出远景地面形成空洞），
+  // 远景地面仅作背景呈现，不再登记为可站立面。
+  function hideReferenceBaseGroundForChunkWorld() {
+    if (!campus) return
+    const plainGround = campus.getObjectByName('campus-ground-plain')
+    if (plainGround) plainGround.visible = false
+    const soilGround = campus.getObjectByName('campus-ground-soil')
+    if (soilGround) soilGround.visible = false
+    const horizonGround = campus.getObjectByName('campus-horizon-ground')
+    if (horizonGround?.userData) {
+      horizonGround.userData.supportsStanding = false
+      horizonGround.userData.walkable = false
+    }
+  }
+
   // 参考校园世界同步：新增地块生成可见地面/可站立面/支持面，回收地块移除地面；
   // 同时重算世界边界（总览相机与选址范围）、可行走边界与按地块的可行走区域。
   function syncReferenceSandboxWorldScene() {
-    if (!isReferenceSandbox || !referenceSandboxWorld) return
+    if (!isReferenceCampus || !referenceSandboxWorld) return
+    if (!ensureReferenceSandboxGroundGroup()) return
     const state = referenceSandboxWorld
     const chunkWidth = Number(state.chunkSize?.width)
     const chunkDepth = Number(state.chunkSize?.depth)
@@ -1076,9 +1109,7 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
   function initializeReferenceSandboxWorld() {
     const contentBounds = campus?.userData?.contentBounds || null
     referenceSandboxWorld = createReferenceSandboxWorldState(contentBounds)
-    referenceSandboxGroundGroup = new THREE.Group()
-    referenceSandboxGroundGroup.name = 'sandbox-reference-ground-chunks'
-    campus?.add(referenceSandboxGroundGroup)
+    ensureReferenceSandboxGroundGroup()
     syncReferenceSandboxWorldScene()
   }
 
@@ -1619,12 +1650,19 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
   }
 
   function restoreSandboxWorld(state) {
-    if (isReferenceSandbox) {
-      // 参考校园世界恢复：必须保留初始参考底景地块，只允许附加合法的扩建地块；
-      // 旧版 54×42 空白沙盒世界字段返回 false 由调用方决定忽略。
+    if (isReferenceCampus) {
+      // 参考校园世界恢复（首页参考场景与参考沙盒共用）：校验合法扩建/回收地块状态；
+      // 旧版 54×42 空白沙盒世界字段返回 false 由调用方忽略并保留默认参考场景。
       const normalized = normalizeReferenceSandboxWorldState(state, campus?.userData?.contentBounds || null)
       if (!normalized) return false
+      const firstReferenceWorld = !referenceSandboxGroundGroup
       referenceSandboxWorld = normalized
+      if (firstReferenceWorld && !isReferenceSandbox) {
+        // 首页参考场景首次启用发布地块世界：用按地块独立地面替换整块底图并刷新可站立面登记。
+        hideReferenceBaseGroundForChunkWorld()
+        if (campus && collisionWorld) registerCampusSupportSurfaces(campus, collisionWorld)
+      }
+      ensureReferenceSandboxGroundGroup()
       const existingKeys = new Set(normalized.chunks.map(chunk => chunk.x + ':' + chunk.z))
       selectedSandboxChunkKeys = new Set(Array.from(selectedSandboxChunkKeys).filter(key => existingKeys.has(key)))
       syncReferenceSandboxWorldScene()
@@ -5644,19 +5682,7 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
       circularObstacleSources.push({ object, obstacle })
     })
     collisionWorld = new CollisionWorld(campus.userData.walkableBounds, buildingObstacles, 0.62)
-    if (isReferenceSandbox) {
-      // 参考沙盒的地面由各现存地块独立提供：隐藏整块参考底图与底板（回收后稳定露出远景地面 #c6d5d1 形成空洞），
-      // 远景地面仅作背景呈现，不再登记为可站立面。
-      const plainGround = campus.getObjectByName('campus-ground-plain')
-      if (plainGround) plainGround.visible = false
-      const soilGround = campus.getObjectByName('campus-ground-soil')
-      if (soilGround) soilGround.visible = false
-      const horizonGround = campus.getObjectByName('campus-horizon-ground')
-      if (horizonGround?.userData) {
-        horizonGround.userData.supportsStanding = false
-        horizonGround.userData.walkable = false
-      }
-    }
+    if (isReferenceSandbox) hideReferenceBaseGroundForChunkWorld()
     registerCampusSupportSurfaces(campus, collisionWorld)
     if (isBlankSandbox) {
       syncSandboxWalkableChunks()
@@ -8248,7 +8274,7 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     // 沙盒自由视角与首页近景跟随视角并存；thirdPerson 不再被强制归一化为 overview。
     const nextMode = mode
     cameraRig?.setMode(nextMode)
-    if (sandboxFeaturesEnabled && nextMode === 'overview') focusSandboxOverview()
+    if (nextMode === 'overview' && (sandboxFeaturesEnabled || hasReferenceWorldOverview())) focusSandboxOverview()
     if (sandboxTransform && cameraRig?.camera) sandboxTransform.camera = cameraRig.camera
     input?.setMode(nextMode)
     input?.setMovementEnabled(chunkManagementActive ? false : (sandboxFeaturesEnabled || nextMode !== 'overview'))
@@ -8284,8 +8310,8 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     input?.resetPosition(spawn || { x: 0, z: 14 })
 
     if (cameraRig?.mode === 'overview') {
-      // 总览只重置当前投影下的取景，不切换相机模式；沙盒优先按当前地块世界范围居中。
-      const bounds = sandboxFeaturesEnabled
+      // 总览只重置当前投影下的取景，不切换相机模式；沙盒与恢复过发布世界的参考首页按当前地块世界范围居中。
+      const bounds = sandboxFeaturesEnabled || isReferenceCampus
         ? campus?.userData.sampleBounds || campus?.userData.contentBounds
         : campus?.userData.contentBounds
       if (bounds) {

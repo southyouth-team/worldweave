@@ -11,6 +11,7 @@ import { isPolylineRoadModel } from '../sandbox/roadEndpointMath.js'
 import { STATIC_BATCH_ROOT_NAME } from '../sandbox/staticModelBatcher.js'
 import { runGlobalAssistantOperations, undoGlobalAssistantSnapshots } from '../../components/sandbox/globalAssistantExecution.js'
 import { getReferenceCampusV2TestCollection } from '../../data/campus/reference-v2/referenceCampusV2.fixture.js'
+import { addReferenceSandboxChunk, createReferenceSandboxWorldState } from '../world/campus/campusReferenceSandbox.js'
 import { analyzeModelCollisionCompleteness } from '../sandbox/modelCollisionAnalyzer.js'
 import { resolveCampusWorldTransform } from '../../data/campus/campusLayout.js'
 import { getVirtualSunState } from './solarPosition.js'
@@ -148,6 +149,7 @@ vi.mock('../controls/InputController.js', () => ({
     attach() {}
     setMode(mode) { this.mode = mode }
     setMovementEnabled(enabled) { this.movementEnabled = enabled }
+    resetPosition(position) { this.resetPositionValue = position }
     dispose() {}
   },
 }))
@@ -3599,6 +3601,106 @@ describe('参考校园 v2 作为沙盒底景（sandboxFeatures）', () => {
       expect(localEngine.getSandboxModels().some(item => item.name === '扩建地块测试模型')).toBe(true)
     } finally {
       localEngine.dispose()
+    }
+  })
+
+  async function createHomeReferenceEngine(callbacks = {}, options = {}) {
+    const localEngine = createCampusEngine(
+      { clientWidth: 800, clientHeight: 600, appendChild() {} },
+      callbacks,
+      {
+        sceneType: 'campus-reference',
+        isometricRpg: true,
+        viewMode: '2.5d',
+        featureCollection: getReferenceCampusV2TestCollection(),
+        ...options,
+      },
+    )
+    await localEngine.init()
+    return localEngine
+  }
+
+  it('首页参考场景恢复发布世界：扩建地块地面/边框、sampleBounds/可行走范围与总览取景生效，无效 world 保持默认场景', async () => {
+    window.location.search = '?motion-probe=1'
+    const homeEngine = await createHomeReferenceEngine()
+    try {
+      const campus = window.__campusScene.getObjectByName('NanchangInstituteCampus')
+      const initialWalkable = { ...campus.userData.walkableBounds }
+      const initialPlainGround = campus.getObjectByName('campus-ground-plain')
+      expect(initialPlainGround?.visible).toBe(true)
+      expect(campus.userData.sampleBounds).toBeUndefined()
+      expect(campus.getObjectByName('sandbox-reference-ground-chunks')).toBeFalsy()
+      expect(homeEngine.getSandboxWorldState()).toBeNull()
+
+      // 无效/旧版 54×42 空白沙盒 world 返回 false，默认参考校园世界保持原样。
+      expect(homeEngine.restoreSandboxWorld({
+        version: 1,
+        chunkSize: { width: 54, depth: 42 },
+        chunks: [{ x: 0, z: 0 }],
+      })).toBe(false)
+      expect(campus.getObjectByName('campus-ground-plain')?.visible).toBe(true)
+      expect(campus.userData.sampleBounds).toBeUndefined()
+      expect(campus.userData.walkableBounds).toEqual(initialWalkable)
+      expect(campus.getObjectByName('sandbox-reference-ground-chunks')).toBeFalsy()
+      expect(homeEngine.getSandboxWorldState()).toBeNull()
+
+      const contentBounds = campus.userData.contentBounds
+      const initialWorld = createReferenceSandboxWorldState(contentBounds)
+      const target = pickOuterNeighbor(initialWorld, 'east')
+      const expandedWorld = addReferenceSandboxChunk(initialWorld, target.x, target.z, contentBounds)
+      expect(expandedWorld).toBeTruthy()
+
+      expect(homeEngine.restoreSandboxWorld(expandedWorld)).toBe(true)
+      const restored = homeEngine.getSandboxWorldState()
+      expect(restored.chunks).toHaveLength(expandedWorld.chunks.length)
+      expect(restored.chunks).toContainEqual({ x: target.x, z: target.z })
+      expect(restored.bounds).toEqual(expandedWorld.bounds)
+
+      // 扩建地块生成可站立地面与边框；原整块底图隐藏以露出按地块边界。
+      const groundName = 'sandbox-reference-ground-chunk-' + target.x + ':' + target.z
+      const borderName = 'sandbox-reference-ground-border-' + target.x + ':' + target.z
+      const ground = campus.getObjectByName(groundName)
+      const border = campus.getObjectByName(borderName)
+      expect(ground).toBeTruthy()
+      expect(border).toBeTruthy()
+      expect(ground.userData.referenceSandboxChunk).toEqual({ x: target.x, z: target.z })
+      expect(ground.userData.walkable).toBe(true)
+      expect(ground.position.x).toBeCloseTo(target.x * expandedWorld.chunkSize.width, 4)
+      expect(ground.position.z).toBeCloseTo(target.z * expandedWorld.chunkSize.depth, 4)
+      expect(campus.getObjectByName('campus-ground-plain')?.visible).toBe(false)
+      expect(campus.getObjectByName('campus-horizon-ground')?.userData.walkable).toBe(false)
+
+      // sampleBounds 与可行走边界按扩建后的地块范围更新。
+      expect(campus.userData.sampleBounds).toMatchObject({
+        width: expandedWorld.bounds.maxX - expandedWorld.bounds.minX,
+        depth: expandedWorld.bounds.maxZ - expandedWorld.bounds.minZ,
+        centerX: (expandedWorld.bounds.minX + expandedWorld.bounds.maxX) / 2,
+        centerZ: (expandedWorld.bounds.minZ + expandedWorld.bounds.maxZ) / 2,
+      })
+      expect(campus.userData.sampleBounds.width).toBeGreaterThan(initialWorld.bounds.maxX - initialWorld.bounds.minX)
+      const xs = expandedWorld.chunks.map(chunk => chunk.x)
+      const zs = expandedWorld.chunks.map(chunk => chunk.z)
+      expect(campus.userData.walkableBounds.maxX).toBeCloseTo((Math.max(...xs) + 0.5) * expandedWorld.chunkSize.width, 5)
+      expect(campus.userData.walkableBounds.minX).toBeCloseTo((Math.min(...xs) - 0.5) * expandedWorld.chunkSize.width, 5)
+      expect(campus.userData.walkableBounds.maxZ).toBeCloseTo((Math.max(...zs) + 0.5) * expandedWorld.chunkSize.depth, 5)
+
+      // 总览与重置视角按恢复后的 sampleBounds 取景，而不是停留在参考校园原范围。
+      const expectedSpan = Math.max(campus.userData.sampleBounds.width, campus.userData.sampleBounds.depth)
+      expect(CameraRig.active.overviewSpan).toBeCloseTo(expectedSpan, 4)
+      CameraRig.active.overviewSpan = 1
+      homeEngine.resetView()
+      expect(CameraRig.active.overviewSpan).toBeCloseTo(expectedSpan, 4)
+      CameraRig.active.overviewSpan = 1
+      CameraRig.active.mode = 'thirdPerson'
+      homeEngine.setMode('overview')
+      expect(CameraRig.active.overviewSpan).toBeCloseTo(expectedSpan, 4)
+
+      // 恢复后再次提交无效 world 不破坏已恢复的世界。
+      expect(homeEngine.restoreSandboxWorld(null)).toBe(false)
+      expect(homeEngine.getSandboxWorldState().chunks).toHaveLength(expandedWorld.chunks.length)
+      expect(campus.getObjectByName(groundName)).toBeTruthy()
+    } finally {
+      homeEngine.dispose()
     }
   })
 })
