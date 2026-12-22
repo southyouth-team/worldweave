@@ -4,6 +4,7 @@ import {
   normalizeApiKey,
   normalizeBaseUrl,
   normalizeModelName,
+  parseAiConnectionTestRequests,
   parseAiSettingsUpdate,
 } from './ai-settings.validation';
 
@@ -95,6 +96,97 @@ describe('ai-settings validation', () => {
     try {
       parseAiSettingsUpdate({
         vision: { apiKey: secret + ' bad', baseUrl: 'https://a.example.com', model: 'm' },
+      });
+      throw new Error('expected rejection');
+    } catch (error) {
+      expect((error as Error).message).not.toContain(secret);
+    }
+  });
+});
+
+describe('ai connection test validation', () => {
+  it('parses single-purpose requests with the same rules as saving', () => {
+    expect(parseAiConnectionTestRequests({
+      purpose: 'vision',
+      apiKey: '  sk-test-key  ',
+      baseUrl: ' https://api.deepseek.com/ ',
+      model: ' deepseek-chat ',
+    })).toEqual([{
+      purpose: 'vision',
+      apiKey: 'sk-test-key',
+      baseUrl: 'https://api.deepseek.com',
+      model: 'deepseek-chat',
+    }]);
+
+    expect(parseAiConnectionTestRequests({
+      purpose: 'image',
+      apiKey: '   ',
+      baseUrl: 'https://api.example.com/v1',
+      model: 'img-model',
+    })).toEqual([{
+      purpose: 'image',
+      apiKey: null,
+      baseUrl: 'https://api.example.com/v1',
+      model: 'img-model',
+    }]);
+
+    expect(parseAiConnectionTestRequests({
+      purpose: 'vision',
+      baseUrl: 'https://api.example.com/v1',
+      model: 'chat-model',
+    })).toEqual([{
+      purpose: 'vision',
+      apiKey: null,
+      baseUrl: 'https://api.example.com/v1',
+      model: 'chat-model',
+    }]);
+  });
+
+  it('parses grouped requests with vision, image or both, consistent with PUT /me/ai-settings', () => {
+    expect(parseAiConnectionTestRequests({
+      vision: { apiKey: 'sk-v', baseUrl: 'https://v.example.com/v1', model: 'chat' },
+      image: { baseUrl: 'https://i.example.com/v1', model: 'img' },
+    })).toEqual([
+      { purpose: 'vision', apiKey: 'sk-v', baseUrl: 'https://v.example.com/v1', model: 'chat' },
+      { purpose: 'image', apiKey: null, baseUrl: 'https://i.example.com/v1', model: 'img' },
+    ]);
+
+    expect(parseAiConnectionTestRequests({
+      image: { apiKey: null, baseUrl: 'https://i.example.com/v1', model: 'img' },
+    })).toEqual([
+      { purpose: 'image', apiKey: null, baseUrl: 'https://i.example.com/v1', model: 'img' },
+    ]);
+  });
+
+  it('rejects malformed connection test bodies without echoing secrets', () => {
+    expect(() => parseAiConnectionTestRequests(null)).toThrow('请求体必须是 JSON 对象');
+    expect(() => parseAiConnectionTestRequests([])).toThrow('请求体必须是 JSON 对象');
+    expect(() => parseAiConnectionTestRequests({})).toThrow('请提供 purpose');
+    expect(() => parseAiConnectionTestRequests({ purpose: 'chat', baseUrl: 'https://a.example.com', model: 'm' }))
+      .toThrow('purpose 必须是 vision 或 image');
+    expect(() => parseAiConnectionTestRequests({ purpose: 'vision', apiKey: 'sk-a', baseUrl: 'not-a-url', model: 'm' }))
+      .toThrow('不是合法的 URL');
+    expect(() => parseAiConnectionTestRequests({ purpose: 'vision', apiKey: 'sk-a', baseUrl: 'https://a.example.com', model: '  ' }))
+      .toThrow('请填写模型名');
+    expect(() => parseAiConnectionTestRequests({ purpose: 'vision', apiKey: 'sk-a', baseUrl: 'https://a.example.com', model: 'm', extra: 1 }))
+      .toThrow('不支持的字段：extra');
+    expect(() => parseAiConnectionTestRequests({ purpose: 'vision', vision: {}, apiKey: 'sk-a', baseUrl: 'https://a.example.com', model: 'm' }))
+      .toThrow('不能同时使用 purpose 与 vision/image');
+    expect(() => parseAiConnectionTestRequests({ openai: {} })).toThrow('不支持的字段：openai');
+    expect(() => parseAiConnectionTestRequests({ vision: null })).toThrow('配置必须是对象');
+    expect(() => parseAiConnectionTestRequests({ vision: { apiKey: 123, baseUrl: 'https://a.example.com', model: 'm' } }))
+      .toThrow('API Key 必须是字符串');
+    expect(() => parseAiConnectionTestRequests({
+      vision: { apiKey: 'sk-a', baseUrl: 'https://a.example.com', model: 'm', extra: true },
+    })).toThrow('包含不支持的字段：extra');
+
+    const secret = 'sk-secret-should-not-appear';
+    try {
+      parseAiConnectionTestRequests({
+        purpose: 'vision',
+        apiKey: secret + ' bad',
+        baseUrl: 'https://a.example.com/v1',
+        model: 'chat',
       });
       throw new Error('expected rejection');
     } catch (error) {

@@ -2,7 +2,13 @@
 // 安全约束：API Key 只在弹窗输入框中短暂停留，不写入 localStorage/sessionStorage，也不打印到控制台。
 
 export const AI_SETTINGS_PATH = '/me/ai-settings'
+export const AI_SETTINGS_TEST_PATH = '/me/ai-settings/test'
 export const AI_SETTINGS_PURPOSES = ['vision', 'image']
+
+// 推荐优先接入 DeepSeek（OpenAI 兼容）；不写死只支持 DeepSeek，也不编造不确定的图像模型名。
+export const DEEPSEEK_RECOMMENDED_BASE_URL = 'https://api.deepseek.com'
+export const DEEPSEEK_RECOMMENDED_VISION_MODEL = 'deepseek-chat'
+export const DEEPSEEK_RECOMMENDED_IMAGE_MODEL_HINT = '图像生成模型请填写 DeepSeek 控制台/文档当前提供的模型名（以控制台为准）'
 
 export const AI_SETTINGS_PURPOSE_META = {
   vision: { label: '文本 / 视觉模型' },
@@ -26,7 +32,7 @@ export function createAiSettingsClient({
     throw new TypeError('当前环境没有可用的 fetch 实现')
   }
 
-  async function request(method, body, fallbackMessage) {
+  async function request(method, body, fallbackMessage, path = AI_SETTINGS_PATH) {
     const headers = { Accept: 'application/json' }
     if (body !== undefined) headers['Content-Type'] = 'application/json'
     // 开发环境沿用 X-Dev-User-Id 兼容层；生产环境由同源 Cookie 会话识别用户（credentials: include 保证开发跨端口也带上 Cookie）。
@@ -35,7 +41,7 @@ export function createAiSettingsClient({
     }
     let response
     try {
-      response = await fetch(baseUrl.replace(/\/+$/, '') + AI_SETTINGS_PATH, {
+      response = await fetch(baseUrl.replace(/\/+$/, '') + path, {
         method,
         credentials: 'include',
         headers,
@@ -62,6 +68,9 @@ export function createAiSettingsClient({
     },
     clearSettings() {
       return request('DELETE', undefined, '清除 AI 设置失败')
+    },
+    testConnection(payload) {
+      return request('POST', payload, '测试连接失败', AI_SETTINGS_TEST_PATH)
     },
   }
 }
@@ -121,4 +130,64 @@ export function describeEffectiveSource(status, purpose) {
     return { key: 'site', label: '站点默认' }
   }
   return { key: 'none', label: '未配置' }
+}
+
+/**
+ * 组装 POST /me/ai-settings/test 请求体（不修改表单、不保存配置）。
+ * apiKey 仅在当前输入框有填写时提交；留空时后端会尝试使用已保存的该用途 Key。
+ */
+export function buildAiConnectionTestPayload(form, purpose) {
+  const group = form?.[purpose] || {}
+  const apiKey = cleanText(group.apiKey)
+  return {
+    purpose,
+    ...(apiKey ? { apiKey } : {}),
+    baseUrl: cleanText(group.baseUrl),
+    model: cleanText(group.model),
+  }
+}
+
+/** 当前表单是否具备测试条件：填写了 Key，或该用途已保存过配置（后端可用已保存 Key 测试）。 */
+export function canTestAiConnection(form, status, purpose) {
+  const typedKey = cleanText(form?.[purpose]?.apiKey)
+  if (typedKey) return true
+  return Boolean(status?.[purpose]?.configured)
+}
+
+/** 把测试链接口结果转换为界面展示中文文案；不包含 API Key。 */
+export function formatAiConnectionTestResult(result) {
+  if (!result || result.ok !== true) {
+    const message = cleanText(result?.message)
+    return {
+      ok: false,
+      text: message || '连接测试失败，请检查 API Key、Base URL 和模型名',
+    }
+  }
+  const model = cleanText(result.model)
+  const latency = Number(result.latencyMs)
+  const details = []
+  if (model) details.push('模型 ' + model)
+  if (Number.isFinite(latency)) details.push('耗时 ' + Math.max(0, Math.round(latency)) + ' ms')
+  const head = cleanText(result.message) || '连接成功'
+  return {
+    ok: true,
+    text: details.length ? head + '（' + details.join('，') + '）' : head,
+  }
+}
+
+/**
+ * 填入 DeepSeek 推荐配置：两个分组都填 Base URL 示例，文本/视觉模型填 deepseek-chat；
+ * 图像生成模型不写死不确定的模型名，保留用户已填值并提示以控制台为准。
+ */
+export function applyDeepSeekRecommendation(form) {
+  for (const purpose of AI_SETTINGS_PURPOSES) {
+    if (!form?.[purpose]) continue
+    form[purpose].baseUrl = DEEPSEEK_RECOMMENDED_BASE_URL
+  }
+  if (form?.vision) {
+    form.vision.model = DEEPSEEK_RECOMMENDED_VISION_MODEL
+  }
+  return '已填入 DeepSeek 推荐配置：Base URL 示例 ' + DEEPSEEK_RECOMMENDED_BASE_URL
+    + '，文本模型示例 ' + DEEPSEEK_RECOMMENDED_VISION_MODEL
+    + '；' + DEEPSEEK_RECOMMENDED_IMAGE_MODEL_HINT + '。请填写你自己的 DeepSeek API Key。'
 }

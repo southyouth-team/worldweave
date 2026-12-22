@@ -115,6 +115,22 @@
           <small v-if="errors.logoDataUrl" class="error">{{ errors.logoDataUrl }}</small>
         </section>
 
+        <section class="panel">
+          <header>
+            <h2>AI 功能</h2>
+            <p>控制成员是否可以使用站点统一配置的默认 AI API；保存后立即生效。</p>
+          </header>
+          <label class="toggle-field">
+            <input v-model="form.aiDefaultApiEnabled" type="checkbox" />
+            <span class="toggle-copy">
+              <strong>允许成员使用站点默认 AI API</strong>
+              <small>
+                关闭后未配置个人 AI 凭证的成员无法使用 AI 功能，会被提示去「AI 设置」填写自己的 Key / Base URL / 模型名；已配置个人凭证的成员不受影响。
+              </small>
+            </span>
+          </label>
+        </section>
+
         <AboutPanel />
       </div>
 
@@ -392,6 +408,11 @@ function useDefaultLogo() {
 .color-field { display: flex; align-items: center; gap: 8px; }
 .color-field input[type=color] { width: 44px; height: 36px; padding: 3px; flex: none; }
 .color-field .color-text { flex: 1; font-variant-numeric: tabular-nums; }
+.toggle-field { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; }
+.toggle-field input[type=checkbox] { width: 18px; height: 18px; margin: 1px 0 0; flex: none; accent-color: #1f9d78; cursor: pointer; }
+.toggle-copy { display: grid; gap: 4px; }
+.toggle-copy strong { color: var(--ink); font-size: 12px; font-weight: 600; }
+.toggle-copy small { color: var(--ink-dim); font-size: 10.5px; line-height: 1.65; }
 .logo-row { display: flex; align-items: center; gap: 16px; }
 .logo-preview { width: 64px; height: 64px; flex: none; padding: 4px; border: 1px solid rgba(255, 255, 255, 0.8); border-radius: 16px; background: rgba(255, 255, 255, 0.4); }
 .logo-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

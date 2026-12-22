@@ -46,6 +46,42 @@ describe('站点品牌配置', () => {
     expect(settings).not.toHaveProperty('unknown')
   })
 
+  it('规范化 AI 默认开关：默认 true，仅接受布尔值，非法值回退默认', () => {
+    expect(DEFAULT_SITE_SETTINGS.aiDefaultApiEnabled).toBe(true)
+    expect(normalizeSiteSettings({}).aiDefaultApiEnabled).toBe(true)
+    expect(normalizeSiteSettings({ aiDefaultApiEnabled: false }).aiDefaultApiEnabled).toBe(false)
+    expect(normalizeSiteSettings({ aiDefaultApiEnabled: true }).aiDefaultApiEnabled).toBe(true)
+    expect(normalizeSiteSettings({ aiDefaultApiEnabled: 'false' }).aiDefaultApiEnabled).toBe(true)
+    expect(normalizeSiteSettings({ aiDefaultApiEnabled: 0 }).aiDefaultApiEnabled).toBe(true)
+    expect(validateSiteSettings({ ...DEFAULT_SITE_SETTINGS, aiDefaultApiEnabled: false })).toEqual({})
+    expect(validateSiteSettings({ ...DEFAULT_SITE_SETTINGS, aiDefaultApiEnabled: 'false' }).aiDefaultApiEnabled)
+      .toBe('需要 true 或 false')
+  })
+
+  it('保存站点设置时保留 aiDefaultApiEnabled 开关并随 PUT 请求发送', async () => {
+    installLocalStorage()
+    const fetchImpl = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        settings: { ...DEFAULT_SITE_SETTINGS, brandName: '测试大学', aiDefaultApiEnabled: false },
+      }),
+    }))
+    const result = await saveSiteSettings({
+      ...DEFAULT_SITE_SETTINGS,
+      brandName: '测试大学',
+      aiDefaultApiEnabled: false,
+    }, { apiBase: API, userId: 'user-a', fetchImpl })
+
+    expect(result.remote).toBe(true)
+    expect(result.settings.aiDefaultApiEnabled).toBe(false)
+    expect(siteSettings.aiDefaultApiEnabled).toBe(false)
+    const sent = JSON.parse(fetchImpl.mock.calls[0][1].body)
+    expect(sent.settings.aiDefaultApiEnabled).toBe(false)
+    expect(sent.settings.brandName).toBe('测试大学')
+    // 未提交开关时不会丢失其它字段，规范化后的默认值为 true
+    expect(sent.settings.homepageTitle).toBe(DEFAULT_SITE_SETTINGS.homepageTitle)
+  })
+
   it('规范化可选的通知接收邮箱', () => {
     const settings = normalizeSiteSettings({
       notificationEmail: '  notify@example.com  ',

@@ -185,6 +185,64 @@ describe('AiSettingsService', () => {
     expect((await imageOnlyDefaults.getStatus(USER_ID)).siteDefaults).toEqual({ vision: false, image: true });
   });
 
+  it('reflects the aiDefaultApiEnabled switch in siteDefaults without affecting user credentials', async () => {
+    const { db, rows } = createDb();
+    const config = createConfig({
+      AI_SETTINGS_ENCRYPTION_KEY: 'test-key',
+      VISION_API_KEY: 'site-key',
+      VISION_MODEL: 'site-model',
+    });
+    const disabledSiteSettings = {
+      load: jest.fn(async () => ({
+        settings: { aiDefaultApiEnabled: false },
+        updatedAt: null,
+      })),
+    };
+    const service = new AiSettingsService(db, config as never, disabledSiteSettings as never);
+
+    const emptyStatus = await service.getStatus(USER_ID);
+    expect(emptyStatus.aiDefaultApiEnabled).toBe(false);
+    expect(emptyStatus.siteDefaults).toEqual({ vision: false, image: false });
+    expect(emptyStatus.vision.effectiveSource).toBe('none');
+    expect(emptyStatus.image.effectiveSource).toBe('none');
+
+    await service.update(USER_ID, {
+      vision: { apiKey: 'sk-user-secret-abcd', baseUrl: 'https://v.example.com/v1', model: 'v-model' },
+    });
+    expect(rows.get(USER_ID)!.vision_api_key_encrypted).toMatch(/^v1:/);
+    const configuredStatus = await service.getStatus(USER_ID);
+    expect(configuredStatus.aiDefaultApiEnabled).toBe(false);
+    expect(configuredStatus.siteDefaults).toEqual({ vision: false, image: false });
+    expect(configuredStatus.vision).toMatchObject({
+      configured: true,
+      effectiveSource: 'user',
+      apiKeyMasked: 'sk-***abcd',
+    });
+    expect(configuredStatus.image).toMatchObject({ configured: false, effectiveSource: 'none' });
+
+    const enabledService = new AiSettingsService(db, config as never, {
+      load: jest.fn(async () => ({ settings: { aiDefaultApiEnabled: true }, updatedAt: null })),
+    } as never);
+    const enabledStatus = await enabledService.getStatus(USER_ID);
+    expect(enabledStatus.aiDefaultApiEnabled).toBe(true);
+    expect(enabledStatus.siteDefaults).toEqual({ vision: true, image: true });
+    expect(enabledStatus.image.effectiveSource).toBe('site');
+  });
+
+  it('reads a decrypted API key per purpose for connection testing and returns null when absent', async () => {
+    const { db } = createDb();
+    const service = new AiSettingsService(db, createConfig({ AI_SETTINGS_ENCRYPTION_KEY: 'test-key' }) as never);
+
+    expect(await service.getDecryptedApiKey(USER_ID, 'vision')).toBeNull();
+    expect(await service.getDecryptedApiKey('not-a-uuid', 'vision')).toBeNull();
+
+    await service.update(USER_ID, {
+      vision: { apiKey: 'sk-vision-secret-abcd', baseUrl: 'https://v.example.com/v1', model: 'v-model' },
+    });
+    expect(await service.getDecryptedApiKey(USER_ID, 'vision')).toBe('sk-vision-secret-abcd');
+    expect(await service.getDecryptedApiKey(USER_ID, 'image')).toBeNull();
+  });
+
   it('rejects non-UUID dev identities and missing accounts on save but still returns site fallback status', async () => {
     const { db } = createDb({ userExists: false });
     const service = new AiSettingsService(db, createConfig({ VISION_API_KEY: 'site-key', VISION_MODEL: 'site-model' }) as never);

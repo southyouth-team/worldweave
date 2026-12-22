@@ -165,3 +165,90 @@ export function parseAiSettingsUpdate(body: unknown): ParsedAiSettingsUpdate {
   }
   return result;
 }
+
+export interface ParsedAiConnectionTestRequest {
+  purpose: AiCredentialPurpose;
+  apiKey: string | null;
+  baseUrl: string;
+  model: string;
+}
+
+const ALLOWED_CONNECTION_TEST_SINGLE_FIELDS = new Set(['purpose', 'apiKey', 'baseUrl', 'model']);
+
+function parseOptionalTestApiKey(raw: unknown): string | null {
+  if (raw === undefined || raw === null) return null;
+  if (typeof raw !== 'string') {
+    throw new BadRequestException('API Key 必须是字符串');
+  }
+  if (!raw.trim()) return null;
+  return normalizeApiKey(raw);
+}
+
+function parseConnectionTestGroup(purpose: AiCredentialPurpose, raw: unknown): ParsedAiConnectionTestRequest {
+  const label = AI_CREDENTIAL_PURPOSE_LABELS[purpose];
+  if (!isPlainObject(raw)) {
+    throw new BadRequestException(label + ' 配置必须是对象');
+  }
+  for (const key of Object.keys(raw)) {
+    if (!ALLOWED_GROUP_FIELDS.has(key)) {
+      throw new BadRequestException(label + ' 配置包含不支持的字段：' + key);
+    }
+  }
+  return {
+    purpose,
+    apiKey: parseOptionalTestApiKey(raw.apiKey),
+    baseUrl: normalizeBaseUrl(raw.baseUrl, label + ' Base URL'),
+    model: normalizeModelName(raw.model),
+  };
+}
+
+/**
+ * 解析 POST /me/ai-settings/test 请求体，支持两种等效结构：
+ * 1. 单用途：{ purpose: 'vision' | 'image', apiKey?, baseUrl, model }；
+ * 2. 按用途分组（与 PUT /me/ai-settings 一致，可单独或同时）：{ vision?: { apiKey?, baseUrl, model }, image?: { ... } }。
+ * apiKey 省略、null 或空白字符串表示由服务端尝试使用当前用户已保存的该用途 Key。
+ * 校验规则与保存接口一致，错误信息不回显 key 内容。
+ */
+export function parseAiConnectionTestRequests(body: unknown): ParsedAiConnectionTestRequest[] {
+  if (!isPlainObject(body)) {
+    throw new BadRequestException('请求体必须是 JSON 对象');
+  }
+  const keys = Object.keys(body);
+  const hasPurpose = Object.prototype.hasOwnProperty.call(body, 'purpose');
+  const hasGroup = keys.some((key) => ALLOWED_TOP_FIELDS.has(key));
+  if (hasPurpose && hasGroup) {
+    throw new BadRequestException('不能同时使用 purpose 与 vision/image 两种请求结构');
+  }
+  if (hasPurpose) {
+    for (const key of keys) {
+      if (!ALLOWED_CONNECTION_TEST_SINGLE_FIELDS.has(key)) {
+        throw new BadRequestException('不支持的字段：' + key);
+      }
+    }
+    const purpose = body.purpose;
+    if (purpose !== 'vision' && purpose !== 'image') {
+      throw new BadRequestException('purpose 必须是 vision 或 image');
+    }
+    const label = AI_CREDENTIAL_PURPOSE_LABELS[purpose];
+    return [{
+      purpose,
+      apiKey: parseOptionalTestApiKey(body.apiKey),
+      baseUrl: normalizeBaseUrl(body.baseUrl, label + ' Base URL'),
+      model: normalizeModelName(body.model),
+    }];
+  }
+  for (const key of keys) {
+    if (!ALLOWED_TOP_FIELDS.has(key)) {
+      throw new BadRequestException('不支持的字段：' + key);
+    }
+  }
+  const requests: ParsedAiConnectionTestRequest[] = [];
+  for (const purpose of AI_CREDENTIAL_PURPOSES) {
+    if (!Object.prototype.hasOwnProperty.call(body, purpose) || body[purpose] === undefined) continue;
+    requests.push(parseConnectionTestGroup(purpose, body[purpose]));
+  }
+  if (!requests.length) {
+    throw new BadRequestException('请提供 purpose 或至少 vision / image 其中一项配置');
+  }
+  return requests;
+}

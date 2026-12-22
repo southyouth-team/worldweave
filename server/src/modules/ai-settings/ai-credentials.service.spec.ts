@@ -1,5 +1,10 @@
+import { ServiceUnavailableException } from '@nestjs/common';
 import { AiCredentialsService } from './ai-credentials.service';
-import { resolveSiteAiCredentials, isSiteAiDefaultAvailable } from './ai-credentials.site';
+import {
+  AI_DEFAULT_API_DISABLED_MESSAGE,
+  resolveSiteAiCredentials,
+  isSiteAiDefaultAvailable,
+} from './ai-credentials.site';
 
 const USER_ID = '22222222-2222-4222-8222-222222222222';
 
@@ -7,12 +12,28 @@ function createConfig(values: Record<string, string | undefined>) {
   return { get: (key: string) => values[key] } as never;
 }
 
-function createService(configValues: Record<string, string | undefined>, groups: Record<string, any> = {}) {
+function createService(
+  configValues: Record<string, string | undefined>,
+  groups: Record<string, any> = {},
+  aiDefaultApiEnabled?: boolean,
+) {
   const settings = {
     getDecryptedGroup: jest.fn(async (_userId: string, purpose: string) => groups[purpose] || null),
   };
-  const service = new AiCredentialsService(createConfig(configValues) as never, settings as never);
-  return { service, settings };
+  const siteSettings = aiDefaultApiEnabled === undefined
+    ? undefined
+    : {
+      load: jest.fn(async () => ({
+        settings: { aiDefaultApiEnabled },
+        updatedAt: null,
+      })),
+    };
+  const service = new AiCredentialsService(
+    createConfig(configValues) as never,
+    settings as never,
+    siteSettings as never,
+  );
+  return { service, settings, siteSettings };
 }
 
 describe('AiCredentialsService', () => {
@@ -126,5 +147,71 @@ describe('AiCredentialsService', () => {
     expect(isSiteAiDefaultAvailable(createConfig({ VISION_API_KEY: 'k' }), 'image')).toBe(true);
     expect(isSiteAiDefaultAvailable(createConfig({ IMAGE_API_KEY: 'k' }), 'image')).toBe(true);
     expect(isSiteAiDefaultAvailable(createConfig({}), 'image')).toBe(false);
+  });
+
+  it('rejects site default fallback for everyone when aiDefaultApiEnabled is false', async () => {
+    const configValues = {
+      IMAGE_API_KEY: 'site-image-key',
+      IMAGE_MODEL: 'site-image-model',
+      VISION_API_KEY: 'site-vision-key',
+      VISION_MODEL: 'site-vision-model',
+    };
+    const { service } = createService(configValues, {}, false);
+
+    for (const purpose of ['vision', 'image'] as const) {
+      await expect(service.resolve(purpose, USER_ID)).rejects.toBeInstanceOf(ServiceUnavailableException);
+      await expect(service.resolve(purpose, USER_ID)).rejects.toThrow(AI_DEFAULT_API_DISABLED_MESSAGE);
+      await expect(service.resolve(purpose, null)).rejects.toThrow(AI_DEFAULT_API_DISABLED_MESSAGE);
+      await expect(service.resolve(purpose)).rejects.toThrow('站点已关闭默认 AI API，请在「AI 设置」中填写自己的 API Key、Base URL 和模型名');
+    }
+    await expect(service.resolve('vision', USER_ID, { allowImageEnvFallback: true }))
+      .rejects.toThrow(AI_DEFAULT_API_DISABLED_MESSAGE);
+    await expect(service.isSiteDefaultAvailable('vision')).resolves.toBe(false);
+    await expect(service.isSiteDefaultAvailable('image')).resolves.toBe(false);
+  });
+
+  it('still resolves user-owned credentials when aiDefaultApiEnabled is false', async () => {
+    const { service } = createService(
+      { VISION_API_KEY: 'site-key', VISION_MODEL: 'site-model', IMAGE_API_KEY: 'site-image-key' },
+      {
+        vision: { apiKey: 'user-vision-key', baseUrl: 'https://vision.example.com/v1', model: 'user-chat' },
+        image: { apiKey: 'user-image-key', baseUrl: 'https://image.example.com/v1', model: 'user-image' },
+      },
+      false,
+    );
+
+    await expect(service.resolve('vision', USER_ID)).resolves.toEqual({
+      apiKey: 'user-vision-key',
+      baseUrl: 'https://vision.example.com/v1',
+      model: 'user-chat',
+      source: 'user',
+    });
+    await expect(service.resolve('image', USER_ID)).resolves.toEqual({
+      apiKey: 'user-image-key',
+      baseUrl: 'https://image.example.com/v1',
+      model: 'user-image',
+      source: 'user',
+    });
+    // 只配置了 vision 的用户，在关闭站点默认后图像生成仍应被拒绝（不复用 vision，也不回退站点）。
+    const { service: partial } = createService(
+      { VISION_API_KEY: 'site-vision-key', VISION_MODEL: 'site-vision-model' },
+      { vision: { apiKey: 'user-vision-key', baseUrl: 'https://vision.example.com/v1', model: 'user-chat' } },
+      false,
+    );
+    await expect(partial.resolve('image', USER_ID)).rejects.toThrow(AI_DEFAULT_API_DISABLED_MESSAGE);
+  });
+
+  it('keeps site fallback when the admin switch is explicitly enabled', async () => {
+    const { service, siteSettings } = createService(
+      { VISION_API_KEY: 'site-key', VISION_MODEL: 'site-model' },
+      {},
+      true,
+    );
+    await expect(service.resolve('vision', USER_ID)).resolves.toMatchObject({
+      apiKey: 'site-key',
+      source: 'site',
+    });
+    expect(siteSettings?.load).toHaveBeenCalled();
+    await expect(service.isSiteDefaultAvailable('vision')).resolves.toBe(true);
   });
 });

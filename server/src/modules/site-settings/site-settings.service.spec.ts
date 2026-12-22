@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DEFAULT_SITE_SETTINGS } from './site-settings.defaults';
@@ -71,5 +71,56 @@ describe('SiteSettingsService', () => {
     const reset = await service.reset();
     expect(reset.settings).toMatchObject({ brandName: DEFAULT_SITE_SETTINGS.brandName });
     await expect(service.load()).resolves.toMatchObject({ updatedAt: null });
+  });
+
+  it('默认允许站点默认 AI API，旧 site.json 缺少该字段时仍按 true 处理', async () => {
+    expect(DEFAULT_SITE_SETTINGS.aiDefaultApiEnabled).toBe(true);
+    await expect(service.load()).resolves.toMatchObject({
+      settings: { aiDefaultApiEnabled: true },
+      updatedAt: null,
+    });
+
+    const siteDir = join(directory, 'site-settings');
+    await mkdir(siteDir, { recursive: true });
+    await writeFile(join(siteDir, 'site.json'), JSON.stringify({
+      settings: { brandName: '旧站点配置' },
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    }), 'utf8');
+    const legacy = await service.load();
+    expect(legacy.settings.brandName).toBe('旧站点配置');
+    expect(legacy.settings.aiDefaultApiEnabled).toBe(true);
+  });
+
+  it('保存并持久化 aiDefaultApiEnabled 布尔开关，且不丢失其它字段', async () => {
+    await service.save({
+      brandName: '测试大学',
+      homepageTitle: '测试大学 · 三维校园',
+      aiDefaultApiEnabled: false,
+    });
+    const loaded = await service.load();
+    expect(loaded.settings.aiDefaultApiEnabled).toBe(false);
+    expect(loaded.settings.brandName).toBe('测试大学');
+    expect(loaded.settings.homepageTitle).toBe('测试大学 · 三维校园');
+
+    // 只更新其它字段时保留开关值
+    const merged = await service.save({ author: '新作者' });
+    expect(merged.settings.aiDefaultApiEnabled).toBe(false);
+    expect(merged.settings.author).toBe('新作者');
+    expect(merged.settings.brandName).toBe('测试大学');
+
+    const reenabled = await service.save({ aiDefaultApiEnabled: true });
+    expect(reenabled.settings.aiDefaultApiEnabled).toBe(true);
+    await expect(service.reset()).resolves.toMatchObject({
+      settings: { aiDefaultApiEnabled: true },
+    });
+  });
+
+  it('严格校验 aiDefaultApiEnabled 只接受 true/false，拒绝字符串、数字和 null', async () => {
+    await expect(service.save({ aiDefaultApiEnabled: 'false' })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.save({ aiDefaultApiEnabled: 'false' })).rejects.toThrow('aiDefaultApiEnabled 必须是布尔值 true 或 false');
+    await expect(service.save({ aiDefaultApiEnabled: 0 })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.save({ aiDefaultApiEnabled: 1 })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.save({ aiDefaultApiEnabled: null })).rejects.toBeInstanceOf(BadRequestException);
+    expect((await service.load()).settings.aiDefaultApiEnabled).toBe(true);
   });
 });

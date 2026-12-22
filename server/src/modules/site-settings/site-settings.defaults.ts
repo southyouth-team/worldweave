@@ -14,6 +14,8 @@ export interface SiteSettings {
   themeColor: string;
   logoDataUrl: string | null;
   notificationEmail: string;
+  /** 是否允许成员使用站点环境变量配置的默认 AI API；关闭后只允许成员使用自己的凭证。 */
+  aiDefaultApiEnabled: boolean;
 }
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
@@ -32,10 +34,11 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   themeColor: '#e8f0ea',
   logoDataUrl: null,
   notificationEmail: '',
+  aiDefaultApiEnabled: true,
 };
 
 export const SITE_SETTING_TEXT_LIMITS: Record<
-  Exclude<keyof SiteSettings, 'logoDataUrl' | 'themeColor'>,
+  Exclude<keyof SiteSettings, 'logoDataUrl' | 'themeColor' | 'aiDefaultApiEnabled'>,
   number
 > = {
   brandName: 60,
