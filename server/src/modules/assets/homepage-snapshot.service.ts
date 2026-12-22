@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
+import { SandboxModelAssetsService } from './sandbox-model-assets.service';
 
 const MAX_SNAPSHOT_BYTES = 25 * 1024 * 1024;
 export const PUBLISHED_HOMEPAGE_USER = '__published__';
@@ -15,7 +16,10 @@ export class HomepageSnapshotService {
   private readonly logger = new Logger(HomepageSnapshotService.name);
   private readonly root: string;
 
-  constructor(private readonly config: ConfigService) {
+  constructor(
+    private readonly config: ConfigService,
+    private readonly modelAssets?: SandboxModelAssetsService,
+  ) {
     this.root = resolve(this.config.get<string>('ASSET_STORAGE_DIR', './uploads'), 'homepage-snapshots');
   }
 
@@ -30,15 +34,19 @@ export class HomepageSnapshotService {
     if (!snapshot || !Array.isArray(snapshot.models)) {
       throw new BadRequestException('首页快照缺少 models 数组');
     }
+    // 新格式快照引用模型资产库：保存前校验并冻结资产清单（旧格式快照原样兼容）。
+    const prepared = this.modelAssets
+      ? (await this.modelAssets.prepareSnapshotForPublish(snapshot)).snapshot
+      : snapshot;
     const publishedAt = new Date().toISOString();
-    const payload = JSON.stringify({ ...snapshot, publishedAt });
+    const payload = JSON.stringify({ ...prepared, publishedAt });
     const sizeBytes = Buffer.byteLength(payload, 'utf8');
     if (sizeBytes > MAX_SNAPSHOT_BYTES) throw new BadRequestException('首页快照超过 25 MB');
     const file = this.fileFor(userId);
     await mkdir(dirname(file), { recursive: true });
     await writeFile(file, payload, 'utf8');
-    this.logger.log('首页快照已保存：' + userId + '，模型 ' + snapshot.models.length + ' 个，' + sizeBytes + ' bytes');
-    return { ok: true, models: snapshot.models.length, publishedAt, sizeBytes };
+    this.logger.log('首页快照已保存：' + userId + '，模型 ' + prepared.models.length + ' 个，' + sizeBytes + ' bytes');
+    return { ok: true, models: prepared.models.length, publishedAt, sizeBytes };
   }
 
   async load(userId: string): Promise<{ snapshot: Record<string, any> | null }> {

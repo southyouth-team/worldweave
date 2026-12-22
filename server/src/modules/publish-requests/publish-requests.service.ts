@@ -12,6 +12,7 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { dirname, resolve } from 'node:path';
 import { HomepageSnapshotService, PUBLISHED_HOMEPAGE_USER } from '../assets/homepage-snapshot.service';
+import { SandboxModelAssetsService } from '../assets/sandbox-model-assets.service';
 import { EmailNotificationsService } from '../email-notifications/email-notifications.service';
 import { CreatePublishRequestDto } from './dto/publish-request.dto';
 import { hashPublishSnapshot } from './publish-snapshot';
@@ -59,15 +60,19 @@ export class PublishRequestsService {
     private readonly config: ConfigService,
     private readonly homepage: HomepageSnapshotService,
     private readonly notifications: EmailNotificationsService,
+    private readonly modelAssets: SandboxModelAssetsService,
   ) {
     this.root = resolve(this.config.get<string>('ASSET_STORAGE_DIR', './uploads'), 'publish-requests');
   }
 
   async create(requesterId: string, dto: CreatePublishRequestDto) {
-    const snapshot = dto.snapshot;
-    if (!snapshot || typeof snapshot !== 'object' || !Array.isArray((snapshot as any).models)) {
+    const inputSnapshot = dto.snapshot;
+    if (!inputSnapshot || typeof inputSnapshot !== 'object' || !Array.isArray((inputSnapshot as any).models)) {
       throw new BadRequestException('发布快照缺少 models 数组');
     }
+    // 新格式快照冻结所需模型资产版本并校验资产存在/哈希一致；旧格式快照原样兼容。
+    const prepared = await this.modelAssets.prepareSnapshotForPublish(inputSnapshot);
+    const snapshot = prepared.snapshot;
     const snapshotHash = hashPublishSnapshot(snapshot);
     const published = await this.homepage.load(PUBLISHED_HOMEPAGE_USER);
     if (published.snapshot && hashPublishSnapshot(published.snapshot) === snapshotHash) {
@@ -239,7 +244,9 @@ export class PublishRequestsService {
     if (!snapshot || !Array.isArray(snapshot.models)) {
       throw new BadRequestException('发布快照格式无效');
     }
-    const saved = await this.homepage.save(PUBLISHED_HOMEPAGE_USER, snapshot);
+    // 审核通过时再次校验冻结资产（资产不可变，确保发布版本可复现）。
+    const verified = await this.modelAssets.prepareSnapshotForPublish(snapshot);
+    const saved = await this.homepage.save(PUBLISHED_HOMEPAGE_USER, verified.snapshot);
     const stale = await this.dataSource.query(
       `UPDATE publish_request
        SET status = 'stale', reviewed_by = $2, reviewed_at = now(),

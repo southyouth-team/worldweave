@@ -17,7 +17,19 @@ import { analyzeModelCollisionCompleteness } from '../sandbox/modelCollisionAnal
 import { resolveCampusWorldTransform } from '../../data/campus/campusLayout.js'
 import { getVirtualSunState } from './solarPosition.js'
 import { CameraRig } from '../camera/CameraRig.js'
+import { buildReferenceSceneFeatureRecipe } from '../world/campus/referenceSceneFeatureRecipes.js'
 import { TransformControls } from 'three/addons/controls/TransformControls.js'
+import { createRequire } from 'node:module'
+import {
+  buildAssetBackedSnapshot,
+  collectAssetSnapshotEntries,
+  featureInfoIndexFromAssetSnapshot,
+  resolveCampusSceneContext,
+  restoreAssetSnapshotIntoEngine,
+} from '../../sandbox/modelAssetRuntime.js'
+
+const migrationRequire = createRequire(import.meta.url)
+const migrationLib = migrationRequire('../../../server/scripts/model-assets-migration-lib.cjs')
 
 const testHarness = vi.hoisted(() => {
   function createEventTarget() {
@@ -4241,4 +4253,385 @@ export function createModel(THREE, params = {}) {
       localEngine.dispose()
     }
   })
+})
+
+describe('模型资产库 + 场景实例（campus-assets 模式）', () => {
+  it('参考校园迁移为去重资产实例后，首页/编辑台可从资产重建、编辑且不互相影响', async () => {
+    window.location.search = '?motion-probe=1'
+    const referenceEngine = createCampusEngine(
+      { clientWidth: 800, clientHeight: 600, appendChild() {} },
+      {},
+      {
+        sceneType: 'campus-reference',
+        isometricRpg: true,
+        viewMode: '3d',
+        featureCollection: getReferenceCampusV2TestCollection(),
+        sandboxFeatures: true,
+      },
+    )
+    await referenceEngine.init()
+    const migratedSnapshotEntries = referenceEngine.getSandboxModels().map(item => {
+      const serialized = referenceEngine.serializeSandboxModel(item.id)
+      return {
+        id: item.id,
+        name: item.name,
+        object: serialized.object,
+        ...(serialized.referenceModel ? { referenceModel: serialized.referenceModel } : {}),
+      }
+    })
+    const legacySnapshot = {
+      version: 4,
+      sceneType: 'campus-reference',
+      world: referenceEngine.getSandboxWorldState(),
+      savedAt: '2026-12-20T00:00:00.000Z',
+      environment: {
+        time: 14, weather: 'clear', weatherIntensity: 50, wind: 20,
+        windDirection: { x: 1, z: 0 }, artificialLightingEnabled: true,
+      },
+      selectedModelId: null,
+      models: migratedSnapshotEntries,
+      referenceCampusEditableBuildings: true,
+      referenceFeatureOverrides: referenceEngine.getReferenceFeatureOverrides(),
+    }
+    const collection = getReferenceCampusV2TestCollection()
+    const migrated = migrationLib.migrateSnapshotToModelAssets({ referenceDataset: collection, snapshot: legacySnapshot })
+    expect(migrated.alreadyMigrated).toBe(false)
+    expect(migrated.warnings).toEqual([])
+    expect(migrated.stats.instanceCount).toBe(migratedSnapshotEntries.length)
+    expect(migrated.stats.treeInstances).toBe(3)
+    // 合成 fixture 三棵树分别为阔叶/常绿/花树（3 个品种各一份树资产）。
+    expect(migrated.stats.treeAssetCount).toBe(3)
+    expect(migrated.stats.assetCount).toBeLessThanOrEqual(migrated.stats.instanceCount)
+
+    const assetEngine = createCampusEngine(
+      { clientWidth: 800, clientHeight: 600, appendChild() {} },
+      {},
+      {
+        sceneType: 'campus-assets',
+        isometricRpg: true,
+        viewMode: '3d',
+        sandboxFeatures: true,
+        campusScene: resolveCampusSceneContext(migrated.snapshot),
+        campusFeatureInfoById: featureInfoIndexFromAssetSnapshot(migrated.snapshot),
+      },
+    )
+    try {
+      await assetEngine.init()
+      const restored = await restoreAssetSnapshotIntoEngine(assetEngine, migrated.snapshot, {
+        assets: migrated.assets,
+      })
+      expect(restored.failures).toEqual([])
+      expect(restored.missingAssets).toEqual([])
+      expect(restored.restored).toBe(migratedSnapshotEntries.length)
+      expect(assetEngine.getSandboxModels().length).toBe(migratedSnapshotEntries.length)
+      expect(assetEngine.getSandboxModels().length).toBe(referenceEngine.getSandboxModels().length)
+
+      // 逐实例比较：位置保持一致；建筑/道路/水体/树可通过资产配方还原几何与碰撞。
+      const originalById = new Map(referenceEngine.getSandboxModels().map(item => [item.id, item]))
+      const assetModels = assetEngine.getSandboxModels()
+      for (const item of assetModels) {
+        const original = referenceEngine.getSandboxModel(item.id)
+        const current = assetEngine.getSandboxModel(item.id)
+        expect(current, item.id).toBeTruthy()
+        expect(originalById.has(item.id), item.id).toBe(true)
+        expect(current.position.x, item.id).toBeCloseTo(original.position.x, 2)
+        expect(current.position.z, item.id).toBeCloseTo(original.position.z, 2)
+        const entry = migrated.snapshot.models.find(model => String(model.id) === String(item.id))
+        expect(entry.assetRef, item.id).toBeTruthy()
+        expect(current.userData.assetInstance, item.id).toBe(true)
+        expect(current.userData.assetRef.assetId, item.id).toBe(entry.assetRef.assetId)
+      }
+
+      // 建筑：碰撞/可编辑源码/AI 蓝图几何与原参考建筑一致。
+      const buildingId = 'ref_bld-museum'
+      const building = assetEngine.getSandboxModel(buildingId)
+      expect(building.userData.proceduralModelSource).toContain('createModel')
+      expect(building.userData.sandboxFootprintPolygon?.points?.length).toBeGreaterThanOrEqual(4)
+      const assetGeometry = assetEngine.getReferenceFeatureGeometry('bld-museum')
+      const originalGeometry = referenceEngine.getReferenceFeatureGeometry('bld-museum')
+      expect(assetGeometry).toBeTruthy()
+      expect(assetGeometry.size.width).toBeCloseTo(originalGeometry.size.width, 1)
+      expect(assetGeometry.size.depth).toBeCloseTo(originalGeometry.size.depth, 1)
+      expect(assetGeometry.footprintLocal.length).toBe(originalGeometry.footprintLocal.length)
+      expect(assetEngine.getReferenceFeatureBuildingSource('bld-museum')?.source).toContain('createModel')
+      expect(assetEngine.getReferenceFeatureGeometry('bld-museum').featureInfo).toMatchObject({ featureId: 'bld-museum', name: '示例博物馆' })
+      expect(assetEngine.getSandboxModelSpatialState(buildingId).consistent).toBe(true)
+
+      // 道路：保留折线端点编辑元数据与路面支撑面。
+      const roadId = 'ref_road-test-arterial'
+      const road = assetEngine.getSandboxModel(roadId)
+      expect(road.userData.proceduralRoad).toMatchObject({ version: 4, objectType: 'asphalt-road' })
+      expect(assetEngine.getSandboxModelSpatialState(roadId).consistent).toBe(true)
+
+      // 水体：保留多边形碰撞声明（含岛洞）。
+      const waterId = 'ref_water-example-lake'
+      const water = assetEngine.getSandboxModel(waterId)
+      expect(water.userData.proceduralModelCapabilityManifest?.capabilities?.spatial?.polygonColliders?.length).toBe(1)
+
+      // 树：共享 InstancedMesh 代理批渲染；树资产按品种/树形归一化，实例保留 scale 与颜色覆盖。
+      const tree1 = assetEngine.getSandboxModel('ref_tree-0001')
+      const tree2 = assetEngine.getSandboxModel('ref_tree-0002')
+      const tree3 = assetEngine.getSandboxModel('ref_tree-0003')
+      expect(tree1.userData.referenceTreeProxy).toBe(true)
+      expect(tree1.userData.assetRef.assetId).not.toBe(tree2.userData.assetRef.assetId)
+      const snapshotTree1 = migrated.snapshot.models.find(model => model.id === 'ref_tree-0001')
+      expect(tree1.scale.x).toBeCloseTo(snapshotTree1.object.scale[0], 4)
+      expect(tree1.scale.y).toBeCloseTo(snapshotTree1.object.scale[1], 4)
+      const tree1Feature = collection.features.find(feature => feature.id === 'tree-0001')
+      const tree1Recipe = migrationLib.buildTreeRecipeForFeature(
+        tree1Feature,
+        { featureId: 'tree-0001', featureType: 'object', objectType: 'tree', typeLabel: '树木 · 阔叶树' },
+        { transform: migrationLib.createReferenceTransform(collection), index: 0 },
+      )
+      expect(snapshotTree1.overrides.appearance.crownColor).toBe(tree1Recipe.appearance.crownColor)
+      expect(tree1.userData.referenceTreeRecipe.crownColor).toBe(tree1Recipe.appearance.crownColor)
+      const collisionState = assetEngine.getSandboxModelSpatialState('ref_tree-0001')
+      expect(collisionState.consistent).toBe(true)
+      const treeCollider = tree1.userData.proceduralModelCapabilityManifest.capabilities.spatial.colliders[0]
+      expect(treeCollider.center.y * tree1.scale.y).toBeCloseTo(tree1.scale.y / 2, 3)
+      expect(treeCollider.size.x * tree1.scale.x).toBeCloseTo(treeCollider.size.z * tree1.scale.z, 5)
+
+      // 点击参考要素 ID 可直接选中对应资产实例。
+      expect(assetEngine.selectObject('bld-museum')).toBe(true)
+      expect(assetEngine.getSandboxModel('ref_bld-museum')).toBeTruthy()
+      expect(assetEngine.getSandboxModel('ref_bld-museum').userData.referenceFeatureId).toBe('bld-museum')
+
+      // 移动实例：仍保持轻量 assetRef 条目，不改共享资产、不影响其他实例。
+      expect(assetEngine.setSandboxModelTransform(buildingId, { position: { x: building.position.x + 5, y: 0, z: building.position.z } })).toBe(true)
+      const movedSerialized = assetEngine.serializeSandboxModel(buildingId)
+      expect(movedSerialized.assetRef?.assetId).toBe(migrated.snapshot.models.find(model => model.id === buildingId).assetRef.assetId)
+      expect(movedSerialized.overrides?.object).toBeUndefined()
+      expect(movedSerialized.object.position[0]).toBeCloseTo(building.position.x, 4)
+      expect(assetEngine.setSandboxModelTransform(buildingId, { position: { x: building.position.x - 5, y: 0, z: building.position.z } })).toBe(true)
+
+      // 物化树代理：得到真实网格，但仍保持轻量 assetRef 快照与正确实例缩放。
+      const materialized = assetEngine.materializeReferenceAutoModel('ref_tree-0002')
+      expect(materialized.materialized).toBe(true)
+      expect(materialized.model.userData.referenceTreeProxy).toBeUndefined()
+      expect(materialized.model.userData.assetInstance).toBe(true)
+      expect(materialized.model.scale.x).toBeCloseTo(tree2.scale.x, 4)
+      expect(new THREE.Box3().setFromObject(materialized.model).isEmpty()).toBe(false)
+      const materializedSerialized = assetEngine.serializeSandboxModel('ref_tree-0002')
+      expect(materializedSerialized.assetRef?.assetId).toBe(tree2.userData.assetRef.assetId)
+      expect(materializedSerialized.overrides?.object).toBeUndefined()
+
+      // 复制实例：共享同一 assetRef，生成新的独立轻量实例。
+      const copyId = assetEngine.duplicateSandboxModel('ref_tree-0003')
+      expect(copyId).toBeTruthy()
+      const copy = assetEngine.getSandboxModel(copyId)
+      expect(copy.userData.assetInstance).toBe(true)
+      const copySerialized = assetEngine.serializeSandboxModel(copyId)
+      expect(copySerialized.assetRef?.assetId).toBe(tree3.userData.assetRef.assetId)
+      expect(copySerialized.overrides?.object).toBeUndefined()
+
+      // 实例级覆盖：替换其中一棵树为独立模型，仅该实例保存 override，不影响共享资产、副本与其他实例。
+      const replacedTree = new THREE.Group()
+      replacedTree.name = '自定义树'
+      replacedTree.add(new THREE.Mesh(new THREE.BoxGeometry(1, 2, 1), new THREE.MeshStandardMaterial({ color: '#123456' })))
+      replacedTree.position.copy(tree3.position)
+      replacedTree.userData = {
+        proceduralModelCapabilityManifest: { version: 1, parameters: [], capabilities: { spatial: { colliders: [] } } },
+      }
+      const replaced = assetEngine.replaceSandboxModelVerified('ref_tree-0003', replacedTree, {
+        name: '自定义树（实例覆盖）',
+        verificationMode: 'sync-only',
+      })
+      expect(replaced.ok).toBe(true)
+      const overriddenSerialized = assetEngine.serializeSandboxModel('ref_tree-0003')
+      expect(overriddenSerialized.assetRef?.assetId).toBe(tree3.userData.assetRef.assetId)
+      expect(overriddenSerialized.overrides?.object).toBeTruthy()
+      const siblingSerialized = assetEngine.serializeSandboxModel(copyId)
+      expect(siblingSerialized.overrides?.object).toBeUndefined()
+      expect(siblingSerialized.assetRef?.assetId).toBe(overriddenSerialized.assetRef.assetId)
+
+      // AI 优化替换建筑：保留同实例 ID/assetRef，几何以实例 override 保存；几何/蓝图接口持续可用。
+      const museumBefore = assetEngine.getSandboxModel(buildingId)
+      const optimized = new THREE.Group()
+      optimized.name = 'AI 优化博物馆'
+      optimized.add(new THREE.Mesh(new THREE.BoxGeometry(4, 4, 4), new THREE.MeshStandardMaterial({ color: '#abcdef' })))
+      optimized.userData = {
+        proceduralModelCapabilityManifest: { version: 1, parameters: [], capabilities: { spatial: { colliders: [] } } },
+      }
+      const attached = assetEngine.attachModelToReferenceFeature('bld-museum', optimized, {
+        mode: 'ai',
+        align: true,
+        name: '示例博物馆（AI 优化）',
+        featureName: '示例博物馆',
+      })
+      expect(attached.id).toBe(buildingId)
+      const optimizedModel = assetEngine.getSandboxModel(buildingId)
+      expect(optimizedModel.name).toBe('示例博物馆（AI 优化）')
+      expect(optimizedModel.userData.assetRef.assetId).toBe(museumBefore.userData.assetRef.assetId)
+      expect(optimizedModel.position.x).toBeCloseTo(museumBefore.position.x, 2)
+      expect(assetEngine.serializeSandboxModel(buildingId).overrides?.object).toBeTruthy()
+
+      // 快照读写：新格式仅保存 assetRef/transform/覆盖 + 冻结资产清单，体积小于旧格式。
+      const newSnapshot = buildAssetBackedSnapshot({
+        world: assetEngine.getSandboxWorldState(),
+        environment: legacySnapshot.environment,
+        models: collectAssetSnapshotEntries(assetEngine),
+        campusScene: migrated.snapshot.campusScene,
+        savedAt: '2026-12-21T00:00:00.000Z',
+      })
+      expect(newSnapshot.assetFormatVersion).toBe(1)
+      expect(newSnapshot.version).toBe(5)
+      expect(newSnapshot.models.every(model => model.assetRef || model.sandboxGlb)).toBe(true)
+      expect(newSnapshot.assets.length).toBeGreaterThan(0)
+      const referencedIds = new Set(newSnapshot.models.filter(model => model.assetRef).map(model => model.assetRef.assetId))
+      expect(newSnapshot.assets.every(asset => referencedIds.has(asset.assetId))).toBe(true)
+      const newBytes = Buffer.byteLength(JSON.stringify(newSnapshot), 'utf8')
+      const oldBytes = Buffer.byteLength(JSON.stringify(legacySnapshot), 'utf8')
+      expect(newBytes).toBeLessThan(25 * 1024 * 1024)
+      // 测试 fixture 较小，这里比较的是「不内嵌完整模型几何」而不是绝对压缩比。
+      expect(JSON.stringify(newSnapshot)).not.toContain('proceduralModelSource')
+      expect(newBytes).toBeLessThan(oldBytes + 400 * 1024)
+
+      // 二次恢复幂等：从新格式快照 + 资产库重建同等数量实例。
+      const secondEngine = createCampusEngine(
+        { clientWidth: 800, clientHeight: 600, appendChild() {} },
+        {},
+        {
+          sceneType: 'campus-assets',
+          isometricRpg: true,
+          viewMode: '3d',
+          sandboxFeatures: true,
+          campusScene: resolveCampusSceneContext(newSnapshot),
+          campusFeatureInfoById: featureInfoIndexFromAssetSnapshot(newSnapshot),
+        },
+      )
+      try {
+        await secondEngine.init()
+        const assetMap = new Map(migrated.assets.map(asset => [asset.assetId, asset]))
+        const secondRestored = await restoreAssetSnapshotIntoEngine(secondEngine, newSnapshot, { assets: assetMap })
+        expect(secondRestored.failures).toEqual([])
+        expect(secondRestored.restored).toBe(newSnapshot.models.length)
+        expect(secondEngine.getSandboxModels().length).toBe(newSnapshot.models.length)
+        const overriddenTree = secondEngine.getSandboxModel('ref_tree-0003')
+        expect(overriddenTree.name).toBe('自定义树（实例覆盖）')
+        expect(overriddenTree.userData.assetInstanceOverride).toBe(true)
+        expect(overriddenTree.userData.assetRef.assetId).toBe(tree3.userData.assetRef.assetId)
+        const optimizedBuilding = secondEngine.getSandboxModel(buildingId)
+        expect(optimizedBuilding.name).toBe('示例博物馆（AI 优化）')
+        expect(optimizedBuilding.userData.assetRef.assetId).toBe(museumBefore.userData.assetRef.assetId)
+        const restoredCopy = secondEngine.getSandboxModel(copyId)
+        expect(restoredCopy).toBeTruthy()
+        expect(restoredCopy.userData.assetRef.assetId).toBe(tree3.userData.assetRef.assetId)
+        expect(restoredCopy.userData.referenceTreeProxy).toBe(true)
+        expect(restoredCopy.userData.referenceTreeRecipe.crownColor).toBe(migrationLib.buildTreeRecipeForFeature(
+          collection.features.find(feature => feature.id === 'tree-0003'),
+          { featureId: 'tree-0003', featureType: 'object', objectType: 'tree' },
+          { transform: migrationLib.createReferenceTransform(collection), index: 2 },
+        ).appearance.crownColor)
+      } finally {
+        secondEngine.dispose()
+      }
+    } finally {
+      assetEngine.dispose()
+      referenceEngine.dispose()
+    }
+  })
+})
+
+describe('真实参考数据配方本地一致性校验', () => {
+  const REAL_DATASET_PATH = 'E:/workspace/worldweave/server/.private-data/reference-campus-v2.json'
+  const REAL_SNAPSHOT_PATH = 'E:/workspace/worldweave/server/uploads/homepage-snapshots/__published__.json'
+  const runIt = existsSync(REAL_DATASET_PATH) && existsSync(REAL_SNAPSHOT_PATH) ? it : it.skip
+  runIt('迁移脚本推导的 recipe 与前端引擎原配方一致', async () => {
+    const dataset = JSON.parse(readFileSync(REAL_DATASET_PATH, 'utf8'))
+    const snapshot = JSON.parse(readFileSync(REAL_SNAPSHOT_PATH, 'utf8'))
+    const oldById = new Map(snapshot.models.map(model => [String(model.id), model]))
+    const transform = migrationLib.createReferenceTransform(dataset)
+    const referenceEngine = createCampusEngine(
+      { clientWidth: 800, clientHeight: 600, appendChild() {} },
+      {},
+      { sceneType: 'campus-reference', isometricRpg: true, viewMode: '3d', featureCollection: dataset, sandboxFeatures: true },
+    )
+    await referenceEngine.init()
+    const issues = []
+    const pushIssue = (kind, id, detail) => { if (issues.length < 40) issues.push({ kind, id, detail }) }
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+    let buildingIndex = 0
+    let objectIndex = 0
+    try {
+      for (const feature of dataset.features) {
+        const info = migrationLib.createCompactFeatureInfo(feature, dataset.metadata)
+        if (!info) continue
+        const props = feature.properties || {}
+        const isObject = feature.geometry?.type === 'Point' && !['gate', 'poi'].includes(props.featureType)
+        const index = isObject ? objectIndex : (props.featureType === 'building' ? buildingIndex : 0)
+        if (isObject) objectIndex += 1
+        if (props.featureType === 'building') buildingIndex += 1
+        const modelId = 'ref_' + feature.id
+        const old = oldById.get(modelId)
+        const position = old?.object?.position || old?.object?.object?.position || [0, 0, 0]
+        if (props.featureType === 'building') {
+          const source = referenceEngine.getReferenceFeatureBuildingSource(feature.id)
+          if (!source) { pushIssue('building', feature.id, 'no engine source'); continue }
+          const actual = migrationLib.buildBuildingRecipeForFeature(feature, info, {
+            origin: { x: position[0], z: position[2] }, index, collectionMetadata: dataset.metadata,
+          })
+          const e = source.recipe
+          const a = actual.recipe
+          for (const key of ['template', 'height', 'floors', 'roofStyle', 'roofRise', 'roofGlass', 'wallRoughness', 'wallMetalness', 'roofRoughness', 'roofMetalness', 'windowDensity', 'windowWidthRatio', 'metricWindowHeightRatio', 'doorWidth', 'entranceEdgeIndex', 'buildingBaseY', 'foundationY', 'hasFootprintShape', 'width', 'depth']) {
+            if (typeof e[key] === 'number' || typeof a[key] === 'number') {
+              if (Math.abs(Number(e[key]) - Number(a[key])) > 1e-4) pushIssue('building', feature.id, key + ': ' + JSON.stringify(e[key]) + ' != ' + JSON.stringify(a[key]))
+            } else if (e[key] !== a[key]) pushIssue('building', feature.id, key + ': ' + JSON.stringify(e[key]) + ' != ' + JSON.stringify(a[key]))
+          }
+          for (const key of ['wall', 'roof', 'window', 'trim', 'door', 'roofDark', 'stone', 'stoneLight']) {
+            if (e.colors?.[key] !== a.colors?.[key]) pushIssue('building', feature.id, 'colors.' + key + ': ' + e.colors?.[key] + ' != ' + a.colors?.[key])
+          }
+          if (e.footprint?.length !== a.footprint?.length) pushIssue('building', feature.id, 'footprint length ' + e.footprint?.length + ' != ' + a.footprint?.length)
+          else e.footprint.forEach((point, i) => {
+            if (Math.abs(point.x - a.footprint[i].x) > 1e-3 || Math.abs(point.y - a.footprint[i].y) > 1e-3) pushIssue('building', feature.id, 'footprint[' + i + '] ' + JSON.stringify(point) + ' != ' + JSON.stringify(a.footprint[i]))
+          })
+          const expectedEntrance = referenceEngine.getSandboxModel(modelId)?.userData?.indoorEntrance || null
+          if (expectedEntrance) {
+            if (!actual.indoorEntrance) pushIssue('building', feature.id, 'missing indoorEntrance')
+            else if (Math.abs(expectedEntrance.x - actual.indoorEntrance.x) > 0.02 || Math.abs(expectedEntrance.z - actual.indoorEntrance.z) > 0.02 || expectedEntrance.edgeIndex !== actual.indoorEntrance.edgeIndex) {
+              pushIssue('building', feature.id, 'indoorEntrance ' + JSON.stringify(expectedEntrance) + ' != ' + JSON.stringify(actual.indoorEntrance))
+            }
+          }
+        } else if (props.featureType === 'road' || ['water', 'green', 'sports', 'plaza'].includes(props.featureType)) {
+          const expected = buildReferenceSceneFeatureRecipe(feature, info, {
+            transform, center: { x: position[0], z: position[2] }, index,
+          })
+          const actual = migrationLib.buildRecipeForFeature(feature, info, {
+            origin: { x: position[0], z: position[2] }, index, transform, collectionMetadata: dataset.metadata,
+          })
+          if (!actual) { pushIssue('scene', feature.id, 'no recipe'); continue }
+          for (const key of Object.keys(expected)) {
+            if (key === 'featureId' || key === 'name') continue
+            if (key === 'samples' || key === 'controlPoints' || key === 'footprint' || key === 'polygon' || key === 'holes') {
+              if (!same(expected[key], actual.recipe[key])) {
+                const lenOk = Array.isArray(expected[key]) && expected[key].length === actual.recipe[key]?.length
+                if (!lenOk) pushIssue(props.featureType, feature.id, key + ' length ' + expected[key]?.length + ' != ' + actual.recipe[key]?.length)
+                else {
+                  const diff = expected[key].findIndex((pt, i) => Math.abs(Number(pt.x) - Number(actual.recipe[key][i].x)) > 0.01 || Math.abs(Number(pt.z) - Number(actual.recipe[key][i].z)) > 0.01)
+                  if (diff >= 0) pushIssue(props.featureType, feature.id, key + '[' + diff + '] ' + JSON.stringify(expected[key][diff]) + ' != ' + JSON.stringify(actual.recipe[key][diff]))
+                }
+              }
+            } else if (!same(expected[key], actual.recipe[key])) {
+              pushIssue(props.featureType, feature.id, key + ': ' + JSON.stringify(expected[key]) + ' != ' + JSON.stringify(actual.recipe[key]))
+            }
+          }
+        } else if (props.objectType === 'tree') {
+          const expected = buildReferenceSceneFeatureRecipe(feature, info, {
+            transform, center: { x: position[0], z: position[2] }, index,
+          })
+          const actual = migrationLib.buildRecipeForFeature(feature, info, {
+            origin: { x: position[0], z: position[2] }, index, transform, collectionMetadata: dataset.metadata,
+          })
+          if (!actual) { pushIssue('tree', feature.id, 'no recipe'); continue }
+          if (actual.recipe.variant !== expected.variant) pushIssue('tree', feature.id, 'variant ' + expected.variant + ' != ' + actual.recipe.variant)
+          if (actual.recipe.treeType !== expected.treeType) pushIssue('tree', feature.id, 'treeType')
+          if (actual.appearance.crownColor !== expected.crownColor) pushIssue('tree', feature.id, 'crownColor ' + expected.crownColor + ' != ' + actual.appearance.crownColor)
+          if (Math.abs(actual.transform.scale[0] - expected.crownRadiusM) > 0.01 || Math.abs(actual.transform.scale[1] - expected.heightM) > 0.01) pushIssue('tree', feature.id, 'scale ' + actual.transform.scale + ' vs ' + [expected.crownRadiusM, expected.heightM])
+        }
+      }
+    } finally {
+      referenceEngine.dispose()
+    }
+    // 本地私有数据缺失时上面的测试在 CI 中自动跳过；存在时要求逐项一致。
+    expect(issues).toEqual([])
+  }, 120000)
 })

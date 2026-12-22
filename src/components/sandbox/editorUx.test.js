@@ -48,6 +48,23 @@ describe('编辑台场景资源归类', () => {
     expect(countResourceItems(items, 'mine')).toMatchObject({ all: 2, building: 1, custom: 1 })
   })
 
+  it('模型资产实例未覆盖时归入参考资源，实例级覆盖后归入我的模型', () => {
+    const infoIndex = new Map([
+      ['tree-1', { featureId: 'tree-1', name: '香樟', typeLabel: '树木 · 香樟', featureType: 'object', objectType: 'tree' }],
+    ])
+    const models = new Map([
+      ['asset-1', { userData: { referenceFeatureId: 'tree-1', assetInstance: true, assetInstanceOverride: false } }],
+      ['asset-2', { userData: { referenceFeatureId: 'tree-1', assetInstance: true, assetInstanceOverride: true } }],
+    ])
+    const items = buildSceneResourceItems(
+      [{ id: 'asset-1', name: '香樟' }, { id: 'asset-2', name: '香樟（已修改）' }],
+      id => models.get(id),
+      infoIndex,
+    )
+    expect(items[0]).toMatchObject({ isReference: true, isMine: false, category: 'tree' })
+    expect(items[1]).toMatchObject({ isReference: true, isMine: true, category: 'tree' })
+  })
+
   it('支持按范围、类别与关键词（名称/featureId）筛选并分组', () => {
     const items = sample()
     expect(filterResourceItems(items, { scope: 'reference', category: 'tree' }).map(item => item.id)).toEqual(['m4'])

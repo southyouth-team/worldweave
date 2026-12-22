@@ -8,6 +8,7 @@ export interface SnapshotModel {
   id: string;
   name?: string;
   object?: Record<string, any>;
+  assetRef?: { assetId?: string; hash?: string; version?: number };
   [key: string]: any;
 }
 
@@ -16,6 +17,8 @@ export interface WorkspaceSnapshot {
   world?: Record<string, any>;
   environment?: Record<string, any>;
   models?: SnapshotModel[];
+  assetFormatVersion?: number;
+  assets?: Array<{ assetId: string; hash: string; version?: number; assetType?: string }>;
   [key: string]: any;
 }
 
@@ -198,7 +201,10 @@ export function mergeSnapshotChunks(
   changedChunks: string[],
   options: { worldChanged?: boolean; environmentChanged?: boolean } = {},
 ): WorkspaceSnapshot & { models: SnapshotModel[] } {
-  if (!current) return clone(incoming) as WorkspaceSnapshot & { models: SnapshotModel[] };
+  if (!current) {
+    const initial = clone(incoming) as WorkspaceSnapshot & { models: SnapshotModel[] };
+    return withMergedAssetManifest(initial, null, incoming) as WorkspaceSnapshot & { models: SnapshotModel[] };
+  }
   const changed = new Set(changedChunks);
   const world = incoming.world || current.world;
   const modelKeys = changedChunks.filter((key) => key !== WORLD_LOCK_KEY);
@@ -223,7 +229,54 @@ export function mergeSnapshotChunks(
     if (incoming.version !== undefined) merged.version = incoming.version;
   }
   deletedFields(incoming, current, merged, changed);
-  return merged as WorkspaceSnapshot & { models: SnapshotModel[] };
+  return withMergedAssetManifest(merged, current, incoming) as WorkspaceSnapshot & { models: SnapshotModel[] };
+}
+
+/**
+ * 新格式快照的资产清单属于全局不可变元数据：即使成员只锁定单个地块，
+ * 也要把当前与本次提交引用的资产按 assetId 合并（资产不可变，同 assetId 哈希必须一致）。
+ */
+function withMergedAssetManifest(
+  merged: WorkspaceSnapshot,
+  current: WorkspaceSnapshot | null | undefined,
+  incoming: WorkspaceSnapshot,
+): WorkspaceSnapshot {
+  const hasAssetFormat = Number(current?.assetFormatVersion) === 1
+    || Number(incoming?.assetFormatVersion) === 1
+    || Number(merged.assetFormatVersion) === 1;
+  const refsById = new Map<string, { assetId: string; hash: string; version: number; assetType?: string }>();
+  const register = (raw: any) => {
+    if (!raw || typeof raw !== 'object') return;
+    const assetId = String(raw.assetId || '').trim();
+    const hash = String(raw.hash || '').trim().toLowerCase();
+    if (!assetId || !/^[a-f0-9]{64}$/.test(hash)) return;
+    const version = Number.isFinite(Number(raw.version)) && Number(raw.version) > 0 ? Math.floor(Number(raw.version)) : 1;
+    const existing = refsById.get(assetId);
+    if (existing) {
+      if (existing.hash !== hash) {
+        throw new Error('ASSET_HASH_CONFLICT:' + assetId);
+      }
+      if (!existing.assetType && typeof raw.assetType === 'string' && raw.assetType) existing.assetType = raw.assetType;
+      return;
+    }
+    refsById.set(assetId, {
+      assetId,
+      hash,
+      version,
+      ...(typeof raw.assetType === 'string' && raw.assetType ? { assetType: raw.assetType } : {}),
+    });
+  };
+  for (const snapshot of [current, incoming]) {
+    for (const item of Array.isArray(snapshot?.assets) ? snapshot.assets : []) register(item);
+    for (const model of snapshot?.models || []) register(model?.assetRef);
+  }
+  for (const model of merged.models || []) register(model?.assetRef);
+  if (!hasAssetFormat && !refsById.size) return merged;
+  if (refsById.size) {
+    merged.assetFormatVersion = 1;
+    merged.assets = Array.from(refsById.values()).sort((a, b) => a.assetId.localeCompare(b.assetId));
+  }
+  return merged;
 }
 
 /** 允许删除可选的全局字段（例如环境字段），但只在地块锁包含世界键时。 */
@@ -236,6 +289,8 @@ function deletedFields(
   if (!changed.has(WORLD_LOCK_KEY)) return;
   for (const key of Object.keys(current)) {
     if (key === 'models' || key === 'world' || key === 'environment' || key === 'version') continue;
+    // 资产清单由 withMergedAssetManifest 单独做并集，不能被世界字段覆盖逻辑删除。
+    if (key === 'assets' || key === 'assetFormatVersion') continue;
     if (!(key in incoming)) delete merged[key];
   }
 }

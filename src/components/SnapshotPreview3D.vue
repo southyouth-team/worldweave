@@ -16,6 +16,16 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { applyTextPlates } from '../three/sandbox/textPlateRuntime.js'
 import { extractSandboxGlbRef, loadSandboxGlbModel } from './sandbox/sandboxGlb.js'
+import {
+  buildModelFromAsset,
+  isAssetBackedSnapshot,
+  loadSnapshotAssets,
+  readInstanceTransform,
+} from '../sandbox/modelAssets.js'
+import {
+  createMetricTreeCrownGeometry,
+  createMetricTreeTrunkGeometry,
+} from '../three/world/campus/campusAssetLibrary.js'
 
 const props = defineProps({
   snapshot: { type: Object, default: null },
@@ -156,6 +166,172 @@ function clearContent() {
   modelRecords = []
 }
 
+function previewReadyPayload(snapshot, chunks, chunkWidth, chunkDepth) {
+  return {
+    models: modelRecords.map(record => ({
+      id: record.id,
+      name: record.name,
+      position: { ...record.position },
+    })),
+    world: {
+      chunks: chunks.length,
+      chunkWidth,
+      chunkDepth,
+      bounds: computeWorldBounds(snapshot),
+    },
+  }
+}
+
+function finishPreviewFocus(token, focusModelId) {
+  if (disposed || token !== loadToken) return
+  empty.value = modelRecords.length === 0
+  applyHighlights()
+  const focusRecord = focusModelId
+    ? modelRecords.find(record => record.id === String(focusModelId))
+    : null
+  if (focusRecord) {
+    frameBox(new THREE.Box3().setFromObject(focusRecord.object), 'iso', 4)
+  } else {
+    fitCurrentView()
+  }
+}
+
+function addInstancedPreviewTrees(treeRecords) {
+  if (!treeRecords.length || !contentGroup) return
+  const group = new THREE.Group()
+  group.name = 'snapshot-preview-trees'
+  const crownGeometries = [
+    createMetricTreeCrownGeometry(THREE, 0),
+    createMetricTreeCrownGeometry(THREE, 1),
+  ]
+  const crownMaterial = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, metalness: 0, flatShading: true })
+  const trunkGeometry = createMetricTreeTrunkGeometry(THREE)
+  const trunkMaterial = new THREE.MeshStandardMaterial({ color: '#6e5641', roughness: 0.92, metalness: 0, flatShading: true })
+  const buckets = [[], []]
+  const color = new THREE.Color()
+  for (const record of treeRecords) {
+    const variant = Math.abs(Number(record.variant) || 0) % 2
+    buckets[variant].push(record)
+  }
+  for (let variant = 0; variant < 2; variant += 1) {
+    const records = buckets[variant]
+    if (!records.length) continue
+    const mesh = new THREE.InstancedMesh(crownGeometries[variant], crownMaterial, records.length)
+    mesh.name = 'snapshot-preview-trees-crown-' + variant
+    mesh.castShadow = true
+    mesh.receiveShadow = true
+    mesh.frustumCulled = false
+    records.forEach((record, index) => {
+      mesh.setMatrixAt(index, record.matrix)
+      color.set(record.color || '#5d8f5a')
+      mesh.setColorAt(index, color)
+    })
+    mesh.instanceMatrix.needsUpdate = true
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
+    group.add(mesh)
+  }
+  const trunkMesh = new THREE.InstancedMesh(trunkGeometry, trunkMaterial, treeRecords.length)
+  trunkMesh.name = 'snapshot-preview-trees-trunk'
+  trunkMesh.castShadow = true
+  trunkMesh.receiveShadow = true
+  trunkMesh.frustumCulled = false
+  treeRecords.forEach((record, index) => trunkMesh.setMatrixAt(index, record.matrix))
+  trunkMesh.instanceMatrix.needsUpdate = true
+  group.add(trunkMesh)
+  contentGroup.add(group)
+}
+
+async function addAssetSnapshotModels(snapshot, token, chunks, chunkWidth, chunkDepth, addPreviewModelFn) {
+  let loaded
+  try {
+    loaded = await loadSnapshotAssets(snapshot, { apiBase: resolvedApiBase() })
+  } catch (error) {
+    console.warn('[SnapshotPreview] 模型资产读取失败', error)
+    if (disposed || token !== loadToken) return
+    empty.value = true
+    emit('ready', previewReadyPayload(snapshot, chunks, chunkWidth, chunkDepth))
+    return
+  }
+  if (disposed || token !== loadToken || !contentGroup) return
+  const { assets, missing } = loaded
+  const loader = new THREE.ObjectLoader()
+  const pendingGlbLoads = []
+  const treeRecords = []
+  let failed = 0
+  if (missing.length) console.warn('[SnapshotPreview] 部分模型资产缺失：', missing.slice(0, 8))
+  for (const item of Array.isArray(snapshot.models) ? snapshot.models : []) {
+    if (!item || item.id === undefined || item.id === null) continue
+    if (item.assetRef) {
+      const asset = assets.get(String(item.assetRef.assetId))
+      if (!asset) {
+        failed += 1
+        continue
+      }
+      if (asset.assetType === 'recipe' && asset.metadata?.recipeKind === 'tree' && !item.overrides?.object) {
+        const recipe = asset.payload?.recipe || {}
+        const transform = readInstanceTransform(item)
+        const matrix = new THREE.Matrix4().compose(
+          new THREE.Vector3(transform.position[0], transform.position[1], transform.position[2]),
+          new THREE.Quaternion().setFromEuler(new THREE.Euler(transform.rotation[0], transform.rotation[1], transform.rotation[2])),
+          new THREE.Vector3(transform.scale[0], transform.scale[1], transform.scale[2]),
+        )
+        treeRecords.push({
+          variant: Math.abs(Number(recipe.variant) || 0) % 2,
+          color: item.overrides?.appearance?.crownColor || recipe.crownColor || '#5d8f5a',
+          matrix,
+        })
+        continue
+      }
+      try {
+        const { model } = buildModelFromAsset(THREE, asset, item, { treeProxy: false, name: item.name || '' })
+        if (item.name) model.name = item.name
+        if (item.overrides?.object) model.userData.previewModelId = String(item.id)
+        applyTextPlates(THREE, model)
+        addPreviewModelFn(model, { ...item, previewModelId: String(item.id) })
+      } catch (error) {
+        failed += 1
+        console.warn('[SnapshotPreview] 模型资产实例渲染失败', item?.id, error)
+      }
+      continue
+    }
+    if (extractSandboxGlbRef(item)) {
+      pendingGlbLoads.push((async () => {
+        try {
+          const { model } = await loadSandboxGlbModel(item, { apiBase: resolvedApiBase() })
+          if (disposed || token !== loadToken || !contentGroup) {
+            disposeObject(model)
+            return
+          }
+          addPreviewModelFn(model, item)
+        } catch (error) {
+          console.warn('[SnapshotPreview] GLB 模型加载失败', item?.id, error)
+        }
+      })())
+      continue
+    }
+    if (item.object && (item.object.object || item.object.metadata)) {
+      try {
+        const model = loader.parse(item.object)
+        model.name = item.name || model.name || '模型'
+        applyTextPlates(THREE, model)
+        addPreviewModelFn(model, item)
+      } catch (error) {
+        failed += 1
+        console.warn('[SnapshotPreview] 模型渲染失败', item?.id, error)
+      }
+    }
+  }
+  addInstancedPreviewTrees(treeRecords)
+  if (failed) console.info('[SnapshotPreview] 有 ' + failed + ' 个模型实例未渲染（资产缺失或格式不支持）')
+  await Promise.all(pendingGlbLoads)
+  if (disposed || token !== loadToken) return
+  // 树实例批量渲染也计入可渲染内容。
+  if (treeRecords.length && modelRecords.length === 0) empty.value = false
+  applyHighlights()
+  emit('ready', previewReadyPayload(snapshot, chunks, chunkWidth, chunkDepth))
+  finishPreviewFocus(token, props.focusModelId)
+}
+
 function loadSnapshot(snapshot) {
   if (!scene) return
   const token = ++loadToken
@@ -216,6 +392,13 @@ function loadSnapshot(snapshot) {
     })
   }
 
+  if (isAssetBackedSnapshot(snapshot)) {
+    // 新格式快照：从模型资产库按 assetRef 构建实例；树实例用 InstancedMesh 批量渲染保证预览流畅。
+    empty.value = false
+    void addAssetSnapshotModels(snapshot, token, chunks, chunkWidth, chunkDepth, addPreviewModel)
+    return
+  }
+
   for (const item of models) {
     // 未修改的参考要素使用轻量描述（referenceModel），预览中跳过（完整发布回放由首页参考底景承担）。
     if (item?.referenceModel) continue
@@ -257,27 +440,8 @@ function loadSnapshot(snapshot) {
     if (disposed || token !== loadToken) return
     empty.value = modelRecords.length === 0
     applyHighlights()
-    emit('ready', {
-      models: modelRecords.map(record => ({
-        id: record.id,
-        name: record.name,
-        position: { ...record.position },
-      })),
-      world: {
-        chunks: chunks.length,
-        chunkWidth,
-        chunkDepth,
-        bounds: computeWorldBounds(snapshot),
-      },
-    })
-    const focusRecord = props.focusModelId
-      ? modelRecords.find(record => record.id === String(props.focusModelId))
-      : null
-    if (focusRecord) {
-      frameBox(new THREE.Box3().setFromObject(focusRecord.object), 'iso', 4)
-    } else {
-      fitCurrentView()
-    }
+    emit('ready', previewReadyPayload(snapshot, chunks, chunkWidth, chunkDepth))
+    finishPreviewFocus(token, props.focusModelId)
   })
 }
 

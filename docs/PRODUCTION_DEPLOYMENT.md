@@ -286,6 +286,13 @@ DB_MIGRATIONS_RUN=true
 - `docker-compose.prod.yml` 会透传 `AI_SETTINGS_ENCRYPTION_KEY` 与 `ASSET_TOKEN_SECRET`（均为可选）。`ASSET_TOKEN_SECRET` 同时用于服务端短时签名凭证，不随用户凭证变化。
 - 更换加密密钥会导致已保存的用户 API Key 解密失败；系统会按未配置处理并回退站点默认，用户重新填写即可。
 
+## 11.2 模型资产库 + 场景实例数据迁移
+
+数据库迁移 `CreateSandboxModelAssets1764100000000` 会随 `DB_MIGRATIONS_RUN=true` 自动创建 `sandbox_model_asset` 表。
+旧格式参考校园发布快照/共享工作区需要执行一次迁移脚本，转换为「资产引用 + 场景实例」新格式并冻结发布资产版本；
+脚本支持 `--dry-run` 演练、自动备份与 `--rollback` 回滚。完整迁移步骤、验证点与回滚方式见
+[`docs/MODEL_ASSET_INSTANCES.md`](./MODEL_ASSET_INSTANCES.md)。
+
 ## 12. 之后可以补的运维项
 
 - 反向代理层限流：登录、加入申请、AI 生成接口。
