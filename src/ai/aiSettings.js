@@ -132,6 +132,51 @@ export function describeEffectiveSource(status, purpose) {
   return { key: 'none', label: '未配置' }
 }
 
+/** 站点开关关闭时管理员仍可使用站点默认 API（后端 isAdmin 为服务端权威判断）。 */
+export function isAdminSiteDefaultExempt(status) {
+  return Boolean(status?.isAdmin === true && status?.aiDefaultApiEnabled === false)
+}
+
+/**
+ * 返回弹窗内各用途的站点默认提示文案：
+ * - 普通成员且开关关闭：保持原有「站点已关闭默认 AI API」提示；
+ * - 管理员且开关关闭：站点 env 已配置时提示管理员不受限制、仍可用站点默认；未配置时提示未提供默认配置；
+ * - 开关开启：按站点 env 是否配置该用途显示默认提示或未配置提示。
+ */
+export function describeAiSettingsHint(status, purpose, defaultHint = '') {
+  if (!status) {
+    return { key: 'default', text: defaultHint }
+  }
+  const siteDefaultAvailable = Boolean(
+    status?.siteDefaults?.[purpose] || status?.[purpose]?.effectiveSource === 'site',
+  )
+  if (status.aiDefaultApiEnabled === false) {
+    if (isAdminSiteDefaultExempt(status)) {
+      if (siteDefaultAvailable) {
+        return {
+          key: 'admin-exempt',
+          text: '站点已关闭普通成员的默认 AI API；管理员不受此限制，仍可使用站点默认配置。',
+        }
+      }
+      return {
+        key: 'unconfigured',
+        text: '站点未提供该用途的默认配置，请填写你自己的凭证或联系管理员。',
+      }
+    }
+    return {
+      key: 'disabled',
+      text: '站点已关闭默认 AI API，请填写你自己的 API Key、Base URL 和模型名。',
+    }
+  }
+  if (!siteDefaultAvailable) {
+    return {
+      key: 'unconfigured',
+      text: '站点未提供该用途的默认配置，请填写你自己的凭证或联系管理员。',
+    }
+  }
+  return { key: 'default', text: defaultHint }
+}
+
 /**
  * 组装 POST /me/ai-settings/test 请求体（不修改表单、不保存配置）。
  * apiKey 仅在当前输入框有填写时提交；留空时后端会尝试使用已保存的该用途 Key。

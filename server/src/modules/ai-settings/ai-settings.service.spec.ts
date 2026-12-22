@@ -8,12 +8,22 @@ function createConfig(values: Record<string, string | undefined>) {
   return { get: (key: string) => values[key] } as never;
 }
 
-function createDb(options: { userExists?: boolean } = {}) {
+function createDb(options: {
+  userExists?: boolean;
+  role?: 'admin' | 'member' | null;
+  status?: string;
+  roleQueryError?: boolean;
+} = {}) {
   const rows = new Map<string, Record<string, any>>();
   const query = jest.fn(async (sql: string, params: any[] = []) => {
     if (/^SELECT .*FROM user_ai_settings WHERE user_id = \$1/.test(sql)) {
       const row = rows.get(String(params[0]));
       return row ? [{ ...row }] : [];
+    }
+    if (/SELECT role, status FROM app_user WHERE id = \$1/.test(sql)) {
+      if (options.roleQueryError) throw new Error('role lookup failed');
+      if (options.userExists === false || options.role === null) return [];
+      return [{ role: options.role ?? 'member', status: options.status ?? 'active' }];
     }
     if (/SELECT id FROM app_user WHERE id = \$1/.test(sql)) {
       return options.userExists === false ? [] : [{ id: params[0] }];
@@ -202,6 +212,7 @@ describe('AiSettingsService', () => {
 
     const emptyStatus = await service.getStatus(USER_ID);
     expect(emptyStatus.aiDefaultApiEnabled).toBe(false);
+    expect(emptyStatus.isAdmin).toBe(false);
     expect(emptyStatus.siteDefaults).toEqual({ vision: false, image: false });
     expect(emptyStatus.vision.effectiveSource).toBe('none');
     expect(emptyStatus.image.effectiveSource).toBe('none');
@@ -227,6 +238,90 @@ describe('AiSettingsService', () => {
     expect(enabledStatus.aiDefaultApiEnabled).toBe(true);
     expect(enabledStatus.siteDefaults).toEqual({ vision: true, image: true });
     expect(enabledStatus.image.effectiveSource).toBe('site');
+  });
+
+  it('treats admins as exempt from the member switch in siteDefaults and exposes isAdmin', async () => {
+    const config = createConfig({
+      VISION_API_KEY: 'site-key',
+      VISION_MODEL: 'site-model',
+      IMAGE_API_KEY: 'site-image-key',
+    });
+    const disabledSiteSettings = {
+      load: jest.fn(async () => ({
+        settings: { aiDefaultApiEnabled: false },
+        updatedAt: null,
+      })),
+    };
+
+    const adminDb = createDb({ role: 'admin' });
+    const adminService = new AiSettingsService(adminDb.db, config as never, disabledSiteSettings as never);
+    const adminStatus = await adminService.getStatus(USER_ID);
+    expect(adminStatus.aiDefaultApiEnabled).toBe(false);
+    expect(adminStatus.isAdmin).toBe(true);
+    expect(adminStatus.siteDefaults).toEqual({ vision: true, image: true });
+    expect(adminStatus.vision.effectiveSource).toBe('site');
+    expect(adminStatus.image.effectiveSource).toBe('site');
+
+    const memberService = new AiSettingsService(
+      createDb({ role: 'member' }).db,
+      config as never,
+      disabledSiteSettings as never,
+    );
+    const memberStatus = await memberService.getStatus(USER_ID);
+    expect(memberStatus.isAdmin).toBe(false);
+    expect(memberStatus.siteDefaults).toEqual({ vision: false, image: false });
+    expect(memberStatus.vision.effectiveSource).toBe('none');
+    expect(memberStatus.image.effectiveSource).toBe('none');
+
+    // 管理员配置个人凭证后仍优先显示个人凭证来源。
+    await adminService.update(USER_ID, {
+      vision: { apiKey: 'sk-admin-secret-abcd', baseUrl: 'https://admin.example.com/v1', model: 'admin-model' },
+    });
+    const configuredAdmin = await adminService.getStatus(USER_ID);
+    expect(configuredAdmin.isAdmin).toBe(true);
+    expect(configuredAdmin.vision).toMatchObject({
+      configured: true,
+      effectiveSource: 'user',
+      apiKeyMasked: 'sk-***abcd',
+    });
+    expect(configuredAdmin.image).toMatchObject({ configured: false, effectiveSource: 'site' });
+
+    // 登录会话已提供服务端认证角色时无需重复查库。
+    const sessionDb = createDb({ role: 'member' });
+    const sessionService = new AiSettingsService(sessionDb.db, config as never, disabledSiteSettings as never);
+    const sessionStatus = await sessionService.getStatus(USER_ID, 'admin');
+    expect(sessionStatus.isAdmin).toBe(true);
+    expect(sessionStatus.siteDefaults).toEqual({ vision: true, image: true });
+    expect(sessionDb.query.mock.calls.some(([sql]) => /SELECT role, status FROM app_user/.test(String(sql)))).toBe(false);
+  });
+
+  it('keeps the member switch enforced when role lookup fails or the account is not active', async () => {
+    const config = createConfig({ VISION_API_KEY: 'site-key', VISION_MODEL: 'site-model' });
+    const disabledSiteSettings = {
+      load: jest.fn(async () => ({
+        settings: { aiDefaultApiEnabled: false },
+        updatedAt: null,
+      })),
+    };
+
+    const failedLookup = new AiSettingsService(
+      createDb({ roleQueryError: true }).db,
+      config as never,
+      disabledSiteSettings as never,
+    );
+    const failedStatus = await failedLookup.getStatus(USER_ID);
+    expect(failedStatus.isAdmin).toBe(false);
+    expect(failedStatus.siteDefaults).toEqual({ vision: false, image: false });
+    expect(failedStatus.vision.effectiveSource).toBe('none');
+
+    const disabledAdmin = new AiSettingsService(
+      createDb({ role: 'admin', status: 'disabled' }).db,
+      config as never,
+      disabledSiteSettings as never,
+    );
+    const disabledStatus = await disabledAdmin.getStatus(USER_ID);
+    expect(disabledStatus.isAdmin).toBe(false);
+    expect(disabledStatus.siteDefaults).toEqual({ vision: false, image: false });
   });
 
   it('reads a decrypted API key per purpose for connection testing and returns null when absent', async () => {

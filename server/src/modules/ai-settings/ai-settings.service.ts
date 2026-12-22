@@ -8,7 +8,11 @@ import {
   maskApiKey,
   resolveEncryptionKey,
 } from './ai-settings.crypto';
-import { isSiteAiDefaultAvailable } from './ai-credentials.site';
+import {
+  AiUserRole,
+  isSiteAiDefaultAvailable,
+  normalizeAiUserRole,
+} from './ai-credentials.site';
 import {
   AI_CREDENTIAL_PURPOSES,
   AI_CREDENTIAL_PURPOSE_LABELS,
@@ -52,9 +56,12 @@ export interface AiSettingsGroupStatus {
 export interface AiSettingsStatus {
   vision: AiSettingsGroupStatus;
   image: AiSettingsGroupStatus;
+  /** 当前用户实际可用的站点默认配置（管理员不受成员开关限制）。 */
   siteDefaults: { vision: boolean; image: boolean };
-  /** 管理后台「允许成员使用站点默认 AI API」开关当前是否开启。 */
+  /** 管理后台「允许成员使用站点默认 AI API」开关当前是否开启（原始开关值）。 */
   aiDefaultApiEnabled: boolean;
+  /** 当前用户是否为管理员（服务端权威判断）；管理员不受上述开关限制。 */
+  isAdmin: boolean;
 }
 
 const SELECT_COLUMNS =
@@ -166,13 +173,47 @@ export class AiSettingsService {
     return this.decryptStoredKey(normalized, purpose, columns.encryptedKey);
   }
 
-  async getStatus(userId: unknown): Promise<AiSettingsStatus> {
+  /**
+   * 按 userId 查询 app_user 表中的真实角色，供开发环境仅传 X-Dev-User-Id 等场景使用。
+   * 账号不存在、已停用或查询失败时返回 null，调用方按非管理员处理。
+   */
+  async getUserRole(userId: unknown): Promise<AiUserRole | null> {
+    const normalized = this.normalizeUserId(userId);
+    if (!normalized) return null;
+    try {
+      const rows = await this.db.query(
+        'SELECT role, status FROM app_user WHERE id = $1 LIMIT 1',
+        [normalized],
+      );
+      const row = Array.isArray(rows) && rows.length
+        ? rows[0] as { role?: unknown; status?: unknown }
+        : null;
+      if (!row) return null;
+      if (row.status !== undefined && row.status !== null && row.status !== 'active') return null;
+      return row.role === 'admin' ? 'admin' : 'member';
+    } catch {
+      // 查询失败时绝不把未知用户当作管理员。
+      return null;
+    }
+  }
+
+  private async isAdminUser(userId: unknown, role?: unknown): Promise<boolean> {
+    const normalizedRole = normalizeAiUserRole(role);
+    if (normalizedRole === 'admin') return true;
+    if (normalizedRole === 'member') return false;
+    return (await this.getUserRole(userId)) === 'admin';
+  }
+
+  async getStatus(userId: unknown, role?: unknown): Promise<AiSettingsStatus> {
     const normalized = this.normalizeUserId(userId);
     const row = normalized ? await this.loadRow(normalized) : null;
     const aiDefaultApiEnabled = await this.isSiteDefaultApiEnabled();
+    const isAdmin = await this.isAdminUser(normalized, role);
+    // 开关只约束普通成员：管理员即使未配置个人凭证也始终可以使用站点默认配置。
+    const canUseSiteDefaults = aiDefaultApiEnabled || isAdmin;
     const siteDefaults = {
-      vision: aiDefaultApiEnabled && isSiteAiDefaultAvailable(this.config, 'vision'),
-      image: aiDefaultApiEnabled && isSiteAiDefaultAvailable(this.config, 'image'),
+      vision: canUseSiteDefaults && isSiteAiDefaultAvailable(this.config, 'vision'),
+      image: canUseSiteDefaults && isSiteAiDefaultAvailable(this.config, 'image'),
     };
     const groupStatus = (purpose: AiCredentialPurpose): AiSettingsGroupStatus => {
       const columns = this.columnsFor(row, purpose);
@@ -195,10 +236,11 @@ export class AiSettingsService {
       image: groupStatus('image'),
       siteDefaults,
       aiDefaultApiEnabled,
+      isAdmin,
     };
   }
 
-  async update(userId: unknown, input: unknown): Promise<AiSettingsStatus> {
+  async update(userId: unknown, input: unknown, role?: unknown): Promise<AiSettingsStatus> {
     const patch: ParsedAiSettingsUpdate = parseAiSettingsUpdate(input);
     const normalized = this.normalizeUserId(userId);
     if (!normalized) {
@@ -259,7 +301,7 @@ export class AiSettingsService {
         await this.db.query('DELETE FROM user_ai_settings WHERE user_id = $1', [normalized]);
       }
       this.logger.log('用户 AI 设置已清空');
-      return this.getStatus(normalized);
+      return this.getStatus(normalized, role);
     }
 
     await this.db.query(
@@ -289,15 +331,15 @@ export class AiSettingsService {
       '用户 AI 设置已更新（vision=' + (next.vision.encryptedKey ? 'set' : 'empty')
       + '，image=' + (next.image.encryptedKey ? 'set' : 'empty') + '）',
     );
-    return this.getStatus(normalized);
+    return this.getStatus(normalized, role);
   }
 
-  async clear(userId: unknown): Promise<AiSettingsStatus> {
+  async clear(userId: unknown, role?: unknown): Promise<AiSettingsStatus> {
     const normalized = this.normalizeUserId(userId);
     if (normalized) {
       await this.db.query('DELETE FROM user_ai_settings WHERE user_id = $1', [normalized]);
       this.logger.log('用户 AI 设置已清除');
     }
-    return this.getStatus(normalized);
+    return this.getStatus(normalized, role);
   }
 }

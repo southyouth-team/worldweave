@@ -10,6 +10,7 @@ import {
   canTestAiConnection,
   createAiSettingsClient,
   createAiSettingsForm,
+  describeAiSettingsHint,
   describeEffectiveSource,
   formatAiConnectionTestResult,
   hasAiSettingsPayload,
@@ -64,6 +65,11 @@ const client = () => createAiSettingsClient({
 
 function sourceFor(purpose) {
   return describeEffectiveSource(status.value, purpose)
+}
+
+function hintFor(purpose) {
+  const section = SECTIONS.find(item => item.key === purpose)
+  return describeAiSettingsHint(status.value, purpose, section?.defaultHint || '')
 }
 
 function canTest(purpose) {
@@ -280,13 +286,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
                 @click="clearGroup(section.key)"
               >清除此组配置</button>
             </p>
-            <p v-else-if="status && status.aiDefaultApiEnabled === false" class="ai-settings-hint">
-              站点已关闭默认 AI API，请填写你自己的 API Key、Base URL 和模型名。
+            <p v-else class="ai-settings-hint" :data-hint="hintFor(section.key).key">
+              {{ hintFor(section.key).text }}
             </p>
-            <p v-else-if="status && !status.siteDefaults?.[section.key]" class="ai-settings-hint">
-              站点未提供该用途的默认配置，请填写你自己的凭证或联系管理员。
-            </p>
-            <p v-else class="ai-settings-hint">{{ section.defaultHint }}</p>
 
             <div class="ai-settings-fields">
               <label class="ai-settings-field">
