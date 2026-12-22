@@ -7,6 +7,7 @@ import { applyTextPlates } from './three/sandbox/textPlateRuntime.js'
 import { WEATHER_MODES } from './three/engine/weatherRuntime.js'
 import { collectSnapshotReferenceFeatureOverrides } from './three/engine/referenceFeatureEdit.js'
 import BrandLogo from './components/BrandLogo.vue'
+import AiSettingsDialog from './components/AiSettingsDialog.vue'
 import { applyDocumentBranding, loadSiteSettings, siteSettings } from './site/siteSettings.js'
 import { PROJECT } from './site/projectInfo.js'
 import { currentUser, isAdmin, loadCurrentUser, logout } from './auth/authStore.js'
@@ -60,6 +61,7 @@ const activeMode = ref('overview')
 const transportMode = ref('walk')
 const transportModes = [{ id: 'walk', label: '步行' }, { id: 'bicycle', label: '自行车' }, { id: 'scooter', label: '滑板车' }, { id: 'shuttle', label: '观光车' }, { id: 'glider', label: '滑翔伞' }]
 const loading = ref(true)
+const aiSettingsOpen = ref(false)
 const errorMessage = ref('')
 const engineReady = ref(false)
 const indoorPrototypeActive = ref(false)
@@ -721,6 +723,7 @@ onBeforeUnmount(() => {
         </template>
         <!-- 团队成员：沙盒编辑与素材工具 -->
         <template v-else-if="currentUser">
+          <button class="showcase-back ai-settings-entry" @click="aiSettingsOpen = true">AI 设置</button>
           <button class="showcase-back asset-workshop-entry" @click="openAssetWorkshop">AI 素材工坊</button>
           <button class="showcase-back sandbox-editor-entry" @click="openSandboxEditor">编辑世界</button>
           <a class="showcase-back account-entry" href="/change-password" :title="currentUser.username">
@@ -943,5 +946,11 @@ onBeforeUnmount(() => {
       点击场景进入沉浸漫游 · 按 Esc 释放鼠标
     </div>
     </template>
+    <AiSettingsDialog
+      :open="aiSettingsOpen"
+      :api-base="API_BASE"
+      :dev-user-id="DEV_USER_ID"
+      @close="aiSettingsOpen = false"
+    />
   </main>
 </template>

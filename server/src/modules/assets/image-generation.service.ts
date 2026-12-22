@@ -1,5 +1,8 @@
 import { BadRequestException, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { AiCredentialsService } from '../ai-settings/ai-credentials.service';
+import { ResolvedAiCredentials, resolveSiteAiCredentials } from '../ai-settings/ai-credentials.site';
+import type { AiCredentialPurpose } from '../ai-settings/ai-settings.validation';
 import { validateObjectModelSpecV3 } from '../../shared/object-model-spec-v3';
 import { normalizeObjectModelParameterSchema } from '../../shared/object-model-parameter-schema';
 import { applyObjectModelChangeSet, getObjectModelRevision } from '../../shared/object-model-change-set';
@@ -385,9 +388,21 @@ function describeProceduralDraftSpecProblem(specInput: unknown): string | null {
 export class ImageGenerationService {
   private readonly logger = new Logger(ImageGenerationService.name);
 
-  constructor(private readonly config: ConfigService) {}
+  constructor(
+    private readonly config: ConfigService,
+    private readonly aiCredentials?: AiCredentialsService,
+  ) {}
 
-  async generate(promptInput: unknown) {
+  /**
+   * 按当前请求用户解析凭证：用户已配置该用途则用用户自己的，否则回退站点环境变量。
+   * aiCredentials 是生产注入的必需依赖；仅直接实例化服务的旧单测可省略并走站点默认。
+   */
+  private resolveAiCredentials(purpose: AiCredentialPurpose, userId?: string | null): Promise<ResolvedAiCredentials> {
+    if (this.aiCredentials) return this.aiCredentials.resolve(purpose, userId);
+    return Promise.resolve(resolveSiteAiCredentials(this.config, purpose));
+  }
+
+  async generate(promptInput: unknown, userId?: string | null) {
     if (typeof promptInput !== 'string' || !promptInput.trim()) {
       throw new BadRequestException('图片生成提示词不能为空');
     }
@@ -396,15 +411,10 @@ export class ImageGenerationService {
       throw new BadRequestException('图片生成提示词不能超过 12000 个字符');
     }
 
-    // 图片生成配置优先独立读取；未单独配置时复用现有视觉服务的鉴权和 Base URL。
-    // 识图模型仍由 VISION_MODEL 控制，不会被图片生成模型覆盖。
-    const apiKey = this.config.get<string>('IMAGE_API_KEY')
-      || this.config.get<string>('VISION_API_KEY');
-    const configuredBaseUrl = this.config.get<string>('IMAGE_API_BASE_URL')
-      || this.config.get<string>('VISION_API_BASE_URL')
-      || 'https://api.openai.com/v1';
-    const baseUrl = configuredBaseUrl.replace(/\/+$/, '');
-    const model = this.config.get<string>('IMAGE_MODEL') || 'gpt-image-2';
+    // 图片生成配置按当前用户解析；用户未单独配置图像生成模型时回退站点默认
+    // （IMAGE_* 优先，未设置时复用 VISION_* 鉴权和 Base URL，模型默认 gpt-image-2）。
+    // 用户只配置了文本/视觉模型时，不会把该模型用于图片生成。
+    const { apiKey, baseUrl, model } = await this.resolveAiCredentials('image', userId);
 
     if (!apiKey) {
       throw new ServiceUnavailableException('图片生成服务未配置鉴权信息；请检查现有 IMAGE_API_KEY 或 VISION_API_KEY 环境变量');
@@ -496,7 +506,7 @@ export class ImageGenerationService {
       sizeBytes: imageBuffer.length,
     };
   }
-  async repairObjectFromValidation(objectSculptSpecInput: unknown, validationErrorInput: unknown, objectTypeInput: unknown, visualStyleInput: unknown): Promise<any> {
+  async repairObjectFromValidation(objectSculptSpecInput: unknown, validationErrorInput: unknown, objectTypeInput: unknown, visualStyleInput: unknown, userId?: string | null): Promise<any> {
     if (!objectSculptSpecInput || typeof objectSculptSpecInput !== 'object' || Array.isArray(objectSculptSpecInput)
       || (objectSculptSpecInput as any).schemaVersion !== '3.0'
       || Object.prototype.hasOwnProperty.call(objectSculptSpecInput, 'generators')
@@ -516,7 +526,8 @@ export class ImageGenerationService {
     ].join('\n');
     const result = await this.generateObjectFromPrompt(repairPrompt,
       typeof objectTypeInput === 'string' && objectTypeInput.trim() ? objectTypeInput : (original.objectType || '独立 3D 物体'),
-      typeof visualStyleInput === 'string' && visualStyleInput.trim() ? visualStyleInput : (original.visualStyle || 'stylized'), false);
+      typeof visualStyleInput === 'string' && visualStyleInput.trim() ? visualStyleInput : (original.visualStyle || 'stylized'), false,
+      undefined, undefined, userId);
     return { ...result, repair: { strategy: 'targeted-structure-repair', validationError } };
   }
 
@@ -526,7 +537,7 @@ export class ImageGenerationService {
    * 对当前 ObjectSculptSpec 执行 AI 微调。selectedNodeIds 为空表示整体模型；
    * 非空时明确告知模型只修改选中部件及其必要关联结构。
    */
-  async modifyObjectFromInstruction(objectSculptSpecInput: unknown, selectedNodeIdsInput: unknown, instructionInput: unknown): Promise<any> {
+  async modifyObjectFromInstruction(objectSculptSpecInput: unknown, selectedNodeIdsInput: unknown, instructionInput: unknown, userId?: string | null): Promise<any> {
     if (!objectSculptSpecInput || typeof objectSculptSpecInput !== 'object' || Array.isArray(objectSculptSpecInput)
       || (objectSculptSpecInput as any).schemaVersion !== '3.0'
       || Object.prototype.hasOwnProperty.call(objectSculptSpecInput, 'generators')
@@ -554,7 +565,7 @@ export class ImageGenerationService {
       '用户微调要求：' + instruction,
       '当前 ObjectSculptSpec：' + serialized,
     ].join('\n');
-    const result = await this.generateObjectFromPrompt(editPrompt, original.objectType || original.targetName || '独立 3D 物体', original.visualStyle || 'stylized', false);
+    const result = await this.generateObjectFromPrompt(editPrompt, original.objectType || original.targetName || '独立 3D 物体', original.visualStyle || 'stylized', false, undefined, undefined, userId);
     if (selectedNodeIds.length) {
       // 局部微调采用服务端结构合并：AI 只能提交选中节点子树的变化，
       // 其余节点直接沿用原始数据，避免仅靠 Prompt 约束导致整棵模型被重写。
@@ -627,16 +638,16 @@ export class ImageGenerationService {
     };
   }
 
-  async reconstructObjectFromImage(imageDataUrl: unknown, prompt: unknown, objectType: unknown, visualStyle: unknown): Promise<any> {
+  async reconstructObjectFromImage(imageDataUrl: unknown, prompt: unknown, objectType: unknown, visualStyle: unknown, userId?: string | null): Promise<any> {
     if (typeof imageDataUrl !== 'string' || !imageDataUrl) throw new BadRequestException('请上传参考图片');
-    return this.generateObjectFromPrompt(prompt, objectType, visualStyle, true, imageDataUrl);
+    return this.generateObjectFromPrompt(prompt, objectType, visualStyle, true, imageDataUrl, undefined, userId);
   }
 
   /**
    * Prompt-to-3D POC: ask the configured vision/chat model for a bounded ObjectSculptSpec.
    * The model returns JSON data only; no generated JavaScript is evaluated in the server.
    */
-  async generateObjectFromPrompt(promptInput: unknown, objectTypeInput: unknown, visualStyleInput: unknown, allowGeometryRepair = true, imageDataUrlInput?: unknown, generationProfileInput?: unknown): Promise<any> {
+  async generateObjectFromPrompt(promptInput: unknown, objectTypeInput: unknown, visualStyleInput: unknown, allowGeometryRepair = true, imageDataUrlInput?: unknown, generationProfileInput?: unknown, userId?: string | null): Promise<any> {
     const promptText = typeof promptInput === 'string' ? promptInput.trim() : '';
     const imageDataUrl = typeof imageDataUrlInput === 'string' ? imageDataUrlInput : '';
     if (!promptText && !imageDataUrl) throw new BadRequestException('Three.js 模型生成需要提示词或参考图片');
@@ -656,9 +667,7 @@ export class ImageGenerationService {
     const generationProfileInstruction = generationProfile === WORLD_MVP_TEACHING_BUILDING_PROFILE
       ? '【World Sandbox MVP 建筑目标】生成一栋可从外部观察并可进入的完整两层教学楼。请根据建筑设计自行决定 componentTree 的层级、几何类型、构件数量和重复结构；不要求固定节点 ID、固定 Group、固定 primitive 或固定 operations。重点保证几何实际拼装：窗框/玻璃位于墙面开口内并与墙面贴合，不能漂浮在墙前或离开立面；门窗尺寸与墙体开口匹配；首层墙体、楼板、二层墙体和屋顶连续承接；主体底部与同一地面基准接触，不得整体悬空。允许使用任意合法 indexed-mesh、primitive、geometryDescriptor 和层级组合实现；重复窗户、栏杆、立柱等结构直接展开为普通组件节点，不输出 instance operations，不得为了满足某种协议形式牺牲建筑外观。输出前逐项检查构件的局部坐标和父子变换，确认上述空间关系在累积变换后的对象坐标系中成立。'
       : '';
-    const apiKey = this.config.get<string>('VISION_API_KEY');
-    const model = this.config.get<string>('VISION_MODEL');
-    const baseUrl = (this.config.get<string>('VISION_API_BASE_URL') || 'https://api.openai.com/v1').replace(/\/+$/, '');
+    const { apiKey, model, baseUrl } = await this.resolveAiCredentials('vision', userId);
     if (!apiKey || !model) {
       throw new ServiceUnavailableException('提示词模型生成未配置视觉模型，请检查 VISION_API_KEY、VISION_MODEL 和 VISION_API_BASE_URL');
     }
@@ -919,7 +928,7 @@ export class ImageGenerationService {
         throw new ServiceUnavailableException(error instanceof Error ? error.message : 'ObjectModelSpec 3.0 校验失败');
       }
       this.logger.warn('ObjectModelSpec 3.0 校验失败，执行一次定向修复：' + error.message);
-      const repaired = await this.repairObjectFromValidation(spec, error.message, objectType, visualStyle);
+      const repaired = await this.repairObjectFromValidation(spec, error.message, objectType, visualStyle, userId);
 
       return repaired;
     }
@@ -1060,6 +1069,7 @@ export class ImageGenerationService {
     imageDataUrlInput?: unknown,
     onProgress?: (event: Record<string, unknown>) => void,
     options: { specFirst?: boolean; stage?: string } = {},
+    userId?: string | null,
   ): Promise<any> {
     const prompt = typeof promptInput === 'string' ? promptInput.trim().slice(0, 40000) : '';
     const imageDataUrl = typeof imageDataUrlInput === 'string' ? imageDataUrlInput : '';
@@ -1073,9 +1083,7 @@ export class ImageGenerationService {
       ? objectTypeInput.trim().slice(0, 80) : '独立 3D 物体';
     const visualStyle = typeof visualStyleInput === 'string' && visualStyleInput.trim()
       ? visualStyleInput.trim().slice(0, 80) : 'stylized';
-    const apiKey = this.config.get<string>('VISION_API_KEY');
-    const model = this.config.get<string>('VISION_MODEL');
-    const baseUrl = (this.config.get<string>('VISION_API_BASE_URL') || 'https://api.openai.com/v1').replace(/\/+$/, '');
+    const { apiKey, model, baseUrl } = await this.resolveAiCredentials('vision', userId);
     if (!apiKey || !model) {
       throw new ServiceUnavailableException('程序化模型生成未配置视觉模型，请检查 VISION_API_KEY、VISION_MODEL 和 VISION_API_BASE_URL');
     }
@@ -1328,6 +1336,7 @@ export class ImageGenerationService {
     imageDataUrlInput: unknown,
     emit: (event: Record<string, unknown>) => void,
     generationStageInput?: unknown,
+    userId?: string | null,
   ): Promise<void> {
     const generationStage = typeof generationStageInput === 'string' ? generationStageInput.trim() : '';
     emit({
@@ -1343,6 +1352,7 @@ export class ImageGenerationService {
       imageDataUrlInput,
       event => emit({ type: 'stage', ...event }),
       { specFirst: true, stage: generationStage },
+      userId,
     );
     emit({
       type: 'stage',
@@ -1360,7 +1370,7 @@ export class ImageGenerationService {
   async inspectProceduralModelVisualQuality(
     promptInput: unknown, objectTypeInput: unknown, referenceImageInput: unknown,
     screenshotsInput: unknown, geometryDiagnosticsInput: unknown, footprintInput?: unknown,
-    baselineScreenshotsInput?: unknown,
+    baselineScreenshotsInput?: unknown, userId?: string | null,
   ): Promise<any> {
     const prompt = typeof promptInput === 'string' ? promptInput.trim().slice(0, 40000) : '';
     const objectType = typeof objectTypeInput === 'string' ? objectTypeInput.slice(0, 100) : '独立 3D 模型';
@@ -1382,9 +1392,7 @@ export class ImageGenerationService {
     if (referenceImage && !validImage(referenceImage, 14 * 1024 * 1024)) {
       throw new BadRequestException('视觉质检参考图片格式无效或超过 14 MB');
     }
-    const apiKey = this.config.get<string>('VISION_API_KEY');
-    const model = this.config.get<string>('VISION_MODEL');
-    const baseUrl = (this.config.get<string>('VISION_API_BASE_URL') || 'https://api.openai.com/v1').replace(/\/+$/, '');
+    const { apiKey, model, baseUrl } = await this.resolveAiCredentials('vision', userId);
     if (!apiKey || !model) throw new ServiceUnavailableException('视觉质检未配置视觉模型服务');
     const configuredTimeout = Number(this.config.get<string>('VISION_REQUEST_TIMEOUT_MS') || 600000);
     const timeoutMs = Number.isFinite(configuredTimeout) ? Math.min(900000, Math.max(30000, Math.floor(configuredTimeout))) : 600000;
@@ -1490,6 +1498,7 @@ export class ImageGenerationService {
   async repairProceduralModelCollisions(
     sourceInput: unknown, parametersInput: unknown, parameterValuesInput: unknown, partsInput: unknown,
     modelCapabilityManifestInput: unknown, collisionReportInput: unknown, objectTypeInput?: unknown,
+    userId?: string | null,
   ): Promise<any> {
     const report = collisionReportInput && typeof collisionReportInput === 'object' && !Array.isArray(collisionReportInput)
       ? collisionReportInput as Record<string, any> : null;
@@ -1523,7 +1532,7 @@ export class ImageGenerationService {
     ].join('\n');
     const result = await this.modifyProceduralObjectFromInstruction(
       sourceInput, parametersInput, parameterValuesInput, partsInput, '', instruction,
-      objectTypeInput, undefined, modelCapabilityManifestInput,
+      objectTypeInput, undefined, modelCapabilityManifestInput, undefined, undefined, userId,
     );
     return { ...result, collisionRepair: { attempted: true, issueCount: issues.length, source: 'runtime-diagnostics' } };
   }
@@ -1531,7 +1540,7 @@ export class ImageGenerationService {
   async modifyProceduralObjectFromInstruction(
     sourceInput: unknown, parametersInput: unknown, parameterValuesInput: unknown, partsInput: unknown,
     selectedPartIdInput: unknown, instructionInput: unknown, objectTypeInput?: unknown, environmentBindingsInput?: unknown, modelCapabilityManifestInput?: unknown, geometryDiagnosticsInput?: unknown,
-    referenceImageDataUrlInput?: unknown,
+    referenceImageDataUrlInput?: unknown, userId?: string | null,
   ): Promise<any> {
     const source = typeof sourceInput === 'string' ? sourceInput.trim() : '';
     const instruction = typeof instructionInput === 'string' ? instructionInput.trim().slice(0, 12000) : '';
@@ -1589,9 +1598,7 @@ export class ImageGenerationService {
       : geometryDiagnostics;
     const selectedPartId = typeof selectedPartIdInput === 'string' ? selectedPartIdInput.slice(0, 160) : '';
     const objectType = typeof objectTypeInput === 'string' ? objectTypeInput.slice(0, 100) : '独立 3D 模型';
-    const apiKey = this.config.get<string>('VISION_API_KEY');
-    const model = this.config.get<string>('VISION_MODEL');
-    const baseUrl = (this.config.get<string>('VISION_API_BASE_URL') || 'https://api.openai.com/v1').replace(/\/+$/, '');
+    const { apiKey, model, baseUrl } = await this.resolveAiCredentials('vision', userId);
     if (!apiKey || !model) throw new ServiceUnavailableException('模型编辑未配置视觉模型服务');
     const configuredTimeout = Number(this.config.get<string>('VISION_REQUEST_TIMEOUT_MS') || 600000);
     const timeoutMs = Number.isFinite(configuredTimeout) ? Math.min(900000, Math.max(30000, Math.floor(configuredTimeout))) : 600000;

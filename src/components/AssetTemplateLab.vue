@@ -137,7 +137,7 @@ async function onImageChange(event) {
   } catch (e) { error.value = e?.message || '读取图片失败' }
 }
 async function requestJson(path, body) {
-  const response = await fetch(API_BASE + path, { method: 'POST', headers: authHeaders(), body: JSON.stringify(body) })
+  const response = await fetch(API_BASE + path, { method: 'POST', credentials: 'include', headers: authHeaders(), body: JSON.stringify(body) })
   const payload = await response.json().catch(() => ({}))
   if (!response.ok) throw new Error(payload.message || payload.error || '接口请求失败：HTTP ' + response.status)
   return payload

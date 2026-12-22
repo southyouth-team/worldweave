@@ -1,0 +1,122 @@
+import { INestApplication } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { Test } from '@nestjs/testing';
+import request = require('supertest');
+import { DevIdentityGuard } from '../../common/dev-identity.guard';
+import { SessionService } from '../auth/session.service';
+import { AiSettingsController } from './ai-settings.controller';
+import { AiSettingsService } from './ai-settings.service';
+
+const USER_ID = '33333333-3333-4333-8333-333333333333';
+
+const emptyStatus = {
+  vision: { configured: false, apiKeyMasked: null, baseUrl: null, model: null, effectiveSource: 'none' },
+  image: { configured: false, apiKeyMasked: null, baseUrl: null, model: null, effectiveSource: 'none' },
+  siteDefaults: { vision: false, image: false },
+};
+
+async function createApp(env: Record<string, string>) {
+  const service = {
+    getStatus: jest.fn(async () => emptyStatus),
+    update: jest.fn(async () => ({
+      ...emptyStatus,
+      vision: {
+        configured: true,
+        apiKeyMasked: 'sk-***abcd',
+        baseUrl: 'https://user.example.com/v1',
+        model: 'user-model',
+        effectiveSource: 'user',
+      },
+    })),
+    clear: jest.fn(async () => emptyStatus),
+  };
+  const sessions = {
+    resolve: jest.fn(async (token: string) => (
+      token === 'valid-session-token' ? { user: { id: USER_ID }, sessionId: 'session-1' } : null
+    )),
+  };
+  const moduleRef = await Test.createTestingModule({
+    controllers: [AiSettingsController],
+    providers: [
+      DevIdentityGuard,
+      { provide: ConfigService, useValue: { get: (key: string) => env[key] } },
+      { provide: SessionService, useValue: sessions },
+      { provide: AiSettingsService, useValue: service },
+    ],
+  }).compile();
+  const app = moduleRef.createNestApplication();
+  app.setGlobalPrefix('api/v1');
+  await app.init();
+  return { app, service };
+}
+
+describe('AiSettingsController (auth + HTTP contract)', () => {
+  let apps: INestApplication[] = [];
+
+  afterEach(async () => {
+    await Promise.all(apps.map((app) => app.close()));
+    apps = [];
+  });
+
+  it('rejects unauthenticated requests in development and production', async () => {
+    const dev = await createApp({ NODE_ENV: 'test' });
+    apps.push(dev.app);
+    await request(dev.app.getHttpServer()).get('/api/v1/me/ai-settings').expect(401);
+    await request(dev.app.getHttpServer()).put('/api/v1/me/ai-settings').send({ vision: null }).expect(401);
+    await request(dev.app.getHttpServer()).delete('/api/v1/me/ai-settings').expect(401);
+    expect(dev.service.getStatus).not.toHaveBeenCalled();
+
+    const prod = await createApp({ NODE_ENV: 'production', AUTH_ALLOW_DEV_HEADER: 'false' });
+    apps.push(prod.app);
+    await request(prod.app.getHttpServer())
+      .get('/api/v1/me/ai-settings')
+      .set('X-Dev-User-Id', 'map-editor-local')
+      .expect(401);
+    await request(prod.app.getHttpServer())
+      .get('/api/v1/me/ai-settings')
+      .set('Cookie', 'ncgxy_session=invalid-token')
+      .expect(401);
+    expect(prod.service.getStatus).not.toHaveBeenCalled();
+  });
+
+  it('uses the real session user in production and dev header only in non-production', async () => {
+    const prod = await createApp({ NODE_ENV: 'production', AUTH_ALLOW_DEV_HEADER: 'false' });
+    apps.push(prod.app);
+    const sessionResponse = await request(prod.app.getHttpServer())
+      .get('/api/v1/me/ai-settings')
+      .set('Cookie', 'ncgxy_session=valid-session-token')
+      .expect(200);
+    expect(sessionResponse.body).toEqual(emptyStatus);
+    expect(prod.service.getStatus).toHaveBeenCalledWith(USER_ID);
+
+    const dev = await createApp({ NODE_ENV: 'test', AUTH_ALLOW_DEV_HEADER: 'true' });
+    apps.push(dev.app);
+    await request(dev.app.getHttpServer())
+      .get('/api/v1/me/ai-settings')
+      .set('X-Dev-User-Id', 'dev-local-user')
+      .expect(200);
+    expect(dev.service.getStatus).toHaveBeenCalledWith('dev-local-user');
+  });
+
+  it('forwards PUT/DELETE for the authenticated user and returns only masked key data', async () => {
+    const { app, service } = await createApp({ NODE_ENV: 'production', AUTH_ALLOW_DEV_HEADER: 'false' });
+    apps.push(app);
+
+    const put = await request(app.getHttpServer())
+      .put('/api/v1/me/ai-settings')
+      .set('Cookie', 'ncgxy_session=valid-session-token')
+      .send({ vision: { apiKey: 'sk-plaintext-1234abcd', baseUrl: 'https://user.example.com/v1', model: 'user-model' } })
+      .expect(200);
+    expect(service.update).toHaveBeenCalledWith(USER_ID, {
+      vision: { apiKey: 'sk-plaintext-1234abcd', baseUrl: 'https://user.example.com/v1', model: 'user-model' },
+    });
+    expect(put.body.vision.apiKeyMasked).toBe('sk-***abcd');
+    expect(JSON.stringify(put.body)).not.toContain('sk-plaintext-1234abcd');
+
+    await request(app.getHttpServer())
+      .delete('/api/v1/me/ai-settings')
+      .set('Cookie', 'ncgxy_session=valid-session-token')
+      .expect(200);
+    expect(service.clear).toHaveBeenCalledWith(USER_ID);
+  });
+});

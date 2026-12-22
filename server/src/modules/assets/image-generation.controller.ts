@@ -1,8 +1,10 @@
-import { Body, Controller, Post, Res, UseGuards } from '@nestjs/common';
-import type { Response } from 'express';
+import { Body, Controller, Post, Req, Res, UseGuards } from '@nestjs/common';
+import { Request, Response } from 'express';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { DevIdentityGuard } from '../../common/dev-identity.guard';
 import { ImageGenerationService } from './image-generation.service';
+
+type AuthedRequest = Request & { user?: { id?: string } };
 
 @ApiTags('assets')
 @Controller('assets/ai-image')
@@ -12,58 +14,65 @@ export class ImageGenerationController {
 
   @Post('generate')
   @ApiOperation({ summary: '通过 OpenAI 兼容图片接口生成校园视觉素材' })
-  generate(@Body('prompt') prompt: string) {
-    return this.service.generate(prompt);
+  generate(@Req() request: AuthedRequest, @Body('prompt') prompt: string) {
+    return this.service.generate(prompt, request.user?.id);
   }
 
   @Post('repair-object')
   @ApiOperation({ summary: '根据 Runtime 校验反馈定向修复 ObjectSculptSpec' })
   repairObject(
+    @Req() request: AuthedRequest,
     @Body('objectSculptSpec') objectSculptSpec: unknown,
     @Body('validationError') validationError: string,
     @Body('objectType') objectType: string,
     @Body('visualStyle') visualStyle: string,
   ) {
-    return this.service.repairObjectFromValidation(objectSculptSpec, validationError, objectType, visualStyle);
+    return this.service.repairObjectFromValidation(objectSculptSpec, validationError, objectType, visualStyle, request.user?.id);
   }
 
 
   @Post('modify-object')
   @ApiOperation({ summary: '根据选中部件或整体模型范围执行 AI 微调' })
   modifyObject(
+    @Req() request: AuthedRequest,
     @Body('objectSculptSpec') objectSculptSpec: unknown,
     @Body('selectedNodeIds') selectedNodeIds: unknown,
     @Body('instruction') instruction: string,
   ) {
-    return this.service.modifyObjectFromInstruction(objectSculptSpec, selectedNodeIds, instruction);
+    return this.service.modifyObjectFromInstruction(objectSculptSpec, selectedNodeIds, instruction, request.user?.id);
   }
 
   @Post('reconstruct-object')
   @ApiOperation({ summary: '根据真实参考图片与补充提示词重建 ObjectSculptSpec' })
   reconstructObject(
+    @Req() request: AuthedRequest,
     @Body('imageDataUrl') imageDataUrl: string,
     @Body('prompt') prompt: string,
     @Body('objectType') objectType: string,
     @Body('visualStyle') visualStyle: string,
   ) {
-    return this.service.reconstructObjectFromImage(imageDataUrl, prompt, objectType, visualStyle);
+    return this.service.reconstructObjectFromImage(imageDataUrl, prompt, objectType, visualStyle, request.user?.id);
   }
 
   @Post('generate-procedural-object')
   @ApiOperation({ summary: '生成可编辑的 Three.js 程序化模型源码（不执行生成代码）' })
   generateProceduralObject(
+    @Req() request: AuthedRequest,
     @Body('prompt') prompt: string,
     @Body('objectType') objectType: string,
     @Body('visualStyle') visualStyle: string,
     @Body('imageDataUrl') imageDataUrl: string,
   ) {
-    return this.service.generateProceduralObjectFromPrompt(prompt, objectType, visualStyle, imageDataUrl);
+    return this.service.generateProceduralObjectFromPrompt(
+      prompt, objectType, visualStyle, imageDataUrl, undefined, undefined, request.user?.id,
+    );
   }
 
 
   @Post('generate-procedural-object-stream')
   @ApiOperation({ summary: '一次性生成完整 Three.js 模型并通过 NDJSON 推送阶段进度' })
   async streamProceduralObject(
+    @Req() request: AuthedRequest,
     @Body('prompt') prompt: string,
     @Body('objectType') objectType: string,
     @Body('visualStyle') visualStyle: string,
@@ -85,6 +94,7 @@ export class ImageGenerationController {
           }
         },
         stage,
+        request.user?.id,
       );
     } catch (error) {
       if (!response.writableEnded && !response.destroyed) {
@@ -102,6 +112,7 @@ export class ImageGenerationController {
   @Post('inspect-procedural-object')
   @ApiOperation({ summary: '基于 Three.js 多视角渲染截图执行 AI 视觉质量检测' })
   inspectProceduralObject(
+    @Req() request: AuthedRequest,
     @Body('prompt') prompt: string,
     @Body('objectType') objectType: string,
     @Body('referenceImageDataUrl') referenceImageDataUrl: string,
@@ -111,13 +122,14 @@ export class ImageGenerationController {
     @Body('baselineScreenshots') baselineScreenshots: unknown,
   ) {
     return this.service.inspectProceduralModelVisualQuality(
-      prompt, objectType, referenceImageDataUrl, screenshots, geometryDiagnostics, footprint, baselineScreenshots,
+      prompt, objectType, referenceImageDataUrl, screenshots, geometryDiagnostics, footprint, baselineScreenshots, request.user?.id,
     );
   }
 
   @Post('repair-procedural-collisions')
   @ApiOperation({ summary: '根据运行时碰撞诊断定向补齐模型碰撞声明' })
   repairProceduralCollisions(
+    @Req() request: AuthedRequest,
     @Body('source') source: string,
     @Body('parameters') parameters: unknown,
     @Body('parameterValues') parameterValues: unknown,
@@ -127,13 +139,14 @@ export class ImageGenerationController {
     @Body('objectType') objectType: string,
   ) {
     return this.service.repairProceduralModelCollisions(
-      source, parameters, parameterValues, parts, modelCapabilityManifest, collisionReport, objectType,
+      source, parameters, parameterValues, parts, modelCapabilityManifest, collisionReport, objectType, request.user?.id,
     );
   }
 
   @Post('modify-procedural-object')
   @ApiOperation({ summary: '通过对话修改 Three.js 程序化模型、动态参数和部件结构' })
   modifyProceduralObject(
+    @Req() request: AuthedRequest,
     @Body('source') source: string,
     @Body('parameters') parameters: unknown,
     @Body('parameterValues') parameterValues: unknown,
@@ -147,18 +160,19 @@ export class ImageGenerationController {
     @Body('referenceImageDataUrl') referenceImageDataUrl: string,
   ) {
     return this.service.modifyProceduralObjectFromInstruction(
-      source, parameters, parameterValues, parts, selectedPartId, instruction, objectType, environmentBindings, modelCapabilityManifest, geometryDiagnostics, referenceImageDataUrl,
+      source, parameters, parameterValues, parts, selectedPartId, instruction, objectType, environmentBindings, modelCapabilityManifest, geometryDiagnostics, referenceImageDataUrl, request.user?.id,
     );
   }
 
   @Post('generate-object')
   @ApiOperation({ summary: '根据提示词直接生成受控 Three.js ObjectSculptSpec' })
   generateObject(
+    @Req() request: AuthedRequest,
     @Body('prompt') prompt: string,
     @Body('objectType') objectType: string,
     @Body('visualStyle') visualStyle: string,
     @Body('generationProfile') generationProfile: string,
   ) {
-    return this.service.generateObjectFromPrompt(prompt, objectType, visualStyle, true, undefined, generationProfile);
+    return this.service.generateObjectFromPrompt(prompt, objectType, visualStyle, true, undefined, generationProfile, request.user?.id);
   }
 }

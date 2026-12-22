@@ -3,6 +3,8 @@ import { ConfigService } from '@nestjs/config';
 import { DataSource } from 'typeorm';
 import { readFile } from 'node:fs/promises';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
+import { AiCredentialsService } from '../ai-settings/ai-credentials.service';
+import { ResolvedAiCredentials, resolveSiteAiCredentials } from '../ai-settings/ai-credentials.site';
 
 @Injectable()
 export class RecognitionService implements OnModuleInit, OnModuleDestroy {
@@ -11,8 +13,17 @@ export class RecognitionService implements OnModuleInit, OnModuleDestroy {
   private timer?: NodeJS.Timeout;
   private busy = false;
 
-  constructor(private readonly db: DataSource, private readonly config: ConfigService) {
+  constructor(
+    private readonly db: DataSource,
+    private readonly config: ConfigService,
+    private readonly aiCredentials?: AiCredentialsService,
+  ) {
     this.storageDir = resolve(config.get<string>('ASSET_STORAGE_DIR', './uploads'));
+  }
+
+  private resolveAiCredentials(userId?: string | null): Promise<ResolvedAiCredentials> {
+    if (this.aiCredentials) return this.aiCredentials.resolve('vision', userId);
+    return Promise.resolve(resolveSiteAiCredentials(this.config, 'vision'));
   }
 
   onModuleInit() {
@@ -25,7 +36,8 @@ export class RecognitionService implements OnModuleInit, OnModuleDestroy {
     await this.requireRole(userId, campusId, ['owner', 'admin', 'editor']);
     const assets = await this.db.query(`SELECT id FROM campus_asset WHERE id=$1 AND campus_id=$2 AND map_id=$3 AND asset_type='base-map'`, [assetId,campusId,mapId]);
     if (!assets.length) throw new NotFoundException('底图资源不存在或不属于当前地图');
-    if (!this.config.get<string>('VISION_API_KEY') || !this.config.get<string>('VISION_MODEL')) {
+    const credentials = await this.resolveAiCredentials(userId);
+    if (!credentials.apiKey || !credentials.model) {
       throw new ServiceUnavailableException('尚未配置视觉模型：请设置 VISION_API_KEY、VISION_MODEL；兼容接口可设置 VISION_API_BASE_URL。');
     }
     const existing = await this.db.query(`SELECT id,status,created_at FROM campus_recognition_result WHERE asset_id=$1 AND status IN ('queued','processing') ORDER BY created_at DESC LIMIT 1`, [assetId]);
@@ -61,7 +73,7 @@ export class RecognitionService implements OnModuleInit, OnModuleDestroy {
         SET status = 'processing', started_at = now()
         FROM picked
         WHERE job.id = picked.id
-        RETURNING job.id, job.campus_id, job.map_id, job.asset_id
+        RETURNING job.id, job.campus_id, job.map_id, job.asset_id, job.created_by
       `);
       // 部署环境中的查询适配层可能返回 [rows, rowCount]，而 TypeORM 原生 PostgreSQL
       // 驱动返回 rows。统一提取记录数组；[[], 0] 表示本轮没有可领取任务，不是异常。
@@ -80,6 +92,7 @@ export class RecognitionService implements OnModuleInit, OnModuleDestroy {
           campus_id: String(row.campus_id ?? row.CAMPUS_ID ?? ''),
           map_id: String(row.map_id ?? row.MAP_ID ?? ''),
           asset_id: String(row.asset_id ?? row.ASSET_ID ?? ''),
+          created_by: String(row.created_by ?? row.CREATED_BY ?? ''),
         };
         if (!job.id || !job.asset_id) {
           this.logger.error('识图任务已被领取，但返回字段不完整：' + JSON.stringify(row).slice(0, 1200));
@@ -94,7 +107,7 @@ export class RecognitionService implements OnModuleInit, OnModuleDestroy {
     } finally { this.busy = false; }
   }
 
-  private async processJob(job: {id:string;campus_id:string;map_id:string;asset_id:string}) {
+  private async processJob(job: {id:string;campus_id:string;map_id:string;asset_id:string;created_by:string}) {
     try {
       const assets = await this.db.query(`SELECT id,object_key,mime_type,storage_provider FROM campus_asset WHERE id=$1 AND campus_id=$2 AND map_id=$3 AND asset_type='base-map'`, [job.asset_id,job.campus_id,job.map_id]);
       if (!assets.length) throw new Error('底图资源记录不存在：assetId=' + job.asset_id + ', campusId=' + job.campus_id + ', mapId=' + job.map_id);
@@ -106,11 +119,14 @@ export class RecognitionService implements OnModuleInit, OnModuleDestroy {
       let image: Buffer;
       try { image = await readFile(absolutePath); } catch { throw new Error('底图文件在服务器存储目录中不存在：' + absolutePath); }
       const mime = assets[0].mime_type;
-      const model = this.config.get<string>('VISION_MODEL')!;
+      // 使用发起识图任务的用户凭证（若已配置），否则回退站点默认视觉配置。
+      const { apiKey, model, baseUrl } = await this.resolveAiCredentials(job.created_by);
+      if (!apiKey || !model) {
+        throw new Error('尚未配置视觉模型：请设置 VISION_API_KEY、VISION_MODEL，或由当前用户在 AI 设置中填写自己的凭证。');
+      }
       // 本服务调用 OpenAI 兼容的 /chat/completions；DeepSeek 应配置 https://api.deepseek.com，不要填写 Anthropic 路径。
-      const baseUrl = (this.config.get<string>('VISION_API_BASE_URL','https://api.openai.com/v1') || '').replace(/\/+$/,'');
       const response = await fetch(baseUrl + '/chat/completions', {
-        method:'POST', headers:{Authorization:'Bearer '+this.config.get<string>('VISION_API_KEY'), 'Content-Type':'application/json'},
+        method:'POST', headers:{Authorization:'Bearer '+apiKey, 'Content-Type':'application/json'},
         signal:AbortSignal.timeout(180000),
         body:JSON.stringify({model,temperature:0.1,response_format:{type:'json_object'},messages:[
           {role:'system',content:'你是 GIS 制图识别助手。只返回 JSON：{"imageSummary":"...","features":[{"type":"building|road|green|water|sports|plaza|parking|facility","name":"...","confidence":0.0,"geometry":{"type":"Polygon|LineString","coordinates":[]},"properties":{}}]}。坐标为图片原始像素，原点左上。Polygon coordinates 为 [外环] 且首尾闭合；LineString 至少两个点。识别建筑、道路、绿地、水体、运动场、广场、停车场和设施；忽略文字、图例、指北针和图框；不确定时降低置信度，不要臆造。规划图优先提取建筑边界与道路边界。'},

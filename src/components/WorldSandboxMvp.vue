@@ -27,6 +27,7 @@ import AiOptimizeDialog from './sandbox/AiOptimizeDialog.vue'
 import AiTasksDock from './sandbox/AiTasksDock.vue'
 import AiResultReview from './sandbox/AiResultReview.vue'
 import GlobalSceneAssistant from './sandbox/GlobalSceneAssistant.vue'
+import AiSettingsDialog from './AiSettingsDialog.vue'
 import {
   runGlobalAssistantOperations as runGlobalAssistantOperationsImpl,
   undoGlobalAssistantSnapshots,
@@ -95,6 +96,7 @@ const addModelTabs = [
 ]
 const commandExpanded = ref(false)
 const publishOpen = ref(false)
+const aiSettingsOpen = ref(false)
 const userMenuOpen = ref(false)
 const sceneDrawerOpen = ref(false)
 const sceneDrawerTab = ref('environment')
@@ -1269,7 +1271,7 @@ async function runModelVisualQualityControl(originalPrompt, options = {}) {
       const baselinePayload = await buildBaselinePayload()
       const inspectResponse = await fetch(API_BASE + '/assets/ai-image/inspect-procedural-object', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Dev-User-Id': DEV_USER_ID },
+        credentials: 'include', headers: { 'Content-Type': 'application/json', 'X-Dev-User-Id': DEV_USER_ID },
         body: JSON.stringify({
           prompt: originalPrompt,
           objectType: current.userData.proceduralModelConfig?.objectType || '独立 3D 模型',
@@ -1324,7 +1326,7 @@ async function runModelVisualQualityControl(originalPrompt, options = {}) {
       ].join('\n')
       const repairResponse = await fetch(API_BASE + '/assets/ai-image/modify-procedural-object', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Dev-User-Id': DEV_USER_ID },
+        credentials: 'include', headers: { 'Content-Type': 'application/json', 'X-Dev-User-Id': DEV_USER_ID },
         body: JSON.stringify({
           source: current.userData.proceduralModelSource,
           parameters: current.userData.proceduralModelParameters || [],
@@ -1408,7 +1410,7 @@ async function runModelCollisionQualityControl() {
     }
     const response = await fetch(API_BASE + '/assets/ai-image/repair-procedural-collisions', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Dev-User-Id': DEV_USER_ID },
+      credentials: 'include', headers: { 'Content-Type': 'application/json', 'X-Dev-User-Id': DEV_USER_ID },
       body: JSON.stringify({
         source: current.userData.proceduralModelSource,
         parameters: current.userData.proceduralModelParameters || [],
@@ -1448,7 +1450,7 @@ async function requestProceduralModel({ prompt, objectType, imageDataUrl, stage,
   const reportProgress = typeof onProgress === 'function' ? onProgress : updateGenerationProgress
   const response = await fetch(API_BASE + '/assets/ai-image/generate-procedural-object-stream', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Dev-User-Id': DEV_USER_ID },
+    credentials: 'include', headers: { 'Content-Type': 'application/json', 'X-Dev-User-Id': DEV_USER_ID },
     body: JSON.stringify({
       prompt,
       objectType,
@@ -1515,7 +1517,7 @@ async function requestProceduralModification({ source, instruction, objectType, 
   throwIfAborted(signal)
   const response = await fetch(API_BASE + '/assets/ai-image/modify-procedural-object', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Dev-User-Id': DEV_USER_ID },
+    credentials: 'include', headers: { 'Content-Type': 'application/json', 'X-Dev-User-Id': DEV_USER_ID },
     body: JSON.stringify({
       source,
       parameters,
@@ -1562,7 +1564,7 @@ async function inspectStagedModel({ model, stageLabel, stageRubric, originalProm
   throwIfAborted(signal)
   const response = await fetch(API_BASE + '/assets/ai-image/inspect-procedural-object', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Dev-User-Id': DEV_USER_ID },
+    credentials: 'include', headers: { 'Content-Type': 'application/json', 'X-Dev-User-Id': DEV_USER_ID },
     body: JSON.stringify({
       prompt: '【阶段：' + stageLabel + '】' + stageRubric + String.fromCharCode(10) + '原始需求：' + (originalPrompt || ''),
       objectType: STAGED_MODEL_OBJECT_TYPE,
@@ -1923,7 +1925,7 @@ async function generateAiModel() {
   try {
     const response = await fetch(API_BASE + '/assets/ai-image/generate-procedural-object-stream', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Dev-User-Id': DEV_USER_ID },
+      credentials: 'include', headers: { 'Content-Type': 'application/json', 'X-Dev-User-Id': DEV_USER_ID },
       body: JSON.stringify({
         prompt: generationPrompt,
         objectType: '独立 3D 模型',
@@ -2590,7 +2592,7 @@ async function runTaskCollisionQualityControl(task, ctx, candidate, signal) {
     }
     const response = await fetch(API_BASE + '/assets/ai-image/repair-procedural-collisions', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Dev-User-Id': DEV_USER_ID },
+      credentials: 'include', headers: { 'Content-Type': 'application/json', 'X-Dev-User-Id': DEV_USER_ID },
       body: JSON.stringify({
         source: current.userData.proceduralModelSource,
         parameters: current.userData.proceduralModelParameters || [],
@@ -2645,7 +2647,7 @@ async function taskInspectOnce(task, ctx, model, { signal, baselineScreenshots =
   throwIfAborted(signal)
   const response = await fetch(API_BASE + '/assets/ai-image/inspect-procedural-object', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Dev-User-Id': DEV_USER_ID },
+    credentials: 'include', headers: { 'Content-Type': 'application/json', 'X-Dev-User-Id': DEV_USER_ID },
     body: JSON.stringify({
       prompt: ctx.prompt,
       objectType: model.userData?.proceduralModelConfig?.objectType || STAGED_MODEL_OBJECT_TYPE,
@@ -2732,7 +2734,7 @@ async function runTaskVisualQualityControl(task, ctx, candidate, signal) {
       ].join('\n')
       const response = await fetch(API_BASE + '/assets/ai-image/modify-procedural-object', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Dev-User-Id': DEV_USER_ID },
+        credentials: 'include', headers: { 'Content-Type': 'application/json', 'X-Dev-User-Id': DEV_USER_ID },
         body: JSON.stringify({
           source: current.userData.proceduralModelSource,
           parameters: current.userData.proceduralModelParameters || [],
@@ -2799,7 +2801,7 @@ async function runAiOptimizeTask(task, ctx, signal) {
       reportProgress({ stage: 'refine', label: '优化当前模型', detail: task.instruction, status: 'active' })
       const response = await fetch(API_BASE + '/assets/ai-image/modify-procedural-object', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Dev-User-Id': DEV_USER_ID },
+        credentials: 'include', headers: { 'Content-Type': 'application/json', 'X-Dev-User-Id': DEV_USER_ID },
         body: JSON.stringify({
           source: refine.source,
           parameters: refine.parameters,
@@ -3188,7 +3190,7 @@ const HUMANOID_PROMPT_SUFFIX = '。必须生成一个标准人形角色（humano
 async function requestGeneratedCharacterCode(promptText) {
   const response = await fetch(API_BASE + '/assets/ai-image/generate-procedural-object-stream', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Dev-User-Id': DEV_USER_ID },
+    credentials: 'include', headers: { 'Content-Type': 'application/json', 'X-Dev-User-Id': DEV_USER_ID },
     body: JSON.stringify({
       prompt: promptText,
       objectType: '第三人称玩家角色',
@@ -3661,7 +3663,7 @@ async function handleModelEdit(payload) {
   try {
     const response = await fetch(API_BASE + '/assets/ai-image/modify-procedural-object', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Dev-User-Id': DEV_USER_ID },
+      credentials: 'include', headers: { 'Content-Type': 'application/json', 'X-Dev-User-Id': DEV_USER_ID },
       body: JSON.stringify({
         source,
         parameters: current.userData.proceduralModelParameters || [],
@@ -5092,6 +5094,7 @@ onBeforeUnmount(() => {
           <span>AI 任务</span>
           <b v-if="aiTasksActiveCount" class="world-mvp__badge">{{ aiTasksActiveCount }}</b>
         </button>
+        <button v-if="currentUser" type="button" class="world-mvp__header-btn world-mvp__ai-settings-button" :class="{ active: aiSettingsOpen }" @click="aiSettingsOpen = true">AI 设置</button>
         <button v-if="isAdmin" type="button" class="world-mvp__header-btn world-mvp__global-ai-button" :class="{ active: globalAssistantOpen }" @click="toggleGlobalAssistant">全局 AI</button>
         <button
           type="button"
@@ -5118,6 +5121,7 @@ onBeforeUnmount(() => {
           <button type="button" class="world-mvp__avatar" aria-label="账号菜单" :aria-expanded="userMenuOpen" @click="toggleUserMenu">{{ userInitial }}</button>
           <div v-if="userMenuOpen" class="world-mvp__user-dropdown" role="menu">
             <div class="world-mvp__user-name">{{ currentUser ? (currentUser.displayName || currentUser.username) : '访客' }}</div>
+            <button v-if="currentUser" type="button" class="world-mvp__user-dropdown-item" role="menuitem" @click="userMenuOpen = false; aiSettingsOpen = true">AI 设置</button>
             <a v-if="isAdmin" href="/admin?view=settings" role="menuitem" @click="userMenuOpen = false">站点设置</a>
             <a v-if="isAdmin" href="/admin" role="menuitem" @click="userMenuOpen = false">成员管理</a>
             <a v-if="currentUser" href="/" role="menuitem" @click="userMenuOpen = false">返回首页</a>
@@ -5602,6 +5606,13 @@ onBeforeUnmount(() => {
       </section>
     </div>
 
+    <AiSettingsDialog
+      :open="aiSettingsOpen"
+      :api-base="API_BASE"
+      :dev-user-id="DEV_USER_ID"
+      @close="aiSettingsOpen = false"
+    />
+
     <ProceduralModelEditor
       ref="proceduralModelEditorRef"
       v-if="editorOpen"
@@ -5729,8 +5740,8 @@ onBeforeUnmount(() => {
 .world-mvp__avatar:hover { filter: brightness(1.05); }
 .world-mvp__user-dropdown { position: absolute; z-index: 35; top: calc(100% + 9px); right: 0; width: 196px; display: grid; gap: 2px; padding: 7px; border: 1px solid var(--ws-line); border-radius: 12px; color: var(--ws-ink); background: var(--ws-paper); box-shadow: 0 18px 44px rgba(4, 18, 13, 0.28); }
 .world-mvp__user-name { padding: 7px 10px 8px; margin-bottom: 3px; border-bottom: 1px solid var(--ws-line); color: var(--ws-ink-soft); font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.world-mvp__user-dropdown a { display: block; padding: 8px 10px; border-radius: 8px; color: var(--ws-ink); text-decoration: none; font-size: 13px; }
-.world-mvp__user-dropdown a:hover { background: #eef4f0; }
+.world-mvp__user-dropdown a, .world-mvp__user-dropdown .world-mvp__user-dropdown-item { display: block; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; color: var(--ws-ink); background: transparent; text-align: left; text-decoration: none; cursor: pointer; font: inherit; font-size: 13px; }
+.world-mvp__user-dropdown a:hover, .world-mvp__user-dropdown .world-mvp__user-dropdown-item:hover { background: #eef4f0; }
 
 /* ---------- 左右侧栏 ---------- */
 .world-mvp__sidebar { position: absolute; z-index: 14; top: 64px; left: 0; bottom: 30px; width: 300px; }
