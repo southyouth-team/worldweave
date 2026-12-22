@@ -4,6 +4,10 @@ import type { ConfigReader } from './ai-settings.crypto';
 export const DEFAULT_AI_BASE_URL = 'https://api.openai.com/v1';
 export const DEFAULT_IMAGE_MODEL = 'gpt-image-2';
 
+/** 站点关闭默认 AI API 时返回给未配置个人凭证用户的统一提示。 */
+export const AI_DEFAULT_API_DISABLED_MESSAGE =
+  '站点已关闭默认 AI API，请在「AI 设置」中填写自己的 API Key、Base URL 和模型名';
+
 export interface ResolvedAiCredentials {
   apiKey: string;
   baseUrl: string;

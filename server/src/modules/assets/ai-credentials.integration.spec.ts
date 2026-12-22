@@ -15,14 +15,23 @@ function createConfig(values: Record<string, string | undefined>) {
 function createCredentials(
   configValues: Record<string, string | undefined>,
   groups: Record<string, any> = {},
+  aiDefaultApiEnabled?: boolean,
 ) {
   const settings = {
     getDecryptedGroup: jest.fn(async (_userId: string, purpose: string) => groups[purpose] || null),
   };
+  const siteSettings = aiDefaultApiEnabled === undefined
+    ? undefined
+    : {
+      load: jest.fn(async () => ({
+        settings: { aiDefaultApiEnabled },
+        updatedAt: null,
+      })),
+    };
   const config = createConfig(configValues);
   return {
     config,
-    credentials: new AiCredentialsService(config, settings as never),
+    credentials: new AiCredentialsService(config, settings as never, siteSettings as never),
     settings,
   };
 }
@@ -199,7 +208,7 @@ describe('AI 凭证解析接入实际 AI 调用点', () => {
     const service = new RecognitionService(db as never, config, credentials);
     const result = await service.recognize(USER_ID, '10', '20', '1');
     expect(result).toMatchObject({ id: '9', status: 'queued' });
-    expect(credentials.isSiteDefaultAvailable('vision')).toBe(false);
+    expect(await credentials.isSiteDefaultAvailable('vision')).toBe(false);
   });
 
   it('RecognitionService.recognize 在用户和站点都未配置视觉模型时给出原有中文报错', async () => {
@@ -213,5 +222,83 @@ describe('AI 凭证解析接入实际 AI 调用点', () => {
     };
     const service = new RecognitionService(db as never, config, credentials);
     await expect(service.recognize(USER_ID, '10', '20', '1')).rejects.toBeInstanceOf(ServiceUnavailableException);
+  });
+
+  it('站点关闭默认 AI API 时，未配置个人凭证的图像生成与识图均返回清晰 503，且不回退站点 env', async () => {
+    const { config, credentials } = createCredentials(
+      {
+        IMAGE_API_KEY: 'site-image-key',
+        IMAGE_API_BASE_URL: 'http://site-image.local/v1',
+        IMAGE_MODEL: 'site-image-model',
+        VISION_API_KEY: 'site-vision-key',
+        VISION_MODEL: 'site-vision-model',
+      },
+      {},
+      false,
+    );
+    const fetchMock = jest.fn();
+    global.fetch = fetchMock as never;
+
+    const imageService = new ImageGenerationService(config, credentials);
+    await expect(imageService.generate('校园教学楼', USER_ID)).rejects.toBeInstanceOf(ServiceUnavailableException);
+    await expect(imageService.generate('校园教学楼', USER_ID)).rejects.toThrow('站点已关闭默认 AI API');
+    await expect(imageService.generateObjectFromPrompt(
+      '一个测试盒子', '物体', 'stylized', true, undefined, undefined, USER_ID,
+    )).rejects.toThrow('站点已关闭默认 AI API');
+
+    const db = {
+      query: jest.fn(async (sql: string) => {
+        if (/FROM campus_member/.test(sql)) return [{ role: 'owner' }];
+        if (/FROM campus_asset WHERE/.test(sql)) return [{ id: '1' }];
+        return [];
+      }),
+    };
+    const recognition = new RecognitionService(db as never, config, credentials);
+    await expect(recognition.recognize(USER_ID, '10', '20', '1')).rejects.toBeInstanceOf(ServiceUnavailableException);
+    await expect(recognition.recognize(USER_ID, '10', '20', '1')).rejects.toThrow(
+      '站点已关闭默认 AI API，请在「AI 设置」中填写自己的 API Key、Base URL 和模型名',
+    );
+    expect(await credentials.isSiteDefaultAvailable('vision')).toBe(false);
+    expect(await credentials.isSiteDefaultAvailable('image')).toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('站点关闭默认 AI API 后，已配置个人图像/视觉凭证的用户仍可正常调用 AI', async () => {
+    const { config, credentials } = createCredentials(
+      {
+        IMAGE_API_KEY: 'site-image-key',
+        IMAGE_API_BASE_URL: 'http://site-image.local/v1',
+        IMAGE_MODEL: 'site-image-model',
+        VISION_API_KEY: 'site-vision-key',
+        VISION_MODEL: 'site-vision-model',
+      },
+      {
+        vision: { apiKey: 'user-vision-key', baseUrl: 'https://user-vision.example.com/v1', model: 'user-chat-model' },
+        image: { apiKey: 'user-image-key', baseUrl: 'https://user-image.example.com/v1', model: 'user-image-model' },
+      },
+      false,
+    );
+    const imageService = new ImageGenerationService(config, credentials);
+    const fetchMock = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ data: [{ b64_json: PNG.toString('base64') }] }),
+    });
+    global.fetch = fetchMock as never;
+
+    const image = await imageService.generate('校园教学楼', USER_ID);
+    expect(fetchMock.mock.calls[0][0]).toBe('https://user-image.example.com/v1/images/generations');
+    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe('Bearer user-image-key');
+    expect(image.model).toBe('user-image-model');
+
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ choices: [{ message: { content: JSON.stringify(minimalObjectSpec) } }] }),
+    });
+    const object = await imageService.generateObjectFromPrompt(
+      '一个测试盒子', '物体', 'stylized', true, undefined, undefined, USER_ID,
+    );
+    expect(fetchMock.mock.calls[1][0]).toBe('https://user-vision.example.com/v1/chat/completions');
+    expect(fetchMock.mock.calls[1][1].headers.Authorization).toBe('Bearer user-vision-key');
+    expect(object.provider).toBe('https://user-vision.example.com/v1');
   });
 });

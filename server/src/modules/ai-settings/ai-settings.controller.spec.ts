@@ -4,6 +4,7 @@ import { Test } from '@nestjs/testing';
 import request = require('supertest');
 import { DevIdentityGuard } from '../../common/dev-identity.guard';
 import { SessionService } from '../auth/session.service';
+import { AiConnectionTestService } from './ai-connection-test.service';
 import { AiSettingsController } from './ai-settings.controller';
 import { AiSettingsService } from './ai-settings.service';
 
@@ -13,6 +14,7 @@ const emptyStatus = {
   vision: { configured: false, apiKeyMasked: null, baseUrl: null, model: null, effectiveSource: 'none' },
   image: { configured: false, apiKeyMasked: null, baseUrl: null, model: null, effectiveSource: 'none' },
   siteDefaults: { vision: false, image: false },
+  aiDefaultApiEnabled: true,
 };
 
 async function createApp(env: Record<string, string>) {
@@ -30,6 +32,16 @@ async function createApp(env: Record<string, string>) {
     })),
     clear: jest.fn(async () => emptyStatus),
   };
+  const connectionTest = {
+    testForUser: jest.fn(async (_userId: string, body: any) => ({
+      ok: true,
+      purpose: body?.purpose || 'vision',
+      model: body?.model || 'deepseek-chat',
+      baseUrl: body?.baseUrl || 'https://api.deepseek.com',
+      latencyMs: 42,
+      message: '连接成功，模型可用',
+    })),
+  };
   const sessions = {
     resolve: jest.fn(async (token: string) => (
       token === 'valid-session-token' ? { user: { id: USER_ID }, sessionId: 'session-1' } : null
@@ -42,12 +54,13 @@ async function createApp(env: Record<string, string>) {
       { provide: ConfigService, useValue: { get: (key: string) => env[key] } },
       { provide: SessionService, useValue: sessions },
       { provide: AiSettingsService, useValue: service },
+      { provide: AiConnectionTestService, useValue: connectionTest },
     ],
   }).compile();
   const app = moduleRef.createNestApplication();
   app.setGlobalPrefix('api/v1');
   await app.init();
-  return { app, service };
+  return { app, service, connectionTest };
 }
 
 describe('AiSettingsController (auth + HTTP contract)', () => {
@@ -64,7 +77,12 @@ describe('AiSettingsController (auth + HTTP contract)', () => {
     await request(dev.app.getHttpServer()).get('/api/v1/me/ai-settings').expect(401);
     await request(dev.app.getHttpServer()).put('/api/v1/me/ai-settings').send({ vision: null }).expect(401);
     await request(dev.app.getHttpServer()).delete('/api/v1/me/ai-settings').expect(401);
+    await request(dev.app.getHttpServer())
+      .post('/api/v1/me/ai-settings/test')
+      .send({ purpose: 'vision', apiKey: 'sk-dev', baseUrl: 'https://api.deepseek.com', model: 'deepseek-chat' })
+      .expect(401);
     expect(dev.service.getStatus).not.toHaveBeenCalled();
+    expect(dev.connectionTest.testForUser).not.toHaveBeenCalled();
 
     const prod = await createApp({ NODE_ENV: 'production', AUTH_ALLOW_DEV_HEADER: 'false' });
     apps.push(prod.app);
@@ -76,7 +94,13 @@ describe('AiSettingsController (auth + HTTP contract)', () => {
       .get('/api/v1/me/ai-settings')
       .set('Cookie', 'ncgxy_session=invalid-token')
       .expect(401);
+    await request(prod.app.getHttpServer())
+      .post('/api/v1/me/ai-settings/test')
+      .set('X-Dev-User-Id', 'map-editor-local')
+      .send({ purpose: 'vision', apiKey: 'sk-dev', baseUrl: 'https://api.deepseek.com', model: 'deepseek-chat' })
+      .expect(401);
     expect(prod.service.getStatus).not.toHaveBeenCalled();
+    expect(prod.connectionTest.testForUser).not.toHaveBeenCalled();
   });
 
   it('uses the real session user in production and dev header only in non-production', async () => {
@@ -118,5 +142,36 @@ describe('AiSettingsController (auth + HTTP contract)', () => {
       .set('Cookie', 'ncgxy_session=valid-session-token')
       .expect(200);
     expect(service.clear).toHaveBeenCalledWith(USER_ID);
+  });
+
+  it('forwards POST /me/ai-settings/test for the authenticated production user without echoing apiKey', async () => {
+    const { app, connectionTest } = await createApp({ NODE_ENV: 'production', AUTH_ALLOW_DEV_HEADER: 'false' });
+    apps.push(app);
+
+    const response = await request(app.getHttpServer())
+      .post('/api/v1/me/ai-settings/test')
+      .set('Cookie', 'ncgxy_session=valid-session-token')
+      .send({
+        purpose: 'vision',
+        apiKey: 'sk-test-plaintext-9876',
+        baseUrl: 'https://api.deepseek.com',
+        model: 'deepseek-chat',
+      })
+      .expect(200);
+
+    expect(connectionTest.testForUser).toHaveBeenCalledWith(USER_ID, {
+      purpose: 'vision',
+      apiKey: 'sk-test-plaintext-9876',
+      baseUrl: 'https://api.deepseek.com',
+      model: 'deepseek-chat',
+    });
+    expect(response.body).toMatchObject({
+      ok: true,
+      purpose: 'vision',
+      model: 'deepseek-chat',
+      baseUrl: 'https://api.deepseek.com',
+      latencyMs: 42,
+    });
+    expect(JSON.stringify(response.body)).not.toContain('sk-test-plaintext-9876');
   });
 });

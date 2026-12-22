@@ -2,10 +2,16 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import {
   AI_SETTINGS_PURPOSES,
+  DEEPSEEK_RECOMMENDED_BASE_URL,
+  DEEPSEEK_RECOMMENDED_VISION_MODEL,
+  applyDeepSeekRecommendation,
+  buildAiConnectionTestPayload,
   buildAiSettingsPayload,
+  canTestAiConnection,
   createAiSettingsClient,
   createAiSettingsForm,
   describeEffectiveSource,
+  formatAiConnectionTestResult,
   hasAiSettingsPayload,
 } from '../ai/aiSettings.js'
 
@@ -23,27 +29,34 @@ const clearing = ref(false)
 const errorMessage = ref('')
 const notice = ref('')
 const form = reactive(createAiSettingsForm(null))
+const testState = reactive({
+  vision: { testing: false, ok: null, message: '' },
+  image: { testing: false, ok: null, message: '' },
+})
+const deepseekBaseUrl = DEEPSEEK_RECOMMENDED_BASE_URL
+const deepseekVisionModel = DEEPSEEK_RECOMMENDED_VISION_MODEL
 
 const SECTIONS = [
   {
     key: 'vision',
     title: '文本 / 视觉模型',
-    description: '用于模型生成与修改、识图、建筑参数设计、视觉质检和全局 AI 助手。',
-    urlPlaceholder: 'https://api.openai.com/v1',
-    modelPlaceholder: '例如 deepseek-chat / gpt-4o-mini',
-    defaultHint: '留空则使用站点默认的视觉/文本模型配置。',
+    description: '用于模型生成与修改、识图、建筑参数设计、视觉质检和全局 AI 助手。优先推荐接入 DeepSeek（OpenAI 兼容）。',
+    urlPlaceholder: 'https://api.deepseek.com（或任意 OpenAI 兼容地址）',
+    modelPlaceholder: '例如 deepseek-chat（以控制台为准）',
+    defaultHint: '留空且站点允许时使用站点默认的视觉/文本模型配置。',
   },
   {
     key: 'image',
     title: '图像生成模型（可选）',
-    description: '用于 AI 图片生成。留空则使用站点默认；只配置文本/视觉模型时，图像生成仍使用站点默认，不会复用你的对话模型。',
-    urlPlaceholder: 'https://api.openai.com/v1',
-    modelPlaceholder: '例如 gpt-image-2',
-    defaultHint: '可选：留空则使用站点默认的图像生成配置。',
+    description: '用于 AI 图片生成。留空且站点允许时使用站点默认；只配置文本/视觉模型时，图像生成不会复用你的对话模型。优先推荐接入 DeepSeek（模型名以控制台为准）。',
+    urlPlaceholder: 'https://api.deepseek.com（或任意 OpenAI 兼容地址）',
+    modelPlaceholder: '例如 gpt-image-2（以服务商控制台为准）',
+    defaultHint: '可选：留空且站点允许时使用站点默认的图像生成配置。',
   },
 ]
 
-const busy = computed(() => loading.value || saving.value || clearing.value)
+const testing = computed(() => AI_SETTINGS_PURPOSES.some(purpose => testState[purpose].testing))
+const busy = computed(() => loading.value || saving.value || clearing.value || testing.value)
 const client = () => createAiSettingsClient({
   baseUrl: props.apiBase || undefined,
   devUserId: props.devUserId || '',
@@ -53,6 +66,19 @@ function sourceFor(purpose) {
   return describeEffectiveSource(status.value, purpose)
 }
 
+function canTest(purpose) {
+  return canTestAiConnection(form, status.value, purpose)
+}
+
+function resetTestState(purpose) {
+  testState[purpose].ok = null
+  testState[purpose].message = ''
+}
+
+function resetAllTestStates() {
+  for (const purpose of AI_SETTINGS_PURPOSES) resetTestState(purpose)
+}
+
 function applyStatus(next) {
   status.value = next || null
   const fresh = createAiSettingsForm(next)
@@ -60,12 +86,14 @@ function applyStatus(next) {
     form[purpose].apiKey = ''
     form[purpose].baseUrl = fresh[purpose].baseUrl
     form[purpose].model = fresh[purpose].model
+    resetTestState(purpose)
   }
 }
 
 function clearSensitiveInputs() {
   for (const purpose of AI_SETTINGS_PURPOSES) {
     form[purpose].apiKey = ''
+    resetTestState(purpose)
   }
 }
 
@@ -102,6 +130,39 @@ async function saveSettings() {
   }
 }
 
+async function testConnection(purpose) {
+  if (busy.value) return
+  const state = testState[purpose]
+  if (!canTestAiConnection(form, status.value, purpose)) {
+    state.ok = false
+    state.message = '请先填写 API Key 后再测试连接'
+    return
+  }
+  errorMessage.value = ''
+  notice.value = ''
+  state.testing = true
+  state.ok = null
+  state.message = ''
+  try {
+    const result = await client().testConnection(buildAiConnectionTestPayload(form, purpose))
+    const formatted = formatAiConnectionTestResult(result)
+    state.ok = formatted.ok
+    state.message = formatted.text
+  } catch (error) {
+    state.ok = false
+    state.message = error?.message || '测试连接失败'
+  } finally {
+    state.testing = false
+  }
+}
+
+function fillDeepSeekRecommendation() {
+  if (busy.value) return
+  errorMessage.value = ''
+  notice.value = applyDeepSeekRecommendation(form)
+  resetAllTestStates()
+}
+
 async function clearGroup(purpose) {
   if (busy.value) return
   const meta = SECTIONS.find(item => item.key === purpose)
@@ -134,7 +195,7 @@ async function clearAllSettings() {
 }
 
 function closeDialog() {
-  if (saving.value || clearing.value) return
+  if (saving.value || clearing.value || testing.value) return
   clearSensitiveInputs()
   emit('close')
 }
@@ -153,6 +214,13 @@ watch(() => props.open, async (open) => {
   }
 })
 
+for (const purpose of AI_SETTINGS_PURPOSES) {
+  watch(
+    () => [form[purpose].apiKey, form[purpose].baseUrl, form[purpose].model],
+    () => resetTestState(purpose),
+  )
+}
+
 onMounted(() => window.addEventListener('keydown', onKeydown))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 </script>
@@ -165,14 +233,28 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           <h2 id="ai-settings-title">AI 设置</h2>
           <p>使用你自己的 AI API Key，避免所有生成与修改都消耗站点统一额度。</p>
         </div>
-        <button type="button" class="ai-settings-close" aria-label="关闭 AI 设置" :disabled="saving || clearing" @click="closeDialog">×</button>
+        <button type="button" class="ai-settings-close" aria-label="关闭 AI 设置" :disabled="saving || clearing || testing" @click="closeDialog">×</button>
       </header>
 
       <div class="ai-settings-body">
         <p class="ai-settings-security">
           凭证只保存在服务端并加密存储，不写入浏览器本地存储，仅当前账号可见；API Key 不会回显，只显示掩码。
-          配置后对应类别的 AI 请求优先使用你的凭证，未配置的类别继续使用站点默认。
+          配置后对应类别的 AI 请求优先使用你的凭证，未配置的类别在站点允许时继续使用站点默认。
         </p>
+
+        <div class="ai-settings-recommend">
+          <p>
+            优先推荐接入 <strong>DeepSeek</strong>（OpenAI 兼容，同时可用于文本 / 视觉与图像生成配置）：
+            Base URL 示例 <code>{{ deepseekBaseUrl }}</code>，文本模型示例 <code>{{ deepseekVisionModel }}</code>；
+            图像生成模型请填写 DeepSeek 控制台当前提供的模型名（模型名均以服务商控制台/文档为准）。也支持任意其他 OpenAI 兼容服务。
+          </p>
+          <button
+            type="button"
+            class="ai-settings-btn"
+            :disabled="busy"
+            @click="fillDeepSeekRecommendation"
+          >填入 DeepSeek 推荐配置</button>
+        </div>
 
         <p v-if="loading" class="ai-settings-hint" role="status">正在读取 AI 设置…</p>
 
@@ -197,6 +279,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
                 :disabled="busy"
                 @click="clearGroup(section.key)"
               >清除此组配置</button>
+            </p>
+            <p v-else-if="status && status.aiDefaultApiEnabled === false" class="ai-settings-hint">
+              站点已关闭默认 AI API，请填写你自己的 API Key、Base URL 和模型名。
             </p>
             <p v-else-if="status && !status.siteDefaults?.[section.key]" class="ai-settings-hint">
               站点未提供该用途的默认配置，请填写你自己的凭证或联系管理员。
@@ -238,6 +323,32 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
                 >
               </label>
             </div>
+
+            <div class="ai-settings-section-actions">
+              <button
+                type="button"
+                class="ai-settings-btn"
+                :disabled="busy || !canTest(section.key)"
+                @click="testConnection(section.key)"
+              >{{ testState[section.key].testing ? '测试中…' : '测试连接' }}</button>
+              <span v-if="!canTest(section.key)" class="ai-settings-test-hint is-warn">
+                请先填写 API Key（或先保存该组配置）后再测试连接
+              </span>
+              <span v-else class="ai-settings-test-hint">
+                使用当前表单内容测试，不会保存配置{{ status?.[section.key]?.configured ? '；API Key 留空时使用已保存的密钥' : '' }}
+              </span>
+            </div>
+            <p
+              v-if="testState[section.key].testing"
+              class="ai-settings-test-result is-pending"
+              role="status"
+            >正在测试连接，请稍候…</p>
+            <p
+              v-else-if="testState[section.key].ok !== null"
+              class="ai-settings-test-result"
+              :class="testState[section.key].ok ? 'is-success' : 'is-error'"
+              role="status"
+            >{{ testState[section.key].message }}</p>
           </section>
 
           <p v-if="errorMessage" class="ai-settings-message is-error" role="alert">{{ errorMessage }}</p>
@@ -255,7 +366,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           @click="clearAllSettings"
         >清除全部配置</button>
         <div class="ai-settings-foot-right">
-          <button type="button" class="ai-settings-btn" :disabled="saving || clearing" @click="closeDialog">关闭</button>
+          <button type="button" class="ai-settings-btn" :disabled="saving || clearing || testing" @click="closeDialog">关闭</button>
           <button
             type="button"
             class="ai-settings-btn is-primary"
@@ -333,6 +444,29 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   font-size: 12px;
   line-height: 1.65;
 }
+.ai-settings-recommend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(15, 42, 34, 0.12);
+  border-radius: 10px;
+  color: #31594b;
+  background: #f4f7f2;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.ai-settings-recommend p { margin: 0; }
+.ai-settings-recommend code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: #eef4f0;
+  color: #0f2a22;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+}
+.ai-settings-recommend .ai-settings-btn { flex: none; }
 .ai-settings-section {
   display: grid;
   gap: 10px;
@@ -341,6 +475,24 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   border-radius: 14px;
   background: #fbfaf4;
 }
+.ai-settings-section-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.ai-settings-test-hint { color: #6f8679; font-size: 11.5px; line-height: 1.5; }
+.ai-settings-test-hint.is-warn { color: #8a4a2a; }
+.ai-settings-test-result {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 9px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.ai-settings-test-result.is-pending { color: #31594b; background: #eef4f0; border: 1px solid rgba(15, 42, 34, 0.12); }
+.ai-settings-test-result.is-success { color: #0d5e45; background: #e3f7ef; border: 1px solid rgba(53, 201, 155, 0.35); }
+.ai-settings-test-result.is-error { color: #98341f; background: #fdece6; border: 1px solid rgba(194, 85, 60, 0.3); }
 .ai-settings-section-head {
   display: flex;
   align-items: flex-start;
@@ -456,5 +608,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   .ai-settings-foot { padding: 12px 16px 14px; flex-wrap: wrap; }
   .ai-settings-fields { grid-template-columns: 1fr; }
   .ai-settings-section-head { flex-direction: column; }
+  .ai-settings-recommend { flex-direction: column; align-items: flex-start; }
 }
 </style>

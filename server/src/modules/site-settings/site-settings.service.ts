@@ -104,6 +104,12 @@ export class SiteSettingsService {
     if (source.logoDataUrl !== undefined) {
       result.logoDataUrl = this.validateLogo(source.logoDataUrl);
     }
+    if (source.aiDefaultApiEnabled !== undefined) {
+      if (typeof source.aiDefaultApiEnabled !== 'boolean') {
+        throw new BadRequestException('aiDefaultApiEnabled 必须是布尔值 true 或 false');
+      }
+      result.aiDefaultApiEnabled = source.aiDefaultApiEnabled;
+    }
     return result;
   }
 

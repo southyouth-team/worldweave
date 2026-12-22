@@ -1,10 +1,17 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   AI_SETTINGS_PATH,
+  AI_SETTINGS_TEST_PATH,
+  DEEPSEEK_RECOMMENDED_BASE_URL,
+  DEEPSEEK_RECOMMENDED_VISION_MODEL,
+  applyDeepSeekRecommendation,
+  buildAiConnectionTestPayload,
   buildAiSettingsPayload,
+  canTestAiConnection,
   createAiSettingsClient,
   createAiSettingsForm,
   describeEffectiveSource,
+  formatAiConnectionTestResult,
   hasAiSettingsPayload,
 } from './aiSettings.js'
 
@@ -37,6 +44,7 @@ const statusPayload = {
     effectiveSource: 'site',
   },
   siteDefaults: { vision: true, image: true },
+  aiDefaultApiEnabled: true,
 }
 
 describe('aiSettings API 客户端', () => {
@@ -100,6 +108,41 @@ describe('aiSettings API 客户端', () => {
 
     const networkError = vi.fn().mockRejectedValue(new Error('Failed to fetch'))
     await expect(createClient(networkError).saveSettings({})).rejects.toThrow('保存 AI 设置失败：网络请求失败')
+  })
+
+  it('POST /me/ai-settings/test 发送当前表单配置并支持 ok:false 响应', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({
+      ok: false,
+      purpose: 'vision',
+      model: 'deepseek-chat',
+      baseUrl: 'https://api.deepseek.com',
+      latencyMs: 15,
+      message: 'API Key 无效或无权限（HTTP 401），请检查 API Key 是否正确',
+    }))
+    const client = createClient(fetchMock)
+    const payload = {
+      purpose: 'vision',
+      apiKey: 'sk-test-key',
+      baseUrl: 'https://api.deepseek.com',
+      model: 'deepseek-chat',
+    }
+
+    const result = await client.testConnection(payload)
+
+    expect(result.ok).toBe(false)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const [url, options] = fetchMock.mock.calls[0]
+    expect(url).toBe(`${BASE_URL}${AI_SETTINGS_TEST_PATH}`)
+    expect(options.method).toBe('POST')
+    expect(options.credentials).toBe('include')
+    expect(options.headers['Content-Type']).toBe('application/json')
+    expect(JSON.parse(options.body)).toEqual(payload)
+  })
+
+  it('测试连接接口校验错误透传服务端中文 message', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ message: '请填写模型名' }, 400))
+    await expect(createClient(fetchMock).testConnection({ purpose: 'vision', baseUrl: 'https://a.example.com', model: '' }))
+      .rejects.toThrow('请填写模型名')
   })
 
   it('不把 API Key 写入浏览器本地存储，也不打印到控制台', async () => {
@@ -168,5 +211,76 @@ describe('aiSettings 表单纯逻辑', () => {
       siteDefaults: { vision: false, image: false },
     }, 'vision')).toEqual({ key: 'none', label: '未配置' })
     expect(describeEffectiveSource(null, 'image')).toEqual({ key: 'none', label: '未配置' })
+  })
+
+  it('组装测试连接请求体时只提交已填写的 API Key，并根据 Saved 状态判断能否测试', () => {
+    expect(buildAiConnectionTestPayload({
+      vision: { apiKey: '  sk-typed-key  ', baseUrl: ' https://api.deepseek.com ', model: ' deepseek-chat ' },
+      image: { apiKey: '   ', baseUrl: 'https://img.example.com/v1', model: 'img-model' },
+    }, 'vision')).toEqual({
+      purpose: 'vision',
+      apiKey: 'sk-typed-key',
+      baseUrl: 'https://api.deepseek.com',
+      model: 'deepseek-chat',
+    })
+    expect(buildAiConnectionTestPayload({
+      vision: { apiKey: '', baseUrl: 'https://api.deepseek.com', model: 'deepseek-chat' },
+    }, 'vision')).toEqual({
+      purpose: 'vision',
+      baseUrl: 'https://api.deepseek.com',
+      model: 'deepseek-chat',
+    })
+
+    expect(canTestAiConnection({ vision: { apiKey: '' } }, { vision: { configured: false } }, 'vision')).toBe(false)
+    expect(canTestAiConnection({ vision: { apiKey: '' } }, { vision: { configured: true } }, 'vision')).toBe(true)
+    expect(canTestAiConnection({ vision: { apiKey: 'sk-typed' } }, { vision: { configured: false } }, 'vision')).toBe(true)
+    expect(canTestAiConnection({ vision: { apiKey: '   ' } }, null, 'vision')).toBe(false)
+  })
+
+  it('格式化测试连接结果（成功包含模型名与耗时，失败展示中文原因）', () => {
+    expect(formatAiConnectionTestResult({
+      ok: true,
+      model: 'deepseek-chat',
+      latencyMs: 123.4,
+      message: '连接成功，模型可用',
+    })).toEqual({
+      ok: true,
+      text: '连接成功，模型可用（模型 deepseek-chat，耗时 123 ms）',
+    })
+    expect(formatAiConnectionTestResult({
+      ok: true,
+      model: 'img-model',
+      latencyMs: 0,
+      message: '',
+    })).toEqual({
+      ok: true,
+      text: '连接成功（模型 img-model，耗时 0 ms）',
+    })
+    expect(formatAiConnectionTestResult({
+      ok: false,
+      message: 'API Key 无效或无权限（HTTP 401），请检查 API Key 是否正确',
+    })).toEqual({
+      ok: false,
+      text: 'API Key 无效或无权限（HTTP 401），请检查 API Key 是否正确',
+    })
+    expect(formatAiConnectionTestResult(null)).toEqual({
+      ok: false,
+      text: '连接测试失败，请检查 API Key、Base URL 和模型名',
+    })
+  })
+
+  it('填入 DeepSeek 推荐配置时保持通用 OpenAI 兼容且不编造图像模型名', () => {
+    const form = createAiSettingsForm(statusPayload)
+    const notice = applyDeepSeekRecommendation(form)
+
+    expect(DEEPSEEK_RECOMMENDED_BASE_URL).toBe('https://api.deepseek.com')
+    expect(DEEPSEEK_RECOMMENDED_VISION_MODEL).toBe('deepseek-chat')
+    expect(form.vision.baseUrl).toBe('https://api.deepseek.com')
+    expect(form.vision.model).toBe('deepseek-chat')
+    expect(form.image.baseUrl).toBe('https://api.deepseek.com')
+    expect(form.image.model).toBe('')
+    expect(form.vision.apiKey).toBe('')
+    expect(notice).toContain('DeepSeek')
+    expect(notice).toContain('https://api.deepseek.com')
   })
 })

@@ -21,6 +21,7 @@ export const DEFAULT_SITE_SETTINGS = Object.freeze({
   themeColor: '#e8f0ea',
   logoDataUrl: null,
   notificationEmail: '',
+  aiDefaultApiEnabled: true,
 })
 
 export const SITE_SETTING_TEXT_LIMITS = Object.freeze({
@@ -80,6 +81,9 @@ export function normalizeSiteSettings(input = {}) {
   } else if (isValidLogoDataUrl(input.logoDataUrl)) {
     result.logoDataUrl = input.logoDataUrl
   }
+  if (typeof input.aiDefaultApiEnabled === 'boolean') {
+    result.aiDefaultApiEnabled = input.aiDefaultApiEnabled
+  }
   return result
 }
 
@@ -97,6 +101,9 @@ export function validateSiteSettings(input) {
   const notificationEmail = String(input?.notificationEmail || '').trim()
   if (notificationEmail && !EMAIL_PATTERN.test(notificationEmail)) {
     errors.notificationEmail = '需要合法邮箱地址'
+  }
+  if (input && input.aiDefaultApiEnabled !== undefined && typeof input.aiDefaultApiEnabled !== 'boolean') {
+    errors.aiDefaultApiEnabled = '需要 true 或 false'
   }
   return errors
 }

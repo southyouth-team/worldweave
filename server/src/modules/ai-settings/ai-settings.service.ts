@@ -1,6 +1,7 @@
-import { BadRequestException, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DataSource } from 'typeorm';
+import { SiteSettingsService } from '../site-settings/site-settings.service';
 import {
   decryptApiKey,
   encryptApiKey,
@@ -52,6 +53,8 @@ export interface AiSettingsStatus {
   vision: AiSettingsGroupStatus;
   image: AiSettingsGroupStatus;
   siteDefaults: { vision: boolean; image: boolean };
+  /** 管理后台「允许成员使用站点默认 AI API」开关当前是否开启。 */
+  aiDefaultApiEnabled: boolean;
 }
 
 const SELECT_COLUMNS =
@@ -69,7 +72,18 @@ export class AiSettingsService {
   constructor(
     private readonly db: DataSource,
     private readonly config: ConfigService,
+    @Optional() private readonly siteSettings?: SiteSettingsService,
   ) {}
+
+  private async isSiteDefaultApiEnabled(): Promise<boolean> {
+    if (!this.siteSettings) return true;
+    try {
+      const { settings } = await this.siteSettings.load();
+      return settings.aiDefaultApiEnabled !== false;
+    } catch {
+      return true;
+    }
+  }
 
   private normalizeUserId(userId: unknown): string | null {
     if (typeof userId !== 'string') return null;
@@ -141,12 +155,24 @@ export class AiSettingsService {
     return { apiKey, baseUrl: columns.baseUrl, model: columns.model };
   }
 
+  /** 读取当前用户某用途已保存并解密后的 API Key（测试连接时 Key 留空复用已保存 Key）。 */
+  async getDecryptedApiKey(userId: unknown, purpose: AiCredentialPurpose): Promise<string | null> {
+    const normalized = this.normalizeUserId(userId);
+    if (!normalized) return null;
+    const row = await this.loadRow(normalized);
+    if (!row) return null;
+    const columns = this.columnsFor(row, purpose);
+    if (!columns.encryptedKey) return null;
+    return this.decryptStoredKey(normalized, purpose, columns.encryptedKey);
+  }
+
   async getStatus(userId: unknown): Promise<AiSettingsStatus> {
     const normalized = this.normalizeUserId(userId);
     const row = normalized ? await this.loadRow(normalized) : null;
+    const aiDefaultApiEnabled = await this.isSiteDefaultApiEnabled();
     const siteDefaults = {
-      vision: isSiteAiDefaultAvailable(this.config, 'vision'),
-      image: isSiteAiDefaultAvailable(this.config, 'image'),
+      vision: aiDefaultApiEnabled && isSiteAiDefaultAvailable(this.config, 'vision'),
+      image: aiDefaultApiEnabled && isSiteAiDefaultAvailable(this.config, 'image'),
     };
     const groupStatus = (purpose: AiCredentialPurpose): AiSettingsGroupStatus => {
       const columns = this.columnsFor(row, purpose);
@@ -168,6 +194,7 @@ export class AiSettingsService {
       vision: groupStatus('vision'),
       image: groupStatus('image'),
       siteDefaults,
+      aiDefaultApiEnabled,
     };
   }
 
