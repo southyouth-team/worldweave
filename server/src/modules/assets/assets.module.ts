@@ -16,11 +16,13 @@ import { HomepageSnapshotController } from './homepage-snapshot.controller';
 import { HomepageSnapshotService } from './homepage-snapshot.service';
 import { SceneAssistantController } from './scene-assistant.controller';
 import { SceneAssistantService } from './scene-assistant.service';
+import { SandboxGlbController } from './sandbox-glb.controller';
+import { SandboxGlbService } from './sandbox-glb.service';
 
 @Module({
   imports: [AiSettingsModule],
-  controllers: [AssetsController, ImageGenerationController, VisualAssetsController, ProceduralAssetsController, BuildingDesignController, BuildingTemplatesController, HomepageSnapshotController, SceneAssistantController],
-  providers: [AssetsService, RecognitionService, ImageGenerationService, BuildingDesignService, BuildingTemplatesService, HomepageSnapshotService, SceneAssistantService, DevIdentityGuard],
+  controllers: [AssetsController, ImageGenerationController, VisualAssetsController, ProceduralAssetsController, BuildingDesignController, BuildingTemplatesController, HomepageSnapshotController, SceneAssistantController, SandboxGlbController],
+  providers: [AssetsService, RecognitionService, ImageGenerationService, BuildingDesignService, BuildingTemplatesService, HomepageSnapshotService, SceneAssistantService, SandboxGlbService, DevIdentityGuard],
   exports: [HomepageSnapshotService],
 })
 export class AssetsModule {}

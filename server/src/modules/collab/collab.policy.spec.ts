@@ -144,4 +144,64 @@ describe('collab policy', () => {
       { modelId: 'published-b', name: 'published-b', reason: 'deleted' },
     ]);
   });
+
+  it('keeps GLB reference entries intact across chunk diff/merge and published protection', () => {
+    const assetId = 'sglb-12345678-1234-4123-8123-123456789abc';
+    const glbModel = (id: string, x: number, z: number, extra: Record<string, any> = {}): SnapshotModel => ({
+      id,
+      name: id,
+      object: { position: [x, 0, z], rotation: [0, 0, 0], scale: [1, 1, 1] },
+      sandboxGlb: {
+        assetId,
+        originalName: `${id}.glb`,
+        contentUrl: `/api/v1/assets/sandbox-glb/${assetId}/content`,
+      },
+      ...extra,
+    });
+    const world = { chunkSize: { width: 54, depth: 42 } };
+    expect(modelChunkKey(glbModel('glb-a', 30, 0), world)).toBe('1:0');
+
+    const before = snapshot([glbModel('glb-a', 0, 0), glbModel('glb-b', 60, 0)]);
+    const moved = glbModel('glb-a', 30, 0, { name: 'glb-a-moved' });
+    const incoming = snapshot([moved, glbModel('glb-c', 0, 10)]);
+    const diff = diffSnapshotChunks(before, incoming);
+    expect(diff.chunks).toEqual(['0:0', '1:0']);
+    expect(diff.modelChanges).toEqual({
+      added: ['glb-c'],
+      removed: ['glb-b'],
+      modified: ['glb-a'],
+    });
+
+    const merged = mergeSnapshotChunks(before, incoming, ['0:0', '1:0']);
+    expect(merged.models.map((item) => item.id).sort()).toEqual(['glb-a', 'glb-c']);
+    expect(merged.models.find((item) => item.id === 'glb-a')).toMatchObject({
+      name: 'glb-a-moved',
+      object: { position: [30, 0, 0] },
+      sandboxGlb: { assetId, originalName: 'glb-a.glb' },
+    });
+    expect(merged.models.find((item) => item.id === 'glb-c')?.sandboxGlb?.assetId).toBe(assetId);
+
+    // 缺少 object 的 GLB 条目默认归入 0:0，不因缺字段或额外字段抛错。
+    const bare: SnapshotModel = {
+      id: 'glb-bare',
+      name: 'bare',
+      sandboxGlb: { assetId, originalName: 'bare.glb' },
+    };
+    expect(modelChunkKey(bare, world)).toBe('0:0');
+    expect(() => diffSnapshotChunks(snapshot([]), snapshot([bare]))).not.toThrow();
+
+    // 已发布 GLB 的位置或资源引用变化都算修改，删除算删除。
+    expect(findPublishedModelViolations(before, snapshot([glbModel('glb-a', 30, 0), glbModel('glb-b', 60, 0)]))).toEqual([
+      { modelId: 'glb-a', name: 'glb-a', reason: 'modified' },
+    ]);
+    const replaced = glbModel('glb-a', 0, 0, {
+      sandboxGlb: { assetId: 'sglb-aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee', originalName: 'glb-a.glb' },
+    });
+    expect(findPublishedModelViolations(before, snapshot([replaced, glbModel('glb-b', 60, 0)]))).toEqual([
+      { modelId: 'glb-a', name: 'glb-a', reason: 'modified' },
+    ]);
+    expect(findPublishedModelViolations(before, snapshot([glbModel('glb-a', 0, 0)]))).toEqual([
+      { modelId: 'glb-b', name: 'glb-b', reason: 'deleted' },
+    ]);
+  });
 });

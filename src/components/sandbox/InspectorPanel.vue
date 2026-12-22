@@ -74,6 +74,7 @@ function runMore(action, event) {
         <button type="button" class="ip__close" aria-label="取消选择模型" @click="emit('close')">×</button>
       </header>
       <h2 class="ip__name">{{ modelInfo.name }}</h2>
+      <p v-if="modelInfo.glbNote" class="ip__note ip__glb-note">{{ modelInfo.glbNote }}</p>
 
       <dl class="ip__fields">
         <div v-for="field in modelInfo.fields" :key="field.label">
@@ -90,7 +91,7 @@ function runMore(action, event) {
         type="button"
         class="ip__ai"
         :disabled="!modelInfo.canOptimize"
-        :title="modelInfo.canOptimize ? '打开 AI 优化确认弹窗，配置后转入后台任务' : '仅参考底景建筑支持 AI 优化'"
+        :title="modelInfo.canOptimize ? '打开 AI 优化确认弹窗，配置后转入后台任务' : (modelInfo.aiDisabledReason || '仅参考底景建筑支持 AI 优化')"
         @click="emit('ai-optimize')"
       >✦ AI 优化</button>
 
@@ -98,7 +99,7 @@ function runMore(action, event) {
         <button
           type="button"
           :disabled="!modelInfo.canEdit"
-          :title="modelInfo.canEdit ? '打开程序化模型编辑工作台' : '该模型没有可编辑的程序化源码'"
+          :title="modelInfo.canEdit ? '打开程序化模型编辑工作台' : (modelInfo.editDisabledReason || '该模型没有可编辑的程序化源码')"
           @click="emit('edit-model')"
         >编辑模型</button>
         <details class="ip__more">
@@ -110,7 +111,7 @@ function runMore(action, event) {
             <button
               type="button"
               :disabled="!modelInfo.canArchive || assetLibraryBusy"
-              :title="modelInfo.canArchive ? '把这个模型存入服务端资产库' : '内置素材或旧版本地模型没有可入库的源码'"
+              :title="modelInfo.canArchive ? '把这个模型存入服务端资产库' : (modelInfo.archiveDisabledReason || '内置素材或旧版本地模型没有可入库的源码')"
               @click="runMore('archive', $event)"
             >{{ assetLibraryBusy ? '处理中…' : '存入资产库' }}</button>
             <button type="button" @click="runMore('duplicate', $event)">复制</button>
@@ -189,6 +190,7 @@ function runMore(action, event) {
 .ip__desc { margin: 10px 0 0; color: var(--ws-ink-soft, #4c665a); font-size: 12px; line-height: 1.65; overflow-wrap: anywhere; }
 .ip__note { margin: 10px 0 0; color: #8a661f; font-size: 12px; line-height: 1.5; }
 .ip__protected { margin: 0 0 12px; padding: 10px 11px; border: 1px solid #ead8a8; border-radius: 10px; color: #72530d; background: #fff8e3; font-size: 12px; line-height: 1.55; }
+.ip__glb-note { margin: 0 0 12px; padding: 8px 10px; border-radius: 9px; background: #f3f6f4; }
 .ip__ai { width: 100%; height: 42px; border: 0; border-radius: 11px; color: #073b2e; background: var(--ws-mint, #7ff0c8); cursor: pointer; font: inherit; font-size: 14px; font-weight: 700; letter-spacing: 0.2px; box-shadow: 0 8px 18px rgba(53, 201, 155, 0.2); transition: filter 0.15s, transform 0.15s; }
 .ip__ai:hover:not(:disabled) { filter: brightness(1.04); transform: translateY(-1px); }
 .ip__ai:disabled { color: #5d7168; background: #e6ebe7; box-shadow: none; cursor: not-allowed; }

@@ -160,3 +160,25 @@ describe('编辑台顶栏地块管理入口', () => {
     expect(resolveChunkManagementButtonState()).toEqual({ active: false, ariaPressed: false })
   })
 })
+
+describe('编辑台 GLB 场景资源条目', () => {
+  it('GLB 模型归入自定义模型且类型标记为 GLB 模型，可按原始文件名搜索', () => {
+    const models = new Map([
+      ['glb-1', {
+        userData: {
+          sandboxGlbAssetId: 'sglb-12345678-1234-4123-8123-123456789abc',
+          sandboxGlbOriginalName: 'school-gate.glb',
+        },
+      }],
+    ])
+    const items = buildSceneResourceItems([{ id: 'glb-1', name: '校门' }], id => models.get(id), new Map())
+    expect(items[0]).toMatchObject({
+      category: 'custom',
+      categoryLabel: '自定义模型',
+      typeLabel: 'GLB 模型',
+      isMine: true,
+      isReference: false,
+    })
+    expect(filterResourceItems(items, { scope: 'mine', query: 'school-gate' })).toHaveLength(1)
+  })
+})

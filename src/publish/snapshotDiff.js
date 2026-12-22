@@ -85,11 +85,12 @@ function contentSignature(model, reference) {
   if (root && typeof root === 'object') {
     for (const key of ['position', 'rotation', 'scale', 'quaternion', 'matrix', 'name']) delete root[key]
   }
-  return JSON.stringify(
-    reference && hasKeyDeep(reference, 'proceduralModelCapabilityControlDocument')
-      ? copy
-      : comparableModel(copy),
-  )
+  const comparable = reference && hasKeyDeep(reference, 'proceduralModelCapabilityControlDocument')
+    ? copy
+    : comparableModel(copy)
+  // GLB 条目的几何不在 object 里，资源引用（assetId 等）变化同样属于模型内容变化。
+  const glbRef = clone(model?.sandboxGlb || null)
+  return JSON.stringify(glbRef ? { object: comparable, sandboxGlb: glbRef } : comparable)
 }
 
 function changeList(before, after) {
