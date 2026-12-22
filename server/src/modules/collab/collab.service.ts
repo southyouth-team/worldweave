@@ -353,7 +353,18 @@ export class CollabService {
       }
 
       const currentSnapshot = workspace.snapshot || null;
-      const merged = mergeSnapshotChunks(currentSnapshot, snapshot, changedChunks);
+      let merged: WorkspaceSnapshot & { models: any[] };
+      try {
+        merged = mergeSnapshotChunks(currentSnapshot, snapshot, changedChunks);
+      } catch (error: any) {
+        if (String(error?.message || '').startsWith('ASSET_HASH_CONFLICT:')) {
+          throw new ConflictException({
+            code: 'ASSET_HASH_CONFLICT',
+            message: '资产清单中同一 assetId 出现不一致的哈希：' + String(error.message).split(':')[1],
+          });
+        }
+        throw error;
+      }
       const duplicates = findDuplicateModelIds(merged);
       if (duplicates.length) {
         throw new ConflictException({

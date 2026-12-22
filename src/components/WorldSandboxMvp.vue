@@ -95,6 +95,14 @@ import { collectSnapshotReferenceFeatureOverrides } from '../three/engine/refere
 import { formatReferenceCampusV2StatusText } from '../data/campus/reference-v2/referenceCampusV2.js'
 import { loadReferenceCampusV2 } from '../data/campus/reference-v2/loadReferenceCampusV2.js'
 import { REFERENCE_SANDBOX_SCENE_TYPE, isReferenceCampusSnapshot } from '../three/world/campus/campusReferenceSandbox.js'
+import { isAssetBackedSnapshot } from '../sandbox/modelAssets.js'
+import {
+  buildAssetBackedSnapshot,
+  collectAssetSnapshotEntries,
+  featureInfoIndexFromAssetSnapshot,
+  resolveCampusSceneContext,
+  restoreAssetSnapshotIntoEngine,
+} from '../sandbox/modelAssetRuntime.js'
 import {
   applySandboxGlbEditsToModel,
   buildSandboxGlbSnapshotItem,
@@ -379,7 +387,7 @@ const inspectorModelInfo = computed(() => {
         { label: '类型', value: info?.typeLabel || '底景要素' },
         { label: '占地', value: footprintText },
         { label: '高度 / 层数', value: heightText },
-        { label: '来源', value: '参考数据（非测绘）' },
+        { label: '来源', value: assetSceneModeUi.value ? '模型资产库（实例引用）' : '参考数据（非测绘）' },
         { label: '置信度', value: confidenceText },
       ]
     : isGlb
@@ -399,7 +407,9 @@ const inspectorModelInfo = computed(() => {
   return {
     id: selectedModelId.value,
     name: model.name || selectedName.value || featureId || '未命名模型',
-    tagLabel: isReference ? `参考底景 · ${compactReferenceType(info?.typeLabel)}` : '沙盒模型',
+    tagLabel: isReference
+      ? `${assetSceneModeUi.value ? '模型资产' : '参考底景'} · ${compactReferenceType(info?.typeLabel)}`
+      : '沙盒模型',
     fields,
     featureId,
     isReferenceBuilding,
@@ -555,6 +565,13 @@ let engine = null
 let selected = null
 let disposed = false
 const objectsById = new Map()
+// 新架构（模型资产库 + 场景实例）场景标记：true 时使用 campus-assets 引擎并读写新格式快照。
+let assetSceneMode = false
+let assetCampusSceneContext = null
+const assetSceneModeUi = ref(false)
+const sceneStatusHelp = computed(() => assetSceneModeUi.value
+  ? 'WASD / 方向键移动角色 · 模型资产实例（共享资产库去重） · 3D 模式按 V 切换第一人称 · 重新选址会检测已有模型占地冲突'
+  : 'WASD / 方向键移动角色 · 底景：校园参考数据 v2（非测绘） · 3D 模式按 V 切换第一人称 · 重新选址会检测已有模型占地冲突')
 
 // ---- 共享世界协作：服务端快照 + 地块租约锁 + 在线状态 ----
 const collabRevision = ref(0)
@@ -1110,7 +1127,9 @@ function deleteSelected() {
   precisionModeActive.value = false
   featureActionError.value = ''
   syncObjects()
-  message.value = restoredReferenceFeature ? '已删除模型，原底景建筑已恢复显示与碰撞' : '已删除模型组'
+  message.value = assetSceneMode
+    ? '已删除模型实例'
+    : (restoredReferenceFeature ? '已删除模型，原底景建筑已恢复显示与碰撞' : '已删除模型组')
 }
 
 // ---- 生成模型前勾绘占地：在地面逐点点击画出多边形，再让模型底面贴合 ----
@@ -4861,16 +4880,24 @@ async function focusSharedChunk() {
   }
 }
 
-async function loadSharedWorkspace() {
+async function loadSharedWorkspace(prefetchedState = null) {
   collabStatus.value = 'connecting'
   try {
-    const state = await collabClient.fetchWorkspace()
+    const state = prefetchedState && prefetchedState.workspace !== undefined
+      ? prefetchedState
+      : await collabClient.fetchWorkspace()
     applyCollabState(state)
     collabSharedReady = true
     const snapshot = state?.workspace?.snapshot
     collabHasServerSnapshot.value = Boolean(snapshot)
     if (!snapshot) {
       collabStatus.value = 'synced'
+      return false
+    }
+    if (isAssetBackedSnapshot(snapshot) !== assetSceneMode) {
+      // 预检时共享世界尚未可用或刚被切换格式：整页重载以正确的场景模式初始化。
+      console.info('[WorldSandbox] 共享世界快照格式与当前场景模式不一致，重新载入页面…')
+      window.location.reload()
       return false
     }
     await applySandboxSnapshot(snapshot, { sourceLabel: '共享世界' })
@@ -5089,8 +5116,35 @@ function backupLegacyLocalSnapshot(raw) {
   }
 }
 
+function currentEnvironmentSnapshot() {
+  return {
+    time: Number(time.value),
+    timeEnabled: timeEnabled.value,
+    weather: weather.value,
+    weatherIntensity: Number(weatherIntensity.value),
+    weatherEnabled: weatherEnabled.value,
+    // rainEnabled 是旧存档的遗留字段，仅为向下兼容保留写入
+    rainEnabled: weather.value === 'rain',
+    wind: Number(wind.value),
+    windEnabled: windEnabled.value,
+    windDirection: { ...sandboxWindDirection },
+    artificialLightingEnabled: artificialLightingEnabled.value,
+  }
+}
+
 function buildSandboxSnapshot() {
   if (!engine) return null
+  if (assetSceneMode) {
+    // 新格式：场景实例引用模型资产（assetRef），资产清单随快照冻结；不再写 referenceModel/底景覆盖。
+    return buildAssetBackedSnapshot({
+      world: engine.getSandboxWorldState(),
+      environment: currentEnvironmentSnapshot(),
+      models: collectAssetSnapshotEntries(engine),
+      campusScene: assetCampusSceneContext,
+      selectedModelId: selected?.userData?.sandboxModelId || null,
+      savedAt: new Date().toISOString(),
+    })
+  }
   const models = engine.getSandboxModels().flatMap(({ id, name }) => {
     const model = engine.getSandboxModel(id)
     if (!model) return []
@@ -5106,6 +5160,17 @@ function buildSandboxSnapshot() {
     if (serialized.referenceModel && serialized.object) {
       return [{ id, name: model.name || name, object: serialized.object, referenceModel: serialized.referenceModel }]
     }
+    // 防御：若当前场景中出现资产实例条目（例如资产模式下已生成），保持新格式字段。
+    if (serialized.assetRef) {
+      return [{
+        id,
+        name: model.name || name,
+        assetRef: serialized.assetRef,
+        object: serialized.object,
+        ...(serialized.overrides ? { overrides: serialized.overrides } : {}),
+        ...(serialized.info ? { info: serialized.info } : {}),
+      }]
+    }
     return [{ id, name: model.name || name, object: serialized }]
   })
   return {
@@ -5113,19 +5178,7 @@ function buildSandboxSnapshot() {
     sceneType: SANDBOX_SCENE_TYPE,
     world: engine.getSandboxWorldState(),
     savedAt: new Date().toISOString(),
-    environment: {
-      time: Number(time.value),
-      timeEnabled: timeEnabled.value,
-      weather: weather.value,
-      weatherIntensity: Number(weatherIntensity.value),
-      weatherEnabled: weatherEnabled.value,
-      // rainEnabled 是旧存档的遗留字段，仅为向下兼容保留写入
-      rainEnabled: weather.value === 'rain',
-      wind: Number(wind.value),
-      windEnabled: windEnabled.value,
-      windDirection: { ...sandboxWindDirection },
-      artificialLightingEnabled: artificialLightingEnabled.value,
-    },
+    environment: currentEnvironmentSnapshot(),
     selectedModelId: selected?.userData?.sandboxModelId || null,
     models,
     // 参考校园预转换模型集合标记：恢复时据此把默认 89 栋可编辑模型与快照严格对齐（含删除）。
@@ -5367,9 +5420,65 @@ function handleSandboxRoadEditChange(payload) {
     : '道路端点已调整，但存档失败，请检查存储空间后重试。'
 }
 
+function applySnapshotEnvironment(snapshot) {
+  if (!snapshot?.environment) return
+  time.value = Number.isFinite(Number(snapshot.environment.time)) ? Number(snapshot.environment.time) : 14
+  timeEnabled.value = snapshot.environment.timeEnabled !== false
+  // 老存档只有 clear/rain；新模式（多云/阴/雪/雾）按已注册模式恢复，未知回退晴天
+  const storedWeather = String(snapshot.environment.weather || 'clear')
+  weather.value = Object.prototype.hasOwnProperty.call(WEATHER_MODES, storedWeather) ? storedWeather : 'clear'
+  weatherEnabled.value = snapshot.environment.weatherEnabled !== false
+  weatherIntensity.value = Number.isFinite(Number(snapshot.environment.weatherIntensity))
+    ? Math.min(100, Math.max(0, Number(snapshot.environment.weatherIntensity)))
+    : 50
+  wind.value = Number.isFinite(Number(snapshot.environment.wind)) ? Number(snapshot.environment.wind) : 20
+  windEnabled.value = snapshot.environment.windEnabled !== false
+  sandboxWindDirection = {
+    x: Number(snapshot.environment.windDirection?.x),
+    z: Number(snapshot.environment.windDirection?.z),
+  }
+  artificialLightingEnabled.value = snapshot.environment.artificialLightingEnabled !== false
+  updateEnvironment()
+  engine?.setWeatherMode?.(weather.value, Number(weatherIntensity.value) / 100)
+}
+
 async function applySandboxSnapshot(snapshot, { sourceLabel = '本地' } = {}) {
-  if (!snapshot || ![1, 2, 3, 4].includes(snapshot.version) || !Array.isArray(snapshot.models)) {
+  if (!snapshot || ![1, 2, 3, 4, 5].includes(snapshot.version) || !Array.isArray(snapshot.models)) {
     throw new Error('保存文件版本不兼容')
+  }
+  if (isAssetBackedSnapshot(snapshot)) {
+    if (!assetSceneMode) throw new Error('当前场景模式不支持模型资产快照，请刷新页面重新载入')
+    const restored = await restoreAssetSnapshotIntoEngine(engine, snapshot, { apiBase: API_BASE })
+    if (restored.failures.length) {
+      console.warn('[WorldSandbox] 部分模型资产实例恢复失败：', restored.failures.slice(0, 8))
+    }
+    worldState.value = engine.getSandboxWorldState() || worldState.value
+    objectsById.clear()
+    for (const item of engine.getSandboxModels?.() || []) {
+      const model = engine.getSandboxModel?.(item.id)
+      if (model) objectsById.set(String(item.id), model)
+    }
+    referenceFeatureInfoIndex.value = featureInfoIndexFromAssetSnapshot(snapshot)
+    applySnapshotEnvironment(snapshot)
+    if (snapshot.selectedModelId) {
+      const selectedModel = engine.getSandboxModel?.(String(snapshot.selectedModelId)) || null
+      if (selectedModel) {
+        selected = selectedModel
+        objectsById.set(String(snapshot.selectedModelId), selectedModel)
+        engine.selectSandboxModel(String(snapshot.selectedModelId))
+      }
+    }
+    syncObjects()
+    saveStatus.value = snapshot.savedAt
+      ? sourceLabel + '版本 · ' + new Date(snapshot.savedAt).toLocaleString()
+      : '已载入' + sourceLabel + '场景'
+    const failedCount = restored.failures.length
+    const missingCount = Array.isArray(restored.missingAssets) ? restored.missingAssets.length : 0
+    const detail = failedCount || missingCount
+      ? `；${failedCount} 个实例恢复失败${missingCount ? '（缺失资产 ' + missingCount + ' 个）' : ''}`
+      : ''
+    message.value = `已载入${sourceLabel}场景（模型资产实例），共 ${restored.restored} 个模型${detail}`
+    return
   }
   if (snapshot.world) {
     const restoredWorld = engine.restoreSandboxWorld(snapshot.world)
@@ -5512,26 +5621,7 @@ async function applySandboxSnapshot(snapshot, { sourceLabel = '本地' } = {}) {
     referenceFeatureOverrides = Array.from(byFeature.values())
   }
   engine.restoreReferenceFeatureOverrides?.(referenceFeatureOverrides)
-  if (snapshot.environment) {
-    time.value = Number.isFinite(Number(snapshot.environment.time)) ? Number(snapshot.environment.time) : 14
-    timeEnabled.value = snapshot.environment.timeEnabled !== false
-    // 老存档只有 clear/rain；新模式（多云/阴/雪/雾）按已注册模式恢复，未知回退晴天
-    const storedWeather = String(snapshot.environment.weather || 'clear')
-    weather.value = Object.prototype.hasOwnProperty.call(WEATHER_MODES, storedWeather) ? storedWeather : 'clear'
-    weatherEnabled.value = snapshot.environment.weatherEnabled !== false
-    weatherIntensity.value = Number.isFinite(Number(snapshot.environment.weatherIntensity))
-      ? Math.min(100, Math.max(0, Number(snapshot.environment.weatherIntensity)))
-      : 50
-    wind.value = Number.isFinite(Number(snapshot.environment.wind)) ? Number(snapshot.environment.wind) : 20
-    windEnabled.value = snapshot.environment.windEnabled !== false
-    sandboxWindDirection = {
-      x: Number(snapshot.environment.windDirection?.x),
-      z: Number(snapshot.environment.windDirection?.z),
-    }
-    artificialLightingEnabled.value = snapshot.environment.artificialLightingEnabled !== false
-    updateEnvironment()
-    engine?.setWeatherMode?.(weather.value, Number(weatherIntensity.value) / 100)
-  }
+  applySnapshotEnvironment(snapshot)
   if (snapshot.selectedModelId) {
     const selectedModel = engine.getSandboxModel?.(String(snapshot.selectedModelId)) || null
     if (selectedModel) {
@@ -5558,8 +5648,14 @@ async function restoreSandbox() {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return false
     const snapshot = JSON.parse(raw)
+    // 资产场景模式下忽略旧格式本地快照（避免把 referenceModel/完整模型旧存档混入新场景）。
+    if (assetSceneMode && !isAssetBackedSnapshot(snapshot)) {
+      backupLegacyLocalSnapshot(raw)
+      console.info('[WorldSandbox] 已忽略旧格式本地快照，使用共享世界的模型资产场景（旧快照已备份保留）')
+      return false
+    }
     // 旧的空白沙盒本地快照不覆盖参考校园默认场景；保留原始数据并复制备份，不无声删除。
-    if (isReferenceCampusScene && !isReferenceCampusSnapshot(snapshot)) {
+    if (!assetSceneMode && isReferenceCampusScene && !isReferenceCampusSnapshot(snapshot)) {
       backupLegacyLocalSnapshot(raw)
       console.info('[WorldSandbox] 已忽略旧版空白沙盒本地快照，使用参考校园默认场景（旧快照已备份保留）')
       return false
@@ -5654,16 +5750,23 @@ onMounted(async () => {
   if (compactMediaQuery?.addEventListener) compactMediaQuery.addEventListener('change', syncCompactMode)
   else compactMediaQuery?.addListener?.(syncCompactMode)
   try {
-    // 编辑台打开时先异步加载参考底景数据（来自后端接口；失败/空数据自动降级到仓库内置示例），
-    // 再构建只读要素信息索引与初始化引擎。
-    const referenceLoad = await loadReferenceCampusV2({ apiBase: API_BASE })
-    const referenceFeatureCollection = referenceLoad.dataset
-    referenceFeatureInfoIndex.value = buildCampusFeatureInfoIndex(referenceFeatureCollection)
-    referenceCampusStatusText.value = formatReferenceCampusV2StatusText(referenceFeatureCollection.metadata?.counts)
-    engine = createCampusEngine(viewport.value, {
+    // 先确定即将载入的快照格式：新格式（模型资产 + 场景实例）直接用资产构建场景，
+    // 不再请求/渲染参考校园 v2 底景数据集；旧格式（或尚无快照）保持原参考校园底景流程兼容。
+    const initialWorkspaceState = currentUser.value
+      ? await collabClient.fetchWorkspace().catch(() => null)
+      : null
+    const localRaw = localStorage.getItem(STORAGE_KEY)
+    let localSnapshot = null
+    try { localSnapshot = localRaw ? JSON.parse(localRaw) : null } catch { localSnapshot = null }
+    const candidateSnapshot = initialWorkspaceState?.workspace?.snapshot || localSnapshot || null
+    assetSceneMode = isAssetBackedSnapshot(candidateSnapshot)
+    assetSceneModeUi.value = assetSceneMode
+    const callbacks = {
       onReady: () => {
         worldState.value = engine?.getSandboxWorldState?.() || null
-        message.value = '校园参考数据 v2 已就绪（参考数据，非测绘），可生成模型并放置到场景中。'
+        message.value = assetSceneMode
+          ? '模型资产场景已就绪：每个要素都是独立模型实例，共享模型资产库去重存储。'
+          : '校园参考数据 v2 已就绪（参考数据，非测绘），可生成模型并放置到场景中。'
       },
       onError: error => { message.value = '沙盒初始化失败：' + (error?.message || '未知错误') },
       onSandboxModelsChange: list => { objects.value = list },
@@ -5680,22 +5783,46 @@ onMounted(async () => {
       onSandboxRoadEditChange: handleSandboxRoadEditChange,
       onSandboxFootprintDrawingChange: handleFootprintDrawingChange,
       onPlayerWaterStateChange: state => { playerWaterState.value = state ? { ...state } : null },
-    }, {
-      // 底景与首页一致：没有共享工作区快照时默认加载校园参考数据 v2（1 世界单位 = 1 m，非测绘）；
-      // sandboxFeatures 在此基础上开放沙盒模型、地块与角色覆盖层能力。
-      sceneType: SANDBOX_SCENE_TYPE,
-      isometricRpg: true,
-      viewMode: '3d',
-      featureCollection: referenceFeatureCollection,
-      sandboxFeatures: true,
-    })
+    }
+    if (assetSceneMode) {
+      assetCampusSceneContext = resolveCampusSceneContext(candidateSnapshot)
+      referenceFeatureInfoIndex.value = featureInfoIndexFromAssetSnapshot(candidateSnapshot)
+      referenceCampusStatusText.value = '模型资产实例：' + (Array.isArray(candidateSnapshot?.models) ? candidateSnapshot.models.length : 0)
+        + ' 个实例 / ' + (Array.isArray(candidateSnapshot?.assets) ? candidateSnapshot.assets.length : 0) + ' 份资产'
+      engine = createCampusEngine(viewport.value, callbacks, {
+        sceneType: 'campus-assets',
+        isometricRpg: true,
+        viewMode: '3d',
+        sandboxFeatures: true,
+        campusScene: assetCampusSceneContext,
+        campusFeatureInfoById: referenceFeatureInfoIndex.value,
+      })
+    } else {
+      // 编辑台打开时先异步加载参考底景数据（来自后端接口；失败/空数据自动降级到仓库内置示例），
+      // 再构建只读要素信息索引与初始化引擎。
+      const referenceLoad = await loadReferenceCampusV2({ apiBase: API_BASE })
+      const referenceFeatureCollection = referenceLoad.dataset
+      referenceFeatureInfoIndex.value = buildCampusFeatureInfoIndex(referenceFeatureCollection)
+      referenceCampusStatusText.value = formatReferenceCampusV2StatusText(referenceFeatureCollection.metadata?.counts)
+      engine = createCampusEngine(viewport.value, callbacks, {
+        // 底景与首页一致：没有共享工作区快照时默认加载校园参考数据 v2（1 世界单位 = 1 m，非测绘）；
+        // sandboxFeatures 在此基础上开放沙盒模型、地块与角色覆盖层能力。
+        sceneType: SANDBOX_SCENE_TYPE,
+        isometricRpg: true,
+        viewMode: '3d',
+        featureCollection: referenceFeatureCollection,
+        sandboxFeatures: true,
+      })
+    }
     await engine.init()
     if (disposed) return
-    console.info(
-      '[ReferenceCampus] 沙盒已加载校园参考数据 v2（参考数据，非测绘）',
-      referenceFeatureCollection.metadata?.counts,
-      referenceLoad.isFallback ? '（仓库内置示例/降级数据）' : '（来自后端接口）',
-    )
+    if (!assetSceneMode) {
+      console.info(
+        '[ReferenceCampus] 沙盒已加载校园参考数据 v2（参考数据，非测绘）',
+        referenceFeatureInfoIndex.value.size,
+        '（来自后端接口或示例回退）',
+      )
+    }
     if (showPhysicsDiagnostics) {
       const refreshDiagnostics = () => {
         physicsDiagnostics.value = engine?.getPhysicsDiagnostics?.() || null
@@ -5706,7 +5833,7 @@ onMounted(async () => {
     engine.setMode('overview')
     engine.setViewMode('free')
     engine.setSandboxTransformMode(transformMode.value)
-    const sharedRestored = await loadSharedWorkspace()
+    const sharedRestored = await loadSharedWorkspace(initialWorkspaceState)
     const restored = sharedRestored || await restoreSandbox()
     if (!restored) {
       updateEnvironment()
@@ -6396,7 +6523,7 @@ onBeforeUnmount(() => {
 
     <footer class="world-mvp__statusbar">
       <span class="world-mvp__status-msg" :title="message">{{ message }}</span>
-      <span class="world-mvp__status-help">WASD / 方向键移动角色 · 底景：校园参考数据 v2（非测绘） · 3D 模式按 V 切换第一人称 · 重新选址会检测已有模型占地冲突</span>
+      <span class="world-mvp__status-help">{{ sceneStatusHelp }}</span>
     </footer>
   </main>
 </template>

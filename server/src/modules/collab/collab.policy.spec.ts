@@ -251,3 +251,99 @@ describe('GLB 编辑层协作保留', () => {
     ]);
   });
 });
+
+describe('collab policy: model asset references and frozen manifest', () => {
+  const HASH_A = 'a'.repeat(64);
+  const HASH_B = 'b'.repeat(64);
+  const HASH_C = 'c'.repeat(64);
+
+  function assetInstance(id: string, x: number, assetId: string, hash: string, extra: Record<string, any> = {}) {
+    return {
+      id,
+      name: id,
+      assetRef: { assetId, hash, version: 1 },
+      object: { position: [x, 0, 0], scale: [1, 1, 1] },
+      ...extra,
+    };
+  }
+
+  function assetSnapshot(models: any[], assets: any[], extra: Record<string, any> = {}) {
+    return snapshot(models, {
+      version: 5,
+      assetFormatVersion: 1,
+      assets,
+      ...extra,
+    });
+  }
+
+  it('按实例位置分块并识别 assetRef / 实例覆盖变化为修改', () => {
+    const before = assetSnapshot(
+      [assetInstance('tree-a', 0, 'sma_a', HASH_A), assetInstance('tree-b', 60, 'sma_a', HASH_A)],
+      [{ assetId: 'sma_a', hash: HASH_A, version: 1, assetType: 'recipe' }],
+    );
+    const after = assetSnapshot(
+      [
+        assetInstance('tree-a', 0, 'sma_a', HASH_A, { overrides: { appearance: { crownColor: '#ff0000' } } }),
+        assetInstance('tree-b', 80, 'sma_a', HASH_A, { object: { position: [80, 0, 0], scale: [2, 5, 2] } }),
+      ],
+      [{ assetId: 'sma_a', hash: HASH_A, version: 1, assetType: 'recipe' }],
+    );
+    const diff = diffSnapshotChunks(before, after);
+    expect(diff.modelChanges).toEqual({ added: [], removed: [], modified: ['tree-a', 'tree-b'] });
+    expect(diff.chunks).toEqual(['0:0', '1:0']);
+    expect(modelChunkKey(assetInstance('tree-b', 80, 'sma_a', HASH_A), before.world)).toBe('1:0');
+    expect(diffSnapshotChunks(after, structuredClone(after)).chunks).toEqual([]);
+  });
+
+  it('合并地块时保留当前资产并合并新引用资产清单（不要求 __world__ 锁）', () => {
+    const current = assetSnapshot(
+      [
+        assetInstance('a', 0, 'sma_a', HASH_A),
+        assetInstance('keep-b', 60, 'sma_b', HASH_B),
+      ],
+      [
+        { assetId: 'sma_a', hash: HASH_A, version: 1, assetType: 'recipe' },
+        { assetId: 'sma_b', hash: HASH_B, version: 1, assetType: 'serialized' },
+      ],
+    );
+    const incoming = assetSnapshot(
+      [
+        assetInstance('a', 0, 'sma_a', HASH_A),
+        assetInstance('new-c', 0, 'sma_c', HASH_C),
+      ],
+      [
+        { assetId: 'sma_a', hash: HASH_A, version: 1, assetType: 'recipe' },
+        { assetId: 'sma_c', hash: HASH_C, version: 1, assetType: 'recipe' },
+      ],
+    );
+    const merged = mergeSnapshotChunks(current, incoming, ['0:0']);
+    expect(merged.models.map((model: any) => model.id)).toEqual(['keep-b', 'a', 'new-c']);
+    expect(merged.assetFormatVersion).toBe(1);
+    expect(merged.assets).toEqual([
+      { assetId: 'sma_a', hash: HASH_A, version: 1, assetType: 'recipe' },
+      { assetId: 'sma_b', hash: HASH_B, version: 1, assetType: 'serialized' },
+      { assetId: 'sma_c', hash: HASH_C, version: 1, assetType: 'recipe' },
+    ]);
+
+    // 仅更新世界字段（__world__ 锁）时资产清单也不能被 deletedFields 删除。
+    const withWorld = assetSnapshot(
+      [assetInstance('a', 0, 'sma_a', HASH_A)],
+      [{ assetId: 'sma_a', hash: HASH_A, version: 1, assetType: 'recipe' }],
+      { world: { version: 1, chunkSize: { width: 54, depth: 42 }, chunks: [{ x: 0, z: 0 }, { x: 1, z: 0 }] } },
+    );
+    const worldMerged = mergeSnapshotChunks(current, withWorld, ['__world__']);
+    expect((worldMerged.assets || []).map((asset: any) => asset.assetId)).toEqual(['sma_a', 'sma_b']);
+  });
+
+  it('同一 assetId 哈希不一致时拒绝合并', () => {
+    const current = assetSnapshot(
+      [assetInstance('a', 0, 'sma_a', HASH_A)],
+      [{ assetId: 'sma_a', hash: HASH_A, version: 1 }],
+    );
+    const conflicting = assetSnapshot(
+      [assetInstance('b', 60, 'sma_a', HASH_B)],
+      [{ assetId: 'sma_a', hash: HASH_B, version: 1 }],
+    );
+    expect(() => mergeSnapshotChunks(current, conflicting, ['1:0'])).toThrow(/ASSET_HASH_CONFLICT/);
+  });
+});

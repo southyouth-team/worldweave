@@ -368,3 +368,62 @@ describe('共享世界 GLB 编辑数据协作兼容', () => {
     expect(JSON.parse(JSON.stringify(after.models[0].sandboxGlb.edits))).toEqual(edits)
   })
 })
+
+describe('共享世界 模型资产实例条目', () => {
+  const HASH_A = 'a'.repeat(64)
+  const HASH_B = 'b'.repeat(64)
+  const world = {
+    version: 1,
+    sceneType: 'campus-reference',
+    chunkSize: { width: 320, depth: 337 },
+    chunks: [{ x: 0, z: 0 }],
+    bounds: { minX: -800, maxX: 800, minZ: -505, maxZ: 505 },
+  }
+  function assetInstance(id, x, z, hash = HASH_A, extra = {}) {
+    return {
+      id,
+      name: id,
+      assetRef: { assetId: 'sma_' + hash, hash, version: 1 },
+      object: { position: [x, 0, z], scale: [1, 1, 1] },
+      ...extra,
+    }
+  }
+  function assetSnapshot(models, extra = {}) {
+    return snapshot(models, {
+      version: 5,
+      assetFormatVersion: 1,
+      world,
+      assets: [{ assetId: 'sma_' + HASH_A, hash: HASH_A, version: 1, assetType: 'recipe' }],
+      ...extra,
+    })
+  }
+
+  it('按实例位置分块，覆写/资产引用/变换变化都触发对应地块同步，重复快照零差异', () => {
+    const before = assetSnapshot([
+      assetInstance('tree-a', 0, 0),
+      assetInstance('tree-b', 300, -200),
+    ])
+    expect(modelChunkKey(assetInstance('tree-a', 0, 0), world)).toBe('0:0')
+    expect(modelChunkKey(assetInstance('tree-b', 300, -200), world)).toBe('1:-1')
+    expect(diffSnapshotChunks(before, structuredClone(before)).chunks).toEqual([])
+
+    const after = assetSnapshot([
+      assetInstance('tree-a', 0, 0, HASH_A, { overrides: { appearance: { crownColor: '#ff0000' } } }),
+      assetInstance('tree-b', 300, -200, HASH_A, { object: { position: [300, 0, -200], scale: [4, 9, 4] } }),
+      assetInstance('building-c', 10, 10, HASH_B),
+    ])
+    const diff = diffSnapshotChunks(before, after)
+    expect(diff.modelChanges).toEqual({ added: ['building-c'], removed: [], modified: ['tree-a', 'tree-b'] })
+    expect(diff.chunks).toEqual(['0:0', '1:-1'])
+    expect(presenceChunkForModel(after, 'building-c')).toBe('0:0')
+
+    // 替换实例引用的资产也算修改。
+    const replacedAsset = assetSnapshot([
+      assetInstance('tree-a', 0, 0, HASH_B),
+      assetInstance('tree-b', 300, -200),
+    ])
+    expect(diffSnapshotChunks(before, replacedAsset).modelChanges).toEqual({
+      added: [], removed: [], modified: ['tree-a'],
+    })
+  })
+})

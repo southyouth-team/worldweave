@@ -54,7 +54,9 @@ export function buildSceneResourceItems(objects = [], getModel = () => null, inf
     if (!category && (userData.proceduralRoad || userData.builtinAssetRef?.category === 'road')) category = 'road'
     if (!category) category = 'custom'
     const isReference = Boolean(featureId)
+    // 资产实例：未做实例级覆盖前保持“参考底景”资源归类；实例级编辑/覆盖后归入“我的模型”。
     const isAutoReference = userData.referenceFeatureAuto === true
+      || (userData.assetInstance === true && userData.assetInstanceOverride !== true)
     const isSandboxGlb = Boolean(userData.sandboxGlbAssetId)
     const glbOriginalName = String(userData.sandboxGlbOriginalName || '')
     const name = String(entry.name || model?.name || info?.name || featureId || id)

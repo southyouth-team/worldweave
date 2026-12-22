@@ -39,6 +39,8 @@ import { CAMPUS_BUILDING_FOOTPRINTS } from './data/campus/campusLayout.js'
 import { formatReferenceCampusV2StatusText } from './data/campus/reference-v2/referenceCampusV2.js'
 import { loadReferenceCampusV2 } from './data/campus/reference-v2/loadReferenceCampusV2.js'
 import { isReferenceCampusSnapshot } from './three/world/campus/campusReferenceSandbox.js'
+import { isAssetBackedSnapshot } from './sandbox/modelAssets.js'
+import { resolveCampusSceneContext, restoreAssetSnapshotIntoEngine } from './sandbox/modelAssetRuntime.js'
 import { expandIndoorBuilding } from './three/indoor/indoorBuildingDefinitions.js'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001/api/v1'
@@ -597,24 +599,34 @@ onMounted(async () => {
   window.addEventListener('storage', onHomepagePublishStorage)
   try {
     // 首页 3D 内容优先来自 MVP 发布：世界区块、环境参数与模型都从发布快照恢复；
-    // 没有发布数据（含无后端）时，默认渲染后端接口下发的校园参考数据 v2（非测绘）；
-    // 参考数据加载失败/为空时 loadReferenceCampusV2 会自动降级到仓库内置最小示例数据。
-    // 参考数据加载必须在初始化引擎/构建底景前完成。
-    const [publishedSnapshot, referenceLoad] = await Promise.all([
-      loadGlobalPublishedSnapshot({ apiBase: API_BASE }),
-      loadReferenceCampusV2({ apiBase: API_BASE }),
-    ])
+    // 新格式发布快照（模型资产 + 场景实例）不再加载参考校园 v2 底景数据，只构建地面/环境并从资产库还原实例；
+    // 旧格式快照/无发布数据时保持原流程（参考校园 v2 底景或空白世界）。
+    const publishedSnapshot = await loadGlobalPublishedSnapshot({ apiBase: API_BASE })
     const publishedWorld = publishedSnapshot?.world || null
-    // 由参考校园沙盒发布的快照仍保留参考校园底景，只把发布模型与环境叠加到首页；旧空白沙盒发布快照沿用空白世界。
-    const publishedReferenceWorld = Boolean(publishedSnapshot && isReferenceCampusSnapshot(publishedSnapshot))
-    const referenceFeatureCollection = !publishedSnapshot || publishedReferenceWorld ? referenceLoad.dataset : null
+    const assetBackedSnapshot = isAssetBackedSnapshot(publishedSnapshot)
+    let referenceLoad = null
+    let referenceFeatureCollection = null
+    let publishedReferenceWorld = false
+    if (!assetBackedSnapshot) {
+      referenceLoad = await loadReferenceCampusV2({ apiBase: API_BASE })
+      // 由参考校园沙盒发布的快照仍保留参考校园底景，只把发布模型与环境叠加到首页；旧空白沙盒发布快照沿用空白世界。
+      publishedReferenceWorld = Boolean(publishedSnapshot && isReferenceCampusSnapshot(publishedSnapshot))
+      referenceFeatureCollection = !publishedSnapshot || publishedReferenceWorld ? referenceLoad.dataset : null
+    }
     const worldBounds = {
       width: Number(publishedWorld?.chunkSize?.width) > 0 ? Number(publishedWorld.chunkSize.width) : 54,
       depth: Number(publishedWorld?.chunkSize?.depth) > 0 ? Number(publishedWorld.chunkSize.depth) : 42,
     }
-    const engineOptions = referenceFeatureCollection
-      ? { sceneType: 'campus-reference', isometricRpg: true, viewMode: viewMode.value, featureCollection: referenceFeatureCollection }
-      : { sceneType: 'blank-sandbox', isometricRpg: true, viewMode: viewMode.value, worldBounds }
+    const engineOptions = assetBackedSnapshot
+      ? {
+          sceneType: 'campus-assets',
+          isometricRpg: true,
+          viewMode: viewMode.value,
+          campusScene: resolveCampusSceneContext(publishedSnapshot),
+        }
+      : referenceFeatureCollection
+        ? { sceneType: 'campus-reference', isometricRpg: true, viewMode: viewMode.value, featureCollection: referenceFeatureCollection }
+        : { sceneType: 'blank-sandbox', isometricRpg: true, viewMode: viewMode.value, worldBounds }
     engine = createCampusEngine(viewport.value, {
       onObjectSelected: (object) => { selectedObject.value = object },
       onIndoorPromptChange: (state) => { indoorPrompt.value = state?.visible ? state : null },
@@ -656,34 +668,49 @@ onMounted(async () => {
         referenceLoad.isFallback ? '（仓库内置示例/降级数据）' : '（来自后端接口）',
       )
     }
-    if (publishedWorld) {
-      // 参考校园发布快照也恢复世界：重建扩建/回收地块的地面、边框、可行走范围与总览取景；
-      // 无效或旧格式 world 返回 false 时保留默认参考校园世界。
-      const restoredWorld = engine.restoreSandboxWorld?.(publishedWorld)
-      if (!restoredWorld) {
-        if (publishedReferenceWorld) console.info('[ReferenceCampus] 已发布快照的世界区块无效或为旧格式，保留默认参考校园世界')
-        else console.warn('[HomepageSnapshot] 世界区块恢复失败，保留默认区块')
-      }
-    }
-    if (publishedReferenceWorld) {
-      console.info('[ReferenceCampus] 已发布快照基于参考校园底景，首页保留参考校园并叠加发布模型')
-    }
-    if (publishedSnapshot) {
-      const restored = await restorePublishedSandboxModels(publishedSnapshot)
-      console.info('[HomepageSnapshot] 首页已加载发布内容，模型数：' + restored)
-      // 发布快照里被修改/替换过的参考要素（建筑/道路/水体/运动场/树等）带有底景覆盖关系：
-      // 恢复发布模型后要隐藏原参考底景（并停用其碰撞），否则底景原件会和发布模型重叠，
-      // 例如编辑器里改好的东北体育场跑道会被底景原运动场盖在下面看不见。
-      if (referenceFeatureCollection) {
-        const overrides = collectSnapshotReferenceFeatureOverrides(publishedSnapshot)
-        const applied = engine.restoreReferenceFeatureOverrides?.(overrides) ?? 0
-        if (overrides.length) console.info('[HomepageSnapshot] 已应用发布快照的底景覆盖：' + applied + '/' + overrides.length)
+    if (assetBackedSnapshot) {
+      // 新格式：地面/环境已由 campus-assets 场景创建；世界地块与全部实例从资产库还原。
+      const restored = await restoreAssetSnapshotIntoEngine(engine, publishedSnapshot, { apiBase: API_BASE })
+      if (restored.failures.length) {
+        console.warn('[HomepageSnapshot] 部分模型资产实例恢复失败：', restored.failures.slice(0, 5))
       }
       applyPublishedSandboxEnvironment(publishedSnapshot)
       publishedInfo.value = {
         chunks: Array.isArray(publishedWorld?.chunks) ? publishedWorld.chunks.length : 1,
-        models: restored,
+        models: restored.restored,
         publishedAtText: formatPublishedAt(publishedSnapshot.publishedAt || publishedSnapshot.savedAt),
+      }
+      console.info('[HomepageSnapshot] 首页已从模型资产库恢复场景实例，数量：' + restored.restored)
+    } else {
+      if (publishedWorld) {
+        // 参考校园发布快照也恢复世界：重建扩建/回收地块的地面、边框、可行走范围与总览取景；
+        // 无效或旧格式 world 返回 false 时保留默认参考校园世界。
+        const restoredWorld = engine.restoreSandboxWorld?.(publishedWorld)
+        if (!restoredWorld) {
+          if (publishedReferenceWorld) console.info('[ReferenceCampus] 已发布快照的世界区块无效或为旧格式，保留默认参考校园世界')
+          else console.warn('[HomepageSnapshot] 世界区块恢复失败，保留默认区块')
+        }
+      }
+      if (publishedReferenceWorld) {
+        console.info('[ReferenceCampus] 已发布快照基于参考校园底景，首页保留参考校园并叠加发布模型')
+      }
+      if (publishedSnapshot) {
+        const restored = await restorePublishedSandboxModels(publishedSnapshot)
+        console.info('[HomepageSnapshot] 首页已加载发布内容，模型数：' + restored)
+        // 发布快照里被修改/替换过的参考要素（建筑/道路/水体/运动场/树等）带有底景覆盖关系：
+        // 恢复发布模型后要隐藏原参考底景（并停用其碰撞），否则底景原件会和发布模型重叠，
+        // 例如编辑器里改好的东北体育场跑道会被底景原运动场盖在下面看不见。
+        if (referenceFeatureCollection) {
+          const overrides = collectSnapshotReferenceFeatureOverrides(publishedSnapshot)
+          const applied = engine.restoreReferenceFeatureOverrides?.(overrides) ?? 0
+          if (overrides.length) console.info('[HomepageSnapshot] 已应用发布快照的底景覆盖：' + applied + '/' + overrides.length)
+        }
+        applyPublishedSandboxEnvironment(publishedSnapshot)
+        publishedInfo.value = {
+          chunks: Array.isArray(publishedWorld?.chunks) ? publishedWorld.chunks.length : 1,
+          models: restored,
+          publishedAtText: formatPublishedAt(publishedSnapshot.publishedAt || publishedSnapshot.savedAt),
+        }
       }
     }
     // 发布世界尺寸可能与默认区块不同，恢复后按实际世界范围重新取景。
