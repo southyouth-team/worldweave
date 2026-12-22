@@ -16,9 +16,11 @@ function createService(
   configValues: Record<string, string | undefined>,
   groups: Record<string, any> = {},
   aiDefaultApiEnabled?: boolean,
+  getUserRole: jest.Mock = jest.fn(async () => 'member'),
 ) {
   const settings = {
     getDecryptedGroup: jest.fn(async (_userId: string, purpose: string) => groups[purpose] || null),
+    getUserRole,
   };
   const siteSettings = aiDefaultApiEnabled === undefined
     ? undefined
@@ -33,7 +35,7 @@ function createService(
     settings as never,
     siteSettings as never,
   );
-  return { service, settings, siteSettings };
+  return { service, settings, siteSettings, getUserRole };
 }
 
 describe('AiCredentialsService', () => {
@@ -149,14 +151,14 @@ describe('AiCredentialsService', () => {
     expect(isSiteAiDefaultAvailable(createConfig({}), 'image')).toBe(false);
   });
 
-  it('rejects site default fallback for everyone when aiDefaultApiEnabled is false', async () => {
+  it('rejects site default fallback for members and unknown users when aiDefaultApiEnabled is false', async () => {
     const configValues = {
       IMAGE_API_KEY: 'site-image-key',
       IMAGE_MODEL: 'site-image-model',
       VISION_API_KEY: 'site-vision-key',
       VISION_MODEL: 'site-vision-model',
     };
-    const { service } = createService(configValues, {}, false);
+    const { service, getUserRole } = createService(configValues, {}, false);
 
     for (const purpose of ['vision', 'image'] as const) {
       await expect(service.resolve(purpose, USER_ID)).rejects.toBeInstanceOf(ServiceUnavailableException);
@@ -168,6 +170,110 @@ describe('AiCredentialsService', () => {
       .rejects.toThrow(AI_DEFAULT_API_DISABLED_MESSAGE);
     await expect(service.isSiteDefaultAvailable('vision')).resolves.toBe(false);
     await expect(service.isSiteDefaultAvailable('image')).resolves.toBe(false);
+    expect(getUserRole).toHaveBeenCalledWith(USER_ID);
+  });
+
+  it('allows admins resolved from the database to fall back to site defaults when the member switch is off', async () => {
+    const configValues = {
+      IMAGE_API_KEY: 'site-image-key',
+      IMAGE_API_BASE_URL: 'http://site-image.local/v1',
+      IMAGE_MODEL: 'site-image-model',
+      VISION_API_KEY: 'site-vision-key',
+      VISION_API_BASE_URL: 'http://site-vision.local/v1',
+      VISION_MODEL: 'site-vision-model',
+    };
+    const getUserRole = jest.fn(async () => 'admin');
+    const { service } = createService(configValues, {}, false, getUserRole);
+
+    await expect(service.resolve('vision', USER_ID)).resolves.toEqual({
+      apiKey: 'site-vision-key',
+      baseUrl: 'http://site-vision.local/v1',
+      model: 'site-vision-model',
+      source: 'site',
+    });
+    await expect(service.resolve('image', USER_ID)).resolves.toEqual({
+      apiKey: 'site-image-key',
+      baseUrl: 'http://site-image.local/v1',
+      model: 'site-image-model',
+      source: 'site',
+    });
+    await expect(service.resolve('vision', USER_ID, { allowImageEnvFallback: true }))
+      .resolves.toMatchObject({ apiKey: 'site-vision-key', source: 'site' });
+    await expect(service.isSiteDefaultAvailable('vision', USER_ID)).resolves.toBe(true);
+    expect(getUserRole).toHaveBeenCalledWith(USER_ID);
+  });
+
+  it('allows admins whose role is supplied by the server session without an extra role lookup', async () => {
+    const getUserRole = jest.fn(async () => 'member');
+    const { service } = createService(
+      { VISION_API_KEY: 'site-key', VISION_MODEL: 'site-model' },
+      {},
+      false,
+      getUserRole,
+    );
+
+    await expect(service.resolve('vision', USER_ID, { role: 'admin' })).resolves.toEqual({
+      apiKey: 'site-key',
+      baseUrl: 'https://api.openai.com/v1',
+      model: 'site-model',
+      source: 'site',
+    });
+    expect(getUserRole).not.toHaveBeenCalled();
+  });
+
+  it('keeps user-owned credentials ahead of site defaults even for admins when the switch is off', async () => {
+    const { service } = createService(
+      { VISION_API_KEY: 'site-key', VISION_MODEL: 'site-model' },
+      { vision: { apiKey: 'user-key', baseUrl: 'https://user.example.com/v1', model: 'user-model' } },
+      false,
+      jest.fn(async () => 'admin'),
+    );
+
+    await expect(service.resolve('vision', USER_ID)).resolves.toEqual({
+      apiKey: 'user-key',
+      baseUrl: 'https://user.example.com/v1',
+      model: 'user-model',
+      source: 'user',
+    });
+  });
+
+  it('keeps the caller not-configured error for admins when the site env lacks that purpose', async () => {
+    const { service } = createService({}, {}, false, jest.fn(async () => 'admin'));
+
+    await expect(service.resolve('vision', USER_ID)).resolves.toEqual({
+      apiKey: '',
+      baseUrl: 'https://api.openai.com/v1',
+      model: '',
+      source: 'site',
+    });
+    await expect(service.resolve('image', USER_ID)).resolves.toEqual({
+      apiKey: '',
+      baseUrl: 'https://api.openai.com/v1',
+      model: 'gpt-image-2',
+      source: 'site',
+    });
+    await expect(service.isSiteDefaultAvailable('vision', USER_ID)).resolves.toBe(false);
+    await expect(service.isSiteDefaultAvailable('image', USER_ID)).resolves.toBe(false);
+  });
+
+  it('never treats unknown roles or failed role lookups as admins when the switch is off', async () => {
+    const configValues = { VISION_API_KEY: 'site-key', VISION_MODEL: 'site-model' };
+
+    for (const lookup of [
+      jest.fn(async () => null),
+      jest.fn(async () => 'member'),
+      jest.fn(async () => { throw new Error('db unavailable'); }),
+    ]) {
+      const { service } = createService(configValues, {}, false, lookup);
+      await expect(service.resolve('vision', USER_ID)).rejects.toBeInstanceOf(ServiceUnavailableException);
+      await expect(service.resolve('vision', USER_ID)).rejects.toThrow(AI_DEFAULT_API_DISABLED_MESSAGE);
+    }
+
+    const invalidRoleLookup = jest.fn(async () => 'member');
+    const { service } = createService(configValues, {}, false, invalidRoleLookup);
+    await expect(service.resolve('vision', USER_ID, { role: 'superadmin' as never }))
+      .rejects.toThrow(AI_DEFAULT_API_DISABLED_MESSAGE);
+    expect(invalidRoleLookup).toHaveBeenCalledWith(USER_ID);
   });
 
   it('still resolves user-owned credentials when aiDefaultApiEnabled is false', async () => {
