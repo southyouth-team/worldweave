@@ -7,6 +7,39 @@ import { validateObjectModelSpecV3 } from '../../shared/object-model-spec-v3';
 import { normalizeObjectModelParameterSchema } from '../../shared/object-model-parameter-schema';
 import { applyObjectModelChangeSet, getObjectModelRevision } from '../../shared/object-model-change-set';
 import { normalizeGlbAiEditResult } from '../../shared/glb-edit-operations';
+import {
+  PROCEDURAL_BLUEPRINT_CONTRACT,
+  buildBlueprintPromptConstraint,
+  buildBlueprintReviewChecklist,
+  describeProceduralBlueprintProblem,
+  normalizeProceduralBlueprint,
+  summarizeProceduralBlueprint,
+} from '../../shared/procedural-model-blueprint';
+import {
+  PROCEDURAL_KIT_CONTRACT,
+  describeProceduralStylePreset,
+  normalizeProceduralStylePreset,
+  selectProceduralFewShotPrompt,
+} from '../../shared/procedural-model-style';
+import {
+  describeProceduralSourceProblems,
+  describeProceduralStageProblems,
+  validateProceduralParameterUpdates,
+} from '../../shared/procedural-model-validation';
+import {
+  PROCEDURAL_MODIFICATION_PLAN_CONTRACT,
+  describeModificationPlanProblem,
+  describeModificationScopeProblems,
+  normalizeModificationPlan,
+  summarizeModificationPlan,
+} from '../../shared/procedural-modification-plan';
+import {
+  GLB_MODIFICATION_PLAN_CONTRACT,
+  describeGlbModificationPlanProblem,
+  describeGlbOperationScopeProblems,
+  normalizeGlbModificationPlan,
+  summarizeGlbModificationPlan,
+} from '../../shared/glb-edit-plan';
 
 const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
 
@@ -280,109 +313,6 @@ function validateOperationParameterBindings(operations: any[], parameterSchema: 
     expandedCount += subtree.length * (parameter.max - 1);
     if (expandedCount > 300) throw new ServiceUnavailableException('AI operations 最大展开组件数超过 300：' + operation.id);
   }
-}
-
-/**
- * Fail-closed source check before the generated module ever reaches the browser:
- * - rejects imports (the contract requires a self-contained module);
- * - requires the createModel(THREE) factory and a returned Group;
- * - parses the remaining body with Function (compile only, never executed) so
- *   HTML/Markdown or other invalid JS is caught here instead of as
- *   "Unexpected token '<'" in the client Worker.
- */
-function describeProceduralSourceProblem(source: string): string | null {
-  if (/^\s*import\s/m.test(source) || /\bimport\s+[^;\n]*\s+from\s*['"]/.test(source)) {
-    return '源码包含 import 语句，契约要求自包含、无外部依赖';
-  }
-  if (!/export\s+function\s+createModel\s*\(\s*THREE(?:\s*,[^)]*)?\)/.test(source)
-    || !/return\s+[A-Za-z_$][\w$]*\s*;?/.test(source)) {
-    return '缺少 createModel(THREE) 工厂或 Group 返回语句';
-  }
-  const parseable = source.replace(/\bexport\s+(?=(?:async\s+)?(?:function|class|const|let|var)\b)/g, '');
-  try {
-    // Compile-only syntax check: the body is never invoked.
-    // eslint-disable-next-line no-new-func
-    new Function(parseable);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    return 'JavaScript 语法错误：' + message.slice(0, 160);
-  }
-  return null;
-}
-
-/**
- * Structure-planning contract (spec-first generation): the model must produce a
- * machine-checkable JSON plan before any code is written. The plan is validated
- * server-side and then injected into the code-generation prompt as a hard
- * contract, so footprint/dimensions/parts do not drift freely.
- */
-const PROCEDURAL_DRAFT_SPEC_CONTRACT: readonly string[] = [
-  'You are a structural planner for procedural Three.js reconstruction. Analyze the user request and optional reference image, then return ONLY one JSON object. Do not return code, Markdown or explanations.',
-  'JSON schema: {"subject": string, "kind": "building"|"object"|"character"|"mixed", "dimensions": {"width": number, "height": number, "depth": number}, "footprint": {"type": "rect", "width": number, "depth": number} or {"type": "polygon", "points": [{"x": number, "z": number}, ...]}, "levels": integer (optional), "parts": [{"id": string, "role": string}, ...], "materials": [{"name": string, "color": string (optional)}, ...], "features": [string, ...]}.',
-  'All dimensions are in meters. The model stands on y=0 and is centered near the X/Z origin.',
-  'If the user request contains a footprint polygon, use footprint.type="polygon" with exactly those vertices (local X/Z meters) and keep the plan inside it. Otherwise use footprint.type="rect" with the intended width and depth.',
-  'parts must list identity-defining structural components such as walls, window bands, roof, parapet, entrance canopy, steps and signs, 3-48 entries with stable lowercase ids; each part becomes a component group in the generated code.',
-  'materials must list the visible material regions, 1-16 entries.',
-  'features must list identity-defining details that must appear in the final model, 3-48 entries.',
-  'Return JSON only.',
-]
-
-const DRAFT_SPEC_KINDS = new Set(['building', 'object', 'character', 'mixed'])
-
-function isFiniteMeter(value: unknown, min: number, max: number): value is number {
-  return typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
-}
-
-/** Strict validation of the structure plan; returns null when valid. */
-function describeProceduralDraftSpecProblem(specInput: unknown): string | null {
-  if (!specInput || typeof specInput !== 'object' || Array.isArray(specInput)) return '规划结果必须是 JSON 对象';
-  const spec: any = specInput;
-  if (typeof spec.subject !== 'string' || !spec.subject.trim() || spec.subject.length > 160) return 'subject 缺失或过长';
-  if (!DRAFT_SPEC_KINDS.has(spec.kind)) return 'kind 必须是 building/object/character/mixed';
-  const dimensions = spec.dimensions;
-  if (!dimensions || typeof dimensions !== 'object') return '缺少 dimensions';
-  for (const key of ['width', 'height', 'depth']) {
-    if (!isFiniteMeter(dimensions[key], 0.1, 300)) return 'dimensions.' + key + ' 必须是 0.1–300 米之间的数值';
-  }
-  const footprint = spec.footprint;
-  if (!footprint || typeof footprint !== 'object') return '缺少 footprint';
-  if (footprint.type === 'rect') {
-    if (!isFiniteMeter(footprint.width, 0.1, 300) || !isFiniteMeter(footprint.depth, 0.1, 300)) {
-      return 'footprint.width/depth 必须是 0.1–300 米之间的数值';
-    }
-  } else if (footprint.type === 'polygon') {
-    const points = footprint.points;
-    if (!Array.isArray(points) || points.length < 3 || points.length > 64) return 'footprint.points 需要 3–64 个顶点';
-    if (!points.every((point: any) => isFiniteMeter(point?.x, -300, 300) && isFiniteMeter(point?.z, -300, 300))) {
-      return 'footprint.points 坐标无效';
-    }
-  } else {
-    return 'footprint.type 必须是 rect 或 polygon';
-  }
-  if (spec.levels !== undefined && (!Number.isInteger(spec.levels) || spec.levels < 1 || spec.levels > 120)) {
-    return 'levels 必须是 1–120 的整数';
-  }
-  const parts = spec.parts;
-  if (!Array.isArray(parts) || parts.length < 3 || parts.length > 48) return 'parts 需要 3–48 个部件';
-  const partIds = new Set<string>();
-  for (const part of parts) {
-    const id = typeof part?.id === 'string' ? part.id.trim() : '';
-    if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/.test(id)) return 'parts.id 必须是字母/数字/下划线组成的稳定 ID';
-    if (partIds.has(id)) return 'parts.id 不能重复：' + id;
-    partIds.add(id);
-    if (typeof part?.role !== 'string' || !part.role.trim() || part.role.length > 120) return 'parts.role 缺失或过长';
-  }
-  const materials = spec.materials;
-  if (!Array.isArray(materials) || materials.length < 1 || materials.length > 16) return 'materials 需要 1–16 个材质';
-  for (const material of materials) {
-    if (typeof material?.name !== 'string' || !material.name.trim() || material.name.length > 80) return 'materials.name 缺失或过长';
-  }
-  const features = spec.features;
-  if (!Array.isArray(features) || features.length < 3 || features.length > 48) return 'features 需要 3–48 条关键特征';
-  if (!features.every((feature: any) => typeof feature === 'string' && feature.trim() && feature.length <= 200)) {
-    return 'features 文本无效或过长';
-  }
-  return null;
 }
 
 @Injectable()
@@ -939,49 +869,238 @@ export class ImageGenerationService {
 
 
   /**
-   * Ask the model for a machine-checkable structure plan (spec-first generation).
-   * Invalid plans are retried with the concrete validation error, then fail closed.
+   * Structured reference-image analysis before blueprint planning. Converts a
+   * user reference image into machine-readable appearance/proportion/part/
+   * material evidence so both the blueprint and code prompts can stay grounded.
+   * Failures are non-fatal: generation falls back to passing the image directly
+   * with a visible progress warning instead of dead-ending the task.
    */
-  private async requestProceduralDraftSpec(input: {
+  private async requestProceduralReferenceAnalysis(input: {
     prompt: string;
     objectType: string;
-    visualStyle: string;
+    stylePreset: string;
     imageDataUrl: string;
     apiKey: string;
     model: string;
     baseUrl: string;
     timeoutMs: number;
     onProgress?: (event: Record<string, unknown>) => void;
-  }): Promise<any> {
+  }): Promise<any | null> {
+    const system = [
+      'You are a computer vision analyst for procedural 3D reconstruction. Analyze ONLY what is visible in the reference image; do not invent hidden structures and do not write 3D code.',
+      'Return ONLY one JSON object with this schema: {"subject": string, "styleNote": string(optional), "silhouette": string, "proportions": {"widthToHeight": number(optional), "notes": string}, "levels": integer(optional), "roof": string(optional), "mainParts": [{"name": string, "description": string, "relativePosition": string(optional), "relativeSize": string(optional), "color": "#rrggbb"(optional)}], "materials": [{"name": string, "color": "#rrggbb"(optional), "finish": string(optional)}], "textOrSignage": [string], "constraints": [string], "uncertainties": [string]}.',
+      'mainParts must list visible structural parts from bottom to top with relative positions and sizes (1-40 entries). materials must list visible material regions and colors (0-20 entries). constraints must state geometry/proportion facts the final model must respect (e.g. number of floors, window bays, roof type, entrance steps). uncertainties must list anything not visible or ambiguous.',
+      'All proportions are estimates from the single image; mark uncertainty instead of fabricating exact measurements. Return JSON only.',
+    ].join('\n');
     const messages: any[] = [
-      { role: 'system', content: PROCEDURAL_DRAFT_SPEC_CONTRACT.join(String.fromCharCode(10)) },
+      { role: 'system', content: system },
+      {
+        role: 'user',
+        content: [
+          {
+            type: 'text',
+            text: 'Analyze this reference image for procedural model reconstruction.'
+              + '\nObject type: ' + input.objectType
+              + '\nStyle preset: ' + input.stylePreset
+              + '\nUser request: ' + (input.prompt || 'Reconstruct the visible object in the reference image.'),
+          },
+          { type: 'image_url', image_url: { url: input.imageDataUrl, detail: 'high' } },
+        ],
+      },
+    ];
+    const describeAnalysisProblem = (value: unknown): string | null => {
+      if (!value || typeof value !== 'object' || Array.isArray(value)) return '参考图分析结果必须是 JSON 对象';
+      const analysis: any = value;
+      if (typeof analysis.subject !== 'string' || !analysis.subject.trim() || analysis.subject.length > 160) return '参考图分析缺少 subject';
+      if (typeof analysis.silhouette !== 'string' || !analysis.silhouette.trim() || analysis.silhouette.length > 800) return '参考图分析缺少 silhouette';
+      if (!Array.isArray(analysis.mainParts) || analysis.mainParts.length < 1 || analysis.mainParts.length > 40) return '参考图分析 mainParts 需要 1–40 项';
+      for (const part of analysis.mainParts) {
+        if (!part || typeof part !== 'object' || typeof part.name !== 'string' || !part.name.trim()
+          || typeof part.description !== 'string' || !part.description.trim()) {
+          return '参考图分析 mainParts 项缺少 name/description';
+        }
+      }
+      if (analysis.materials !== undefined) {
+        if (!Array.isArray(analysis.materials) || analysis.materials.length > 20) return '参考图分析 materials 必须是数组';
+        if (!analysis.materials.every((item: any) => item && typeof item.name === 'string' && item.name.trim())) {
+          return '参考图分析 materials 项缺少 name';
+        }
+      }
+      if (analysis.levels !== undefined && (!Number.isInteger(analysis.levels) || analysis.levels < 1 || analysis.levels > 120)) {
+        return '参考图分析 levels 必须是 1–120 的整数';
+      }
+      for (const key of ['textOrSignage', 'constraints', 'uncertainties']) {
+        if (analysis[key] !== undefined && (!Array.isArray(analysis[key]) || !analysis[key].every((item: any) => typeof item === 'string'))) {
+          return '参考图分析 ' + key + ' 必须是字符串数组';
+        }
+      }
+      return null;
+    };
+    const maxAttempts = 2;
+    let lastProblem = '';
+    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+      input.onProgress?.({
+        stage: 'reference-analysis',
+        label: attempt === 1 ? '分析参考图片' : '修正参考图片分析',
+        detail: '第 ' + attempt + '/' + maxAttempts + ' 次参考图结构化分析',
+      });
+      let response: Response;
+      try {
+        response = await fetch(input.baseUrl + '/chat/completions', {
+          method: 'POST',
+          headers: { Authorization: 'Bearer ' + input.apiKey, 'Content-Type': 'application/json' },
+          signal: AbortSignal.timeout(input.timeoutMs),
+          body: JSON.stringify({ model: input.model, temperature: 0.1, response_format: { type: 'json_object' }, messages }),
+        });
+      } catch (error) {
+        lastProblem = error instanceof Error ? error.message : String(error);
+        this.logger.warn('参考图结构化分析请求失败（' + attempt + '/' + maxAttempts + '）：' + lastProblem);
+        if (attempt < maxAttempts) {
+          await new Promise(resolve => setTimeout(resolve, 500));
+          continue;
+        }
+        break;
+      }
+      if (!response.ok) {
+        const detail = (await response.text()).slice(0, 400);
+        lastProblem = 'HTTP ' + response.status;
+        this.logger.warn('参考图结构化分析 HTTP ' + response.status + '（' + attempt + '/' + maxAttempts + '）：' + detail);
+        if (attempt < maxAttempts && ([408, 425, 429].includes(response.status) || response.status >= 500)) {
+          await new Promise(resolve => setTimeout(resolve, 800));
+          continue;
+        }
+        break;
+      }
+      let payload: any;
+      try {
+        payload = await response.json();
+      } catch {
+        payload = null;
+      }
+      const content = payload?.choices?.[0]?.message?.content;
+      const raw = typeof content === 'string'
+        ? content
+        : Array.isArray(content)
+          ? content.filter((part: any) => part && typeof part.text === 'string').map((part: any) => part.text).join(String.fromCharCode(10))
+          : '';
+      let analysis: any = null;
+      try {
+        analysis = JSON.parse(raw.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, ''));
+      } catch {
+        analysis = null;
+      }
+      const problem = analysis ? describeAnalysisProblem(analysis) : '参考图分析结果不是有效 JSON';
+      if (!problem) {
+        const sanitized = {
+          subject: String(analysis.subject).slice(0, 160),
+          styleNote: typeof analysis.styleNote === 'string' ? analysis.styleNote.slice(0, 300) : undefined,
+          silhouette: String(analysis.silhouette).slice(0, 800),
+          proportions: analysis.proportions && typeof analysis.proportions === 'object' ? analysis.proportions : undefined,
+          levels: analysis.levels,
+          roof: typeof analysis.roof === 'string' ? analysis.roof.slice(0, 300) : undefined,
+          mainParts: analysis.mainParts.slice(0, 40).map((part: any) => ({
+            name: String(part.name).slice(0, 80),
+            description: String(part.description).slice(0, 300),
+            relativePosition: typeof part.relativePosition === 'string' ? part.relativePosition.slice(0, 200) : undefined,
+            relativeSize: typeof part.relativeSize === 'string' ? part.relativeSize.slice(0, 200) : undefined,
+            color: typeof part.color === 'string' ? part.color.slice(0, 16) : undefined,
+          })),
+          materials: Array.isArray(analysis.materials)
+            ? analysis.materials.slice(0, 20).map((item: any) => ({
+                name: String(item.name).slice(0, 60),
+                color: typeof item.color === 'string' ? item.color.slice(0, 16) : undefined,
+                finish: typeof item.finish === 'string' ? item.finish.slice(0, 120) : undefined,
+              }))
+            : [],
+          textOrSignage: Array.isArray(analysis.textOrSignage) ? analysis.textOrSignage.slice(0, 10).map((item: any) => String(item).slice(0, 120)) : [],
+          constraints: Array.isArray(analysis.constraints) ? analysis.constraints.slice(0, 20).map((item: any) => String(item).slice(0, 240)) : [],
+          uncertainties: Array.isArray(analysis.uncertainties) ? analysis.uncertainties.slice(0, 20).map((item: any) => String(item).slice(0, 240)) : [],
+        };
+        input.onProgress?.({
+          stage: 'reference-analysis',
+          label: '参考图片分析完成',
+          detail: '识别部件 ' + sanitized.mainParts.length + ' 项，约束 ' + sanitized.constraints.length + ' 条',
+          status: 'done',
+        });
+        return sanitized;
+      }
+      lastProblem = problem;
+      this.logger.warn('参考图结构化分析不合法（' + attempt + '/' + maxAttempts + '）：' + problem);
+      if (attempt < maxAttempts) {
+        messages.push({ role: 'user', content: '上一次参考图分析不合法：' + problem + '。请只返回符合 schema 的 JSON 对象。' });
+      }
+    }
+    input.onProgress?.({
+      stage: 'reference-analysis',
+      label: '参考图片分析未完成，继续使用原始参考图',
+      detail: (lastProblem || '参考图分析失败').slice(0, 200),
+      status: 'failed',
+    });
+    return null;
+  }
+
+  /**
+   * Ask the model for a machine-checkable modeling blueprint (plan-first generation).
+   * Invalid blueprints are retried with the concrete validation error. When the
+   * blueprint still fails after retries, returns { blueprint: null, error } so the
+   * caller can fall back to unplanned generation with a visible progress warning
+   * instead of failing the whole generation task.
+   */
+  private async requestProceduralDraftSpec(input: {
+    prompt: string;
+    objectType: string;
+    visualStyle: string;
+    stylePreset: 'realistic' | 'stylized' | 'lowpoly';
+    imageDataUrl: string;
+    referenceAnalysis?: any;
+    apiKey: string;
+    model: string;
+    baseUrl: string;
+    timeoutMs: number;
+    onProgress?: (event: Record<string, unknown>) => void;
+  }): Promise<{ blueprint: any | null; error: string | null }> {
+    const referenceAnalysisText = input.referenceAnalysis ? JSON.stringify(input.referenceAnalysis).slice(0, 12000) : '';
+    const messages: any[] = [
+      {
+        role: 'system',
+        content: [
+          ...PROCEDURAL_BLUEPRINT_CONTRACT,
+          describeProceduralStylePreset(input.stylePreset),
+          'Reusable component kit available during code generation (align planned part shapes/roles with it where natural): window, windowGrid, door, canopy, steps, column, railing, balcony, pitchedRoof, cornice, parapet, tree, streetLight, bench, roadMarking.',
+        ].join(String.fromCharCode(10)),
+      },
       {
         role: 'user',
         content: input.imageDataUrl
           ? [
               {
                 type: 'text',
-                text: 'Plan the structure from this reference image.'
+                text: 'Plan the model blueprint from this reference image.'
                   + String.fromCharCode(10) + 'Object type: ' + input.objectType
                   + String.fromCharCode(10) + 'Visual style: ' + input.visualStyle
-                  + String.fromCharCode(10) + 'User request: ' + (input.prompt || 'Reconstruct the visible object in the reference image.'),
+                  + String.fromCharCode(10) + 'Style preset: ' + input.stylePreset
+                  + String.fromCharCode(10) + 'User request: ' + (input.prompt || 'Reconstruct the visible object in the reference image.')
+                  + (referenceAnalysisText ? String.fromCharCode(10) + 'Structured reference analysis (must be respected): ' + referenceAnalysisText : ''),
               },
               { type: 'image_url', image_url: { url: input.imageDataUrl, detail: 'high' } },
             ]
           : [
-              'Plan the structure.',
+              'Plan the model blueprint.',
               'Object type: ' + input.objectType,
               'Visual style: ' + input.visualStyle,
+              'Style preset: ' + input.stylePreset,
               'User request: ' + (input.prompt || 'Reconstruct the requested object.'),
+              ...(referenceAnalysisText ? ['Structured reference analysis (must be respected): ' + referenceAnalysisText] : []),
             ].join(String.fromCharCode(10)),
       },
     ];
     const maxAttempts = 2;
+    let lastProblem = '';
     for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
       input.onProgress?.({
         stage: 'plan',
-        label: attempt === 1 ? '规划模型结构' : '修正模型结构规划',
-        detail: '第 ' + attempt + '/' + maxAttempts + ' 次结构规划',
+        label: attempt === 1 ? '规划模型蓝图' : '修正模型蓝图',
+        detail: '第 ' + attempt + '/' + maxAttempts + ' 次蓝图规划',
       });
       let response: Response;
       try {
@@ -997,24 +1116,25 @@ export class ImageGenerationService {
           }),
         });
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        this.logger.warn('程序化模型结构规划请求失败（' + attempt + '/' + maxAttempts + '）：' + message);
+        lastProblem = error instanceof Error ? error.message : String(error);
+        this.logger.warn('程序化模型蓝图规划请求失败（' + attempt + '/' + maxAttempts + '）：' + lastProblem);
         if (attempt < maxAttempts) {
           await new Promise(resolve => setTimeout(resolve, 500));
           continue;
         }
-        throw new ServiceUnavailableException('模型结构规划请求失败');
+        break;
       }
       if (!response.ok) {
         const detail = (await response.text()).slice(0, 500);
-        this.logger.warn('程序化模型结构规划 HTTP ' + response.status + '（' + attempt + '/' + maxAttempts + '）：' + detail);
+        lastProblem = 'HTTP ' + response.status;
+        this.logger.warn('程序化模型蓝图规划 HTTP ' + response.status + '（' + attempt + '/' + maxAttempts + '）：' + detail);
         const retryable = response.status === 408 || response.status === 425
           || response.status === 429 || response.status >= 500;
         if (retryable && attempt < maxAttempts) {
           await new Promise(resolve => setTimeout(resolve, 800));
           continue;
         }
-        throw new ServiceUnavailableException('模型结构规划失败（HTTP ' + response.status + '）');
+        break;
       }
       let payload: any;
       try {
@@ -1034,28 +1154,39 @@ export class ImageGenerationService {
       } catch {
         spec = null;
       }
-      const problem = spec ? describeProceduralDraftSpecProblem(spec) : '规划结果不是有效 JSON';
+      const problem = spec ? describeProceduralBlueprintProblem(spec) : '蓝图结果不是有效 JSON';
       if (!problem) {
+        const normalized = normalizeProceduralBlueprint(spec, {
+          stylePreset: input.stylePreset,
+          objectType: input.objectType,
+        }) || spec;
         input.onProgress?.({
           stage: 'plan',
-          label: '模型结构规划完成',
-          detail: '部件 ' + spec.parts.length + ' 个，尺寸 '
-            + spec.dimensions.width + '×' + spec.dimensions.height + '×' + spec.dimensions.depth + ' m',
+          label: '模型蓝图规划完成',
+          detail: summarizeProceduralBlueprint(normalized).slice(0, 500),
           status: 'done',
         });
-        return spec;
+        return { blueprint: normalized, error: null };
       }
-      this.logger.warn('程序化模型结构规划不合法（' + attempt + '/' + maxAttempts + '）：' + problem);
+      lastProblem = problem;
+      this.logger.warn('程序化模型蓝图规划不合法（' + attempt + '/' + maxAttempts + '）：' + problem);
       if (attempt < maxAttempts) {
         messages.push({
           role: 'user',
-          content: '上一次规划不合法：' + problem + '。请只返回符合 schema 的 JSON 对象。',
+          content: '上一次蓝图不合法：' + problem + '。请只返回符合 schema 的 JSON 对象（修正该字段与所有关联字段）。',
         });
         continue;
       }
-      throw new ServiceUnavailableException('模型结构规划不合法：' + problem);
+      break;
     }
-    throw new ServiceUnavailableException('模型结构规划失败');
+    const error = lastProblem || '蓝图规划失败';
+    input.onProgress?.({
+      stage: 'plan',
+      label: '蓝图规划未完成，回退到直接生成',
+      detail: ('已重试 ' + maxAttempts + ' 次仍不合法：' + error).slice(0, 400),
+      status: 'failed',
+    });
+    return { blueprint: null, error };
   }
 
   /**
@@ -1092,20 +1223,33 @@ export class ImageGenerationService {
     const configuredTimeout = Number(this.config.get<string>('VISION_REQUEST_TIMEOUT_MS') || 600000);
     const timeoutMs = Number.isFinite(configuredTimeout)
       ? Math.min(900000, Math.max(30000, Math.floor(configuredTimeout))) : 600000;
-    // Spec-first：先产出并严格校验结构规划，再把规划作为硬约束交给代码生成。
-    let draftSpec: any = null;
-    if (options.specFirst === true) {
-      draftSpec = await this.requestProceduralDraftSpec({
-        prompt, objectType, visualStyle, imageDataUrl, apiKey, model, baseUrl, timeoutMs, onProgress,
+    const stylePreset = normalizeProceduralStylePreset(visualStyle);
+    // 参考图增强：先把参考图转成结构化参考信息，再进入蓝图与代码生成。
+    let referenceAnalysis: any = null;
+    if (imageDataUrl) {
+      referenceAnalysis = await this.requestProceduralReferenceAnalysis({
+        prompt, objectType, stylePreset, imageDataUrl, apiKey, model, baseUrl, timeoutMs, onProgress,
       });
     }
+    // Spec-first：先产出并严格校验建模蓝图，再把蓝图作为硬约束交给代码生成。
+    // 蓝图重试后仍不合法时回退到无蓝图生成（带进度提示），不让任务无提示失败。
+    let draftSpec: any = null;
+    let blueprintFallbackError: string | null = null;
+    if (options.specFirst === true) {
+      const planned = await this.requestProceduralDraftSpec({
+        prompt, objectType, visualStyle, stylePreset, imageDataUrl, referenceAnalysis, apiKey, model, baseUrl, timeoutMs, onProgress,
+      });
+      draftSpec = planned.blueprint;
+      blueprintFallbackError = planned.error;
+    }
+    const referenceAnalysisJson = referenceAnalysis ? JSON.stringify(referenceAnalysis).slice(0, 14000) : '';
     const messages: any[] = [
       {
         role: 'system',
         content: [
           'You are an expert procedural Three.js asset artist using the img2threejs editable procedural-draft approach.',
           'Return JavaScript ES module source code only. Do not return JSON, Markdown fences, explanations, TypeScript annotations, imports, or external dependencies.',
-          'Legacy factory contract: export function createModel(THREE) remains callable. New factory signature: export function createModel(THREE, params = {}) { ... }.',
+          'Legacy factory contract: export function createModel(THREE) remains callable. New factory signature: export function createModel(THREE, params = {}) { ... }; kit-enabled signature: export function createModel(THREE, params = {}, kit = {}) { ... } (the host injects the reusable kit as the third argument; prefer using it whenever its components fit).',
           'Export modelCapabilityManifest as the primary model-definition contract: { version: 1, parameters: [...], capabilities: { ... } }. Include only capability sections that this specific model actually has; supported sections include spatial, interior, environmentBindings and interactions, but this is an extensible data contract, not a model-category whitelist. parameters describes model-intrinsic editable controls using id, label, type, default and optional min/max/step/options/group/description. Spatial declarations may describe part-level colliders, traversal/portal regions and enterable behavior; interior declarations may describe floors, spaces and connections; interactions declare stable targets and supported action data. Preserve arbitrary additional declarative fields without inventing unsupported behavior. Also export legacy modelParameters, modelParts and environmentBindings aliases for compatibility; manifest.parameters and manifest.capabilities.environmentBindings must match those aliases when present.',
           'Autonomous capability reasoning is mandatory. Analyze the actual generated geometry, stable part IDs, object semantics and user request; infer relevant spatial, interior, environment-response, interaction, behavior, visual/audio and lifecycle capabilities without asking the user to approve each inference. If the user explicitly specified a behavior, follow that instruction. For unspecified behavior, choose conservative, structurally justified defaults; do not assume every object is enterable, movable, destructible or interactive. Record capability intent declaratively in modelCapabilityManifest.capabilities using extensible fields, and keep unsupported capabilities as declarations rather than claiming they run. Never invent hidden image details; distinguish visual evidence from functional inference in concise declarative metadata when useful.',
           'For the implemented grounded spatial runtime, declare movement blockers only in modelCapabilityManifest.capabilities.spatial.colliders. Each collider uses either { id, targetPartId, shape: "box", center: { x, y, z }, size: { x, y, z }, blocksMovement: true, enabled: true } or { id, targetPartId, shape: "mesh", blocksMovement: true, enabled: true }. Every collider id must be stable and unique within the model; targetPartId must match a real part group userData.componentId. center and size are local to that target part. Split solid walls into separate structural segments around every doorway; never place a wall collider across the clear opening. Do not put one collider on the entire enterable building. A hinged door leaf must keep its own solid collider enabled in both open and closed states; do not put doorOpen stateCondition on the door-leaf collider. The door part group must be positioned at the hinge pivot and may declare userData.stateBinding = { key: "doorOpen", property: "rotationY", enabledValue: -1.5708, disabledValue: 0 }. The Runtime rebuilds an oriented box collider from the part world transform after the state changes, so the open leaf remains solid in its rotated position while the doorway becomes passable. Use stateCondition only for blockers that are genuinely activated/deactivated, not for a hinged door that physically moves. For player-operated doors, the door part group may declare userData.interactionConfig = { action: "toggle-state", stateKey: "doorOpen", radius: 2.5, prompt: "靠近门，按 E 开门或关门" }; omit targetId because the owning model instance is the state target. Part-level interactions route to the owning model instance. The generic sandbox Action Runtime supports data-only actions { action: "toggle", stateKey }, { action: "set", stateKey, value }, { action: "rotate", targetPartId?, rotation: { x?, y?, z? } } and { action: "translate", targetPartId?, offset: { x?, y?, z? } }. toggle is compatible with legacy toggle-state; set writes one primitive serializable model worldState value; rotate applies finite radian deltas to the target part local rotation; translate applies finite local-space offsets. rotate/translate default to the interaction source part or may name another stable targetPartId in the same model. Never use arbitrary property paths, callbacks, scripts or executable payloads; unsupported actions are not executed. The generic sandbox Action Runtime supports data-only actions { action: "toggle", stateKey }, { action: "set", stateKey, value }, { action: "rotate", targetPartId?, rotation: { x?, y?, z? } } and { action: "translate", targetPartId?, offset: { x?, y?, z? } }. toggle is compatible with legacy toggle-state; set writes one serializable model worldState key; rotate applies finite radian deltas to the target part local rotation; translate applies finite local-space offsets. rotate/translate default to the interaction source part or may name another stable targetPartId in the same model. Never use arbitrary property paths, callbacks, scripts or executable payloads; unsupported actions are not executed. The sandbox model worldState key doorOpen defaults to false (closed); setting it true rotates the solid leaf to its open position and setting it false returns it to the closed position. The leaf collider remains active and follows the same part transform in either state; the clear doorway, not the door leaf, becomes traversable. Also declare actual standing/traversal geometry in capabilities.spatial.surfaces using { id, targetPartId: "stable-component-id", shape: "mesh", supportsStanding: true, walkable: true, enabled: true }. targetPartId must reference a real stable componentId on a part Group containing actual Mesh geometry; Runtime resolves descendant Mesh geometry and its world transform, not a name or invented bounds. supportsStanding and walkable are independent: a tabletop may support standing without being a traversable route. Declare only structurally valid surfaces; never mark vertical or decorative geometry as walkable. For ramps and stairs, reference actual sloped/tread geometry rather than one coarse box around the whole structure. Support-surface declarations bind to real geometry but do not by themselves certify standing or route traversal; only report a route as traversable after the isolated Rapier character-route test passes. Executed collision paths in this Runtime are oriented Box blockers, explicitly declared static Mesh blockers, and geometry-bound static Trimesh for stairs/ramps. General boolean stateCondition may enable or disable a blocker, but a hinged door leaf keeps its collider active and moves it with the door part transform. Also declare an actual enterable interior only when the generated geometry contains a navigable inside space. Use modelCapabilityManifest.capabilities.interior.entryPoints as [{ id: "stable-entry-id", targetPartId: "stable-component-id", position: { x, y, z } }], where position is a floor-level point in the local coordinates of the target part and targetPartId resolves to a real Object3D userData.componentId. The exterior doorway interaction uses { action: "enter", entryPointId: "stable-entry-id" }. Add an interior exit marker part with its own interactionConfig { action: "exit", radius: 2.5, prompt: "按 E 离开建筑" }. The enter action moves the player to the declared interior floor point; exit returns the player to the saved exterior position. Declare real interior floor Mesh surfaces as walkable in capabilities.spatial.surfaces and actual wall/door blockers in colliders. Do not claim multi-floor navigation, stairs or elevators are supported by this entry/exit Runtime.' ,
@@ -1129,9 +1273,15 @@ export class ImageGenerationService {
           'Use local coordinates for child parts. The model should be centered near X/Z origin, Y-up, and stand on Y=0 unless the reference clearly depicts a floating object.',
           'Apply generic geometric consistency reasoning to every model, regardless of object category. Establish one coherent root coordinate frame; calculate child transforms relative to their direct parent; check resulting world transforms and geometry bounds after assembly. Preserve intentional gaps, openings, overhangs, cavities and intersections when supported by the reference or function. Correct unintended gaps, exposed seams, detached parts, clipping, incomplete surface coverage, asymmetric placement without evidence, and geometry extending beyond its intended assembly envelope. Surfaces that should form a continuous shell must cover their intended boundary without unexplained holes; attached parts must meet at their actual connection/contact regions. Do not assume all parts must touch, and do not treat every bounding-box overlap as an error. Use geometry and spatial relationships as evidence, not mesh names or a hard-coded object-category rule list. Do not generate a separate special-case recipe for roofs, chimneys, windows, trees, vehicles or any other category.',
           'Use procedural geometry and code to reproduce silhouette, proportions, visible structure, material boundaries and small details. Do not use external textures, URLs, network requests, DOM, browser globals, Node APIs, eval, Function, or dynamic imports.',
-          'The code must be self-contained and use only the THREE and params arguments. Do not access window, document, globalThis, fetch, XMLHttpRequest, WebSocket, process, require, or filesystem.',
-          'Dispose is managed by the host. Do not start animation loops or create renderers/cameras. Return only the model group.',
+          'The code must be self-contained and use only the THREE, params and injected kit helper arguments. Do not access window, document, globalThis, fetch, XMLHttpRequest, WebSocket, process, require, or filesystem.',
+          'Dispose is managed by the host. Do not start animation loops or create renderers/cameras or scene lights. Return only the model group.',
           'Prefer visual fidelity over low polygon count, but avoid pathological geometry or unbounded loops. Target a practical real-time asset.',
+          PROCEDURAL_KIT_CONTRACT,
+          describeProceduralStylePreset(stylePreset),
+          selectProceduralFewShotPrompt({ prompt, objectType, stylePreset }),
+          ...(referenceAnalysisJson ? [
+            'Structured reference analysis (extracted from the user reference image; treat it as visual evidence and satisfy its constraints; do not fabricate hidden details): ' + referenceAnalysisJson,
+          ] : []),
           'Object type: ' + objectType,
           'Visual style: ' + visualStyle,
           'User request: ' + (prompt || 'Reconstruct the visible object in the reference image.'),
@@ -1141,16 +1291,23 @@ export class ImageGenerationService {
         role: 'user',
         content: imageDataUrl
           ? [
-              { type: 'text', text: 'Create the complete editable procedural Three.js model from this reference image. Reproduce visible silhouette, proportions, part relationships and material regions. The image is the primary evidence; do not invent hidden details. Return only the complete JavaScript module exporting createModel(THREE, params = {}), modelCapabilityManifest, modelParameters, modelParts and environmentBindings.' },
+              { type: 'text', text: 'Create the complete editable procedural Three.js model from this reference image. Reproduce visible silhouette, proportions, part relationships and material regions. The image is the primary evidence; do not invent hidden details. Return only the complete JavaScript module exporting createModel(THREE, params = {}, kit = {}), modelCapabilityManifest, modelParameters, modelParts and environmentBindings.' },
               { type: 'image_url', image_url: { url: imageDataUrl, detail: 'high' } },
             ]
-          : 'Generate the complete editable procedural model. Return only the JavaScript module exporting createModel(THREE, params = {}), modelCapabilityManifest and compatibility metadata exports.',
+          : 'Generate the complete editable procedural model. Return only the JavaScript module exporting createModel(THREE, params = {}, kit = {}), modelCapabilityManifest and compatibility metadata exports.',
       },
     ];
+    if (referenceAnalysisJson) {
+      messages.splice(1, 0, {
+        role: 'system',
+        content: 'Reference image constraints (structured analysis; every constraint must be respected in the generated model): ' + referenceAnalysisJson,
+      });
+    }
     if (draftSpec) {
       messages.splice(1, 0, {
         role: 'system',
-        content: 'Validated structure spec (machine-checked JSON; follow it exactly. Every part, material and feature must exist in the generated code; dimensions and footprint are hard constraints; part ids should become stable componentIds where practical): ' + JSON.stringify(draftSpec),
+        content: 'Validated structure spec (validated modeling blueprint JSON; follow it exactly. Every planned part id must exist as a visible stable userData.componentId, and every material, color, size/proportion and feature must match the plan; dimensions, footprint and part coordinates are hard constraints; do not add unplanned structural massing): '
+          + buildBlueprintPromptConstraint(draftSpec),
       });
     }
     if (options.stage === 'blockout') {
@@ -1285,26 +1442,56 @@ export class ImageGenerationService {
       if (generatedCode.length > 120000) {
         throw new ServiceUnavailableException('程序化模型源码超过 120 KB');
       }
-      const sourceProblem = describeProceduralSourceProblem(generatedCode);
+      const sourceProblems = describeProceduralSourceProblems(generatedCode);
+      const sourceProblem = sourceProblems[0] || null;
       if (sourceProblem) {
-        this.logger.warn('程序化模型源码不合法（' + attempt + '/' + maxAttempts + '）：' + sourceProblem);
+        this.logger.warn('程序化模型源码不合法（' + attempt + '/' + maxAttempts + '）：' + sourceProblems.join('；'));
         if (attempt < maxAttempts) {
+          const detail = sourceProblems.slice(0, 3).join('；');
           messages.push({
             role: 'user',
             content: [
-              '上一次返回的源码不合法：' + sourceProblem + '。',
-              '请重新返回完整源码：只输出纯 JavaScript ES module，不要 Markdown 代码块、不要 HTML、不要解释文字、不要 import 语句；必须导出 createModel(THREE, params = {}) 并返回 THREE.Group。',
+              '上一次返回的源码不合法：' + detail + '。',
+              '请重新返回完整源码：只输出纯 JavaScript ES module，不要 Markdown 代码块、不要 HTML、不要解释文字、不要 import 语句；必须导出 createModel(THREE, params = {}, kit = {}) 并返回 THREE.Group；只能使用 THREE、params 与注入的 kit，不要访问 window/document/fetch/eval/Function 或创建 renderer/scene/全局光源。',
             ].join(String.fromCharCode(10)),
           });
           onProgress?.({
             stage: 'retry',
-            label: '生成源码不合法，正在重试',
-            detail: '第 ' + (attempt + 1) + '/' + maxAttempts + ' 次尝试：' + sourceProblem.slice(0, 120),
+            label: '生成源码未通过静态校验，正在重试',
+            detail: ('第 ' + (attempt + 1) + '/' + maxAttempts + ' 次尝试：' + detail).slice(0, 300),
           });
           await new Promise(resolve => setTimeout(resolve, 500));
           continue;
         }
         throw new ServiceUnavailableException('程序化模型源码不合法：' + sourceProblem);
+      }
+      if (draftSpec) {
+        const blueprintProblems = describeProceduralStageProblems({
+          stage: options.stage || 'final',
+          source: generatedCode,
+          blueprint: draftSpec,
+        });
+        if (blueprintProblems.length) {
+          this.logger.warn('程序化模型未满足蓝图约束（' + attempt + '/' + maxAttempts + '）：' + blueprintProblems.join('；'));
+          if (attempt < maxAttempts) {
+            messages.push({
+              role: 'user',
+              content: [
+                '上一次返回的源码与已校验蓝图不一致：' + blueprintProblems.slice(0, 4).join('；') + '。',
+                '请重新返回完整源码并严格满足 Validated structure spec：每个蓝图部件 id 必须在源码中以稳定 userData.componentId 出现，材质/颜色/尺寸/特征必须与蓝图一致。',
+              ].join(String.fromCharCode(10)),
+            });
+            onProgress?.({
+              stage: 'retry',
+              label: '生成结果未满足蓝图，正在重试',
+              detail: ('第 ' + (attempt + 1) + '/' + maxAttempts + ' 次尝试：' + blueprintProblems.slice(0, 2).join('；')).slice(0, 300),
+            });
+            await new Promise(resolve => setTimeout(resolve, 500));
+            continue;
+          }
+          // Fall through with the generated code: visual QC and the frontend
+          // blueprint coverage check will report the mismatch clearly.
+        }
       }
       break;
     }
@@ -1316,9 +1503,13 @@ export class ImageGenerationService {
       model,
       objectType,
       visualStyle,
+      stylePreset,
       generationMethod: 'img2threejs-procedural',
       generatedCode,
       draftSpec,
+      blueprint: draftSpec,
+      referenceAnalysis,
+      ...(blueprintFallbackError && !draftSpec ? { blueprintFallbackError } : {}),
       generatedAt: new Date().toISOString(),
       generationMetrics: { attempts: attemptsUsed, durationMs: Date.now() - startedAt },
     };
@@ -1360,7 +1551,8 @@ export class ImageGenerationService {
       stage: 'generation-complete',
       label: '完整模型源码已生成',
       detail: 'AI 请求耗时 ' + result.generationMetrics.durationMs + ' ms，尝试 ' + result.generationMetrics.attempts + ' 次'
-        + (result.draftSpec ? '，结构规划 ' + result.draftSpec.parts.length + ' 个部件' : ''),
+        + (result.draftSpec ? '，蓝图规划 ' + result.draftSpec.parts.length + ' 个部件' : '，无蓝图回退')
+        + (result.referenceAnalysis ? '，已结合参考图分析' : ''),
       status: 'done',
     });
     emit({ type: 'single', result });
@@ -1372,10 +1564,15 @@ export class ImageGenerationService {
     promptInput: unknown, objectTypeInput: unknown, referenceImageInput: unknown,
     screenshotsInput: unknown, geometryDiagnosticsInput: unknown, footprintInput?: unknown,
     baselineScreenshotsInput?: unknown, userId?: string | null,
+    blueprintInput?: unknown, regressionInput?: unknown,
   ): Promise<any> {
     const prompt = typeof promptInput === 'string' ? promptInput.trim().slice(0, 40000) : '';
     const objectType = typeof objectTypeInput === 'string' ? objectTypeInput.slice(0, 100) : '独立 3D 模型';
     const referenceImage = typeof referenceImageInput === 'string' ? referenceImageInput : '';
+    const blueprint = blueprintInput ? normalizeProceduralBlueprint(blueprintInput) : null;
+    const blueprintChecklist = blueprint ? buildBlueprintReviewChecklist(blueprint) : '';
+    const regressionContext = regressionInput && typeof regressionInput === 'object' && !Array.isArray(regressionInput)
+      ? regressionInput as Record<string, any> : null;
     const screenshots = Array.isArray(screenshotsInput) ? screenshotsInput.slice(0, 5) : [];
     if (!prompt && !referenceImage) throw new BadRequestException('视觉质检缺少原始模型描述或参考图片');
     if (!screenshots.length) throw new BadRequestException('视觉质检缺少 Three.js 实际渲染截图');
@@ -1430,9 +1627,24 @@ export class ImageGenerationService {
           'Mode "area" means the base should roughly follow the outline and be similar in size; mode "space" means the base must stay within the outline while the rest of the model may underfill it.',
           'Only report a critical or major issue when the base clearly overflows the outline or differs grossly in size or placement from the reference; otherwise treat it as acceptable. Do not invent a footprint problem when the labelled outline is missing or unreadable.',
         ] : []),
+        ...(blueprintChecklist ? [blueprintChecklist] : []),
         ...(baselineScreenshots.length ? [
           'Baseline screenshots are labelled "before-*" or delivered as one labelled baseline comparison sheet; they show the model BEFORE the latest change.',
           'Compare the current screenshots with the baseline: confirm the previously reported issues are fixed and no new defects or regressions were introduced. Do not require the model to match the baseline exactly; only report remaining or newly introduced observable problems.',
+        ] : []),
+        ...(regressionContext ? [
+          'This inspection is an EDIT REGRESSION review. Judge whether the requested change was achieved compared with the baseline screenshots.',
+          'Change request: ' + (typeof regressionContext.instruction === 'string' && regressionContext.instruction.trim()
+            ? regressionContext.instruction.trim().slice(0, 4000)
+            : (prompt || 'Apply the planned modification.')),
+          ...(typeof regressionContext.expectedVisualChange === 'string' && regressionContext.expectedVisualChange.trim()
+            ? ['Expected visual change (from the validated modification plan): ' + regressionContext.expectedVisualChange.trim().slice(0, 1000)]
+            : []),
+          ...(regressionContext.planSummary
+            ? ['Validated modification plan: ' + String(regressionContext.planSummary).slice(0, 1500)]
+            : []),
+          'Regression criteria: achieved=true only when the requested change is clearly visible in the post-change screenshots; regressed=true when unrelated parts changed, parts disappeared, geometry broke, proportions became implausible, or the model became worse; unchanged=true when the model looks practically identical to the baseline.',
+          'Return JSON with the normal score/passed/summary/issues fields AND a regression object: {"regression":{"verdict":"improved"|"passed"|"worse"|"unchanged"|"not_achieved"|"failed","achieved":boolean,"regressed":boolean,"unchanged":boolean,"reasons":[string]}}. Reasons must describe concrete observable differences (for example "屋顶已改色但入口台阶丢失", "正面窗户数量变化超出要求", "整体无明显变化").',
         ] : []),
         'Screenshots may be delivered as one labelled comparison sheet; read every cell label (such as reference, front, side, top-footprint, isometric, baseline) and judge each view.',
         'Screenshot labels: ' + screenshots.map((item: any) => String(item?.label || 'view')).join(', ')
@@ -1481,18 +1693,68 @@ export class ImageGenerationService {
       repairInstruction: typeof item?.repairInstruction === 'string' ? item.repairInstruction.slice(0, 1200) : '',
     })) : [];
     const score = Math.max(0, Math.min(100, Math.round(Number(result?.score) || 0)));
-    const passed = result?.passed === true && !issues.some(
+    const hasMajorIssues = issues.some(
       (item: { severity: string }) => item.severity === 'critical' || item.severity === 'major',
     );
+    const passed = result?.passed === true && !hasMajorIssues;
+    let regression: any = null;
+    if (regressionContext || (result?.regression && typeof result.regression === 'object')) {
+      const rawRegression = result?.regression && typeof result.regression === 'object' && !Array.isArray(result.regression)
+        ? result.regression
+        : result;
+      const failingVerdicts = new Set(['worse', 'unchanged', 'not_achieved', 'failed']);
+      const passingVerdicts = new Set(['improved', 'passed']);
+      const rawVerdict = typeof rawRegression?.verdict === 'string' ? rawRegression.verdict.trim().toLowerCase() : '';
+      let verdict = passingVerdicts.has(rawVerdict) || failingVerdicts.has(rawVerdict)
+        ? rawVerdict
+        : (!passed ? (hasMajorIssues ? 'worse' : 'not_achieved') : 'passed');
+      let achieved = typeof rawRegression?.achieved === 'boolean'
+        ? rawRegression.achieved
+        : passingVerdicts.has(verdict);
+      let regressed = typeof rawRegression?.regressed === 'boolean'
+        ? rawRegression.regressed
+        : verdict === 'worse';
+      let unchanged = typeof rawRegression?.unchanged === 'boolean'
+        ? rawRegression.unchanged
+        : verdict === 'unchanged';
+      if (hasMajorIssues && passingVerdicts.has(verdict)) {
+        // 严重/主要视觉问题优先于模型自报的通过结论
+        verdict = 'worse';
+        achieved = false;
+        regressed = true;
+      }
+      if (hasMajorIssues) regressed = true;
+      if (!passingVerdicts.has(verdict) && !failingVerdicts.has(verdict)) verdict = 'failed';
+      const rawReasons = Array.isArray(rawRegression?.reasons)
+        ? rawRegression.reasons
+        : (Array.isArray(rawRegression?.changeNotes) ? rawRegression.changeNotes : []);
+      const reasons = rawReasons
+        .filter((item: unknown) => typeof item === 'string' && item.trim())
+        .slice(0, 10)
+        .map((item: string) => item.trim().slice(0, 400));
+      if (!reasons.length) {
+        if (issues.length) reasons.push(...issues.slice(0, 4).map((item: any) => item.issue).filter(Boolean));
+        else if (typeof result?.summary === 'string' && result.summary.trim()) reasons.push(result.summary.trim().slice(0, 400));
+      }
+      regression = {
+        verdict,
+        achieved: achieved && passingVerdicts.has(verdict),
+        regressed,
+        unchanged,
+        reasons,
+      };
+    }
     return {
       score, passed,
       summary: typeof result?.summary === 'string' ? result.summary.slice(0, 1200) : '视觉质检完成',
       issues,
+      ...(regression ? { regression } : {}),
       inspectedAt: new Date().toISOString(),
       model,
       screenshotCount: screenshots.length,
       footprintChecked: hasFootprint,
       baselineCompared: baselineScreenshots.length > 0,
+      ...(blueprint ? { blueprintChecked: true, blueprintSummary: summarizeProceduralBlueprint(blueprint) } : {}),
     };
   }
 
@@ -1538,13 +1800,144 @@ export class ImageGenerationService {
     return { ...result, collisionRepair: { attempted: true, issueCount: issues.length, source: 'runtime-diagnostics' } };
   }
 
+  /**
+   * Ask the model for a validated structured modification plan before editing.
+   * Invalid or target-less plans are retried with the concrete validation error,
+   * then fail closed with a clear message; the original model is never touched.
+   */
+  private async requestProceduralModificationPlan(input: {
+    source: string;
+    instruction: string;
+    objectType: string;
+    parts: any[];
+    parameterDefinitions: any[];
+    parameterValues: Record<string, unknown>;
+    selectedPartId: string;
+    modelCapabilityManifest: any;
+    geometryDiagnostics?: unknown;
+    referenceImage: string;
+    apiKey: string;
+    model: string;
+    baseUrl: string;
+    timeoutMs: number;
+  }): Promise<any> {
+    const context = {
+      objectType: input.objectType,
+      selectedPartId: input.selectedPartId || null,
+      currentParts: input.parts,
+      currentParameterDefinitions: input.parameterDefinitions,
+      currentParameterValues: input.parameterValues,
+      currentModelCapabilityManifest: input.modelCapabilityManifest,
+      currentGeometryDiagnostics: input.geometryDiagnostics || null,
+      currentSource: input.source,
+      instruction: input.instruction,
+    };
+    const messages: any[] = [
+      {
+        role: 'system',
+        content: [
+          ...PROCEDURAL_MODIFICATION_PLAN_CONTRACT,
+          input.referenceImage ? 'A reference image accompanies this request; use it to identify the target part and expected visual change.' : '',
+        ].filter(Boolean).join(String.fromCharCode(10)),
+      },
+      {
+        role: 'user',
+        content: input.referenceImage
+          ? [
+              { type: 'text', text: JSON.stringify(context) },
+              { type: 'image_url', image_url: { url: input.referenceImage, detail: 'high' } },
+            ]
+          : JSON.stringify(context),
+      },
+    ];
+    const maxPlanAttempts = 2;
+    let lastProblem = '';
+    for (let attempt = 1; attempt <= maxPlanAttempts; attempt += 1) {
+      let response: Response;
+      try {
+        response = await fetch(input.baseUrl + '/chat/completions', {
+          method: 'POST',
+          headers: { Authorization: 'Bearer ' + input.apiKey, 'Content-Type': 'application/json' },
+          signal: AbortSignal.timeout(input.timeoutMs),
+          body: JSON.stringify({
+            model: input.model,
+            temperature: 0.1,
+            response_format: { type: 'json_object' },
+            messages,
+          }),
+        });
+      } catch (error) {
+        lastProblem = error instanceof Error ? error.message : String(error);
+        this.logger.warn('程序化模型修改计划请求失败（' + attempt + '/' + maxPlanAttempts + '）：' + lastProblem);
+        if (attempt < maxPlanAttempts) {
+          await new Promise(resolve => setTimeout(resolve, 500));
+          continue;
+        }
+        break;
+      }
+      if (!response.ok) {
+        const detail = (await response.text()).slice(0, 400);
+        lastProblem = 'HTTP ' + response.status;
+        this.logger.warn('程序化模型修改计划 HTTP ' + response.status + '（' + attempt + '/' + maxPlanAttempts + '）：' + detail);
+        const retryable = [408, 425, 429].includes(response.status) || response.status >= 500;
+        if (retryable && attempt < maxPlanAttempts) {
+          await new Promise(resolve => setTimeout(resolve, 800));
+          continue;
+        }
+        break;
+      }
+      let payload: any;
+      try {
+        payload = await response.json();
+      } catch {
+        payload = null;
+      }
+      const content = payload?.choices?.[0]?.message?.content;
+      const raw = typeof content === 'string'
+        ? content
+        : Array.isArray(content)
+          ? content.filter((part: any) => part && typeof part.text === 'string').map((part: any) => part.text).join(String.fromCharCode(10))
+          : '';
+      let plan: any = null;
+      try {
+        plan = JSON.parse(raw.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, ''));
+      } catch {
+        plan = null;
+      }
+      const problem = plan
+        ? describeModificationPlanProblem(plan, { parts: input.parts, selectedPartId: input.selectedPartId })
+        : '修改计划不是有效 JSON';
+      if (!problem) {
+        return normalizeModificationPlan(plan, { parts: input.parts, selectedPartId: input.selectedPartId });
+      }
+      lastProblem = problem;
+      this.logger.warn('程序化模型修改计划不合法（' + attempt + '/' + maxPlanAttempts + '）：' + problem);
+      if (attempt < maxPlanAttempts) {
+        messages.push({ role: 'assistant', content: raw.slice(0, 4000) });
+        messages.push({
+          role: 'user',
+          content: '上一次修改计划不合法：' + problem + '。目标部件必须来自 currentParts 中真实存在的 componentId；请只返回符合 schema 的 JSON 修改计划。',
+        });
+      }
+    }
+    throw new ServiceUnavailableException('修改计划不合法：' + (lastProblem || '无法生成有效修改计划'));
+  }
+
   async modifyProceduralObjectFromInstruction(
     sourceInput: unknown, parametersInput: unknown, parameterValuesInput: unknown, partsInput: unknown,
     selectedPartIdInput: unknown, instructionInput: unknown, objectTypeInput?: unknown, environmentBindingsInput?: unknown, modelCapabilityManifestInput?: unknown, geometryDiagnosticsInput?: unknown,
-    referenceImageDataUrlInput?: unknown, userId?: string | null,
+    referenceImageDataUrlInput?: unknown, userId?: string | null, optionsInput?: unknown,
   ): Promise<any> {
+    const modifyOptions = optionsInput && typeof optionsInput === 'object' && !Array.isArray(optionsInput)
+      ? optionsInput as Record<string, any> : {};
+    const planFirst = modifyOptions.planFirst === true;
+    const requestedStage = typeof modifyOptions.stage === 'string' ? modifyOptions.stage.trim().slice(0, 40) : '';
+    const blueprint = modifyOptions.blueprint ? normalizeProceduralBlueprint(modifyOptions.blueprint) : null;
+    const retryFeedback = typeof (modifyOptions.retryFeedback ?? modifyOptions.feedback) === 'string'
+      ? String(modifyOptions.retryFeedback ?? modifyOptions.feedback).trim().slice(0, 3000) : '';
     const source = typeof sourceInput === 'string' ? sourceInput.trim() : '';
-    const instruction = typeof instructionInput === 'string' ? instructionInput.trim().slice(0, 12000) : '';
+    const rawInstruction = typeof instructionInput === 'string' ? instructionInput.trim().slice(0, 12000) : '';
+    const instruction = [rawInstruction, retryFeedback].filter(Boolean).join(String.fromCharCode(10) + String.fromCharCode(10)).slice(0, 14000);
     if (!source || !instruction) throw new BadRequestException('模型源码和调整指令不能为空');
     if (source.length > 120000) throw new BadRequestException('模型源码超过 120 KB');
     const referenceImage = typeof referenceImageDataUrlInput === 'string' ? referenceImageDataUrlInput : '';
@@ -1603,10 +1996,48 @@ export class ImageGenerationService {
     if (!apiKey || !model) throw new ServiceUnavailableException('模型编辑未配置视觉模型服务');
     const configuredTimeout = Number(this.config.get<string>('VISION_REQUEST_TIMEOUT_MS') || 600000);
     const timeoutMs = Number.isFinite(configuredTimeout) ? Math.min(900000, Math.max(30000, Math.floor(configuredTimeout))) : 600000;
+    let modificationPlan: any = null;
+    let planSummary = '';
+    if (planFirst) {
+      modificationPlan = await this.requestProceduralModificationPlan({
+        source,
+        instruction,
+        objectType,
+        parts,
+        parameterDefinitions,
+        parameterValues: parameterValues as Record<string, unknown>,
+        selectedPartId,
+        modelCapabilityManifest,
+        geometryDiagnostics: boundedGeometryDiagnostics,
+        referenceImage,
+        apiKey,
+        model,
+        baseUrl,
+        timeoutMs,
+      });
+      planSummary = summarizeModificationPlan(modificationPlan, { parts, selectedPartId });
+    }
     const system = [
       'You are editing an existing procedural Three.js model for a real-time 3D sandbox.',
-      'Return one valid JSON object only, with keys generatedCode, parameters, parts, modelCapabilityManifest, environmentBindings, changeSummary. Do not use Markdown fences.',
-      'generatedCode must be a complete self-contained JavaScript ES module exporting createModel(THREE, params = {}), modelCapabilityManifest, modelParameters, modelParts and environmentBindings. The manifest is the primary contract; legacy exports remain compatibility aliases.',
+      'Return one valid JSON object only, with keys generatedCode, parameters, parts, modelCapabilityManifest, environmentBindings, changeSummary, modifiedPartIds, parameterUpdates. Do not use Markdown fences.',
+      'generatedCode must be a complete self-contained JavaScript ES module exporting createModel(THREE, params = {}, kit = {}), modelCapabilityManifest, modelParameters, modelParts and environmentBindings. The manifest is the primary contract; legacy exports remain compatibility aliases. The host injects a reusable component kit as the third factory argument (createModel(THREE, params, kit)); use kit helpers when editing geometry.',
+      ...(modificationPlan ? [
+        'VALIDATED MODIFICATION PLAN (hard contract): ' + JSON.stringify(modificationPlan),
+        'Follow the modification plan strictly. Only target parts in targetPartIds (plus planned new parts in plannedNewPartIds and their descendants) may change; every other part (protectedPartIds and all unlisted parts) must keep identical geometry, material, transform, visibility and componentId. Never add, delete, rename or restyle an unplanned part. If selectedPartId is set, keep the edit inside it.',
+        'You MUST return modifiedPartIds: an array of the existing part componentIds you changed. Added parts must use the plannedNewPartIds from the plan. If you cannot satisfy the request without touching unplanned parts, return modifiedPartIds: [] and explain in changeSummary.',
+        'Lightweight parameter path: if the requested change can be expressed by updating existing modelParameters values (e.g. a color/width/height control already bound to the target part), prefer returning parameterUpdates: { "<parameterId>": value } and you may omit generatedCode or return currentSource unchanged. Otherwise return the complete updated module in generatedCode.',
+      ] : []),
+      ...(blueprint ? [
+        'Validated structure blueprint for this generation stage: ' + buildBlueprintPromptConstraint(blueprint),
+        'Every planned blueprint part id must exist as a visible stable userData.componentId, and planned materials/colors/sizes/features must be respected.',
+      ] : []),
+      ...(requestedStage === 'structure' ? [
+        'Structure stage: preserve the existing blockout massing dimensions, positions, root transform and componentIds; add structural detail from the blueprint (walls, window grids, doors, roof, entrance canopy/steps, signs). Do not restyle materials/colors beyond neutral building materials.',
+      ] : []),
+      ...(requestedStage === 'material' ? [
+        'Material stage: preserve geometry, part ids and transforms exactly; apply the planned materials, colors, PBR roughness/metalness/opacity and surface detail.',
+      ] : []),
+      PROCEDURAL_KIT_CONTRACT,
       'Autonomous capability reasoning is mandatory during every edit. Read the current model structure, stable part IDs, existing manifest and user instruction; infer relevant missing capabilities and dependencies without asking for per-capability approval. Explicit user instructions in the current request take precedence. When the user does not mention a capability, infer a conservative behavior from the actual geometry and context; do not assume every object is enterable, movable, destructible or interactive. Preserve prior declarations and settings unless the user instruction or a necessary dependency requires a targeted change. Keep inferred capability data declarative and extensible; never claim a capability is running unless the corresponding Runtime is implemented. Do not invent hidden details from a reference image.',
       'modelCapabilityManifest must describe the model intrinsic definition and only the capabilities actually present. Preserve unknown declarative capability sections from the existing manifest unless the user explicitly changes them. Add or update spatial, interior, environmentBindings and interactions declarations as needed; do not infer that every model is enterable or has interior spaces. Return the complete updated manifest in the JSON modelCapabilityManifest field and as the named export in generatedCode. The legacy environmentBindings JSON field/export must mirror modelCapabilityManifest.capabilities.environmentBindings when present.',
       ' For a genuinely enterable model, preserve or add modelCapabilityManifest.capabilities.interior.entryPoints as [{ id: "stable-entry-id", targetPartId: "stable-component-id", position: { x, y, z } }]. position is a floor-level local coordinate on a real stable componentId marker. The exterior interaction uses { action: "enter", entryPointId: "stable-entry-id" }; an interior exit marker part uses { action: "exit", radius: 2.5 }. The Runtime moves the player to the declared entry and returns them to their saved exterior position on exit. Declare actual interior floor Meshes as walkable spatial surfaces and actual wall/door colliders. Do not claim multi-floor, stair or elevator navigation is implemented.',
@@ -1627,10 +2058,24 @@ export class ImageGenerationService {
       ...PROCEDURAL_MODEL_BOUNDARY_CONTRACT,
       ...PROCEDURAL_TEXT_CONTRACT,
       'Do not use external dependencies, imports, network, DOM, browser globals, Node APIs, eval, Function, dynamic imports, animation loops or renderers.',
-      'The factory must synchronously return one THREE.Group, use only THREE and params, and keep the model centered near X/Z origin, Y-up, standing on Y=0.',
+      'The factory must synchronously return one THREE.Group, use only THREE, params and the injected kit helper, and keep the model centered near X/Z origin, Y-up, standing on Y=0.',
       'Avoid unbounded loops and pathological geometry. Do not claim that geometry intersections have been automatically detected.',
-    ].join('\n');
-    const user = JSON.stringify({ objectType, selectedPartId: selectedPartId || null, currentParameterDefinitions: parameterDefinitions, currentParameterValues: parameterValues, currentParts: parts, currentEnvironmentBindings: environmentBindings, currentModelCapabilityManifest: modelCapabilityManifest, currentGeometryDiagnostics: boundedGeometryDiagnostics, currentSource: source, instruction });
+    ].filter(Boolean).join('\n');
+    const user = JSON.stringify({
+      objectType,
+      selectedPartId: selectedPartId || null,
+      currentParameterDefinitions: parameterDefinitions,
+      currentParameterValues: parameterValues,
+      currentParts: parts,
+      currentEnvironmentBindings: environmentBindings,
+      currentModelCapabilityManifest: modelCapabilityManifest,
+      currentGeometryDiagnostics: boundedGeometryDiagnostics,
+      currentSource: source,
+      instruction,
+      ...(modificationPlan ? { modificationPlan, planSummary } : {}),
+      ...(blueprint ? { blueprint } : {}),
+      ...(requestedStage ? { stage: requestedStage } : {}),
+    });
     const systemWithReference = referenceImage
       ? system + String.fromCharCode(10)
         + 'A reference image accompanies this edit request. Treat it as visual evidence for the requested change: reproduce the visible shapes, colors, proportions and material regions it shows, and do not invent details that are not visible in it.'
@@ -1648,8 +2093,12 @@ export class ImageGenerationService {
       },
     ];
     let result: any = null;
+    let parameterUpdatesValidated: Record<string, unknown> = {};
+    let candidateSource = '';
+    let parameterOnlyEdit = false;
     // Upstream JSON-mode responses occasionally come back malformed or as plain
     // text. Retry once with an explicit correction instead of failing the whole edit.
+    // Plan-first edits reuse that single retry to feed back scope/stage violations.
     const maxEditAttempts = 2;
     for (let attempt = 1; attempt <= maxEditAttempts; attempt += 1) {
       let response: Response;
@@ -1686,24 +2135,110 @@ export class ImageGenerationService {
           conversation.push({ role: 'assistant', content: raw.slice(0, 4000) });
           conversation.push({
             role: 'user',
-            content: '上一次响应不是有效 JSON。请只返回一个 JSON 对象，包含 generatedCode、parameters、parts、modelCapabilityManifest、environmentBindings、changeSummary，不要 Markdown 代码块或解释文字。',
+            content: '上一次响应不是有效 JSON。请只返回一个 JSON 对象，包含 generatedCode、parameters、parts、modelCapabilityManifest、environmentBindings、changeSummary、modifiedPartIds、parameterUpdates，不要 Markdown 代码块或解释文字。',
           });
           continue;
         }
         throw new ServiceUnavailableException('AI 模型编辑结果不是有效 JSON（已启用 JSON 输出模式，请检查上游模型响应）');
       }
-      const sourceProblem = describeProceduralSourceProblem(String(result?.generatedCode || ''));
-      if (sourceProblem) {
-        this.logger.warn('程序化模型 AI 编辑源码不合法（' + attempt + '/' + maxEditAttempts + '）：' + sourceProblem);
+      parameterUpdatesValidated = {};
+      if (result && result.parameterUpdates !== undefined && result.parameterUpdates !== null) {
+        const updateCheck = validateProceduralParameterUpdates(result.parameterUpdates, parameterDefinitions);
+        if (updateCheck.problems.length) {
+          const problemText = updateCheck.problems.slice(0, 4).join('；');
+          this.logger.warn('程序化模型 AI 编辑 parameterUpdates 不合法（' + attempt + '/' + maxEditAttempts + '）：' + problemText);
+          if (attempt < maxEditAttempts) {
+            conversation.push({ role: 'assistant', content: raw.slice(0, 4000) });
+            conversation.push({
+              role: 'user',
+              content: '上一次返回的 parameterUpdates 不合法：' + problemText + '。请只引用 currentParameterDefinitions 中真实存在的参数 id，并按参数类型提供合法值。',
+            });
+            continue;
+          }
+          throw new ServiceUnavailableException('AI 返回的参数更新不合法：' + problemText);
+        }
+        parameterUpdatesValidated = updateCheck.updates;
+      }
+      const rawSource = typeof result?.generatedCode === 'string' ? result.generatedCode.trim() : '';
+      parameterOnlyEdit = !rawSource && Object.keys(parameterUpdatesValidated).length > 0;
+      candidateSource = parameterOnlyEdit ? source : rawSource;
+      if (!candidateSource) {
+        const problemText = '返回结果缺少 generatedCode，且没有可应用的 parameterUpdates';
+        this.logger.warn('程序化模型 AI 编辑结果不完整（' + attempt + '/' + maxEditAttempts + '）：' + problemText);
         if (attempt < maxEditAttempts) {
           conversation.push({ role: 'assistant', content: raw.slice(0, 4000) });
           conversation.push({
             role: 'user',
-            content: '上一次返回的 generatedCode 不合法：' + sourceProblem + '。请重新返回完整 JSON，generatedCode 必须是自包含的纯 JavaScript ES module（无 import、无 Markdown、无 HTML）。',
+            content: '上一次响应不完整：' + problemText + '。请返回完整 JSON：generatedCode 为自包含 ES module，或仅返回合法的 parameterUpdates 轻量更新。',
           });
           continue;
         }
-        throw new ServiceUnavailableException('AI 返回的模型源码不合法：' + sourceProblem);
+        throw new ServiceUnavailableException('AI 返回的模型编辑结果不完整：' + problemText);
+      }
+      if (!parameterOnlyEdit) {
+        const sourceProblems = describeProceduralSourceProblems(candidateSource);
+        if (sourceProblems.length) {
+          const problemText = sourceProblems.slice(0, 3).join('；');
+          this.logger.warn('程序化模型 AI 编辑源码不合法（' + attempt + '/' + maxEditAttempts + '）：' + problemText);
+          if (attempt < maxEditAttempts) {
+            conversation.push({ role: 'assistant', content: raw.slice(0, 4000) });
+            conversation.push({
+              role: 'user',
+              content: '上一次返回的 generatedCode 不合法：' + problemText + '。请重新返回完整 JSON，generatedCode 必须是自包含的纯 JavaScript ES module（无 import、无 Markdown、无 HTML、仅使用 THREE/params/kit，不访问 window/document/fetch/eval/Function，不创建 renderer/scene/全局光源）。',
+            });
+            continue;
+          }
+          throw new ServiceUnavailableException('AI 返回的模型源码不合法：' + problemText);
+        }
+      }
+      if (modificationPlan) {
+        const nextParts = Array.isArray(result?.parts)
+          ? result.parts
+          : (Array.isArray(result?.modelParts) ? result.modelParts : parts);
+        const scopeProblems = describeModificationScopeProblems({
+          plan: modificationPlan,
+          originalParts: parts,
+          nextParts,
+          modifiedPartIds: result?.modifiedPartIds,
+        });
+        if (scopeProblems.length) {
+          const problemText = scopeProblems.slice(0, 6).join('；');
+          this.logger.warn('程序化模型 AI 编辑超出修改计划范围（' + attempt + '/' + maxEditAttempts + '）：' + problemText);
+          if (attempt < maxEditAttempts) {
+            conversation.push({ role: 'assistant', content: raw.slice(0, 4000) });
+            conversation.push({
+              role: 'user',
+              content: '上一次候选超出了已校验的修改计划：' + problemText + '。只能修改 planned targets 内的部件（及其子孙和 plannedNewPartIds），其他部件的 id、几何、材质、变换与参数必须保持原样；modifiedPartIds 只能列出计划内目标部件。请重新返回完整 JSON。',
+            });
+            continue;
+          }
+          throw new ServiceUnavailableException('AI 修改超出修改计划范围：' + problemText + '（原模型保持不变）');
+        }
+      }
+      if (requestedStage || blueprint) {
+        const stageProblems = describeProceduralStageProblems({
+          stage: requestedStage || 'edit',
+          source: candidateSource,
+          parameters: result?.parameters ?? result?.modelParameters,
+          parts: result?.parts ?? result?.modelParts,
+          modelCapabilityManifest: result?.modelCapabilityManifest ?? modelCapabilityManifest,
+          environmentBindings: result?.environmentBindings ?? environmentBindings,
+          previousPartIds: parts.map((part: any) => (typeof part?.id === 'string' ? part.id : '')).filter(Boolean),
+          blueprint: blueprint || undefined,
+        });
+        if (stageProblems.length) {
+          const problemText = stageProblems.slice(0, 6).join('；');
+          this.logger.warn('程序化模型阶段校验未通过（' + attempt + '/' + maxEditAttempts + '）：' + problemText);
+          if (attempt < maxEditAttempts) {
+            conversation.push({ role: 'assistant', content: raw.slice(0, 4000) });
+            conversation.push({
+              role: 'user',
+              content: '上一次候选未通过阶段静态校验：' + problemText + '。请修复这些问题并重新返回完整 JSON；必须保留原有部件 ID，并让蓝图中的每个部件 id 以稳定 userData.componentId 出现在源码中。',
+            });
+            continue;
+          }
+          throw new ServiceUnavailableException('模型修改阶段校验未通过：' + problemText);
+        }
       }
       break;
     }
@@ -1731,15 +2266,127 @@ export class ImageGenerationService {
           ? { environmentBindings: returnedEnvironmentBindings } : {}),
       },
     };
+    const normalizedModifiedPartIds = Array.isArray(result.modifiedPartIds)
+      ? result.modifiedPartIds.filter((id: unknown): id is string => typeof id === 'string' && Boolean(id.trim())).map((id: string) => id.trim())
+      : [];
+    const hasParameterUpdates = Object.keys(parameterUpdatesValidated).length > 0;
     return {
-      generatedCode: result.generatedCode,
+      generatedCode: candidateSource || result.generatedCode,
       parameters: returnedParameters,
-      parts: Array.isArray(result.parts) ? result.parts : [],
+      parts: Array.isArray(result.parts)
+        ? result.parts
+        : (Array.isArray(result.modelParts) ? result.modelParts : parts),
       modelCapabilityManifest: normalizedReturnedManifest,
       environmentBindings: returnedEnvironmentBindings,
       changeSummary: typeof result.changeSummary === 'string' ? result.changeSummary : '模型已更新',
+      ...(hasParameterUpdates ? {
+        parameterUpdates: parameterUpdatesValidated,
+        parameterValues: { ...parameterValues, ...parameterUpdatesValidated },
+      } : {}),
+      ...(planFirst || hasParameterUpdates ? {
+        editMode: parameterOnlyEdit ? 'parameter-update' : (hasParameterUpdates ? 'source+parameter' : 'source'),
+        modifiedPartIds: normalizedModifiedPartIds,
+      } : {}),
+      ...(modificationPlan ? { modificationPlan, planSummary } : {}),
       generatedAt: new Date().toISOString(),
     };
+  }
+
+  /**
+   * Ask the model for a validated structured GLB modification plan before
+   * requesting edit operations (plan-first GLB edits).
+   */
+  private async requestGlbModificationPlan(input: {
+    context: Record<string, any>;
+    screenshots: Array<{ label: string; imageDataUrl: string }>;
+    referenceImage: string;
+    apiKey: string;
+    model: string;
+    baseUrl: string;
+    timeoutMs: number;
+    planContext: Record<string, any>;
+  }): Promise<any> {
+    const messages: any[] = [
+      {
+        role: 'system',
+        content: [
+          ...GLB_MODIFICATION_PLAN_CONTRACT,
+          'Context JSON contains parts (with stable ids, source glb/addition, materialIds), materials (id, effective values, sharedByParts), bounds, selectedPartId, current edits and the user instruction.',
+        ].join('\n'),
+      },
+      {
+        role: 'user',
+        content: (() => {
+          const content: any[] = [{ type: 'text', text: JSON.stringify(input.context) }];
+          for (const shot of input.screenshots) {
+            content.push({ type: 'text', text: 'Current GLB model render screenshot: ' + shot.label });
+            content.push({ type: 'image_url', image_url: { url: shot.imageDataUrl, detail: 'high' } });
+          }
+          if (input.referenceImage) {
+            content.push({ type: 'text', text: 'User provided reference image (visual target for this edit).' });
+            content.push({ type: 'image_url', image_url: { url: input.referenceImage, detail: 'high' } });
+          }
+          return content;
+        })(),
+      },
+    ];
+    const maxPlanAttempts = 2;
+    let lastProblem = '';
+    for (let attempt = 1; attempt <= maxPlanAttempts; attempt += 1) {
+      let response: Response;
+      try {
+        response = await fetch(input.baseUrl + '/chat/completions', {
+          method: 'POST',
+          headers: { Authorization: 'Bearer ' + input.apiKey, 'Content-Type': 'application/json' },
+          signal: AbortSignal.timeout(input.timeoutMs),
+          body: JSON.stringify({ model: input.model, temperature: 0.1, response_format: { type: 'json_object' }, messages }),
+        });
+      } catch (error) {
+        lastProblem = error instanceof Error ? error.message : String(error);
+        this.logger.warn('GLB 模型修改计划请求失败（' + attempt + '/' + maxPlanAttempts + '）：' + String(lastProblem).slice(0, 200));
+        if (attempt < maxPlanAttempts) {
+          await new Promise(resolve => setTimeout(resolve, 500));
+          continue;
+        }
+        break;
+      }
+      if (!response.ok) {
+        await response.text().catch(() => '');
+        lastProblem = 'HTTP ' + response.status;
+        this.logger.warn('GLB 模型修改计划 API HTTP ' + response.status);
+        const retryable = [408, 425, 429].includes(response.status) || response.status >= 500;
+        if (retryable && attempt < maxPlanAttempts) {
+          await new Promise(resolve => setTimeout(resolve, 800));
+          continue;
+        }
+        break;
+      }
+      const payload = await response.json().catch(() => null) as any;
+      const raw = payload?.choices?.[0]?.message?.content;
+      if (typeof raw !== 'string' || !raw.trim()) {
+        lastProblem = '请求未返回内容';
+        if (attempt < maxPlanAttempts) continue;
+        break;
+      }
+      let plan: any = null;
+      try {
+        plan = JSON.parse(raw.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, ''));
+      } catch {
+        plan = null;
+      }
+      const problem = plan ? describeGlbModificationPlanProblem(plan, input.planContext) : '修改计划不是有效 JSON 对象';
+      if (!problem) return normalizeGlbModificationPlan(plan, input.planContext);
+      lastProblem = problem;
+      this.logger.warn('GLB 模型修改计划不合法（' + attempt + '/' + maxPlanAttempts + '）：' + problem);
+      if (attempt < maxPlanAttempts) {
+        messages.push({ role: 'assistant', content: raw.slice(0, 4000) });
+        messages.push({
+          role: 'user',
+          content: '上一次修改计划不合法：' + problem + '。目标必须来自上下文中真实存在的部件/材质；请只返回符合 schema 的 JSON 修改计划。',
+        });
+      }
+    }
+    throw new ServiceUnavailableException('GLB 修改计划不合法：' + (lastProblem || '无法生成有效修改计划'));
   }
 
   /**
@@ -1750,6 +2397,7 @@ export class ImageGenerationService {
   async modifyGlbObjectFromInstruction(bodyInput: unknown, userId?: string | null): Promise<any> {
     const body = bodyInput && typeof bodyInput === 'object' && !Array.isArray(bodyInput)
       ? bodyInput as Record<string, any> : {};
+    const planFirst = body.planFirst === true;
     const instruction = typeof body.instruction === 'string' ? body.instruction.trim().slice(0, 12000) : '';
     if (!instruction) throw new BadRequestException('GLB 模型调整指令不能为空');
     const referenceImage = typeof body.referenceImageDataUrl === 'string' ? body.referenceImageDataUrl : '';
@@ -1890,6 +2538,26 @@ export class ImageGenerationService {
     const configuredTimeout = Number(this.config.get<string>('VISION_REQUEST_TIMEOUT_MS') || 600000);
     const timeoutMs = Number.isFinite(configuredTimeout)
       ? Math.min(900000, Math.max(30000, Math.floor(configuredTimeout))) : 600000;
+    const glbPlanContext = {
+      parts: contextParts as Array<{ id: string; materialIds?: string[] }>,
+      materials: contextMaterials as Array<{ id: string; sharedByParts?: number }>,
+      selectedPartId: context.selectedPartId || '',
+    };
+    let glbPlan: any = null;
+    let glbPlanSummary = '';
+    if (planFirst) {
+      glbPlan = await this.requestGlbModificationPlan({
+        context,
+        screenshots,
+        referenceImage,
+        apiKey,
+        model,
+        baseUrl,
+        timeoutMs,
+        planContext: glbPlanContext,
+      });
+      glbPlanSummary = summarizeGlbModificationPlan(glbPlan, glbPlanContext);
+    }
 
     const system = [
       'You are the AI editor for an uploaded GLB scene model inside a 3D sandbox.',
@@ -1910,6 +2578,10 @@ export class ImageGenerationService {
       '- Use the multi-turn history and current edits to understand previous turns. Return only the new operations for the current instruction, minimal and faithful to the request; do not alter unrelated parts.',
       '- Do not return JavaScript code, expressions, scripts, HTML, Markdown, eval payloads, or API keys. Only structured JSON operations.',
       '- Return at most 40 operations. If the request is a question or cannot be done with these operations, return operations: [] and explain in reply.',
+      ...(glbPlan ? [
+        'VALIDATED GLB MODIFICATION PLAN (hard contract): ' + JSON.stringify(glbPlan),
+        'Follow the plan strictly: every existing part/material touched by operations must be listed in targetPartIds/targetMaterialIds, and every operation kind must be listed in allowedOperations. Parts in protectedPartIds and all unlisted parts must stay untouched. New parts are allowed only through addPrimitive/duplicatePart when listed in allowedOperations. Also return modifiedPartIds: an array of existing part ids touched by this turn.',
+      ] : []),
     ].join('\n');
     const userContent: any[] = [{ type: 'text', text: JSON.stringify(context) }];
     for (const shot of screenshots) {
@@ -1975,15 +2647,44 @@ export class ImageGenerationService {
         }
         throw new ServiceUnavailableException('AI GLB 模型编辑结果不是有效 JSON（已启用 JSON 输出模式，请检查上游模型响应）');
       }
+      if (glbPlan) {
+        const normalizedCandidate = normalizeGlbAiEditResult(result);
+        const scopeProblems = describeGlbOperationScopeProblems(normalizedCandidate.operations, glbPlan, glbPlanContext);
+        if (scopeProblems.length) {
+          const problemText = scopeProblems.slice(0, 5).join('；');
+          this.logger.warn('GLB 模型 AI 操作超出修改计划范围（' + attempt + '/' + maxEditAttempts + '）：' + problemText);
+          if (attempt < maxEditAttempts) {
+            conversation.push({ role: 'assistant', content: raw.slice(0, 4000) });
+            conversation.push({
+              role: 'user',
+              content: '上一次 operations 超出了已校验的 GLB 修改计划：' + problemText + '。只能操作计划中的目标部件/材质与 allowedOperations，不得改动 protected 部件；请重新返回合法 JSON。',
+            });
+            continue;
+          }
+          throw new ServiceUnavailableException('GLB 修改超出修改计划范围：' + problemText + '（原模型保持不变）');
+        }
+      }
       break;
     }
     if (!result) throw new ServiceUnavailableException('AI GLB 模型编辑结果为空');
     const normalized = normalizeGlbAiEditResult(result);
-    return {
+    const baseResult = {
       reply: normalized.reply,
       changeSummary: normalized.changeSummary,
       operations: normalized.operations,
       generatedAt: new Date().toISOString(),
+    };
+    if (!glbPlan) return baseResult;
+    return {
+      ...baseResult,
+      modificationPlan: glbPlan,
+      planSummary: glbPlanSummary,
+      modifiedPartIds: Array.isArray(result.modifiedPartIds)
+        ? result.modifiedPartIds.filter((id: unknown): id is string => typeof id === 'string' && Boolean(id.trim())).map((id: string) => id.trim())
+        : normalized.operations
+          .map((operation: any) => (typeof operation.partId === 'string' ? operation.partId : ''))
+          .filter(Boolean),
+      scopeVerified: true,
     };
   }
 

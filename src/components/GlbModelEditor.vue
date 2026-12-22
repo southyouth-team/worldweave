@@ -19,9 +19,11 @@ import {
   buildGlbAiEditRequestBody,
   buildGlbAiVisualQcPayload,
   describeGlbAiOperation,
+  evaluateGlbAiPlanScope,
   requestGlbAiEdit,
   requestGlbAiVisualQc,
 } from './sandbox/glbAiEdit.js'
+import { evaluateVisualRegression } from './sandbox/proceduralAiRegression.js'
 
 const MAX_REFERENCE_IMAGE_BYTES = 8 * 1024 * 1024
 const REFERENCE_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp']
@@ -424,108 +426,169 @@ async function submitAiInstruction() {
       screenshots = []
     }
     const baselineShots = screenshots.map(shot => ({ ...shot }))
-    const body = buildGlbAiEditRequestBody({
-      model: props.model,
-      edits: baseEdits,
-      instruction: effectiveInstruction,
-      history: historyForRequest,
-      selectedPartId: selectedPartId.value,
-      referenceImageDataUrl,
-      screenshots,
-    })
-    const response = await requestGlbAiEdit({
-      apiBase: props.apiBase,
-      devUserId: props.devUserId,
-      payload: body,
-    })
-    if (!response.operations.length) {
-      appendChat('assistant', response.reply || 'AI 没有返回可应用的修改', { type: 'ai-reply' })
-      editsState.value = baseEdits
-      applyDraftToPreview()
-      return
-    }
-    const applied = applyGlbAiEditOperations({
-      edits: baseEdits,
-      operations: response.operations,
-      model: props.model,
-    })
-    if (!applied.appliedCount) {
-      const detail = applied.warnings?.[0] ? `（${applied.warnings[0]}）` : ''
-      aiError.value = `AI 返回的修改未能应用到当前 GLB 模型${detail}，原模型保持不变`
-      appendChat('assistant', response.reply || 'AI 返回的修改未能应用', { type: 'ai-reply' })
-      editsState.value = baseEdits
-      applyDraftToPreview()
-      return
-    }
-    const pending = {
-      baseEdits,
-      candidateEdits: applied.edits,
-      reply: response.reply,
-      summary: response.changeSummary,
-      operations: applied.appliedOperations,
-      warnings: applied.warnings,
-      qcReport: null,
-      qcError: '',
-      beforeShot: baselineShots.find(shot => shot.label === 'front') || baselineShots[0] || null,
-      afterShot: null,
-      instruction: effectiveInstruction,
-    }
-    pendingAi.value = pending
-    applyDraftToPreview()
-    let candidateShots = []
-    try {
-      await nextTick()
-      candidateShots = await captureVisualViews()
-    } catch (error) {
-      console.warn('[GlbModelEditor] 采集 AI 候选截图失败', error)
-      candidateShots = []
-    }
-    let qcReport = null
-    let qcError = ''
-    const afterShot = candidateShots.find(shot => shot.label === 'front') || candidateShots[0] || null
-    if (pendingAi.value) {
-      pendingAi.value = { ...pendingAi.value, afterShot }
-    }
-    if (candidateShots.length && baselineShots.length) {
-      try {
-        let reviewScreenshots = candidateShots
-        let baselinePayload = baselineShots
-        try {
-          const afterSheet = await buildComparisonSheet(candidateShots, { title: 'GLB 模型 AI 修改后' })
-          if (afterSheet) reviewScreenshots = [{ label: 'candidate-comparison-sheet', imageDataUrl: afterSheet }]
-          const beforeSheet = await buildComparisonSheet(baselineShots, { title: 'GLB 模型修改前基线' })
-          if (beforeSheet) baselinePayload = [{ label: 'baseline-comparison-sheet', imageDataUrl: beforeSheet }]
-        } catch {
-          // 退回多张原始截图
-        }
-        const qcPayload = buildGlbAiVisualQcPayload({
-          instruction: effectiveInstruction,
-          screenshots: reviewScreenshots,
-          baselineScreenshots: baselinePayload,
-          referenceImageDataUrl,
-        })
-        qcReport = await requestGlbAiVisualQc({
-          apiBase: props.apiBase,
-          devUserId: props.devUserId,
-          payload: qcPayload,
-        })
-      } catch (error) {
-        qcError = error?.message || '视觉质检失败'
+    let retryFeedback = ''
+    const maxAttempts = 2
+    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+      const requestInstruction = retryFeedback
+        ? effectiveInstruction + '\n\n' + retryFeedback
+        : effectiveInstruction
+      const body = buildGlbAiEditRequestBody({
+        model: props.model,
+        edits: baseEdits,
+        instruction: requestInstruction,
+        history: historyForRequest,
+        selectedPartId: selectedPartId.value,
+        referenceImageDataUrl,
+        screenshots: baselineShots,
+        planFirst: true,
+      })
+      const response = await requestGlbAiEdit({
+        apiBase: props.apiBase,
+        devUserId: props.devUserId,
+        payload: body,
+      })
+      if (!response.operations.length) {
+        appendChat('assistant', response.reply || 'AI 没有返回可应用的修改', { type: 'ai-reply' })
+        pendingAi.value = null
+        editsState.value = baseEdits
+        applyDraftToPreview()
+        return
       }
-    } else {
-      qcError = '未能采集足够的多视角截图，跳过自动视觉质检'
+      const planCheck = evaluateGlbAiPlanScope({
+        model: props.model,
+        edits: baseEdits,
+        response,
+        selectedPartId: selectedPartId.value,
+      })
+      if (!planCheck.ok) {
+        const reasons = planCheck.problems.join('；') || '修改计划或操作范围校验未通过'
+        pendingAi.value = null
+        editsState.value = baseEdits
+        applyDraftToPreview()
+        if (attempt < maxAttempts) {
+          retryFeedback = '上一次候选被拒绝并已回退：' + reasons + '。请只操作修改计划目标内的部件/材质，保持计划外部件不变。'
+          appendChat('assistant', `第 ${attempt} 次候选未通过范围校验，已回退原模型并自动重试：${reasons}`, { type: 'stage' })
+          continue
+        }
+        aiError.value = 'AI 修改超出修改计划范围，已回退原模型：' + reasons
+        appendChat('assistant', aiError.value, { type: 'stage' })
+        return
+      }
+      appendChat('assistant', '修改计划（已校验）：' + planCheck.planSummary, { type: 'stage' })
+      const applied = applyGlbAiEditOperations({
+        edits: baseEdits,
+        operations: response.operations,
+        model: props.model,
+      })
+      if (!applied.appliedCount) {
+        const detail = applied.warnings?.[0] ? `（${applied.warnings[0]}）` : ''
+        aiError.value = `AI 返回的修改未能应用到当前 GLB 模型${detail}，原模型保持不变`
+        appendChat('assistant', response.reply || 'AI 返回的修改未能应用', { type: 'ai-reply' })
+        pendingAi.value = null
+        editsState.value = baseEdits
+        applyDraftToPreview()
+        return
+      }
+      const pending = {
+        baseEdits,
+        candidateEdits: applied.edits,
+        reply: response.reply,
+        summary: response.changeSummary,
+        operations: applied.appliedOperations,
+        warnings: applied.warnings,
+        plan: planCheck.plan,
+        planSummary: planCheck.planSummary,
+        regression: null,
+        qcReport: null,
+        qcError: '',
+        beforeShot: baselineShots.find(shot => shot.label === 'front') || baselineShots[0] || null,
+        afterShot: null,
+        instruction: effectiveInstruction,
+      }
+      pendingAi.value = pending
+      applyDraftToPreview()
+      let candidateShots = []
+      try {
+        await nextTick()
+        candidateShots = await captureVisualViews()
+      } catch (error) {
+        console.warn('[GlbModelEditor] 采集 AI 候选截图失败', error)
+        candidateShots = []
+      }
+      let qcReport = null
+      let qcError = ''
+      let regression = null
+      const afterShot = candidateShots.find(shot => shot.label === 'front') || candidateShots[0] || null
+      if (pendingAi.value) {
+        pendingAi.value = { ...pendingAi.value, afterShot }
+      }
+      if (candidateShots.length && baselineShots.length) {
+        try {
+          let reviewScreenshots = candidateShots
+          let baselinePayload = baselineShots
+          try {
+            const afterSheet = await buildComparisonSheet(candidateShots, { title: 'GLB 模型 AI 修改后' })
+            if (afterSheet) reviewScreenshots = [{ label: 'candidate-comparison-sheet', imageDataUrl: afterSheet }]
+            const beforeSheet = await buildComparisonSheet(baselineShots, { title: 'GLB 模型修改前基线' })
+            if (beforeSheet) baselinePayload = [{ label: 'baseline-comparison-sheet', imageDataUrl: beforeSheet }]
+          } catch {
+            // 退回多张原始截图
+          }
+          const qcPayload = buildGlbAiVisualQcPayload({
+            instruction: effectiveInstruction,
+            screenshots: reviewScreenshots,
+            baselineScreenshots: baselinePayload,
+            referenceImageDataUrl,
+            plan: planCheck.plan,
+            planSummary: planCheck.planSummary,
+          })
+          qcReport = await requestGlbAiVisualQc({
+            apiBase: props.apiBase,
+            devUserId: props.devUserId,
+            payload: qcPayload,
+          })
+          regression = evaluateVisualRegression(qcReport)
+        } catch (error) {
+          qcError = error?.message || '视觉质检失败'
+          regression = evaluateVisualRegression({
+            regression: { verdict: 'unverified', achieved: false, regressed: false, unchanged: false, reasons: [qcError] },
+          })
+        }
+      } else {
+        qcError = '未能采集足够的多视角截图，跳过自动视觉质检'
+        regression = evaluateVisualRegression({
+          regression: { verdict: 'unverified', achieved: false, regressed: false, unchanged: false, reasons: [qcError] },
+        })
+      }
+      if (!regression.passed) {
+        const reasons = regression.reasons?.length ? regression.reasons.join('；') : (qcError || '视觉回归判定未通过')
+        await nextTick()
+        pendingAi.value = null
+        editsState.value = baseEdits
+        applyDraftToPreview()
+        if (attempt < maxAttempts) {
+          retryFeedback = '上一次候选已自动回退：' + reasons + '。请重新返回能真正达成修改要求、且不破坏其余部件的操作。'
+          appendChat('assistant', `第 ${attempt} 次候选未通过视觉回归，已回退原模型并自动重试：${reasons}`, { type: 'stage' })
+          continue
+        }
+        aiError.value = 'AI 修改未通过视觉回归，已回退原模型：' + reasons
+        appendChat('assistant', aiError.value, { type: 'stage' })
+        return
+      }
+      if (pendingAi.value) {
+        pendingAi.value = { ...pendingAi.value, qcReport, qcError, regression }
+      }
+      appendChat('assistant', response.reply || response.changeSummary || '已生成 AI 修改候选', {
+        type: 'ai-reply',
+      })
+      return
     }
-    if (pendingAi.value) {
-      pendingAi.value = { ...pendingAi.value, qcReport, qcError }
-    }
-    appendChat('assistant', response.reply || response.changeSummary || '已生成 AI 修改候选', {
-      type: 'ai-reply',
-    })
   } catch (error) {
     const detail = error?.message || 'GLB 模型 AI 编辑失败'
     aiError.value = detail
     appendChat('assistant', 'AI 编辑失败：' + detail, { type: 'stage' })
     pendingAi.value = null
+    editsState.value = normalizeSandboxGlbEdits(editsState.value)
     applyDraftToPreview()
   } finally {
     aiBusy.value = false
@@ -1000,6 +1063,13 @@ onBeforeUnmount(() => {
               <span>{{ pendingAi.operations.length }} 项操作</span>
             </div>
             <p v-if="pendingAi.summary">{{ pendingAi.summary }}</p>
+            <div v-if="pendingAi.planSummary" class="glb-plan-card">
+              <div class="glb-msg__head">
+                <strong>修改计划（已校验）</strong>
+                <span class="is-passed">范围校验通过</span>
+              </div>
+              <p>{{ pendingAi.planSummary }}</p>
+            </div>
             <ul v-if="pendingAi.operations.length" class="glb-pending__ops">
               <li v-for="(operation, index) in pendingAi.operations" :key="index">{{ describeGlbAiOperation(operation) }}</li>
             </ul>
@@ -1013,6 +1083,15 @@ onBeforeUnmount(() => {
                 <img :src="pendingAi.afterShot.imageDataUrl" alt="AI 修改后">
                 <figcaption>AI 修改后</figcaption>
               </figure>
+            </div>
+            <div v-if="pendingAi.regression" class="glb-qc-card glb-regression-card">
+              <div class="glb-msg__head">
+                <strong>视觉回归判定</strong>
+                <span :class="pendingAi.regression.passed ? 'is-passed' : 'is-warning'">
+                  {{ pendingAi.regression.passed ? '通过' : '未通过' }} · {{ pendingAi.regression.verdict }}
+                </span>
+              </div>
+              <p v-if="pendingAi.regression.reasons?.length">{{ pendingAi.regression.reasons.join('；') }}</p>
             </div>
             <div v-if="pendingAi.qcReport" class="glb-qc-card">
               <div class="glb-msg__head">
@@ -1339,6 +1418,9 @@ onBeforeUnmount(() => {
 .glb-pending__compare figcaption { color: var(--ge-ink-dim); font-size: 11px; text-align: center; }
 .glb-qc-card { margin-top: 10px; padding: 9px 10px; border: 1px solid var(--ge-line); border-radius: 10px; background: var(--ge-paper-2); }
 .glb-qc-card p { font-size: 12px; color: var(--ge-ink-soft); }
+.glb-plan-card { margin-top: 8px; padding: 9px 10px; border: 1px solid rgba(53, 201, 155, 0.35); border-radius: 10px; background: #f2fbf7; }
+.glb-plan-card p { margin: 6px 0 0; font-size: 12px; line-height: 1.55; color: var(--ge-ink-soft); overflow-wrap: anywhere; }
+.glb-regression-card { border-color: rgba(53, 201, 155, 0.35); }
 .glb-pending__actions { display: flex; gap: 8px; margin-top: 11px; }
 .glb-pending__actions button {
   height: 34px;

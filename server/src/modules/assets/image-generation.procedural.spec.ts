@@ -147,13 +147,26 @@ describe('ImageGenerationService procedural generation', () => {
     features: ['平屋顶', '横向窗带', '入口台阶'],
   };
 
+  const blueprintCoveringSource = [
+    'export function createModel(THREE, params = {}) {',
+    '  const group = new THREE.Group();',
+    '  for (const id of ["body", "roof", "windows"]) {',
+    '    const part = new THREE.Group();',
+    '    part.userData.componentId = id;',
+    '    part.userData.collisionPolicy = "none";',
+    '    group.add(part);',
+    '  }',
+    '  return group;',
+    '}',
+  ].join('\n');
+
   it('plans a validated structure spec before generating code', async () => {
     const service = createService({
       VISION_API_KEY: 'test-key',
       VISION_API_BASE_URL: 'http://vision.local/v1',
       VISION_MODEL: 'vision-test',
     });
-    const source = 'export function createModel(THREE) { const group = new THREE.Group(); return group; }';
+    const source = blueprintCoveringSource;
     const fetchMock = jest.fn()
       .mockResolvedValueOnce({
         ok: true,
@@ -185,22 +198,29 @@ describe('ImageGenerationService procedural generation', () => {
     expect(progress.some(event => event.stage === 'plan' && event.status === 'done')).toBe(true);
   });
 
-  it('fails closed when the structure plan stays invalid', async () => {
+  it('falls back to unplanned generation with a visible progress notice when the blueprint stays invalid', async () => {
     const service = createService({
       VISION_API_KEY: 'test-key',
       VISION_API_BASE_URL: 'http://vision.local/v1',
       VISION_MODEL: 'vision-test',
     });
-    const fetchMock = jest.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({ choices: [{ message: { content: 'not json at all' } }] }),
-    });
+    const source = 'export function createModel(THREE) { const group = new THREE.Group(); return group; }';
+    const fetchMock = jest.fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ choices: [{ message: { content: 'not json at all' } }] }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify({ subject: '' }) } }] }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ choices: [{ message: { content: source } }] }) });
     global.fetch = fetchMock as never;
+    const progress: any[] = [];
 
-    await expect(service.generateProceduralObjectFromPrompt(
-      '一个物体', '物体', 'stylized', undefined, undefined, { specFirst: true },
-    )).rejects.toBeInstanceOf(ServiceUnavailableException);
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const result = await service.generateProceduralObjectFromPrompt(
+      '一个物体', '物体', 'stylized', undefined, event => progress.push(event), { specFirst: true },
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(result.generatedCode).toBe(source);
+    expect(result.draftSpec).toBeNull();
+    expect(result.blueprintFallbackError).toBeTruthy();
+    expect(progress.some(event => event.stage === 'plan' && event.status === 'failed')).toBe(true);
+    expect(progress.some(event => event.label && event.label.includes('回退'))).toBe(true);
   });
 
   it('asks for a massing-only blockout when stage=blockout', async () => {
@@ -419,7 +439,7 @@ describe('ImageGenerationService procedural generation', () => {
 
   it('streams one complete model response after planning the structure', async () => {
     const service = createService({ VISION_API_KEY: 'test-key', VISION_API_BASE_URL: 'http://vision.local/v1', VISION_MODEL: 'vision-test' });
-    const generatedCode = 'export function createModel(THREE, params = {}) { const group = new THREE.Group(); return group; }';
+    const generatedCode = blueprintCoveringSource;
     const fetchMock = jest.fn()
       .mockResolvedValueOnce({
         ok: true,

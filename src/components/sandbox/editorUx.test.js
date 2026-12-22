@@ -78,6 +78,35 @@ describe('AI 任务展示辅助', () => {
     expect(refine[0].status).toBe('active')
   })
 
+  it('蓝图/参考图分析/修改计划阶段归入生成步骤，回归校验归入质检步骤', () => {
+    const single = {
+      staged: false,
+      status: 'running',
+      progress: [
+        { stage: 'reference-analysis', status: 'done' },
+        { stage: 'plan', status: 'done' },
+        { stage: 'generate', status: 'active' },
+      ],
+    }
+    expect(getAiTaskStageSteps(single).map(step => [step.label, step.status])).toEqual([
+      ['生成', 'active'],
+      ['质检', 'pending'],
+    ])
+    const refine = {
+      mode: 'refine',
+      staged: false,
+      status: 'running',
+      progress: [
+        { stage: 'refine-plan', status: 'done' },
+        { stage: 'refine-regression', status: 'failed' },
+      ],
+    }
+    expect(getAiTaskStageSteps(refine).map(step => [step.label, step.status])).toEqual([
+      ['生成', 'done'],
+      ['质检', 'failed'],
+    ])
+  })
+
   it('失败任务保留失败步骤，耗时与环境胶囊格式稳定', () => {
     const failed = getAiTaskStageSteps({ staged: true, status: 'failed', progress: [
       { stage: 'blockout', status: 'active' },

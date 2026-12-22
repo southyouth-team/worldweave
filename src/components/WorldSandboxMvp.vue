@@ -57,6 +57,25 @@ import { WEATHER_MODES } from '../three/engine/weatherRuntime.js'
 import { analyzeHumanoidModel, buildHumanoidRetryPrompt } from '../three/sandbox/humanoidValidation.js'
 import { captureModelViews } from '../three/sandbox/visualQcCapture.js'
 import { buildComparisonSheet } from '../three/sandbox/comparisonSheet.js'
+import {
+  buildModelStructureSnapshot,
+  describeOverallSizeProblems,
+  describeProtectedPartChanges,
+  summarizeModelSnapshot,
+} from '../three/sandbox/modelPartFingerprint.js'
+import {
+  buildRegressionRetryFeedback,
+  evaluateProceduralEditRegression,
+  evaluateVisualRegression,
+} from './sandbox/proceduralAiRegression.js'
+import {
+  describeBlueprintCoverageProblems,
+  summarizeProceduralBlueprint,
+} from '../../server/src/shared/procedural-model-blueprint.ts'
+import {
+  describeModificationPlanProblem,
+  getModificationScope,
+} from '../../server/src/shared/procedural-modification-plan.ts'
 import { listMyPublishRequests, submitPublishRequest } from '../publish/publishRequests.js'
 import { applyTextPlates, getPartTextSpec, updateTextPlate } from '../three/sandbox/textPlateRuntime.js'
 import { PLAYER_PRESETS } from '../three/characters/playerPresets.js'
@@ -408,6 +427,8 @@ const precisionModeActive = ref(false)
 const objects = ref([])
 const command = ref('')
 const aiPrompt = ref('')
+// 生成风格预设：realistic / stylized / lowpoly（默认保持既有 stylized 兼容）
+const modelStylePreset = ref('stylized')
 const referenceImageDataUrl = ref('')
 const referenceImageName = ref('')
 const aiBusy = ref(false)
@@ -1310,6 +1331,10 @@ async function runModelVisualQualityControl(originalPrompt, options = {}) {
       })
       const reviewPayload = await buildReviewPayload()
       const baselinePayload = await buildBaselinePayload()
+      const currentBlueprint = options?.blueprint
+        || current.userData?.proceduralModelBlueprint
+        || current.userData?.proceduralModelDraftSpec
+        || undefined
       const inspectResponse = await fetch(API_BASE + '/assets/ai-image/inspect-procedural-object', {
         method: 'POST',
         credentials: 'include', headers: { 'Content-Type': 'application/json', 'X-Dev-User-Id': DEV_USER_ID },
@@ -1326,6 +1351,7 @@ async function runModelVisualQualityControl(originalPrompt, options = {}) {
               }
             : undefined,
           baselineScreenshots: baselinePayload,
+          ...(currentBlueprint ? { blueprint: currentBlueprint } : {}),
         }),
       })
       const inspectBody = await inspectResponse.json().catch(() => ({}))
@@ -1486,7 +1512,7 @@ async function runModelCollisionQualityControl() {
 const stagedGenerationEnabled = ref(true)
 const STAGED_MODEL_OBJECT_TYPE = '独立 3D 模型'
 
-async function requestProceduralModel({ prompt, objectType, imageDataUrl, stage, signal = null, onProgress = null }) {
+async function requestProceduralModel({ prompt, objectType, imageDataUrl, stage, visualStyle = modelStylePreset.value || 'stylized', signal = null, onProgress = null }) {
   throwIfAborted(signal)
   const reportProgress = typeof onProgress === 'function' ? onProgress : updateGenerationProgress
   const response = await fetch(API_BASE + '/assets/ai-image/generate-procedural-object-stream', {
@@ -1495,7 +1521,7 @@ async function requestProceduralModel({ prompt, objectType, imageDataUrl, stage,
     body: JSON.stringify({
       prompt,
       objectType,
-      visualStyle: 'stylized',
+      visualStyle,
       imageDataUrl: imageDataUrl || undefined,
       stage: stage || undefined,
     }),
@@ -1567,10 +1593,14 @@ async function requestProceduralModification({ source, instruction, objectType, 
       environmentBindings,
       modelCapabilityManifest,
       geometryDiagnostics: options.geometryDiagnostics || null,
-      selectedPartId: '',
+      selectedPartId: options.selectedPartId || '',
       instruction,
       objectType,
       referenceImageDataUrl: referenceImageDataUrl || undefined,
+      ...(options.planFirst ? { planFirst: true } : {}),
+      ...(options.stage ? { stage: options.stage } : {}),
+      ...(options.blueprint ? { blueprint: options.blueprint } : {}),
+      ...(options.retryFeedback ? { retryFeedback: options.retryFeedback } : {}),
     }),
     signal: signal || undefined,
   })
@@ -1588,7 +1618,7 @@ async function requestProceduralModification({ source, instruction, objectType, 
   return result
 }
 
-async function inspectStagedModel({ model, stageLabel, stageRubric, originalPrompt, footprint, referenceImage = referenceImageDataUrl.value, signal = null }) {
+async function inspectStagedModel({ model, stageLabel, stageRubric, originalPrompt, footprint, referenceImage = referenceImageDataUrl.value, blueprint = null, signal = null }) {
   throwIfAborted(signal)
   const screenshots = await captureModelViews(THREE, model)
   throwIfAborted(signal)
@@ -1611,6 +1641,7 @@ async function inspectStagedModel({ model, stageLabel, stageRubric, originalProm
       objectType: STAGED_MODEL_OBJECT_TYPE,
       screenshots: reviewScreenshots,
       footprint: footprint || undefined,
+      ...(blueprint ? { blueprint } : {}),
     }),
     signal: signal || undefined,
   })
@@ -1620,18 +1651,56 @@ async function inspectStagedModel({ model, stageLabel, stageRubric, originalProm
   return { report: body.data || body.result || body, screenshots }
 }
 
-async function repairStagedModel({ source, report, stageLabel, objectType, extraInstruction, signal = null }) {
+async function repairStagedModel({ source, report, stageLabel, objectType, extraInstruction, blueprint = null, stage = '', geometryDiagnostics = null, model = null, signal = null }) {
   const actionable = (report?.issues || []).filter(item =>
     ['critical', 'major'].includes(item.severity) && item.repairInstruction,
   )
   if (!actionable.length && !extraInstruction) return null
   const instruction = [
-    '这是' + stageLabel + '阶段的视觉质检定向修复。只做最小必要修改，不要整体重建模型，不要修改无关部件，保持现有部件 id 与结构。',
+    '这是' + stageLabel + '阶段的程序化校验/视觉质检定向修复。只做最小必要修改，不要整体重建模型，不要修改无关部件，保持现有部件 id 与结构。',
     ...actionable.map((item, index) => `${index + 1}. [${item.componentId || '整体模型'}] ${item.issue}。修复要求：${item.repairInstruction}`),
     extraInstruction ? ('补充硬性修复要求：' + extraInstruction) : '',
   ].filter(Boolean).join(String.fromCharCode(10))
-  const result = await requestProceduralModification({ source, instruction, objectType, signal })
+  const currentParts = model?.userData?.proceduralModelParts || []
+  const currentManifest = model?.userData?.proceduralModelCapabilityManifest || null
+  const currentEnvironmentBindings = model?.userData?.proceduralModelEnvironmentBindings || []
+  const currentParameters = model?.userData?.proceduralModelParameters || []
+  const currentParameterValues = model?.userData?.proceduralModelParameterValues || {}
+  const result = await requestProceduralModification(
+    {
+      source,
+      instruction,
+      objectType,
+      parameters: currentParameters,
+      parameterValues: currentParameterValues,
+      parts: currentParts,
+      environmentBindings: currentEnvironmentBindings,
+      modelCapabilityManifest: currentManifest,
+      signal,
+    },
+    {
+      stage,
+      blueprint,
+      geometryDiagnostics: geometryDiagnostics || model?.userData?.proceduralModelGeometryDiagnostics || null,
+    },
+  )
   return result.generatedCode
+}
+
+// 程序化阶段校验：执行后的模型需满足蓝图部件存在且可见、整体比例合理
+function describeStagedModelProblems(model, blueprint, stage) {
+  const problems = []
+  if (stage === 'structure' || stage === 'material' || stage === 'final') {
+    if (blueprint) {
+      const snapshot = buildModelStructureSnapshot(THREE, model)
+      problems.push(...describeBlueprintCoverageProblems(blueprint, {
+        partIds: snapshot.partIds,
+        visiblePartIds: snapshot.visiblePartIds,
+        bounds: snapshot.bounds,
+      }))
+    }
+  }
+  return problems
 }
 
 // 确定性几何门禁：拦“零厚度平面充当建筑”这类视觉质检已经多次发现的问题
@@ -1682,11 +1751,12 @@ async function runStagedModelGeneration({
     if (footprint) model.userData.sandboxFootprintPolygon = { mode: footprint.mode, points: footprint.points.map(point => ({ ...point })) }
   }
   let stageIndex = 0
+  let draftSpec = null
   const reviewStage = async (model, label, rubric) => {
     throwIfAborted(signal)
     try {
       reportProgress({ stage: 'stage-review', label: label + '：视觉质检', detail: '采集 4 视角并送视觉模型', status: 'active' })
-      const { report } = await inspectStagedModel({ model, stageLabel: label, stageRubric: rubric, originalPrompt: prompt, footprint, referenceImage, signal })
+      const { report } = await inspectStagedModel({ model, stageLabel: label, stageRubric: rubric, originalPrompt: prompt, footprint, referenceImage, blueprint: draftSpec, signal })
       throwIfAborted(signal)
       reportChat('assistant', '', { type: 'visual-qc', round: stageIndex, report, stageLabel: label })
       reportProgress({
@@ -1721,12 +1791,21 @@ async function runStagedModelGeneration({
   })
   throwIfAborted(signal)
   let source = blockout.generatedCode
-  const draftSpec = blockout.draftSpec || null
+  draftSpec = blockout.draftSpec || blockout.blueprint || null
   let model = await executeProceduralModel(source, { timeoutMs: 60000 })
   throwIfAborted(signal)
   attachFootprint(model)
   if (draftSpec) {
-    reportChat('assistant', `结构规划：${draftSpec.parts?.length || 0} 个部件，尺寸 ${draftSpec.dimensions?.width}×${draftSpec.dimensions?.height}×${draftSpec.dimensions?.depth} m`, { type: 'stage' })
+    reportChat('assistant', '建模蓝图（已校验）：' + summarizeProceduralBlueprint(draftSpec), { type: 'stage', blueprint: draftSpec })
+  }
+  if (blockout.blueprintFallbackError) {
+    reportProgress({
+      stage: 'plan',
+      label: '蓝图规划失败，已回退到直接生成',
+      detail: String(blockout.blueprintFallbackError).slice(0, 300),
+      status: 'failed',
+    })
+    reportChat('assistant', '蓝图规划未完成，已回退到无蓝图直接生成：' + String(blockout.blueprintFallbackError).slice(0, 200), { type: 'stage' })
   }
   // 确定性几何门禁：零厚度平面直接触发定向修复，不再只靠视觉模型判断
   const geometryProblem = describeGeometryProblem(model)
@@ -1739,6 +1818,8 @@ async function runStagedModelGeneration({
       stageLabel: '体块',
       objectType,
       extraInstruction: geometryProblem + '。体块必须是闭合实体（Box/ExtrudeGeometry 等），两个水平方向都要有真实尺寸。',
+      stage: 'blockout',
+      model,
       signal,
     })
     if (repaired) {
@@ -1750,7 +1831,7 @@ async function runStagedModelGeneration({
   }
   let report = await reviewStage(model, '体块', '评估体块轮廓、比例、占地是否与描述一致；忽略材质细节和线脚。')
   if (report?.passed !== true) {
-    const repaired = await repairStagedModel({ source, report, stageLabel: '体块', objectType, signal })
+    const repaired = await repairStagedModel({ source, report, stageLabel: '体块', objectType, stage: 'blockout', model, signal })
     if (repaired) {
       source = repaired
       model = await executeProceduralModel(source, { timeoutMs: 60000 })
@@ -1773,17 +1854,48 @@ async function runStagedModelGeneration({
   const structureResult = await requestProceduralModification({
     source,
     objectType,
+    parameters: model.userData?.proceduralModelParameters || [],
+    parameterValues: model.userData?.proceduralModelParameterValues || {},
+    parts: model.userData?.proceduralModelParts || [],
+    environmentBindings: model.userData?.proceduralModelEnvironmentBindings || [],
+    modelCapabilityManifest: model.userData?.proceduralModelCapabilityManifest || null,
     instruction: '在保持体块尺寸、位置和部件 id 不变的前提下补充结构细节。按结构规划实现：' + partList
       + '。不要修改材质颜色和表面细节，不要新增规划之外的部件，不要改变整体占地。' + textInstruction,
     signal,
-  })
+  }, { stage: 'structure', blueprint: draftSpec, geometryDiagnostics: model.userData?.proceduralModelGeometryDiagnostics || null })
   source = structureResult.generatedCode
   model = await executeProceduralModel(source, { timeoutMs: 60000 })
   throwIfAborted(signal)
   attachFootprint(model)
+  let stageProblems = describeStagedModelProblems(model, draftSpec, 'structure')
+  if (stageProblems.length) {
+    reportProgress({ stage: 'structure', label: '结构阶段程序化校验未通过', detail: stageProblems.slice(0, 2).join('；').slice(0, 300), status: 'failed' })
+    reportChat('assistant', '结构阶段程序化校验未通过，正在定向修复：' + stageProblems.slice(0, 4).join('；'), { type: 'stage' })
+    const repaired = await repairStagedModel({
+      source,
+      report: null,
+      stageLabel: '结构',
+      objectType,
+      extraInstruction: stageProblems.join('；'),
+      blueprint: draftSpec,
+      stage: 'structure',
+      model,
+      signal,
+    })
+    if (repaired) {
+      source = repaired
+      model = await executeProceduralModel(source, { timeoutMs: 60000 })
+      throwIfAborted(signal)
+      attachFootprint(model)
+      stageProblems = describeStagedModelProblems(model, draftSpec, 'structure')
+      if (stageProblems.length) {
+        reportChat('assistant', '结构阶段修复后仍有校验提示：' + stageProblems.slice(0, 4).join('；'), { type: 'stage' })
+      }
+    }
+  }
   report = await reviewStage(model, '结构', '评估结构细节是否补齐（墙体、窗带、屋顶、入口等）；忽略材质颜色。')
   if (report?.passed !== true) {
-    const repaired = await repairStagedModel({ source, report, stageLabel: '结构', objectType, signal })
+    const repaired = await repairStagedModel({ source, report, stageLabel: '结构', objectType, blueprint: draftSpec, stage: 'structure', model, signal })
     if (repaired) {
       source = repaired
       model = await executeProceduralModel(source, { timeoutMs: 60000 })
@@ -1800,18 +1912,49 @@ async function runStagedModelGeneration({
   const materialResult = await requestProceduralModification({
     source,
     objectType,
+    parameters: model.userData?.proceduralModelParameters || [],
+    parameterValues: model.userData?.proceduralModelParameterValues || {},
+    parts: model.userData?.proceduralModelParts || [],
+    environmentBindings: model.userData?.proceduralModelEnvironmentBindings || [],
+    modelCapabilityManifest: model.userData?.proceduralModelCapabilityManifest || null,
     instruction: '在保持几何结构不变的前提下应用材质与表面细节' + (materialList ? '（材质清单：' + materialList + '）' : '')
-      + '：颜色、粗糙度、线条、污渍等。不要改结构，不要新增规划之外的部件。'
+      + '：颜色、粗糙度、金属度、透明度、线条、污渍等。不要改结构，不要新增规划之外的部件。'
       + (requestedTexts.length ? '确认入口标牌 ' + requestedTexts.map(text => `「${text}」`).join('、') + ' 通过 userData.textSpec 声明，文字内容不能丢失。' : ''),
     signal,
-  })
+  }, { stage: 'material', blueprint: draftSpec, geometryDiagnostics: model.userData?.proceduralModelGeometryDiagnostics || null })
   source = materialResult.generatedCode
   model = await executeProceduralModel(source, { timeoutMs: 60000 })
   throwIfAborted(signal)
   attachFootprint(model)
+  let materialProblems = describeStagedModelProblems(model, draftSpec, 'material')
+  if (materialProblems.length) {
+    reportProgress({ stage: 'material', label: '材质阶段程序化校验未通过', detail: materialProblems.slice(0, 2).join('；').slice(0, 300), status: 'failed' })
+    reportChat('assistant', '材质阶段程序化校验未通过，正在定向修复：' + materialProblems.slice(0, 4).join('；'), { type: 'stage' })
+    const repaired = await repairStagedModel({
+      source,
+      report: null,
+      stageLabel: '材质',
+      objectType,
+      extraInstruction: materialProblems.join('；'),
+      blueprint: draftSpec,
+      stage: 'material',
+      model,
+      signal,
+    })
+    if (repaired) {
+      source = repaired
+      model = await executeProceduralModel(source, { timeoutMs: 60000 })
+      throwIfAborted(signal)
+      attachFootprint(model)
+      materialProblems = describeStagedModelProblems(model, draftSpec, 'material')
+      if (materialProblems.length) {
+        reportChat('assistant', '材质阶段修复后仍有校验提示：' + materialProblems.slice(0, 4).join('；'), { type: 'stage' })
+      }
+    }
+  }
   report = await reviewStage(model, '材质', '评估最终外观（材质、颜色、表面细节），并检查穿模、悬空、断开的部件。')
   if (report?.passed !== true) {
-    const repaired = await repairStagedModel({ source, report, stageLabel: '材质', objectType, signal })
+    const repaired = await repairStagedModel({ source, report, stageLabel: '材质', objectType, blueprint: draftSpec, stage: 'material', model, signal })
     if (repaired) {
       source = repaired
       model = await executeProceduralModel(source, { timeoutMs: 60000 })
@@ -1821,7 +1964,7 @@ async function runStagedModelGeneration({
     }
   }
 
-  return { model, source, draftSpec, report }
+  return { model, source, draftSpec, blueprint: draftSpec, report }
 }
 
 async function generateAiModelStaged({ prompt, generationPrompt, objectType, useFootprint, footprintLocal }) {
@@ -1862,7 +2005,7 @@ async function generateAiModelStaged({ prompt, generationPrompt, objectType, use
       protocol: 'threejs-procedural-v1',
       generator: 'img2threejs-procedural-staged',
       objectType,
-      visualStyle: 'stylized',
+      visualStyle: modelStylePreset.value || 'stylized',
       prompt,
       generatedAt: new Date().toISOString(),
       staged: true,
@@ -1870,7 +2013,10 @@ async function generateAiModelStaged({ prompt, generationPrompt, objectType, use
     }
     group.userData.proceduralModelSource = staged.source
     group.name = group.userData.assetName || 'AI 程序化模型'
-    if (staged.draftSpec) group.userData.proceduralModelDraftSpec = staged.draftSpec
+    if (staged.draftSpec) {
+      group.userData.proceduralModelDraftSpec = staged.draftSpec
+      group.userData.proceduralModelBlueprint = staged.draftSpec
+    }
     if (staged.report) group.userData.proceduralModelVisualQuality = staged.report
     if (useFootprint) {
       group.userData.sandboxFootprintPolygon = {
@@ -1970,7 +2116,7 @@ async function generateAiModel() {
       body: JSON.stringify({
         prompt: generationPrompt,
         objectType: '独立 3D 模型',
-        visualStyle: 'stylized',
+        visualStyle: modelStylePreset.value || 'stylized',
         imageDataUrl: referenceImageDataUrl.value || undefined,
       }),
     })
@@ -2041,7 +2187,8 @@ async function generateAiModel() {
       protocol: 'threejs-procedural-v1',
       generator: result.generationMethod || 'img2threejs-procedural',
       objectType: result.objectType || '独立 3D 模型',
-      visualStyle: result.visualStyle || 'stylized',
+      visualStyle: result.visualStyle || modelStylePreset.value || 'stylized',
+      stylePreset: result.stylePreset || undefined,
       prompt,
       hasReferenceImage: Boolean(referenceImageDataUrl.value),
       generatedAt: result.generatedAt || new Date().toISOString(),
@@ -2061,10 +2208,48 @@ async function generateAiModel() {
     group.userData.interactionRadius = Number(group.userData.interactionRadius) || 4.5
     editingModel.value = group
     persistModelChatHistory(group)
-    if (result.draftSpec) {
-      group.userData.proceduralModelDraftSpec = result.draftSpec
-      const draftDimensions = result.draftSpec.dimensions || {}
-      appendModelChat('assistant', `结构规划：${result.draftSpec.parts?.length || 0} 个部件，尺寸 ${draftDimensions.width}×${draftDimensions.height}×${draftDimensions.depth} m`, { type: 'stage' })
+    const generatedBlueprint = result.blueprint || result.draftSpec || null
+    if (generatedBlueprint) {
+      group.userData.proceduralModelDraftSpec = result.draftSpec || generatedBlueprint
+      group.userData.proceduralModelBlueprint = generatedBlueprint
+      appendModelChat('assistant', '建模蓝图（已校验）：' + summarizeProceduralBlueprint(generatedBlueprint), { type: 'stage', blueprint: generatedBlueprint })
+    }
+    if (result.blueprintFallbackError) {
+      updateGenerationProgress({
+        stage: 'plan',
+        label: '蓝图规划失败，已回退到直接生成',
+        detail: String(result.blueprintFallbackError).slice(0, 300),
+        status: 'failed',
+      })
+      appendModelChat('assistant', '蓝图规划未完成，已回退到无蓝图直接生成：' + String(result.blueprintFallbackError).slice(0, 200), { type: 'stage' })
+    }
+    try {
+      const snapshot = buildModelStructureSnapshot(THREE, group)
+      const coverageProblems = generatedBlueprint
+        ? describeBlueprintCoverageProblems(generatedBlueprint, {
+            partIds: snapshot.partIds,
+            visiblePartIds: snapshot.visiblePartIds,
+            bounds: snapshot.bounds,
+          })
+        : []
+      if (coverageProblems.length) {
+        updateGenerationProgress({
+          stage: 'blueprint-check',
+          label: '蓝图覆盖检查发现差异',
+          detail: coverageProblems.slice(0, 3).join('；').slice(0, 300),
+          status: 'failed',
+        })
+        appendModelChat('assistant', '蓝图覆盖检查提示：' + coverageProblems.slice(0, 5).join('；'), { type: 'stage' })
+      } else if (generatedBlueprint) {
+        updateGenerationProgress({
+          stage: 'blueprint-check',
+          label: '蓝图覆盖检查通过',
+          detail: summarizeModelSnapshot(snapshot),
+          status: 'done',
+        })
+      }
+    } catch {
+      // 覆盖检查为辅助门禁，失败不阻断后续视觉质检
     }
     appendModelChat('assistant', '模型源码已构建完成，开始碰撞检查与视觉质检。', { type: 'stage' })
 
@@ -2139,7 +2324,8 @@ function applyReferenceGeneratedModelMetadata(model, {
       protocol: 'threejs-procedural-v1',
       generator: generator || 'img2threejs-procedural',
       objectType: STAGED_MODEL_OBJECT_TYPE,
-      visualStyle: 'stylized',
+      visualStyle: result?.visualStyle || modelStylePreset.value || 'stylized',
+      ...(result?.stylePreset ? { stylePreset: result.stylePreset } : {}),
       prompt,
       generatedAt: new Date().toISOString(),
       ...(staged ? { staged: true } : {}),
@@ -2152,7 +2338,10 @@ function applyReferenceGeneratedModelMetadata(model, {
     },
     interactionRadius: Number(model.userData?.interactionRadius) || 4.5,
   }
-  if (draftSpec) model.userData.proceduralModelDraftSpec = draftSpec
+  if (draftSpec) {
+    model.userData.proceduralModelDraftSpec = draftSpec
+    model.userData.proceduralModelBlueprint = draftSpec
+  }
   if (report) model.userData.proceduralModelVisualQuality = report
   if (footprintPolygon) {
     model.userData.sandboxFootprintPolygon = footprintPolygon
@@ -2389,6 +2578,9 @@ function enqueueAiOptimizeTask(payload = {}) {
     error: '',
     qcReport: null,
     qcError: '',
+    modificationPlan: null,
+    planSummary: '',
+    regression: null,
     minimized: false,
     baselineModelId: currentModel ? String(currentModel.userData?.sandboxModelId || '') : '',
     footprintPoints: footprintLocal.map(point => ({ x: point.x, z: point.z })),
@@ -2661,8 +2853,11 @@ async function runTaskCollisionQualityControl(task, ctx, candidate, signal) {
   return null
 }
 
-async function taskInspectOnce(task, ctx, model, { signal, baselineScreenshots = null, referenceImage = '' } = {}) {
+async function taskInspectOnce(task, ctx, model, { signal, baselineScreenshots = null, referenceImage = '', regression = null, planSummary = '' } = {}) {
   throwIfAborted(signal)
+  if (regression && (!Array.isArray(baselineScreenshots) || !baselineScreenshots.length)) {
+    throw new Error('缺少修改前基线截图，无法执行视觉回归校验')
+  }
   const screenshots = await captureModelViews(THREE, model)
   throwIfAborted(signal)
   let reviewScreenshots = screenshots
@@ -2702,6 +2897,10 @@ async function taskInspectOnce(task, ctx, model, { signal, baselineScreenshots =
           }
         : undefined,
       baselineScreenshots: baselinePayload,
+      ...(model.userData?.proceduralModelBlueprint || model.userData?.proceduralModelDraftSpec
+        ? { blueprint: model.userData.proceduralModelBlueprint || model.userData.proceduralModelDraftSpec }
+        : {}),
+      ...(regression ? { regression, ...(planSummary ? { planSummary } : {}) } : {}),
     }),
     signal: signal || undefined,
   })
@@ -2839,30 +3038,35 @@ async function runAiOptimizeTask(task, ctx, signal) {
 
     if (mode === 'refine') {
       const refine = baseline.refine
-      reportProgress({ stage: 'refine', label: '优化当前模型', detail: task.instruction, status: 'active' })
-      const response = await fetch(API_BASE + '/assets/ai-image/modify-procedural-object', {
-        method: 'POST',
-        credentials: 'include', headers: { 'Content-Type': 'application/json', 'X-Dev-User-Id': DEV_USER_ID },
-        body: JSON.stringify({
-          source: refine.source,
-          parameters: refine.parameters,
-          parameterValues: refine.parameterValues,
-          parts: refine.parts,
-          environmentBindings: refine.environmentBindings,
-          modelCapabilityManifest: refine.manifest,
-          geometryDiagnostics: refine.geometryDiagnostics,
-          selectedPartId: '',
-          instruction: task.instruction,
-          objectType: refine.config?.objectType || STAGED_MODEL_OBJECT_TYPE,
-          referenceImageDataUrl: ctx.referenceImageDataUrl || undefined,
-        }),
-        signal: signal || undefined,
-      })
-      const body = await response.json().catch(() => ({}))
-      throwIfAborted(signal)
-      if (!response.ok) throw new Error(body.message || 'AI 优化当前模型失败：HTTP ' + response.status)
-      const editResult = body.data || body.result || body
-      if (!editResult?.generatedCode) throw new Error(body.message || editResult?.message || 'AI 优化没有返回完整源码')
+      // 修改前基线：模型多视角截图 + 结构化部件/材质/尺寸指纹
+      let baselineModel = ctx.originalClone || null
+      if (!baselineModel && baseline.modelId) {
+        const currentRefModel = engine?.getSandboxModel?.(baseline.modelId)
+        if (currentRefModel) {
+          try {
+            baselineModel = cloneSandboxObjectResources(currentRefModel)
+            baselineModel.position.set(0, 0, 0)
+            baselineModel.rotation.set(0, 0, 0)
+            baselineModel.updateMatrixWorld(true)
+          } catch {
+            baselineModel = null
+          }
+        }
+      }
+      let baselineScreenshots = null
+      let baselineSnapshot = null
+      if (baselineModel) {
+        try { baselineScreenshots = await captureModelViews(THREE, baselineModel) } catch { baselineScreenshots = null }
+        try { baselineSnapshot = buildModelStructureSnapshot(THREE, baselineModel) } catch { baselineSnapshot = null }
+      }
+      const knownRefineParts = new Map()
+      for (const part of refine.parts || []) {
+        if (part && typeof part.id === 'string' && part.id.trim()) knownRefineParts.set(part.id, part)
+      }
+      for (const id of baselineSnapshot?.partIds || []) {
+        if (!knownRefineParts.has(id)) knownRefineParts.set(id, { id, name: id })
+      }
+      const refineRequestParts = [...knownRefineParts.values()]
       const holder = {
         name: baseline.featureName,
         userData: {
@@ -2879,36 +3083,155 @@ async function runAiOptimizeTask(task, ctx, signal) {
           proceduralModelDraftSpec: refine.draftSpec,
         },
       }
-      source = editResult.generatedCode
-      generator = 'img2threejs-procedural-modified'
-      group = await executeTaskModelSource(holder, {
-        source,
-        values: clonePlainData(refine.parameterValues, {}),
-        definitions: editResult.parameters || editResult.modelParameters || [],
-        parts: editResult.parts || editResult.modelParts || [],
-        environmentBindings: editResult.environmentBindings,
-        modelCapabilityManifest: editResult.modelCapabilityManifest,
-        capabilityControlDocument: refine.capabilityControlDocument,
-        signal,
-      })
-      throwIfAborted(signal)
-      draftSpec = group.userData?.proceduralModelDraftSpec || refine.draftSpec || null
-      finalizeTaskCandidate(ctx, group, {
-        source,
-        generator,
-        staged: false,
-        result: null,
-        draftSpec,
-        report: null,
-        parameterValues: group.userData?.proceduralModelParameterValues || refine.parameterValues || {},
-      })
-      recordTaskCandidate(task, ctx, group)
-      reportProgress({
-        stage: 'refine',
-        label: '候选模型已生成',
-        detail: editResult.changeSummary || '正在检查碰撞与视觉质量',
-        status: 'done',
-      })
+      let retryFeedback = ''
+      const maxRefineAttempts = 2
+      for (let attempt = 1; attempt <= maxRefineAttempts; attempt += 1) {
+        reportProgress({
+          stage: 'refine',
+          label: attempt === 1 ? '优化当前模型' : '修正优化候选（重试）',
+          detail: task.instruction,
+          status: 'active',
+        })
+        const requestInstruction = retryFeedback ? task.instruction + '\n\n' + retryFeedback : task.instruction
+        const response = await fetch(API_BASE + '/assets/ai-image/modify-procedural-object', {
+          method: 'POST',
+          credentials: 'include', headers: { 'Content-Type': 'application/json', 'X-Dev-User-Id': DEV_USER_ID },
+          body: JSON.stringify({
+            source: refine.source,
+            parameters: refine.parameters,
+            parameterValues: refine.parameterValues,
+            parts: refineRequestParts,
+            environmentBindings: refine.environmentBindings,
+            modelCapabilityManifest: refine.manifest,
+            geometryDiagnostics: refine.geometryDiagnostics,
+            selectedPartId: '',
+            instruction: requestInstruction,
+            objectType: refine.config?.objectType || STAGED_MODEL_OBJECT_TYPE,
+            referenceImageDataUrl: ctx.referenceImageDataUrl || undefined,
+            planFirst: true,
+          }),
+          signal: signal || undefined,
+        })
+        const body = await response.json().catch(() => ({}))
+        throwIfAborted(signal)
+        if (!response.ok) throw new Error(body.message || 'AI 优化当前模型失败：HTTP ' + response.status)
+        const editResult = body.data || body.result || body
+        if (!editResult?.generatedCode) throw new Error(body.message || editResult?.message || 'AI 优化没有返回完整源码')
+        const plan = editResult.modificationPlan || null
+        if (!plan) throw new Error('AI 未返回结构化修改计划，已回退原模型')
+        task.modificationPlan = plan
+        task.planSummary = editResult.planSummary || ''
+        reportProgress({
+          stage: 'refine-plan',
+          label: '修改计划已校验',
+          detail: (task.planSummary || '').slice(0, 400),
+          status: 'done',
+        })
+        const mergedValues = {
+          ...clonePlainData(refine.parameterValues, {}),
+          ...(editResult.parameterValues && typeof editResult.parameterValues === 'object' ? editResult.parameterValues : {}),
+        }
+        const candidate = await executeTaskModelSource(holder, {
+          source: editResult.generatedCode,
+          values: mergedValues,
+          definitions: editResult.parameters || editResult.modelParameters || [],
+          parts: editResult.parts || editResult.modelParts || [],
+          environmentBindings: editResult.environmentBindings,
+          modelCapabilityManifest: editResult.modelCapabilityManifest,
+          capabilityControlDocument: refine.capabilityControlDocument,
+          signal,
+        })
+        throwIfAborted(signal)
+        const afterSnapshot = buildModelStructureSnapshot(THREE, candidate)
+        let scopeProblems = []
+        if (baselineSnapshot) {
+          try {
+            const planProblem = describeModificationPlanProblem(plan, { parts: refineRequestParts })
+            if (planProblem) {
+              scopeProblems = ['修改计划在当前模型中无效：' + planProblem]
+            } else {
+              const scope = getModificationScope(plan, refineRequestParts)
+              scopeProblems = describeProtectedPartChanges(baselineSnapshot, afterSnapshot, {
+                allowedPartIds: [...scope.allowedIds],
+              })
+            }
+          } catch (error) {
+            scopeProblems = ['无法校验修改范围：' + (error?.message || '未知错误')]
+          }
+        }
+        const overallProblems = baselineSnapshot ? describeOverallSizeProblems(baselineSnapshot, afterSnapshot) : []
+        let visualReport = null
+        let visualError = ''
+        try {
+          const inspected = await taskInspectOnce(task, ctx, candidate, {
+            signal,
+            baselineScreenshots,
+            referenceImage: ctx.referenceImageDataUrl || '',
+            regression: {
+              instruction: task.instruction,
+              expectedVisualChange: plan.expectedVisualChange || '',
+              planSummary: task.planSummary || '',
+            },
+            planSummary: task.planSummary || '',
+          })
+          visualReport = inspected.report
+        } catch (error) {
+          if (ctx.cancelled || signal?.aborted || isAbortError(error)) throw createAbortError()
+          visualError = error?.message || '视觉回归检测失败'
+        }
+        const regression = evaluateProceduralEditRegression({
+          scopeProblems,
+          overallProblems,
+          visualReport,
+          visualError,
+        })
+        task.regression = regression
+        if (visualReport) {
+          task.qcReport = visualReport
+          if (candidate.userData) candidate.userData.proceduralModelVisualQuality = visualReport
+        }
+        if (!regression.ok) {
+          safeDisposeModelObject(candidate)
+          reportProgress({
+            stage: 'refine-regression',
+            label: '候选未通过回归校验，已回退原模型',
+            detail: (regression.reasons?.join('；') || regression.summary || '').slice(0, 400),
+            status: 'failed',
+          })
+          if (attempt < maxRefineAttempts) {
+            retryFeedback = buildRegressionRetryFeedback(regression)
+            reportProgress({
+              stage: 'refine',
+              label: '自动重试优化当前模型',
+              detail: '上一次候选已回退：' + (regression.reasons?.[0] || '未通过回归校验'),
+              status: 'active',
+            })
+            continue
+          }
+          throw new Error(regression.summary || '优化当前模型未通过回归校验，已回退原模型')
+        }
+        source = editResult.generatedCode
+        generator = 'img2threejs-procedural-modified'
+        group = candidate
+        draftSpec = group.userData?.proceduralModelDraftSpec || refine.draftSpec || null
+        finalizeTaskCandidate(ctx, group, {
+          source,
+          generator,
+          staged: false,
+          result: null,
+          draftSpec,
+          report: visualReport,
+          parameterValues: group.userData?.proceduralModelParameterValues || refine.parameterValues || {},
+        })
+        recordTaskCandidate(task, ctx, group)
+        reportProgress({
+          stage: 'refine',
+          label: '候选模型已生成并通过回归校验',
+          detail: editResult.changeSummary || '正在检查碰撞与视觉质量',
+          status: 'done',
+        })
+        break
+      }
     } else if (staged) {
       const stagedResult = await runStagedModelGeneration({
         prompt: ctx.prompt,
@@ -2976,7 +3299,7 @@ async function runAiOptimizeTask(task, ctx, signal) {
     group = ctx.candidateModel || group
     throwIfAborted(signal)
 
-    if (!staged) {
+    if (!staged && mode !== 'refine') {
       group = await runTaskVisualQualityControl(task, ctx, group, signal)
       group = ctx.candidateModel || group
       if (task.qcReport) task.qcError = ''
@@ -3665,6 +3988,7 @@ async function replaceEditedModel(source, values, definitions, parts, summary = 
     proceduralModelChatHistory: modelChatMessages.value.map(item => ({ ...item })),
     sandboxFootprintPolygon: current.userData.sandboxFootprintPolygon || replacement.userData.sandboxFootprintPolygon || null,
     proceduralModelDraftSpec: current.userData.proceduralModelDraftSpec || replacement.userData.proceduralModelDraftSpec || null,
+    proceduralModelBlueprint: current.userData.proceduralModelBlueprint || replacement.userData.proceduralModelBlueprint || current.userData.proceduralModelDraftSpec || null,
   }
   replacement.name = current.name
   let finalSummary = summary
@@ -3719,72 +4043,289 @@ async function replaceEditedModel(source, values, definitions, parts, summary = 
   syncObjects()
   message.value = finalSummary
 }
+function captureModelEditSnapshot(model) {
+  const id = model?.userData?.sandboxModelId
+  const beforeState = !isDraftModel.value && id && engine?.captureSandboxModelVerificationState
+    ? engine.captureSandboxModelVerificationState(id)
+    : null
+  return {
+    source: String(model.userData.proceduralModelSource || ''),
+    values: { ...(model.userData.proceduralModelParameterValues || {}) },
+    definitions: clonePlainData(model.userData.proceduralModelParameters, []),
+    parts: clonePlainData(model.userData.proceduralModelParts, []),
+    environmentBindings: clonePlainData(model.userData.proceduralModelEnvironmentBindings, []),
+    modelCapabilityManifest: clonePlainData(model.userData.proceduralModelCapabilityManifest, null),
+    capabilityControlDocument: clonePlainData(model.userData.proceduralModelCapabilityControlDocument, null),
+    modelState: beforeState?.model || null,
+    blueprint: clonePlainData(model.userData.proceduralModelBlueprint || model.userData.proceduralModelDraftSpec, null),
+    prompt: model.userData.proceduralModelConfig?.prompt || '',
+    objectType: model.userData.proceduralModelConfig?.objectType || '独立 3D 模型',
+  }
+}
+
+async function restoreModelEditSnapshot(snapshot) {
+  await replaceEditedModel(
+    snapshot.source,
+    snapshot.values,
+    snapshot.definitions,
+    snapshot.parts,
+    '已回退到修改前模型',
+    false,
+    snapshot.environmentBindings,
+    snapshot.modelCapabilityManifest,
+    snapshot.capabilityControlDocument,
+    {
+      verificationMode: snapshot.modelState ? 'restore' : 'sync-only',
+      targetState: snapshot.modelState || null,
+      instruction: '',
+      explicitValues: { ...(snapshot.values || {}) },
+    },
+  )
+}
+
+async function inspectModelEditVisualRegression({
+  model,
+  originalSnapshot,
+  plan,
+  planSummary,
+  instruction,
+  referenceImageDataUrl,
+  baselineScreenshots,
+}) {
+  if (!Array.isArray(baselineScreenshots) || baselineScreenshots.length < 3) {
+    throw new Error('无法采集修改前多视角基线截图')
+  }
+  await nextTick()
+  const afterScreenshots = await proceduralModelEditorRef.value?.captureVisualViews?.()
+  if (!Array.isArray(afterScreenshots) || afterScreenshots.length < 3) {
+    throw new Error('无法采集修改后多视角截图')
+  }
+  let reviewScreenshots = afterScreenshots
+  let baselinePayload = baselineScreenshots
+  try {
+    const afterSheet = await buildComparisonSheet(afterScreenshots, { title: '修改后渲染视角' })
+    if (afterSheet) reviewScreenshots = [{ label: 'after-comparison-sheet', imageDataUrl: afterSheet }]
+    const beforeSheet = await buildComparisonSheet(baselineScreenshots, { title: '修改前基线' })
+    if (beforeSheet) baselinePayload = [{ label: 'baseline-comparison-sheet', imageDataUrl: beforeSheet }]
+  } catch {
+    // 退回多张原始截图
+  }
+  const response = await fetch(API_BASE + '/assets/ai-image/inspect-procedural-object', {
+    method: 'POST',
+    credentials: 'include', headers: { 'Content-Type': 'application/json', 'X-Dev-User-Id': DEV_USER_ID },
+    body: JSON.stringify({
+      prompt: originalSnapshot.prompt || instruction || '',
+      objectType: model.userData?.proceduralModelConfig?.objectType || originalSnapshot.objectType,
+      referenceImageDataUrl: referenceImageDataUrl || undefined,
+      screenshots: reviewScreenshots,
+      geometryDiagnostics: model.userData?.proceduralModelGeometryDiagnostics || null,
+      footprint: model.userData?.sandboxFootprintPolygon
+        ? { mode: model.userData.sandboxFootprintPolygon.mode, points: model.userData.sandboxFootprintPolygon.points }
+        : undefined,
+      baselineScreenshots: baselinePayload,
+      ...(originalSnapshot.blueprint ? { blueprint: originalSnapshot.blueprint } : {}),
+      regression: {
+        instruction: instruction || originalSnapshot.prompt || '',
+        expectedVisualChange: plan?.expectedVisualChange || '',
+        planSummary: planSummary || '',
+      },
+    }),
+  })
+  const body = await response.json().catch(() => ({}))
+  if (!response.ok) throw new Error(body.message || '视觉回归检测失败：HTTP ' + response.status)
+  return { report: body.data || body.result || body, afterScreenshots }
+}
+
 async function handleModelEdit(payload) {
   const current = editingModel.value
   if (!current || editBusy.value) return
-  const source = current.userData.proceduralModelSource
-  const values = { ...(current.userData.proceduralModelParameterValues || {}), ...(payload?.parameterValues || {}) }
   editBusy.value = true
   editError.value = ''
+  const original = captureModelEditSnapshot(current)
   appendModelChat('user', payload?.instruction || '（参数调整）', {
     selectedPartId: payload?.selectedPartId || '',
     selectedPartName: payload?.selectedPartName || '',
     referenceImage: Boolean(payload?.referenceImageDataUrl),
   })
-  // 修改前的截图作为复检基线：判断“问题是否修好、有没有引入新问题”
+  // 修改前的多角度截图 + 结构化指纹作为回归基线
   let baselineScreenshots = null
   try {
     baselineScreenshots = await proceduralModelEditorRef.value?.captureVisualViews?.()
   } catch {
     baselineScreenshots = null
   }
+  const baselineSnapshot = buildModelStructureSnapshot(THREE, current)
+  const knownOriginalParts = new Map()
+  for (const part of original.parts || []) {
+    if (part && typeof part.id === 'string' && part.id.trim()) knownOriginalParts.set(part.id, part)
+  }
+  for (const id of baselineSnapshot.partIds) {
+    if (!knownOriginalParts.has(id)) knownOriginalParts.set(id, { id, name: id })
+  }
+  const requestParts = [...knownOriginalParts.values()]
+  let retryFeedback = ''
+  const maxAttempts = 2
   try {
-    const response = await fetch(API_BASE + '/assets/ai-image/modify-procedural-object', {
-      method: 'POST',
-      credentials: 'include', headers: { 'Content-Type': 'application/json', 'X-Dev-User-Id': DEV_USER_ID },
-      body: JSON.stringify({
-        source,
-        parameters: current.userData.proceduralModelParameters || [],
-        parameterValues: values,
-        parts: current.userData.proceduralModelParts || [],
-        environmentBindings: current.userData.proceduralModelEnvironmentBindings || [],
-        modelCapabilityManifest: current.userData.proceduralModelCapabilityManifest || null,
-        geometryDiagnostics: current.userData.proceduralModelGeometryDiagnostics || null,
-        selectedPartId: payload?.selectedPartId || '',
-        instruction: payload?.instruction || '',
-        objectType: current.userData.proceduralModelConfig?.objectType || '独立 3D 模型',
-        referenceImageDataUrl: payload?.referenceImageDataUrl || undefined,
-      }),
-    })
-    const body = await response.json().catch(() => ({}))
-    if (!response.ok) throw new Error(body.message || 'AI 模型编辑失败：HTTP ' + response.status)
-    const result = body.data || body.result || body
-    const definitions = Array.isArray(result.parameters) ? result.parameters : (Array.isArray(result.modelParameters) ? result.modelParameters : [])
-    const parts = Array.isArray(result.parts) ? result.parts : (Array.isArray(result.modelParts) ? result.modelParts : [])
-    await replaceEditedModel(
-      result.generatedCode,
-      values,
-      definitions,
-      parts,
-      result.changeSummary || 'AI 已完成模型调整',
-      true,
-      result.environmentBindings,
-      result.modelCapabilityManifest,
-      null,
-      {
-        instruction: payload?.instruction || '',
-        explicitValues: payload?.parameterValues && typeof payload.parameterValues === 'object'
-          ? { ...payload.parameterValues }
-          : {},
-      },
-    )
-    appendModelChat('assistant', result.changeSummary || 'AI 已完成模型调整', { type: 'edit-result' })
-    // 所有 AI 修改后的模型都做一次视觉质检；复检以修改前的截图为基线
-    await runModelVisualQualityControl(
-      current.userData.proceduralModelConfig?.prompt || payload?.instruction || '',
-      { baselineScreenshots, referenceImageDataUrl: payload?.referenceImageDataUrl || '' },
-    )
+    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+      const userInstruction = payload?.instruction || ''
+      const requestInstruction = retryFeedback ? userInstruction + '\n\n' + retryFeedback : userInstruction
+      const values = { ...(original.values || {}), ...(payload?.parameterValues || {}) }
+      const response = await fetch(API_BASE + '/assets/ai-image/modify-procedural-object', {
+        method: 'POST',
+        credentials: 'include', headers: { 'Content-Type': 'application/json', 'X-Dev-User-Id': DEV_USER_ID },
+        body: JSON.stringify({
+          source: original.source,
+          parameters: original.definitions,
+          parameterValues: values,
+          parts: requestParts,
+          environmentBindings: original.environmentBindings,
+          modelCapabilityManifest: original.modelCapabilityManifest,
+          geometryDiagnostics: editingModel.value?.userData?.proceduralModelGeometryDiagnostics || null,
+          selectedPartId: payload?.selectedPartId || '',
+          instruction: requestInstruction,
+          objectType: original.objectType,
+          referenceImageDataUrl: payload?.referenceImageDataUrl || undefined,
+          planFirst: true,
+        }),
+      })
+      const body = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(body.message || 'AI 模型编辑失败：HTTP ' + response.status)
+      const result = body.data || body.result || body
+      const plan = result.modificationPlan || null
+      const planSummary = result.planSummary || ''
+      if (!plan) throw new Error('AI 未返回结构化修改计划，已拒绝修改并保持原模型')
+      appendModelChat('assistant', planSummary || '修改计划已生成', { type: 'edit-plan', plan, planSummary })
+      const definitions = Array.isArray(result.parameters)
+        ? result.parameters
+        : (Array.isArray(result.modelParameters) ? result.modelParameters : original.definitions)
+      const parts = Array.isArray(result.parts)
+        ? result.parts
+        : (Array.isArray(result.modelParts) ? result.modelParts : requestParts)
+      const candidateSource = typeof result.generatedCode === 'string' && result.generatedCode.trim()
+        ? result.generatedCode
+        : original.source
+      const explicitUpdates = {
+        ...(payload?.parameterValues && typeof payload.parameterValues === 'object' ? payload.parameterValues : {}),
+        ...(result.parameterUpdates && typeof result.parameterUpdates === 'object' ? result.parameterUpdates : {}),
+        ...(result.editMode === 'parameter-update' && result.parameterValues && typeof result.parameterValues === 'object'
+          ? result.parameterValues : {}),
+      }
+      const candidateValues = result.parameterValues && typeof result.parameterValues === 'object'
+        ? { ...values, ...result.parameterValues }
+        : values
+      await replaceEditedModel(
+        candidateSource,
+        candidateValues,
+        definitions,
+        parts,
+        result.changeSummary || 'AI 已完成模型调整',
+        false,
+        result.environmentBindings,
+        result.modelCapabilityManifest,
+        null,
+        {
+          instruction: userInstruction,
+          explicitValues: explicitUpdates,
+        },
+      )
+      const afterModel = editingModel.value
+      const afterSnapshot = buildModelStructureSnapshot(THREE, afterModel)
+      let scopeProblems = []
+      try {
+        const planProblem = describeModificationPlanProblem(plan, { parts: requestParts })
+        if (planProblem) {
+          scopeProblems = ['修改计划在当前模型中无效：' + planProblem]
+        } else {
+          const scope = getModificationScope(plan, requestParts)
+          scopeProblems = describeProtectedPartChanges(baselineSnapshot, afterSnapshot, {
+            allowedPartIds: [...scope.allowedIds],
+          })
+        }
+      } catch (error) {
+        scopeProblems = ['无法校验修改范围：' + (error?.message || '未知错误')]
+      }
+      const overallProblems = describeOverallSizeProblems(baselineSnapshot, afterSnapshot)
+      let visualReport = null
+      let visualError = ''
+      try {
+        const inspected = await inspectModelEditVisualRegression({
+          model: afterModel,
+          originalSnapshot: original,
+          plan,
+          planSummary,
+          instruction: userInstruction,
+          referenceImageDataUrl: payload?.referenceImageDataUrl || '',
+          baselineScreenshots,
+        })
+        visualReport = inspected.report
+      } catch (error) {
+        visualError = error?.message || '视觉回归检测失败'
+      }
+      if (visualReport) {
+        if (afterModel?.userData) afterModel.userData.proceduralModelVisualQuality = visualReport
+        appendModelChat('assistant', '', {
+          type: 'visual-qc',
+          round: 0,
+          report: visualReport,
+          stageLabel: '修改后视觉回归',
+        })
+      }
+      const regression = evaluateProceduralEditRegression({
+        scopeProblems,
+        overallProblems,
+        visualReport,
+        visualError,
+      })
+      appendModelChat('assistant', regression.summary, {
+        type: 'regression',
+        passed: regression.ok,
+        rolledBack: !regression.ok,
+        status: regression.status,
+        reasons: regression.reasons,
+        attempt,
+      })
+      if (regression.ok) {
+        editHistory.value.push({
+          source: original.source,
+          values: { ...original.values },
+          definitions: original.definitions,
+          parts: original.parts,
+          environmentBindings: original.environmentBindings,
+          modelCapabilityManifest: original.modelCapabilityManifest,
+          capabilityControlDocument: original.capabilityControlDocument,
+          modelState: original.modelState,
+        })
+        if (editHistory.value.length > 10) editHistory.value.shift()
+        appendModelChat('assistant', result.changeSummary || 'AI 已完成模型调整', { type: 'edit-result' })
+        editError.value = ''
+        message.value = result.changeSummary || 'AI 已完成模型调整'
+        return
+      }
+      // 回归未通过：原子回退到修改前模型（保留原模型可用），视情况带反馈重试一次
+      try {
+        await restoreModelEditSnapshot(original)
+      } catch (restoreError) {
+        editError.value = '修改未通过回归校验且回退失败：' + (restoreError?.message || '未知错误')
+        appendModelChat('assistant', editError.value, { type: 'stage' })
+        return
+      }
+      if (attempt < maxAttempts) {
+        retryFeedback = buildRegressionRetryFeedback(regression)
+        appendModelChat('assistant', `第 ${attempt} 次候选未通过回归校验，已回退原模型并自动重试…`, { type: 'stage' })
+        continue
+      }
+      editError.value = regression.summary
+      message.value = regression.summary
+      return
+    }
   } catch (error) {
+    if (editingModel.value && editingModel.value.userData?.proceduralModelSource !== original.source) {
+      try {
+        await restoreModelEditSnapshot(original)
+      } catch {
+        // 回退失败时保留当前错误提示，交由用户撤销或重新打开
+      }
+    }
     editError.value = error?.message || '模型调整失败'
     appendModelChat('assistant', '调整失败：' + editError.value, { type: 'stage' })
   } finally {
@@ -5566,6 +6107,13 @@ onBeforeUnmount(() => {
               <input type="file" accept="image/png,image/jpeg,image/webp" aria-label="上传参考图" @change="onReferenceImageChange">
             </div>
             <p v-if="referenceImageName" class="world-mvp__hint-line">参考图：{{ referenceImageName }}</p>
+            <div class="world-mvp__field-row">
+              <select v-model="modelStylePreset" aria-label="模型风格预设">
+                <option value="realistic">写实预设（比例分层、门窗檐口细节、PBR 材质）</option>
+                <option value="stylized">风格化预设（简洁体块与清晰配色，默认）</option>
+                <option value="lowpoly">低多边形预设（低面数、少部件）</option>
+              </select>
+            </div>
             <label class="world-mvp__toggle">
               <input v-model="stagedGenerationEnabled" type="checkbox">
               <span>分阶段生成（体块 → 结构 → 材质，更准但更慢）</span>

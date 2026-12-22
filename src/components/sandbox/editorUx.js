@@ -183,8 +183,8 @@ const SINGLE_STEP_DEFS = Object.freeze([
   { key: 'quality', label: '质检' },
 ])
 
-const QUALITY_STAGE_KEYS = ['collision-inspection', 'collision-reinspection', 'visual-inspection', 'visual-repair', 'quality-check']
-const GENERATE_STAGE_KEYS = ['reference-feature-ai', 'refine', 'request', 'generate', 'single', 'worker-start', 'build', 'stream', 'prepared', 'fetch']
+const QUALITY_STAGE_KEYS = ['collision-inspection', 'collision-reinspection', 'visual-inspection', 'visual-repair', 'quality-check', 'refine-regression', 'blueprint-check']
+const GENERATE_STAGE_KEYS = ['reference-feature-ai', 'refine', 'refine-plan', 'plan', 'reference-analysis', 'request', 'generate', 'single', 'worker-start', 'build', 'stream', 'prepared', 'fetch', 'generation', 'generation-complete', 'retry']
 
 function progressEntryStage(entry, stepKey) {
   const stage = String(entry?.stage || '')

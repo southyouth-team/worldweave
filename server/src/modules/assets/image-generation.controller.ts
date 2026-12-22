@@ -120,9 +120,12 @@ export class ImageGenerationController {
     @Body('geometryDiagnostics') geometryDiagnostics: unknown,
     @Body('footprint') footprint: unknown,
     @Body('baselineScreenshots') baselineScreenshots: unknown,
+    @Body('blueprint') blueprint: unknown,
+    @Body('regression') regression: unknown,
   ) {
     return this.service.inspectProceduralModelVisualQuality(
       prompt, objectType, referenceImageDataUrl, screenshots, geometryDiagnostics, footprint, baselineScreenshots, request.user?.id,
+      blueprint, regression,
     );
   }
 
@@ -158,9 +161,15 @@ export class ImageGenerationController {
     @Body('modelCapabilityManifest') modelCapabilityManifest: unknown,
     @Body('geometryDiagnostics') geometryDiagnostics: unknown,
     @Body('referenceImageDataUrl') referenceImageDataUrl: string,
+    @Body('planFirst') planFirst: boolean,
+    @Body('stage') stage: string,
+    @Body('blueprint') blueprint: unknown,
+    @Body('retryFeedback') retryFeedback: string,
+    @Body('feedback') feedback: string,
   ) {
     return this.service.modifyProceduralObjectFromInstruction(
       source, parameters, parameterValues, parts, selectedPartId, instruction, objectType, environmentBindings, modelCapabilityManifest, geometryDiagnostics, referenceImageDataUrl, request.user?.id,
+      { planFirst: planFirst === true, stage, blueprint, retryFeedback: retryFeedback || feedback },
     );
   }
 

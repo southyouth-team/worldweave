@@ -674,6 +674,30 @@ onBeforeUnmount(() => {
                 </li>
               </ul>
             </template>
+            <template v-else-if="message.type === 'edit-plan'">
+              <div class="model-msg__head">
+                <strong>修改计划（已校验）</strong>
+                <span class="is-passed">{{ message.plan?.targetPartIds?.length || 0 }} 个目标部件</span>
+              </div>
+              <p>{{ message.text }}</p>
+              <ul v-if="message.plan?.targets?.length">
+                <li v-for="(target, index) in message.plan.targets" :key="index">
+                  <strong>{{ target.changeType === 'add' ? '新增 ' + (target.newPartId || '') : (target.partId || '整体') }} · {{ target.changeType }}</strong>
+                  <span>{{ target.requirement }}</span>
+                </li>
+              </ul>
+              <p v-if="message.plan?.protectedPartIds?.length" class="model-msg__muted">不得改动：{{ message.plan.protectedPartIds.join('、') }}</p>
+            </template>
+            <template v-else-if="message.type === 'regression'">
+              <div class="model-msg__head">
+                <strong>视觉回归{{ message.rolledBack ? ' · 已回退原模型' : '' }}</strong>
+                <span :class="message.passed ? 'is-passed' : 'is-warning'">{{ message.passed ? '通过' : '未通过' }}</span>
+              </div>
+              <p>{{ message.text }}</p>
+              <ul v-if="message.reasons?.length">
+                <li v-for="(reason, index) in message.reasons" :key="index"><span>{{ reason }}</span></li>
+              </ul>
+            </template>
             <template v-else>
               <p>{{ message.text }}</p>
               <div v-if="message.referenceImage || message.footprint || message.selectedPartId" class="model-msg__tags">
@@ -1025,6 +1049,9 @@ onBeforeUnmount(() => {
 .model-msg--stage { justify-self: center; max-width: 100%; padding: 2px 0; border: 0; color: var(--me-ink-dim); background: transparent; box-shadow: none; font-size: 12px; text-align: center; }
 .model-msg--visual-qc { justify-self: start; border-left: 3px solid var(--me-mint-strong); background: #ffffff; }
 .model-msg--repair { justify-self: start; border-left: 3px solid #e0b25f; color: #5a4420; background: #fff8e8; }
+.model-msg--edit-plan { justify-self: start; border-left: 3px solid var(--me-mint-strong); background: #f4fbf8; }
+.model-msg--regression { justify-self: start; border-left: 3px solid #d7a24a; background: #fffdf5; }
+.model-msg__muted { margin-top: 6px !important; color: var(--me-ink-dim); font-size: 12px; }
 .model-msg__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
 .model-msg__head strong { font-size: 13px; }
 .model-msg__head span { color: var(--me-ink-dim); font-size: 12px; font-variant-numeric: tabular-nums; }
