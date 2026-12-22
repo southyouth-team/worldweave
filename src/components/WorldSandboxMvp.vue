@@ -72,6 +72,16 @@ import { collectSnapshotReferenceFeatureOverrides } from '../three/engine/refere
 import { formatReferenceCampusV2StatusText } from '../data/campus/reference-v2/referenceCampusV2.js'
 import { loadReferenceCampusV2 } from '../data/campus/reference-v2/loadReferenceCampusV2.js'
 import { REFERENCE_SANDBOX_SCENE_TYPE, isReferenceCampusSnapshot } from '../three/world/campus/campusReferenceSandbox.js'
+import {
+  buildSandboxGlbSnapshotItem,
+  extractSandboxGlbRef,
+  formatSandboxGlbSize,
+  getSandboxModelGlbRef,
+  loadSandboxGlbModel,
+  loadSandboxGlbSnapshotItems,
+  uploadSandboxGlbFile,
+  validateSandboxGlbFile,
+} from './sandbox/sandboxGlb.js'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001/api/v1'
 const DEV_USER_ID = import.meta.env.VITE_DEV_USER_ID || 'map-editor-local'
@@ -92,8 +102,12 @@ const addModelTabs = [
   { id: 'ai', label: 'AI 生成' },
   { id: 'builtin', label: '内置素材' },
   { id: 'assets', label: '我的资产库' },
+  { id: 'glb', label: '上传 GLB' },
   { id: 'basic', label: '基础模型' },
 ]
+const glbUploadBusy = ref(false)
+const glbUploadError = ref('')
+const uploadedGlbInfo = ref(null)
 const commandExpanded = ref(false)
 const publishOpen = ref(false)
 const aiSettingsOpen = ref(false)
@@ -313,6 +327,8 @@ const inspectorModelInfo = computed(() => {
   }
   const isReference = Boolean(featureId)
   const isReferenceBuilding = buildingFeature
+  const glbRef = getSandboxModelGlbRef(model)
+  const isGlb = Boolean(glbRef)
   if (!isReference) {
     try {
       const box = new THREE.Box3().setFromObject(model)
@@ -336,12 +352,20 @@ const inspectorModelInfo = computed(() => {
         { label: '来源', value: '参考数据（非测绘）' },
         { label: '置信度', value: confidenceText },
       ]
-    : [
-        { label: '类型', value: model.userData?.proceduralModelConfig?.objectType || '自定义模型' },
-        { label: '占地', value: footprintText },
-        { label: '高度', value: heightText },
-        { label: '来源', value: '沙盒模型' },
-      ]
+    : isGlb
+      ? [
+          { label: '类型', value: 'GLB 模型' },
+          { label: '原始文件', value: glbRef.originalName || '—' },
+          { label: '占地', value: footprintText },
+          { label: '高度', value: heightText },
+          { label: '来源', value: '上传 GLB 模型' },
+        ]
+      : [
+          { label: '类型', value: model.userData?.proceduralModelConfig?.objectType || '自定义模型' },
+          { label: '占地', value: footprintText },
+          { label: '高度', value: heightText },
+          { label: '来源', value: '沙盒模型' },
+        ]
   return {
     id: selectedModelId.value,
     name: model.name || selectedName.value || featureId || '未命名模型',
@@ -349,9 +373,15 @@ const inspectorModelInfo = computed(() => {
     fields,
     featureId,
     isReferenceBuilding,
+    glbNote: isGlb
+      ? '原始 GLB 模型不支持程序化 AI 编辑 / AI 对话；仍可移动、旋转、缩放、复制、删除、保存和发布。'
+      : '',
     canOptimize: isReferenceBuilding,
-    canEdit: Boolean(selectedEditable.value || model.userData?.proceduralModelSource),
-    canArchive: Boolean(selectedCanArchive.value),
+    canEdit: Boolean(!isGlb && (selectedEditable.value || model.userData?.proceduralModelSource)),
+    canArchive: Boolean(!isGlb && selectedCanArchive.value),
+    aiDisabledReason: isGlb ? '仅参考底景建筑支持 AI 优化（原始 GLB 不支持）' : '',
+    editDisabledReason: isGlb ? '原始 GLB 模型不支持程序化编辑；可移动、旋转、缩放、复制或删除' : '',
+    archiveDisabledReason: isGlb ? 'GLB 模型暂不支持存入资产库' : '',
     isRoad: Boolean(selectedIsRoad.value),
     isPolylineRoad: Boolean(selectedIsPolylineRoad.value),
     protected: Boolean(selectedModelProtected.value),
@@ -3422,6 +3452,10 @@ function appendModelChat(role, text, meta = {}) {
 
 function openModelEditor(payload) {
   let model = payload?.id ? engine?.getSandboxModel(payload.id) : selected
+  if (getSandboxModelGlbRef(model)) {
+    message.value = '原始 GLB 模型不支持程序化编辑；可移动、旋转、缩放、复制或删除。'
+    return
+  }
   // 参考树默认由 InstancedMesh 代理渲染（逻辑模型无网格，源码按需生成）；打开编辑器前物化为完整网格模型。
   if (model?.userData?.referenceTreeProxy) {
     const materialized = engine?.materializeReferenceAutoModel?.(model.userData.sandboxModelId)
@@ -3865,6 +3899,55 @@ function ensurePlacementAvailable(actionLabel) {
   return true
 }
 
+async function onGlbFileSelected(event) {
+  const input = event?.target || null
+  const file = input?.files?.[0] || null
+  try {
+    await uploadAndPlaceGlb(file)
+  } finally {
+    if (input) input.value = ''
+  }
+}
+
+async function uploadAndPlaceGlb(file) {
+  if (glbUploadBusy.value) return
+  glbUploadError.value = ''
+  uploadedGlbInfo.value = null
+  if (!file) {
+    glbUploadError.value = '请选择 .glb 文件'
+    return
+  }
+  if (!ensurePlacementAvailable('上传 GLB')) return
+  const invalid = validateSandboxGlbFile(file)
+  if (invalid) {
+    glbUploadError.value = invalid
+    message.value = 'GLB 上传失败：' + invalid
+    return
+  }
+  glbUploadBusy.value = true
+  let pendingModel = null
+  try {
+    message.value = `正在上传 GLB「${file.name}」…`
+    const uploaded = await uploadSandboxGlbFile(file, { apiBase: API_BASE, devUserId: DEV_USER_ID })
+    uploadedGlbInfo.value = uploaded
+    message.value = `GLB「${uploaded.originalName}」上传成功，正在载入模型并进入选址…`
+    const loaded = await loadSandboxGlbModel(uploaded, { apiBase: API_BASE })
+    pendingModel = loaded.model
+    const started = engine?.beginSandboxModelPlacement?.(loaded.model)
+    if (!started) throw new Error('无法启动模型选址，请确认当前处于室外沙盒且模型未被挂载。')
+    pendingModel = null
+    addModelOpen.value = false
+    message.value = `已上传「${uploaded.originalName}」，请在沙盒地面点击目标位置并确认落地。`
+  } catch (error) {
+    if (pendingModel) disposeSandboxObjectResources(pendingModel)
+    const detail = error?.message || '未知错误'
+    glbUploadError.value = detail
+    message.value = 'GLB 上传失败：' + detail
+  } finally {
+    glbUploadBusy.value = false
+  }
+}
+
 function placeBuiltinAsset(item) {
   if (!ensurePlacementAvailable('取出素材')) return
   try {
@@ -3918,6 +4001,10 @@ async function placeLibraryAsset(item) {
 
 async function archiveSelectedModel() {
   if (!selected || assetLibraryBusy.value) return
+  if (getSandboxModelGlbRef(selected)) {
+    message.value = '原始 GLB 模型暂不支持存入资产库；可移动、旋转、缩放、复制或删除。'
+    return
+  }
   if (!canArchiveSandboxModel(selected)) {
     message.value = '内置素材或旧版本地模型没有可入库的源码，无法存入资产库。'
     return
@@ -4403,8 +4490,14 @@ function buildSandboxSnapshot() {
   if (!engine) return null
   const models = engine.getSandboxModels().flatMap(({ id, name }) => {
     const model = engine.getSandboxModel(id)
+    if (!model) return []
+    // GLB 场景模型只保存轻量引用与根变换，不把几何写进快照；恢复时按 assetId 异步重新加载。
+    const glbRef = getSandboxModelGlbRef(model)
+    if (glbRef) {
+      return [buildSandboxGlbSnapshotItem({ id, name: model.name || name, model, ref: glbRef })]
+    }
     const serialized = engine.serializeSandboxModel?.(id) ?? model?.toJSON?.()
-    if (!model || !serialized) return []
+    if (!serialized) return []
     // 未修改参考模型：把轻量描述提升到模型条目顶层（object 仅保留 position 供分块/服务端合并读取），
     // 恢复时据此按参考数据重建，避免完整源码/几何进入快照。
     if (serialized.referenceModel && serialized.object) {
@@ -4692,10 +4785,11 @@ async function applySandboxSnapshot(snapshot, { sourceLabel = '本地' } = {}) {
   const loader = new THREE.ObjectLoader()
   const snapshotItems = snapshot.models.filter(item => (
     item && item.id !== undefined && item.id !== null
-    && (item.object || item.referenceModel?.featureId)
+    && (item.object || item.referenceModel?.featureId || extractSandboxGlbRef(item))
   ))
   const lightweightItems = snapshotItems.filter(item => item.referenceModel?.featureId)
-  const fullItems = snapshotItems.filter(item => !item.referenceModel?.featureId && item.object)
+  const glbItems = snapshotItems.filter(item => !item.referenceModel?.featureId && extractSandboxGlbRef(item))
+  const fullItems = snapshotItems.filter(item => !item.referenceModel?.featureId && !extractSandboxGlbRef(item) && item.object)
   // 先解析所有完整模型，解析失败时不改动当前场景。
   const restoredModels = fullItems.map(item => {
     const model = loader.parse(item.object)
@@ -4708,6 +4802,22 @@ async function applySandboxSnapshot(snapshot, { sourceLabel = '本地' } = {}) {
     }
     return { id: String(item.id), model }
   })
+  // GLB 条目从服务端异步重新加载；单个失败只警告，不阻塞其它模型恢复。
+  const glbFailures = []
+  const restoredGlbModels = []
+  for (const result of await loadSandboxGlbSnapshotItems(glbItems, { apiBase: API_BASE })) {
+    if (result.error) {
+      const name = String(result.item?.name || result.item?.sandboxGlb?.originalName || result.id)
+      console.warn('[WorldSandbox] GLB 模型恢复失败', result.id, result.error)
+      glbFailures.push({ id: result.id, name, error: result.error?.message || String(result.error) })
+      continue
+    }
+    restoredGlbModels.push({ id: result.id, model: result.model })
+  }
+  if (disposed) {
+    for (const { model } of restoredGlbModels) disposeSandboxObjectResources(model)
+    return
+  }
 
   // 参考校园沙盒：初始化时已预转换 89 栋可编辑模型。恢复快照时把当前默认模型与快照对齐：
   // - 轻量描述（未修改模型）保留已有模型，缺失时按参考配方重建；
@@ -4766,8 +4876,8 @@ async function applySandboxSnapshot(snapshot, { sourceLabel = '本地' } = {}) {
         registeredIds.push(attached.id)
       }
     }
-    for (const { id, model } of restoredModels) {
-      // ObjectLoader 已从存档恢复完整 Transform；显式传回原位置，避免 addSandboxModel 的新模型默认落点覆盖存档坐标。
+    for (const { id, model } of [...restoredModels, ...restoredGlbModels]) {
+      // ObjectLoader / GLB 恢复已应用完整 Transform；显式传回原位置，避免 addSandboxModel 的新模型默认落点覆盖存档坐标。
       const registeredId = engine.addSandboxModel(model, {
         name: model.name,
         id,
@@ -4832,7 +4942,12 @@ async function applySandboxSnapshot(snapshot, { sourceLabel = '本地' } = {}) {
     ? sourceLabel + '版本 · ' + new Date(snapshot.savedAt).toLocaleString()
     : '已载入' + sourceLabel + '场景'
   const totalModels = engine.getSandboxModels?.().length ?? objectsById.size
-  message.value = '已载入' + sourceLabel + '场景，共 ' + totalModels + ' 个模型'
+  if (glbFailures.length) {
+    const failedNames = glbFailures.map(item => item.name).slice(0, 3).join('、')
+    message.value = `已载入${sourceLabel}场景，共 ${totalModels} 个模型；${glbFailures.length} 个 GLB 模型加载失败（${failedNames}${glbFailures.length > 3 ? ' 等' : ''}），其余模型已正常恢复`
+  } else {
+    message.value = '已载入' + sourceLabel + '场景，共 ' + totalModels + ' 个模型'
+  }
 }
 
 async function restoreSandbox() {
@@ -5362,7 +5477,7 @@ onBeforeUnmount(() => {
       <header class="world-mvp__add-head">
         <div>
           <strong>添加模型</strong>
-          <span>AI 生成、内置素材、资产库与基础模型</span>
+          <span>AI 生成、内置素材、资产库、GLB 上传与基础模型</span>
         </div>
         <button type="button" class="world-mvp__icon-btn" aria-label="关闭添加模型面板" @click="addModelOpen = false">×</button>
       </header>
@@ -5482,6 +5597,30 @@ onBeforeUnmount(() => {
             </div>
           </div>
           <p class="world-mvp__hint-line">删除库存记录不会影响场景里已经放置的模型。</p>
+        </template>
+
+        <template v-else-if="addModelTab === 'glb'">
+          <section class="world-mvp__form-section">
+            <label class="world-mvp__form-label" for="sandbox-glb-file">选择 .glb 模型文件</label>
+            <div class="world-mvp__file-row">
+              <input
+                id="sandbox-glb-file"
+                type="file"
+                accept=".glb,model/gltf-binary"
+                aria-label="上传 GLB 模型"
+                :disabled="glbUploadBusy || placement.active"
+                @change="onGlbFileSelected"
+              >
+            </div>
+            <p v-if="glbUploadBusy" class="world-mvp__hint-line" role="status">正在上传并解析 GLB 模型，随后进入地面选址…</p>
+            <p v-if="glbUploadError" class="world-mvp__warn-line" role="alert">{{ glbUploadError }}</p>
+            <p v-if="uploadedGlbInfo" class="world-mvp__hint-line">
+              最近上传：{{ uploadedGlbInfo.originalName }}（{{ formatSandboxGlbSize(uploadedGlbInfo.sizeBytes) }}）
+            </p>
+            <p class="world-mvp__hint-line">仅支持自包含单文件 GLB（Blender 导出时把贴图/缓冲内嵌；不支持外部 uri 贴图，也不支持 .gltf + 外部文件）。单位按 1 unit = 1 m。</p>
+            <p class="world-mvp__hint-line">上传成功后进入选址：在沙盒地面点击目标位置并确认落地，即可加入场景。</p>
+            <p class="world-mvp__warn-line">原始 GLB 不支持程序化 AI 编辑 / AI 对话；加入后仍可像普通模型一样移动、旋转、缩放、复制、删除、保存与发布。</p>
+          </section>
         </template>
 
         <template v-else>
@@ -5848,8 +5987,9 @@ onBeforeUnmount(() => {
 .world-mvp__add-head span { display: block; margin-top: 2px; color: var(--ws-ink-dim); font-size: 12px; }
 .world-mvp__icon-btn { display: grid; place-items: center; width: 28px; height: 28px; flex: none; padding: 0; border: 0; border-radius: 8px; color: var(--ws-ink-soft); background: transparent; cursor: pointer; font-size: 20px; line-height: 1; }
 .world-mvp__icon-btn:hover { background: rgba(15, 42, 34, 0.07); }
-.world-mvp__add-tabs { display: flex; gap: 4px; padding: 0 12px; border-bottom: 1px solid var(--ws-line); }
-.world-mvp__add-tabs button { position: relative; padding: 8px 9px 10px; border: 0; color: var(--ws-ink-dim); background: transparent; cursor: pointer; font: inherit; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.world-mvp__add-tabs { display: flex; gap: 4px; padding: 0 12px; border-bottom: 1px solid var(--ws-line); overflow-x: auto; scrollbar-width: none; }
+.world-mvp__add-tabs::-webkit-scrollbar { display: none; }
+.world-mvp__add-tabs button { position: relative; flex: none; padding: 8px 9px 10px; border: 0; color: var(--ws-ink-dim); background: transparent; cursor: pointer; font: inherit; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .world-mvp__add-tabs button:hover { color: var(--ws-ink); }
 .world-mvp__add-tabs button.active { color: var(--ws-ink); }
 .world-mvp__add-tabs button.active::after { content: ''; position: absolute; left: 8px; right: 8px; bottom: -1px; height: 2px; border-radius: 2px; background: var(--ws-mint-strong); }

@@ -15,9 +15,11 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { applyTextPlates } from '../three/sandbox/textPlateRuntime.js'
+import { extractSandboxGlbRef, loadSandboxGlbModel } from './sandbox/sandboxGlb.js'
 
 const props = defineProps({
   snapshot: { type: Object, default: null },
+  apiBase: { type: String, default: '' },
   // id -> 'added' | 'modified'，用于在预览里标出本次改动
   highlights: { type: Object, default: () => ({}) },
   // 单模型详情：直接以这个模型为取景主体
@@ -42,6 +44,9 @@ let frameId = 0
 let modelRecords = []
 let pointerStart = null
 let disposed = false
+let loadToken = 0
+
+const resolvedApiBase = () => props.apiBase || import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001/api/v1'
 
 function disposeObject(object) {
   object.traverse(child => {
@@ -153,6 +158,7 @@ function clearContent() {
 
 function loadSnapshot(snapshot) {
   if (!scene) return
+  const token = ++loadToken
   clearContent()
   empty.value = false
   contentGroup = new THREE.Group()
@@ -188,13 +194,51 @@ function loadSnapshot(snapshot) {
 
   const loader = new THREE.ObjectLoader()
   const models = Array.isArray(snapshot.models) ? snapshot.models : []
+  const pendingGlbLoads = []
+
+  function addPreviewModel(model, item) {
+    model.userData = { ...(model.userData || {}), previewModelId: String(item.id) }
+    contentGroup.add(model)
+    if (props.showLabels) {
+      const box = new THREE.Box3().setFromObject(model)
+      const label = createLabel(model.name)
+      if (label) {
+        label.scale.set(labelWidth, labelWidth * 0.25, 1)
+        label.position.set((box.min.x + box.max.x) / 2, Math.max(2, box.max.y + 1.6), (box.min.z + box.max.z) / 2)
+        contentGroup.add(label)
+      }
+    }
+    modelRecords.push({
+      id: String(item.id),
+      name: model.name,
+      object: model,
+      position: { x: model.position.x, y: model.position.y, z: model.position.z },
+    })
+  }
+
   for (const item of models) {
     // 未修改的参考要素使用轻量描述（referenceModel），预览中跳过（完整发布回放由首页参考底景承担）。
-    if (!item?.object || item.referenceModel) continue
+    if (item?.referenceModel) continue
+    if (extractSandboxGlbRef(item)) {
+      // GLB 条目只保存资源引用，异步加载后再加入预览与取景。
+      pendingGlbLoads.push((async () => {
+        try {
+          const { model } = await loadSandboxGlbModel(item, { apiBase: resolvedApiBase() })
+          if (disposed || token !== loadToken || !contentGroup) {
+            disposeObject(model)
+            return
+          }
+          addPreviewModel(model, item)
+        } catch (error) {
+          console.warn('[SnapshotPreview] GLB 模型加载失败', item?.id, error)
+        }
+      })())
+      continue
+    }
+    if (!item?.object) continue
     try {
       const model = loader.parse(item.object)
       model.name = item.name || model.name || '模型'
-      model.userData.previewModelId = String(item.id)
       applyTextPlates(THREE, model)
       model.traverse(child => {
         if (child.isMesh) {
@@ -202,50 +246,39 @@ function loadSnapshot(snapshot) {
           child.receiveShadow = true
         }
       })
-      contentGroup.add(model)
-      if (props.showLabels) {
-        const box = new THREE.Box3().setFromObject(model)
-        const label = createLabel(model.name)
-        if (label) {
-          label.scale.set(labelWidth, labelWidth * 0.25, 1)
-          label.position.set((box.min.x + box.max.x) / 2, Math.max(2, box.max.y + 1.6), (box.min.z + box.max.z) / 2)
-          contentGroup.add(label)
-        }
-      }
-      modelRecords.push({
-        id: String(item.id),
-        name: model.name,
-        object: model,
-        position: { x: model.position.x, y: model.position.y, z: model.position.z },
-      })
+      addPreviewModel(model, item)
     } catch (error) {
       console.warn('[SnapshotPreview] 模型渲染失败', item?.id, error)
     }
   }
 
-  empty.value = modelRecords.length === 0
-  applyHighlights()
-  const focusRecord = props.focusModelId
-    ? modelRecords.find(record => record.id === String(props.focusModelId))
-    : null
-  emit('ready', {
-    models: modelRecords.map(record => ({
-      id: record.id,
-      name: record.name,
-      position: { ...record.position },
-    })),
-    world: {
-      chunks: chunks.length,
-      chunkWidth,
-      chunkDepth,
-      bounds: computeWorldBounds(snapshot),
-    },
+  empty.value = modelRecords.length === 0 && pendingGlbLoads.length === 0
+  void Promise.all(pendingGlbLoads).then(() => {
+    if (disposed || token !== loadToken) return
+    empty.value = modelRecords.length === 0
+    applyHighlights()
+    emit('ready', {
+      models: modelRecords.map(record => ({
+        id: record.id,
+        name: record.name,
+        position: { ...record.position },
+      })),
+      world: {
+        chunks: chunks.length,
+        chunkWidth,
+        chunkDepth,
+        bounds: computeWorldBounds(snapshot),
+      },
+    })
+    const focusRecord = props.focusModelId
+      ? modelRecords.find(record => record.id === String(props.focusModelId))
+      : null
+    if (focusRecord) {
+      frameBox(new THREE.Box3().setFromObject(focusRecord.object), 'iso', 4)
+    } else {
+      fitCurrentView()
+    }
   })
-  if (focusRecord) {
-    frameBox(new THREE.Box3().setFromObject(focusRecord.object), 'iso', 4)
-  } else {
-    fitCurrentView()
-  }
 }
 
 function boundsForView() {

@@ -236,6 +236,7 @@
               ref="previewRef"
               :snapshot="previewSnapshot"
               :highlights="previewHighlights"
+              :api-base="previewApiBase"
               @ready="handlePreviewReady"
               @select="handlePreviewSelect"
             />
@@ -303,6 +304,7 @@
                 :highlights="{ [previewDetail.item.id]: previewDetail.item.kind }"
                 :focus-model-id="previewDetail.item.id"
                 :show-labels="false"
+                :api-base="previewApiBase"
               />
               <aside class="preview-detail-info">
                 <span class="preview-change-kind" :class="'is-' + previewDetail.item.kind">{{ changeKindLabel(previewDetail.item.kind) }}</span>
@@ -403,6 +405,7 @@ const previewBaseSnapshot = ref(null)
 const previewDiff = ref({ added: [], modified: [], deleted: [], unchanged: 0, summary: { added: 0, modified: 0, deleted: 0, unchanged: 0 } })
 const previewHasPublished = ref(false)
 const previewDetail = ref(null)
+const previewApiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001/api/v1'
 const overview = ref({ pendingApplications: 0, pendingPublish: 0, users: 0, published: null })
 
 const previewChangeItems = computed(() => [

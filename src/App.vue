@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { createCampusEngine } from './three/engine/createCampusEngine.js'
 import { loadGlobalPublishedSnapshot, HOMEPAGE_SNAPSHOT_KEY } from './components/sandbox/homepageSnapshot.js'
 import { applyTextPlates } from './three/sandbox/textPlateRuntime.js'
+import { extractSandboxGlbRef, loadSandboxGlbSnapshotItems } from './components/sandbox/sandboxGlb.js'
 import { WEATHER_MODES } from './three/engine/weatherRuntime.js'
 import { collectSnapshotReferenceFeatureOverrides } from './three/engine/referenceFeatureEdit.js'
 import BrandLogo from './components/BrandLogo.vue'
@@ -532,14 +533,21 @@ function applyPublishedSandboxEnvironment(snapshot) {
 }
 
 // 首页发布数据：把沙盒发布快照里的模型恢复到首页场景（只换内容，不动首页交互与相机）
-function restorePublishedSandboxModels(snapshot) {
+async function restorePublishedSandboxModels(snapshot, { apiBase = API_BASE } = {}) {
   if (!engine || !Array.isArray(snapshot?.models)) return 0
   const loader = new THREE.ObjectLoader()
   let restored = 0
+  const glbItems = []
   for (const item of snapshot.models) {
     try {
       // 未修改的参考要素使用轻量描述（referenceModel），首页参考底景已原生呈现，跳过重建避免 1667 个警告。
-      if (!item?.object || item.referenceModel) continue
+      if (item?.referenceModel) continue
+      if (extractSandboxGlbRef(item)) {
+        // GLB 条目只保存资源引用，稍后按 API base 解析公开 content URL 后异步加载。
+        glbItems.push(item)
+        continue
+      }
+      if (!item?.object) continue
       const model = loader.parse(item.object)
       model.name = item.name || model.name || '已发布模型'
       applyTextPlates(THREE, model)
@@ -553,7 +561,27 @@ function restorePublishedSandboxModels(snapshot) {
       console.warn('[HomepageSnapshot] 恢复发布模型失败', item?.id, error)
     }
   }
-  engine.selectSandboxModel?.(null)
+  if (glbItems.length) {
+    const results = await loadSandboxGlbSnapshotItems(glbItems, { apiBase })
+    for (const result of results) {
+      if (!result.model || !engine) {
+        console.warn('[HomepageSnapshot] GLB 模型加载失败', result.id, result.error)
+        continue
+      }
+      const model = result.model
+      try {
+        engine.addSandboxModel(model, {
+          name: model.name,
+          id: result.id || undefined,
+          position: { x: model.position.x, y: model.position.y, z: model.position.z },
+        })
+        restored += 1
+      } catch (error) {
+        console.warn('[HomepageSnapshot] GLB 模型恢复失败', result.id, error)
+      }
+    }
+  }
+  engine?.selectSandboxModel?.(null)
   return restored
 }
 
@@ -641,7 +669,7 @@ onMounted(async () => {
       console.info('[ReferenceCampus] 已发布快照基于参考校园底景，首页保留参考校园并叠加发布模型')
     }
     if (publishedSnapshot) {
-      const restored = restorePublishedSandboxModels(publishedSnapshot)
+      const restored = await restorePublishedSandboxModels(publishedSnapshot)
       console.info('[HomepageSnapshot] 首页已加载发布内容，模型数：' + restored)
       // 发布快照里被修改/替换过的参考要素（建筑/道路/水体/运动场/树等）带有底景覆盖关系：
       // 恢复发布模型后要隐藏原参考底景（并停用其碰撞），否则底景原件会和发布模型重叠，

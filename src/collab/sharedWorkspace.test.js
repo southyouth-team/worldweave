@@ -199,6 +199,64 @@ describe('共享世界快照差异', () => {
   })
 })
 
+describe('共享世界 GLB 轻量条目协作', () => {
+  const ASSET_ID = 'sglb-12345678-1234-4123-8123-123456789abc'
+
+  function glbModel(id, x, z, { assetId = ASSET_ID, withObject = true } = {}) {
+    return {
+      id,
+      name: id,
+      ...(withObject
+        ? { object: { position: [x, 0, z], rotation: [0, 0, 0], scale: [1, 1, 1] } }
+        : {}),
+      sandboxGlb: {
+        assetId,
+        originalName: `${id}.glb`,
+        contentUrl: `/api/v1/assets/sandbox-glb/${assetId}/content`,
+      },
+    }
+  }
+
+  it('按 object.position 计算地块，新增/移动/删除 GLB 条目都进入正确分块', () => {
+    const before = snapshot([glbModel('keep', 0, 0), glbModel('move', 1, 1), glbModel('gone', 30, 0)])
+    const after = snapshot([
+      glbModel('keep', 0, 0),
+      glbModel('move', -30, 1),
+      glbModel('added', 60, 0),
+    ])
+    expect(modelChunkKey(glbModel('glb-a', 30, 0), before.world)).toBe('1:0')
+    const diff = diffSnapshotChunks(before, after)
+    expect(diff.chunks).toEqual(['-1:0', '0:0', '1:0'])
+    expect(diff.modelChanges).toEqual({
+      added: ['added'],
+      removed: ['gone'],
+      modified: ['move'],
+    })
+  })
+
+  it('GLB 资源引用变化会判定为修改，重复快照保持零差异', () => {
+    const before = snapshot([glbModel('a', 0, 0)])
+    const replaced = snapshot([glbModel('a', 0, 0, { assetId: 'sglb-aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee' })])
+    const diff = diffSnapshotChunks(before, replaced)
+    expect(diff.modelChanges).toEqual({ added: [], removed: [], modified: ['a'] })
+    expect(diff.chunks).toEqual(['0:0'])
+    expect(diffSnapshotChunks(before, structuredClone(before)).chunks).toEqual([])
+  })
+
+  it('缺少 object 字段或带额外字段的 GLB 条目不会抛错，默认归入 0:0', () => {
+    const item = {
+      ...glbModel('bare', 0, 0, { withObject: false }),
+      extraField: { retained: true },
+    }
+    expect(() => modelChunkKey(item, { chunkSize: { width: 54, depth: 42 } })).not.toThrow()
+    expect(modelChunkKey(item, { chunkSize: { width: 54, depth: 42 } })).toBe('0:0')
+    expect(presenceChunkForModel(snapshot([item]), 'bare')).toBe('0:0')
+    const diff = diffSnapshotChunks(snapshot([]), snapshot([item]))
+    expect(diff.modelChanges.added).toEqual(['bare'])
+    expect(diff.chunks).toEqual(['0:0'])
+  })
+})
+
 describe('协作 API 客户端', () => {
   const BASE = 'http://api.local/api/v1'
   const json = (body, status = 200) => new Response(JSON.stringify(body), {

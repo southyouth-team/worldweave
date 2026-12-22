@@ -55,10 +55,12 @@ export function buildSceneResourceItems(objects = [], getModel = () => null, inf
     if (!category) category = 'custom'
     const isReference = Boolean(featureId)
     const isAutoReference = userData.referenceFeatureAuto === true
+    const isSandboxGlb = Boolean(userData.sandboxGlbAssetId)
+    const glbOriginalName = String(userData.sandboxGlbOriginalName || '')
     const name = String(entry.name || model?.name || info?.name || featureId || id)
     const referenceName = String(info?.name || '')
     const categoryLabel = resourceCategoryLabel(category)
-    const typeLabel = String(info?.typeLabel || (isReference ? categoryLabel : '自定义模型'))
+    const typeLabel = String(info?.typeLabel || (isReference ? categoryLabel : (isSandboxGlb ? 'GLB 模型' : '自定义模型')))
     items.push({
       id,
       key: id,
@@ -70,7 +72,7 @@ export function buildSceneResourceItems(objects = [], getModel = () => null, inf
       typeLabel,
       isReference,
       isMine: !isAutoReference,
-      searchText: `${name} ${referenceName} ${featureId} ${typeLabel} ${id}`.toLowerCase(),
+      searchText: `${name} ${referenceName} ${featureId} ${typeLabel} ${glbOriginalName} ${id}`.toLowerCase(),
     })
   }
   return items

@@ -78,4 +78,47 @@ describe('发布快照模型差异', () => {
       scale: [1, 1, 1],
     })
   })
+
+  it('识别 GLB 引用条目的新增、移动、删除与资源替换', () => {
+    const glb = (id, x, z, assetId = 'sglb-12345678-1234-4123-8123-123456789abc') => ({
+      id,
+      name: id,
+      object: { position: [x, 0, z], rotation: [0, 0, 0], scale: [1, 1, 1] },
+      sandboxGlb: {
+        assetId,
+        originalName: `${id}.glb`,
+        contentUrl: `/api/v1/assets/sandbox-glb/${assetId}/content`,
+      },
+    })
+    const base = snapshot([glb('a', 0, 0), glb('b', 10, 0)])
+    expect(modelTransform(glb('a', 0, 0))).toEqual({
+      position: [0, 0, 0],
+      rotation: [0, 0, 0],
+      scale: [1, 1, 1],
+    })
+
+    const moved = snapshot([glb('a', 4, 6), glb('c', 20, 0)])
+    const diff = diffSnapshotModels(base, moved)
+    expect(diff.added.map(item => item.id)).toEqual(['c'])
+    expect(diff.deleted.map(item => item.id)).toEqual(['b'])
+    expect(diff.modified.map(item => item.id)).toEqual(['a'])
+    expect(diff.modified[0].changes.map(item => item.field)).toContain('位置')
+    expect(diff.modified[0].changes.map(item => item.field)).not.toContain('模型内容')
+
+    const replaced = snapshot([
+      glb('a', 0, 0, 'sglb-aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee'),
+      glb('b', 10, 0),
+    ])
+    const replacedDiff = diffSnapshotModels(base, replaced)
+    expect(replacedDiff.modified.map(item => item.id)).toEqual(['a'])
+    expect(replacedDiff.modified[0].changes.map(item => item.field)).toContain('模型内容')
+
+    // 缺少 object 的 GLB 条目也不报错。
+    const missingObject = {
+      id: 'm',
+      name: 'm',
+      sandboxGlb: { assetId: 'sglb-12345678-1234-4123-8123-123456789abc', originalName: 'm.glb' },
+    }
+    expect(() => diffSnapshotModels(null, snapshot([missingObject]))).not.toThrow()
+  })
 })
