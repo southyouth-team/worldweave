@@ -615,7 +615,10 @@ export async function buildModelFromAssetAsync(THREE, asset, instance, options =
   const name = String(instance?.name || options.name || '')
   if (assetType === 'procedural') {
     const { executeProceduralModel } = await import('../three/sandbox/executeProceduralModel.js')
-    const parameters = isPlainObject(instance?.overrides?.parameters) ? cloneData(instance.overrides.parameters) : undefined
+    const legacyValues = isPlainObject(payload.parameterValues) ? cloneData(payload.parameterValues) : null
+    const parameters = isPlainObject(instance?.overrides?.parameters)
+      ? cloneData(instance.overrides.parameters)
+      : (legacyValues && Object.keys(legacyValues).length ? legacyValues : undefined)
     const model = await executeProceduralModel(String(payload.sourceCode || payload.source || ''), {
       parameters,
       timeoutMs: 60000,
