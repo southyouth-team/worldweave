@@ -2,15 +2,19 @@ import * as THREE from 'three'
 import { describe, expect, it, vi } from 'vitest'
 import { collectModelMovementObstacles } from '../../three/engine/modelSpatialRuntime.js'
 import {
+  applySandboxGlbEditsToModel,
   applySnapshotItemTransform,
   buildSandboxGlbContentPath,
   buildSandboxGlbSnapshotItem,
+  compactSandboxGlbEdits,
+  extractSandboxGlbEdits,
   extractSandboxGlbRef,
   formatSandboxGlbSize,
   getSandboxModelGlbRef,
   isSandboxGlbSnapshotItem,
   loadSandboxGlbModel,
   loadSandboxGlbSnapshotItems,
+  normalizeSandboxGlbEdits,
   normalizeSandboxGlbObject,
   readSnapshotItemTransform,
   resolveApiPath,
@@ -373,5 +377,225 @@ describe('sandbox GLB 轻量快照条目', () => {
     expect(target.position.toArray()).toEqual([2, 3, 4])
     expect(target.rotation.y).toBe(1)
     expect(target.scale.toArray()).toEqual([2, 2, 2])
+  })
+})
+
+function createPartsScene() {
+  const scene = new THREE.Group()
+  const shared = new THREE.MeshStandardMaterial({ name: 'Metal', color: '#808080', roughness: 0.5, metalness: 0.2 })
+  const body = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), shared)
+  body.name = 'Body'
+  body.position.set(0, 1, 0)
+  const roofGroup = new THREE.Group()
+  roofGroup.name = 'Roof'
+  roofGroup.position.set(0, 2.5, 0)
+  const roofTile = new THREE.Mesh(
+    new THREE.BoxGeometry(2, 1, 2),
+    new THREE.MeshStandardMaterial({ name: 'Red', color: '#cc0000', roughness: 0.8 }),
+  )
+  roofTile.name = 'tile'
+  roofTile.position.set(0, 1, 0)
+  roofGroup.add(roofTile)
+  const unnamed = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), shared)
+  unnamed.position.set(3, 0.5, 0)
+  scene.add(body, roofGroup, unnamed)
+  return scene
+}
+
+function findPartNode(root, id) {
+  let found = null
+  root.traverse(object => {
+    if (!found && String(object.userData?.componentId ?? '') === id) found = object
+  })
+  return found
+}
+
+describe('sandbox GLB 部件树与稳定标识', () => {
+  it('按 glTF 节点路径生成稳定可读部件列表与材质清单，重载保持一致', () => {
+    const root = normalizeSandboxGlbObject(createPartsScene(), { name: '亭子' })
+    const parts = root.userData.sandboxGlbParts
+    expect(parts.map(part => part.id)).toEqual(['Body', 'Roof/tile', 'part-3'])
+    expect(parts.map(part => part.name)).toEqual(['Body', 'tile', 'part-3'])
+    expect(parts.find(part => part.id === 'Body').materialIds).toEqual(['Metal'])
+    expect(parts.find(part => part.id === 'Roof/tile').materialIds).toEqual(['Red'])
+    expect(parts.find(part => part.id === 'part-3').materialIds).toEqual(['Metal'])
+    expect(root.userData.sandboxGlbMaterialDefaults.Metal).toMatchObject({
+      color: '#808080', roughness: 0.5, metalness: 0.2, opacity: 1, transparent: false,
+    })
+    expect(root.userData.sandboxGlbPartDefaults.Body).toMatchObject({ position: [0, 1, 0] })
+
+    const reloaded = normalizeSandboxGlbObject(createPartsScene(), { name: '亭子' })
+    expect(reloaded.userData.sandboxGlbParts.map(part => part.id))
+      .toEqual(parts.map(part => part.id))
+    expect(findPartNode(reloaded, 'Roof/tile')?.material?.name).toBe('Red')
+
+    // 默认策略与 PR #12 等价：仅有整模包围盒碰撞开启，部件级碰撞默认关闭
+    const colliders = root.userData.proceduralModelCapabilityManifest.capabilities.spatial.colliders
+    expect(colliders[0]).toMatchObject({ id: 'sandbox-glb-bounds', blocksMovement: true })
+    expect(colliders.filter(item => item.targetPartId !== 'sandbox-glb-bounds').every(item => item.blocksMovement === false)).toBe(true)
+    expect(colliders).toHaveLength(4)
+  })
+
+  it('共享材质按材质 ID 记录覆盖，重载后多个共享部件同时生效', () => {
+    const root = normalizeSandboxGlbObject(createPartsScene(), {
+      name: '亭子',
+      edits: {
+        materials: {
+          Metal: { color: '#FF0000', roughness: 0.1, metalness: 0.9, opacity: 0.5 },
+        },
+      },
+    })
+    const bodyMaterial = findPartNode(root, 'Body').material
+    const unnamedMaterial = findPartNode(root, 'part-3').material
+    expect(bodyMaterial.color.getHexString()).toBe('ff0000')
+    expect(bodyMaterial.roughness).toBeCloseTo(0.1)
+    expect(bodyMaterial.metalness).toBeCloseTo(0.9)
+    expect(bodyMaterial.opacity).toBeCloseTo(0.5)
+    expect(bodyMaterial.transparent).toBe(true)
+    expect(unnamedMaterial.color.getHexString()).toBe('ff0000')
+
+    // 无编辑层时还原原始材质
+    applySandboxGlbEditsToModel(root, null)
+    expect(bodyMaterial.color.getHexString()).toBe('808080')
+    expect(bodyMaterial.opacity).toBe(1)
+    expect(bodyMaterial.transparent).toBe(false)
+  })
+
+  it('部件变换、显隐与删除按稳定 ID 应用并可完全还原', () => {
+    const root = normalizeSandboxGlbObject(createPartsScene(), {
+      name: '亭子',
+      edits: {
+        parts: {
+          Body: { position: [1, 2, 3], rotation: [0, 1, 0], scale: [2, 2, 2], hidden: true },
+          'Roof/tile': { deleted: true },
+        },
+      },
+    })
+    const body = findPartNode(root, 'Body')
+    const tile = findPartNode(root, 'Roof/tile')
+    expect(body.position.toArray()).toEqual([1, 2, 3])
+    expect(body.rotation.y).toBe(1)
+    expect(body.scale.toArray()).toEqual([2, 2, 2])
+    expect(body.visible).toBe(false)
+    expect(tile.visible).toBe(false)
+    const colliderIds = root.userData.proceduralModelCapabilityManifest.capabilities.spatial.colliders
+      .map(item => item.targetPartId)
+    expect(colliderIds).not.toContain('Roof/tile')
+
+    applySandboxGlbEditsToModel(root, null)
+    expect(body.position.toArray()).toEqual([0, 1, 0])
+    expect(body.rotation.y).toBe(0)
+    expect(body.scale.toArray()).toEqual([1, 1, 1])
+    expect(body.visible).toBe(true)
+    expect(tile.visible).toBe(true)
+  })
+
+  it('碰撞开关：关闭整模包围盒并开启指定部件后，仅这些部件生成移动障碍', () => {
+    const root = normalizeSandboxGlbObject(createPartsScene(), { name: '亭子' })
+    root.userData.sandboxModelId = 'sandbox_glb_1'
+    const defaultObstacles = collectModelMovementObstacles(THREE, root, 'sandbox_glb_1')
+    expect(defaultObstacles).toHaveLength(1)
+    expect(defaultObstacles[0].colliderId).toBe('sandbox-glb-bounds')
+
+    applySandboxGlbEditsToModel(root, {
+      colliders: { bounds: false, parts: { Body: true, 'Roof/tile': true } },
+    })
+    const obstacles = collectModelMovementObstacles(THREE, root, 'sandbox_glb_1', { includeAllHeights: true })
+    expect(obstacles.map(item => item.targetPartId).sort()).toEqual(['Body', 'Roof/tile'])
+    const bodyObstacle = obstacles.find(item => item.targetPartId === 'Body')
+    expect(bodyObstacle.maxX - bodyObstacle.minX).toBeCloseTo(2)
+    expect(bodyObstacle.maxY - bodyObstacle.minY).toBeCloseTo(2)
+
+    applySandboxGlbEditsToModel(root, { colliders: { bounds: false, parts: {} } })
+    expect(collectModelMovementObstacles(THREE, root, 'sandbox_glb_1')).toEqual([])
+  })
+
+  it('支持编辑层新增参数化部件与复制部件，并随 collider 开关注册空间障碍', () => {
+    const edits = {
+      additions: [
+        {
+          id: 'awning-1', kind: 'primitive', name: '雨棚', shape: 'box',
+          dimensions: { width: 4, height: 0.2, depth: 2 },
+          position: [0, 3, 0], color: '#00ff00', roughness: 0.4, blocksMovement: true,
+        },
+        {
+          id: 'pillar-1', kind: 'primitive', name: '圆柱', shape: 'cylinder',
+          dimensions: { radiusTop: 0.3, radiusBottom: 0.4, height: 2 },
+          position: [2, 1, 0], color: '#cccccc',
+        },
+        {
+          id: 'copy-1', kind: 'copy', sourcePartId: 'Body', name: '复制体',
+          position: [5, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1], color: '#0000ff',
+        },
+      ],
+    }
+    const root = normalizeSandboxGlbObject(createPartsScene(), { name: '亭子', edits })
+    root.userData.sandboxModelId = 'sandbox_glb_add'
+    const awning = findPartNode(root, 'awning-1')
+    const pillar = findPartNode(root, 'pillar-1')
+    const copy = findPartNode(root, 'copy-1')
+    expect(awning?.isMesh).toBe(true)
+    expect(awning?.geometry.type).toBe('BoxGeometry')
+    expect(awning?.material.color.getHexString()).toBe('00ff00')
+    expect(awning?.position.toArray()).toEqual([0, 3, 0])
+    expect(pillar?.geometry.type).toBe('CylinderGeometry')
+    expect(copy?.position.toArray()).toEqual([5, 0, 0])
+    expect(copy?.material.color.getHexString()).toBe('0000ff')
+    expect(copy).not.toBe(findPartNode(root, 'Body'))
+    expect(root.userData.proceduralModelParts.some(part => part.id === 'awning-1')).toBe(true)
+
+    const obstacles = collectModelMovementObstacles(THREE, root, 'sandbox_glb_add', { includeAllHeights: true })
+    expect(obstacles.map(item => item.targetPartId).sort()).toEqual(['awning-1', 'sandbox-glb-bounds'])
+
+    applySandboxGlbEditsToModel(root, { additions: [] })
+    expect(findPartNode(root, 'awning-1')).toBeNull()
+    expect(findPartNode(root, 'copy-1')).toBeNull()
+  })
+
+  it('编辑数据随快照轻量保存并在重载时复现，同时兼容旧 GLB 快照', async () => {
+    const loader = { loadAsync: vi.fn(async () => ({ scene: createPartsScene() })) }
+    const { model } = await loadSandboxGlbModel({
+      assetId: ASSET_ID, originalName: 'pavilion.glb', contentUrl: CONTENT_PATH,
+    }, { apiBase: '/api/v1', loader })
+    applySandboxGlbEditsToModel(model, {
+      parts: { Body: { hidden: true } },
+      materials: { Metal: { color: '#112233' } },
+      colliders: { bounds: false, parts: { Body: true } },
+      additions: [{
+        id: 'step-1', kind: 'primitive', name: '台阶', shape: 'box',
+        dimensions: { width: 2, height: 0.3, depth: 0.8 }, position: [0, 0.15, 2], color: '#888888',
+      }],
+    })
+    const item = buildSandboxGlbSnapshotItem({ id: 'sandbox_1', name: '亭子', model, ref: getSandboxModelGlbRef(model) })
+    expect(item.sandboxGlb.edits).toMatchObject({
+      parts: { Body: { hidden: true } },
+      materials: { Metal: { color: '#112233' } },
+      colliders: { bounds: false, parts: { Body: true } },
+    })
+    expect(item.sandboxGlb.edits.additions).toHaveLength(1)
+    expect(JSON.stringify(item).length).toBeLessThan(1600)
+    expect(extractSandboxGlbEdits(item)).toMatchObject({ parts: { Body: { hidden: true } } })
+
+    const restored = await loadSandboxGlbModel(item, { apiBase: '/api/v1', loader })
+    expect(findPartNode(restored.model, 'Body').visible).toBe(false)
+    expect(findPartNode(restored.model, 'Body').material.color.getHexString()).toBe('112233')
+    expect(findPartNode(restored.model, 'step-1')).toBeTruthy()
+    expect(collectModelMovementObstacles(THREE, restored.model, 'x').map(o => o.targetPartId))
+      .toEqual(['Body'])
+
+    // 旧 GLB 快照条目没有 edits 字段：按原始 GLB 显示与整模包围盒碰撞恢复
+    const legacyItem = {
+      id: 'sandbox_old',
+      name: '旧模型',
+      object: { position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1] },
+      sandboxGlb: { assetId: ASSET_ID, originalName: 'pavilion.glb' },
+    }
+    expect(compactSandboxGlbEdits(null)).toBeNull()
+    expect(extractSandboxGlbEdits(legacyItem)).toBeNull()
+    const legacy = await loadSandboxGlbModel(legacyItem, { apiBase: '/api/v1', loader })
+    expect(legacy.model.userData.sandboxGlbEdits).toEqual(normalizeSandboxGlbEdits(null))
+    expect(legacy.model.userData.proceduralModelCapabilityManifest.capabilities.spatial.colliders[0])
+      .toMatchObject({ id: 'sandbox-glb-bounds', blocksMovement: true })
+    expect(legacy.model.userData.sandboxGlbParts.every(part => part.id !== 'step-1')).toBe(true)
   })
 })

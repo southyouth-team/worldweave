@@ -10,15 +10,19 @@ import { analyzeModelCollisionCompleteness } from '../three/sandbox/modelCollisi
 import { createSceneAssetGeneratorRegistry } from '../three/world/campus/sceneAssetGeneratorRegistry.js'
 import { createProceduralAssetClient } from './sandbox/proceduralAssetClient.js'
 import {
+  buildGlbAssetPayload,
+  buildGlbSnapshotLoadInput,
   buildProceduralAssetPayload,
   canArchiveSandboxModel,
   createBuiltinSandboxModel,
   createRoadEditPersistence,
   getSelectedModelState,
   groupBuiltinAssetsByCategory,
+  isGlbAssetRecord,
   listBuiltinAssets,
 } from './sandbox/assetLibraryUi.js'
 import ProceduralModelEditor from './ProceduralModelEditor.vue'
+import GlbModelEditor from './GlbModelEditor.vue'
 import BrandLogo from './BrandLogo.vue'
 import SceneResourcePanel from './sandbox/SceneResourcePanel.vue'
 import InspectorPanel from './sandbox/InspectorPanel.vue'
@@ -73,12 +77,14 @@ import { formatReferenceCampusV2StatusText } from '../data/campus/reference-v2/r
 import { loadReferenceCampusV2 } from '../data/campus/reference-v2/loadReferenceCampusV2.js'
 import { REFERENCE_SANDBOX_SCENE_TYPE, isReferenceCampusSnapshot } from '../three/world/campus/campusReferenceSandbox.js'
 import {
+  applySandboxGlbEditsToModel,
   buildSandboxGlbSnapshotItem,
   extractSandboxGlbRef,
   formatSandboxGlbSize,
   getSandboxModelGlbRef,
   loadSandboxGlbModel,
   loadSandboxGlbSnapshotItems,
+  sandboxGlbDisplayName,
   uploadSandboxGlbFile,
   validateSandboxGlbFile,
 } from './sandbox/sandboxGlb.js'
@@ -89,6 +95,11 @@ const DEV_USER_ID = import.meta.env.VITE_DEV_USER_ID || 'map-editor-local'
 const referenceFeatureInfoIndex = shallowRef(new Map())
 const viewport = ref(null)
 const proceduralModelEditorRef = ref(null)
+const glbModelEditorRef = ref(null)
+const glbEditorOpen = ref(false)
+const glbEditingModel = shallowRef(null)
+const glbEditorBusy = ref(false)
+const glbEditorError = ref('')
 const selectedName = ref('')
 // 参考底景要素只读选中信息（通过引擎 onObjectSelected 回调；不占用沙盒模型 selected 状态）。
 // 建筑/校门已预转换为原生可编辑沙盒模型，点击会直接选中模型；这里仅保留道路/水体/绿地等只读要素。
@@ -374,14 +385,14 @@ const inspectorModelInfo = computed(() => {
     featureId,
     isReferenceBuilding,
     glbNote: isGlb
-      ? '原始 GLB 模型不支持程序化 AI 编辑 / AI 对话；仍可移动、旋转、缩放、复制、删除、保存和发布。'
+      ? '上传的 GLB 模型可进入模型编辑工作台手动调整部件/材质/碰撞，也可在编辑工作台里用 AI 对话直接编辑模型。'
       : '',
     canOptimize: isReferenceBuilding,
-    canEdit: Boolean(!isGlb && (selectedEditable.value || model.userData?.proceduralModelSource)),
-    canArchive: Boolean(!isGlb && selectedCanArchive.value),
-    aiDisabledReason: isGlb ? '仅参考底景建筑支持 AI 优化（原始 GLB 不支持）' : '',
-    editDisabledReason: isGlb ? '原始 GLB 模型不支持程序化编辑；可移动、旋转、缩放、复制或删除' : '',
-    archiveDisabledReason: isGlb ? 'GLB 模型暂不支持存入资产库' : '',
+    canEdit: Boolean(selectedEditable.value || model.userData?.proceduralModelSource),
+    canArchive: Boolean(selectedCanArchive.value),
+    aiDisabledReason: isGlb ? 'GLB 模型请在编辑模型工作台中使用 AI 对话直接编辑' : '',
+    editDisabledReason: '',
+    archiveDisabledReason: '',
     isRoad: Boolean(selectedIsRoad.value),
     isPolylineRoad: Boolean(selectedIsPolylineRoad.value),
     protected: Boolean(selectedModelProtected.value),
@@ -3453,7 +3464,11 @@ function appendModelChat(role, text, meta = {}) {
 function openModelEditor(payload) {
   let model = payload?.id ? engine?.getSandboxModel(payload.id) : selected
   if (getSandboxModelGlbRef(model)) {
-    message.value = '原始 GLB 模型不支持程序化编辑；可移动、旋转、缩放、复制或删除。'
+    glbEditingModel.value = model
+    glbEditorOpen.value = true
+    glbEditorError.value = ''
+    glbEditorBusy.value = false
+    if (managementMode.value !== 'chunks' && !placement.value.active) managementMode.value = 'model'
     return
   }
   // 参考树默认由 InstancedMesh 代理渲染（逻辑模型无网格，源码按需生成）；打开编辑器前物化为完整网格模型。
@@ -3480,6 +3495,35 @@ function openModelEditor(payload) {
   isDraftModel.value = false
   editHistory.value = []
   editError.value = ''
+}
+
+function closeGlbEditor() {
+  if (glbEditorBusy.value) return
+  glbEditorOpen.value = false
+  glbEditingModel.value = null
+  glbEditorError.value = ''
+}
+
+function saveGlbEditor(payload = {}) {
+  const model = glbEditingModel.value
+  if (!model || glbEditorBusy.value) return
+  const id = model.userData?.sandboxModelId
+  try {
+    applySandboxGlbEditsToModel(model, payload?.edits || null)
+    if (id) engine?.refreshSandboxModelPresentation?.(id)
+    else engine?.refreshSandboxModelSpatial?.(model)
+    const persisted = saveSandbox()
+    glbEditorOpen.value = false
+    glbEditingModel.value = null
+    glbEditorError.value = ''
+    syncObjects()
+    message.value = persisted
+      ? 'GLB 模型修改已保存到沙盒存档'
+      : 'GLB 模型修改已应用到当前沙盒，但存档失败；请检查存储空间后重试保存'
+  } catch (error) {
+    glbEditorError.value = error?.message || 'GLB 模型修改保存失败'
+    message.value = 'GLB 模型修改保存失败：' + glbEditorError.value
+  }
 }
 
 function closeModelEditor() {
@@ -3973,6 +4017,22 @@ async function placeLibraryAsset(item) {
   assetLibraryBusy.value = true
   try {
     const record = await assetClient.getAsset(item.assetId)
+    if (isGlbAssetRecord(record)) {
+      const loadInput = buildGlbSnapshotLoadInput(record)
+      if (!loadInput) throw new Error('GLB 资产缺少有效的模型资源引用')
+      const loaded = await loadSandboxGlbModel(loadInput, { apiBase: API_BASE })
+      const model = loaded.model
+      model.name = record.name || model.name
+      model.userData.assetName = record.name
+      const started = engine?.beginSandboxModelPlacement?.(model)
+      if (!started) {
+        disposeSandboxObjectResources(model)
+        message.value = '无法启动模型选址，请确认当前处于室外沙盒且模型未被挂载。'
+        return
+      }
+      message.value = `已取出 GLB 资产「${record.name}」，点击地面锁定候选位置后确认落地。`
+      return
+    }
     const model = await executeProceduralModel(record.sourceCode, { timeoutMs: 60000 })
     // 库存重建实例补回身份字段，保证再编辑/再入库链路与现场生成的 AI 模型一致
     model.userData.proceduralModelSource = record.sourceCode
@@ -3988,6 +4048,7 @@ async function placeLibraryAsset(item) {
     }
     const started = engine?.beginSandboxModelPlacement?.(model)
     if (!started) {
+      disposeSandboxObjectResources(model)
       message.value = '无法启动模型选址，请确认当前处于室外沙盒且模型未被挂载。'
       return
     }
@@ -4001,19 +4062,20 @@ async function placeLibraryAsset(item) {
 
 async function archiveSelectedModel() {
   if (!selected || assetLibraryBusy.value) return
-  if (getSandboxModelGlbRef(selected)) {
-    message.value = '原始 GLB 模型暂不支持存入资产库；可移动、旋转、缩放、复制或删除。'
-    return
-  }
   if (!canArchiveSandboxModel(selected)) {
     message.value = '内置素材或旧版本地模型没有可入库的源码，无法存入资产库。'
     return
   }
   assetLibraryBusy.value = true
   try {
-    const payload = buildProceduralAssetPayload(selected, selected.name || '未命名模型')
+    const glbRef = getSandboxModelGlbRef(selected)
+    const payload = glbRef
+      ? buildGlbAssetPayload(selected, selected.name || sandboxGlbDisplayName(glbRef.originalName))
+      : buildProceduralAssetPayload(selected, selected.name || '未命名模型')
     await assetClient.saveAsset(payload)
-    message.value = '已存入资产库'
+    message.value = glbRef
+      ? 'GLB 模型已存入资产库（包含当前部件/材质/碰撞编辑数据）'
+      : '已存入资产库'
     await loadMyAssets()
   } catch (error) {
     message.value = '资产入库失败：' + (error?.message || '未知错误')
@@ -5559,13 +5621,13 @@ onBeforeUnmount(() => {
 
         <template v-else-if="addModelTab === 'assets'">
           <div class="world-mvp__assets-head">
-            <p>我的资产库：服务端保存的程序化模型。</p>
+            <p>我的资产库：服务端保存的程序化模型与 GLB 场景模型。</p>
             <button type="button" class="world-mvp__mini-btn" :disabled="assetLibraryBusy" @click="loadMyAssets">{{ assetLibraryBusy ? '加载中…' : '刷新' }}</button>
           </div>
           <p v-if="assetLibraryBusy" class="world-mvp__hint-line">资产库加载中…</p>
           <div v-else-if="!myAssets.length" class="world-mvp__empty-card">
             <strong>资产库还是空的</strong>
-            <span>选中场景里的 AI 模型，在检查器「更多 ⋯」里点击「存入资产库」。</span>
+            <span>选中场景里的 AI 模型或上传的 GLB 模型，在检查器「更多 ⋯」里点击「存入资产库」。</span>
           </div>
           <div v-else class="world-mvp__asset-list">
             <div v-for="item in myAssets" :key="item.assetId" class="world-mvp__asset-card">
@@ -5581,8 +5643,8 @@ onBeforeUnmount(() => {
               </div>
               <template v-else>
                 <div class="world-mvp__asset-info">
-                  <strong>{{ item.name }}</strong>
-                  <span>{{ item.objectType }}</span>
+                  <strong>{{ item.name }}<em v-if="isGlbAssetRecord(item)" class="world-mvp__asset-badge">GLB</em></strong>
+                  <span>{{ item.objectType }}<template v-if="item.glb?.originalName"> · {{ item.glb.originalName }}</template></span>
                 </div>
                 <div class="world-mvp__tools-inline">
                   <button type="button" class="primary" :disabled="placement.active || assetLibraryBusy" @click="placeLibraryAsset(item)">放置</button>
@@ -5619,7 +5681,7 @@ onBeforeUnmount(() => {
             </p>
             <p class="world-mvp__hint-line">仅支持自包含单文件 GLB（Blender 导出时把贴图/缓冲内嵌；不支持外部 uri 贴图，也不支持 .gltf + 外部文件）。单位按 1 unit = 1 m。</p>
             <p class="world-mvp__hint-line">上传成功后进入选址：在沙盒地面点击目标位置并确认落地，即可加入场景。</p>
-            <p class="world-mvp__warn-line">原始 GLB 不支持程序化 AI 编辑 / AI 对话；加入后仍可像普通模型一样移动、旋转、缩放、复制、删除、保存与发布。</p>
+            <p class="world-mvp__hint-line">落地后可选中模型进入「编辑模型」工作台：手动调整部件材质/显隐/变换与碰撞阻挡，或用 AI 对话直接编辑 GLB，也可存入资产库复用。</p>
           </section>
         </template>
 
@@ -5750,6 +5812,19 @@ onBeforeUnmount(() => {
       :api-base="API_BASE"
       :dev-user-id="DEV_USER_ID"
       @close="aiSettingsOpen = false"
+    />
+
+    <GlbModelEditor
+      ref="glbModelEditorRef"
+      v-if="glbEditorOpen"
+      :model="glbEditingModel"
+      :environment="previewEnvironment"
+      :api-base="API_BASE"
+      :dev-user-id="DEV_USER_ID"
+      :busy="glbEditorBusy"
+      :error="glbEditorError"
+      @close="closeGlbEditor"
+      @save="saveGlbEditor"
     />
 
     <ProceduralModelEditor
@@ -6037,7 +6112,8 @@ onBeforeUnmount(() => {
 .world-mvp__asset-card { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--ws-line); border-radius: 10px; background: #fff; }
 .world-mvp__asset-info { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .world-mvp__asset-info strong { color: var(--ws-ink); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.world-mvp__asset-info span { flex: none; color: var(--ws-ink-dim); font-size: 12px; }
+.world-mvp__asset-info span { flex: none; color: var(--ws-ink-dim); font-size: 12px; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.world-mvp__asset-badge { margin-left: 6px; padding: 1px 6px; border-radius: 999px; color: #145c46; background: #dff7ee; font-size: 10px; font-style: normal; font-weight: 700; vertical-align: middle; }
 .world-mvp__add-foot { flex: none; border-top: 1px solid var(--ws-line); padding: 9px 14px 11px; background: #f7f6f1; }
 .world-mvp__command-toggle { display: inline-flex; align-items: center; gap: 7px; padding: 2px 0; border: 0; color: var(--ws-ink); background: transparent; cursor: pointer; font: inherit; font-size: 12px; font-weight: 700; }
 .world-mvp__command-toggle span { width: 0; height: 0; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 6px solid var(--ws-ink-soft); transition: transform 0.15s; }

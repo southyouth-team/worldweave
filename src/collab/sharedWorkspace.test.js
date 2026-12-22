@@ -332,3 +332,39 @@ describe('协作 API 客户端', () => {
     ])
   })
 })
+
+describe('共享世界 GLB 编辑数据协作兼容', () => {
+  const ASSET_ID = 'sglb-12345678-1234-4123-8123-123456789abc'
+  function glbItem(edits) {
+    return {
+      id: 'glb-edit',
+      name: 'GLB 编辑模型',
+      object: { position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1] },
+      sandboxGlb: {
+        assetId: ASSET_ID,
+        originalName: 'chair.glb',
+        contentUrl: `/api/v1/assets/sandbox-glb/${ASSET_ID}/content`,
+        ...(edits ? { edits } : {}),
+      },
+    }
+  }
+
+  it('GLB 编辑字段（材质/部件/碰撞/新增部件）变化触发同地块修改，并在合并快照中完整保留', () => {
+    const before = snapshot([glbItem(null)])
+    const edits = {
+      version: 1,
+      parts: { Body: { hidden: true, position: [1, 0, 0] } },
+      materials: { Metal: { color: '#ff0000' } },
+      colliders: { bounds: false, parts: { Body: true } },
+      additions: [{ id: 'awning-1', kind: 'primitive', name: '雨棚', shape: 'box', dimensions: { width: 2, height: 0.2, depth: 1 }, position: [0, 2, 0], color: '#888888' }],
+    }
+    const after = snapshot([glbItem(edits)])
+    const diff = diffSnapshotChunks(before, after)
+    expect(diff.chunks).toEqual(['0:0'])
+    expect(diff.modelChanges).toEqual({ added: [], removed: [], modified: ['glb-edit'] })
+    expect(diffSnapshotChunks(after, structuredClone(after)).chunks).toEqual([])
+    // 旧 GLB 条目（无 edits）与新条目在同一位置分块归属一致
+    expect(modelChunkKey(glbItem(null), before.world)).toBe(modelChunkKey(glbItem(edits), before.world))
+    expect(JSON.parse(JSON.stringify(after.models[0].sandboxGlb.edits))).toEqual(edits)
+  })
+})

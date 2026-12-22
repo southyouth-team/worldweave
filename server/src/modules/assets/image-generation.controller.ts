@@ -164,6 +164,15 @@ export class ImageGenerationController {
     );
   }
 
+  @Post('modify-glb-object')
+  @ApiOperation({ summary: '通过对话直接编辑 GLB 沙盒模型（返回结构化编辑操作，不执行代码）' })
+  modifyGlbObject(
+    @Req() request: AuthedRequest,
+    @Body() body: Record<string, unknown>,
+  ) {
+    return this.service.modifyGlbObjectFromInstruction(body, request.user?.id);
+  }
+
   @Post('generate-object')
   @ApiOperation({ summary: '根据提示词直接生成受控 Three.js ObjectSculptSpec' })
   generateObject(

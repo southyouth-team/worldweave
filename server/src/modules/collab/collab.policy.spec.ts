@@ -205,3 +205,49 @@ describe('collab policy', () => {
     ]);
   });
 });
+
+describe('GLB 编辑层协作保留', () => {
+  const assetId = 'sglb-12345678-1234-4123-8123-123456789abc';
+  const edits = {
+    version: 1,
+    parts: { Body: { hidden: true, deleted: false, position: [1, 0, 0] } },
+    materials: { Metal: { color: '#ff0000', roughness: 0.2 } },
+    colliders: { bounds: false, parts: { Body: true } },
+    additions: [{
+      id: 'awning-1',
+      kind: 'primitive',
+      name: '雨棚',
+      shape: 'box',
+      dimensions: { width: 2, height: 0.2, depth: 1 },
+      position: [0, 2, 0],
+      color: '#888888',
+    }],
+  };
+  const glb = (id: string, x: number, z: number, withEdits: boolean): SnapshotModel => ({
+    id,
+    name: 'GLB 模型',
+    object: { position: [x, 0, z], rotation: [0, 0, 0], scale: [1, 1, 1] },
+    sandboxGlb: {
+      assetId,
+      originalName: 'chair.glb',
+      ...(withEdits ? { edits } : {}),
+    },
+  });
+
+  it('diff 将编辑字段变化视为修改，merge 按地块保留完整 GLB 编辑数据', () => {
+    const before = snapshot([glb('glb-a', 0, 0, false)]);
+    const incoming = snapshot([glb('glb-a', 0, 0, true)]);
+    const diff = diffSnapshotChunks(before, incoming);
+    expect(diff.chunks).toEqual(['0:0']);
+    expect(diff.modelChanges).toEqual({ added: [], removed: [], modified: ['glb-a'] });
+
+    const merged = mergeSnapshotChunks(before, incoming, ['0:0']);
+    expect(merged.models[0].sandboxGlb).toMatchObject({ assetId, originalName: 'chair.glb', edits });
+    // 旧快照无 edits 仍然兼容且分块一致
+    expect(modelChunkKey(glb('old', 0, 0, false), before.world)).toBe('0:0');
+    // 已发布 GLB 的编辑数据变化会被保护检测为 modified
+    expect(findPublishedModelViolations(before, incoming)).toEqual([
+      { modelId: 'glb-a', name: 'GLB 模型', reason: 'modified' },
+    ]);
+  });
+});

@@ -113,4 +113,37 @@ describe('createProceduralAssetClient 请求契约', () => {
     await expect(client.saveAsset({ ...validInput(), sourceCode: '' })).rejects.toThrow('为空')
     expect(fetchMock).not.toHaveBeenCalled()
   })
+
+  it('GLB 资产载荷无需源码即可入库，保留引用与编辑数据', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ assetId: 'glb-asset-1', format: 'glb-model' }))
+    const client = createClient(fetchMock)
+    const payload = {
+      name: '库存长椅',
+      category: 'sandbox-model',
+      objectType: 'GLB 模型',
+      glb: {
+        assetId: 'sglb-12345678-1234-4123-8123-123456789abc',
+        originalName: 'bench.glb',
+      },
+      edits: { parts: { Body: { hidden: true } } },
+    }
+
+    const result = await client.saveAsset(payload)
+
+    expect(result).toEqual({ assetId: 'glb-asset-1', format: 'glb-model' })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const [url, options] = fetchMock.mock.calls[0]
+    expect(url).toBe(`${BASE_URL}/assets/procedural-assets`)
+    expect(options.method).toBe('POST')
+    expect(JSON.parse(options.body)).toEqual(payload)
+  })
+
+  it('glb 字段缺少 assetId 时仍按源码资产校验并拒绝', async () => {
+    const fetchMock = vi.fn()
+    const client = createClient(fetchMock)
+
+    await expect(client.saveAsset({ ...validInput(), sourceCode: '', glb: { assetId: '   ' } }))
+      .rejects.toThrow('为空')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
 })

@@ -45,12 +45,22 @@ export function createProceduralAssetClient({ baseUrl, devUserId, fetchImpl } = 
 
   return {
     async saveAsset(input) {
-      const sourceCode = input?.sourceCode
-      if (typeof sourceCode !== 'string' || !sourceCode.trim()) {
-        throw new RangeError('模型源码缺失或为空，无法存入资产库')
-      }
-      if (sourceCode.length > MAX_PROCEDURAL_SOURCE_LENGTH) {
-        throw new RangeError('模型源码超过 120 KB，无法存入资产库')
+      const glb = input?.glb
+      const hasGlbRef = Boolean(
+        glb
+        && typeof glb === 'object'
+        && !Array.isArray(glb)
+        && typeof glb.assetId === 'string'
+        && glb.assetId.trim(),
+      )
+      if (!hasGlbRef) {
+        const sourceCode = input?.sourceCode
+        if (typeof sourceCode !== 'string' || !sourceCode.trim()) {
+          throw new RangeError('模型源码缺失或为空，无法存入资产库')
+        }
+        if (sourceCode.length > MAX_PROCEDURAL_SOURCE_LENGTH) {
+          throw new RangeError('模型源码超过 120 KB，无法存入资产库')
+        }
       }
       return request(`/${ROUTE}`, { method: 'POST', body: input, fallbackMessage: '资产入库失败' })
     },
