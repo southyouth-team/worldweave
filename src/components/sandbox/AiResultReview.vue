@@ -34,6 +34,9 @@ const reportScore = computed(() => {
 })
 const issues = computed(() => Array.isArray(report.value?.issues) ? report.value.issues : [])
 const footprintPoints = computed(() => Array.isArray(props.task?.footprintPoints) ? props.task.footprintPoints : [])
+const planSummary = computed(() => props.task?.planSummary || '')
+const regression = computed(() => props.task?.regression || null)
+const regressionReasons = computed(() => Array.isArray(regression.value?.reasons) ? regression.value.reasons : [])
 
 const applyLabel = computed(() => {
   if (props.applying) return '正在应用…'
@@ -123,6 +126,14 @@ function onBackdropClick(event) {
             </ul>
           </div>
 
+          <div v-if="planSummary || regression" class="arr__detail arr__regression">
+            <div v-if="planSummary"><span>修改计划</span><b>{{ planSummary }}</b></div>
+            <template v-if="regression">
+              <div><span>回归校验</span><b>{{ regression.ok ? '通过' : '未通过' }} · {{ regression.verdict }}</b></div>
+              <div v-if="regressionReasons.length"><span>结论说明</span><b>{{ regressionReasons.join('；') }}</b></div>
+            </template>
+          </div>
+
           <div class="arr__detail">
             <div><span>优化方式</span><b>{{ task.modeLabel }}</b></div>
             <div><span>生成模式</span><b>{{ task.staged ? '分阶段生成' : '单次生成' }}</b></div>
@@ -189,6 +200,7 @@ function onBackdropClick(event) {
 .arr__issues li.sev-major .arr__issue-dot { background: #e3a13a; }
 .arr__issues li.sev-critical .arr__issue-dot { background: #d4563f; }
 .arr__detail { display: grid; gap: 7px; padding: 12px 13px; border: 1px solid rgba(15, 42, 34, 0.1); border-radius: 12px; background: #f4f3ed; }
+.arr__regression { border-color: rgba(53, 201, 155, 0.35); background: #f2fbf7; }
 .arr__detail > div { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 12px; }
 .arr__detail span { flex: none; color: var(--ws-ink-dim, #6f8679); }
 .arr__detail b { min-width: 0; color: var(--ws-ink, #0f2a22); font-weight: 600; text-align: right; overflow-wrap: anywhere; }

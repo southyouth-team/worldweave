@@ -6,6 +6,12 @@ import {
   normalizeGlbColor,
   normalizeSandboxGlbEdits,
 } from './sandboxGlb.js'
+import {
+  describeGlbModificationPlanProblem,
+  describeGlbOperationScopeProblems,
+  normalizeGlbModificationPlan,
+  summarizeGlbModificationPlan,
+} from '../../../server/src/shared/glb-edit-plan.ts'
 
 export const GLB_AI_EDIT_PATH = '/assets/ai-image/modify-glb-object'
 export const GLB_VISUAL_QC_PATH = '/assets/ai-image/inspect-procedural-object'
@@ -238,11 +244,83 @@ export function normalizeGlbAiEditResponse(payload) {
   }
   const changeSummary = cleanText(body.changeSummary, 1000) || (operations.length ? `已生成 ${operations.length} 项修改` : '')
   const reply = cleanText(body.reply, 4000) || changeSummary || 'AI 已处理该指令'
+  const rawPlan = isPlainObject(body.modificationPlan) ? body.modificationPlan : null
+  const modifiedPartIds = Array.isArray(body.modifiedPartIds)
+    ? body.modifiedPartIds.filter(id => typeof id === 'string' && id.trim()).map(id => id.trim()).slice(0, 80)
+    : null
   return {
     reply,
     changeSummary: changeSummary || reply,
     operations,
     generatedAt: cleanText(body.generatedAt, 80),
+    ...(rawPlan ? {
+      modificationPlan: rawPlan,
+      planSummary: cleanText(body.planSummary, 1200),
+      ...(modifiedPartIds ? { modifiedPartIds } : {}),
+      scopeVerified: body.scopeVerified === true,
+    } : {}),
+  }
+}
+
+/** Build the plan/scope validation context from the live GLB catalog. */
+export function buildGlbPlanContext({ model, edits, selectedPartId = '' } = {}) {
+  const catalog = buildGlbEditCatalog({ model, edits })
+  return {
+    parts: catalog.parts.map(part => ({
+      id: part.id,
+      materialIds: Array.isArray(part.materialIds) ? [...part.materialIds] : [],
+    })),
+    materials: catalog.materials.map(material => ({
+      id: material.id,
+      sharedByParts: Number(material.sharedByParts) || 0,
+    })),
+    selectedPartId: cleanText(selectedPartId, 200),
+  }
+}
+
+/**
+ * Validate a returned GLB modification plan and operation scope against the
+ * current model catalog before applying anything. Returns concrete problems.
+ */
+export function evaluateGlbAiPlanScope({ model, edits, response, selectedPartId = '' } = {}) {
+  const context = buildGlbPlanContext({ model, edits, selectedPartId })
+  const rawPlan = response?.modificationPlan ?? response?.plan ?? null
+  if (!rawPlan) {
+    return {
+      ok: false,
+      problems: ['AI 未返回结构化修改计划，已拒绝应用'],
+      plan: null,
+      planSummary: '',
+      context,
+    }
+  }
+  const planProblem = describeGlbModificationPlanProblem(rawPlan, context)
+  if (planProblem) {
+    return {
+      ok: false,
+      problems: ['修改计划不合法：' + planProblem],
+      plan: null,
+      planSummary: '',
+      context,
+    }
+  }
+  const plan = normalizeGlbModificationPlan(rawPlan, context)
+  const scopeProblems = describeGlbOperationScopeProblems(response?.operations || [], plan, context)
+  if (scopeProblems.length) {
+    return {
+      ok: false,
+      problems: scopeProblems,
+      plan,
+      planSummary: summarizeGlbModificationPlan(plan, context),
+      context,
+    }
+  }
+  return {
+    ok: true,
+    problems: [],
+    plan,
+    planSummary: cleanText(response?.planSummary, 1200) || summarizeGlbModificationPlan(plan, context),
+    context,
   }
 }
 
@@ -358,6 +436,7 @@ export function buildGlbAiEditRequestBody({
   selectedPartId = '',
   referenceImageDataUrl = '',
   screenshots = [],
+  planFirst = false,
 } = {}) {
   const text = cleanText(instruction, 12000)
   if (!text) throw new Error('请输入要发送给 AI 的修改指令')
@@ -388,6 +467,7 @@ export function buildGlbAiEditRequestBody({
     bounds: catalog.bounds,
     edits: catalog.edits,
     history: conversation,
+    ...(planFirst ? { planFirst: true } : {}),
     ...(referenceImage ? { referenceImageDataUrl: referenceImage } : {}),
     ...(shots.length ? { screenshots: shots } : {}),
   }
@@ -711,6 +791,8 @@ export function buildGlbAiVisualQcPayload({
   screenshots = [],
   baselineScreenshots = [],
   referenceImageDataUrl = '',
+  plan = null,
+  planSummary = '',
 } = {}) {
   const normalizeShots = (list) => (Array.isArray(list) ? list : [])
     .filter(shot => shot && isValidGlbImageDataUrl(shot.imageDataUrl))
@@ -719,10 +801,18 @@ export function buildGlbAiVisualQcPayload({
   const shots = normalizeShots(screenshots)
   if (!shots.length) throw new Error('缺少可送检的 GLB 渲染截图，无法执行视觉质检')
   const baseline = normalizeShots(baselineScreenshots)
+  const text = cleanText(instruction, 4000)
   const payload = {
-    prompt: 'GLB 模型 AI 编辑视觉质检：' + cleanText(instruction, 4000),
+    prompt: 'GLB 模型 AI 编辑视觉质检：' + text,
     objectType: 'GLB 模型',
     screenshots: shots,
+    regression: {
+      instruction: text,
+      ...(isPlainObject(plan) && typeof plan.expectedVisualChange === 'string'
+        ? { expectedVisualChange: cleanText(plan.expectedVisualChange, 600) }
+        : {}),
+      ...(cleanText(planSummary, 1500) ? { planSummary: cleanText(planSummary, 1500) } : {}),
+    },
   }
   if (baseline.length) payload.baselineScreenshots = baseline
   if (isValidGlbImageDataUrl(referenceImageDataUrl)) payload.referenceImageDataUrl = referenceImageDataUrl.trim()

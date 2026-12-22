@@ -5,6 +5,7 @@ import { collectProceduralModelGeometryDiagnostics } from './geometryDiagnostics
 import { analyzeModelTraversability } from './modelTraversabilityAnalyzer.js'
 import { assertSandboxModelSubtreeAssetOnly } from './modelSubtreePolicy.js'
 import { bakeParametricGeometriesForSerialization } from './geometrySerializationBake.js'
+import { createProceduralModelKit } from './proceduralModelKit.js'
 
 /**
  * Dedicated module worker for generated model code.
@@ -77,7 +78,11 @@ self.addEventListener('message', async (event) => {
 
     const parameters = event.data?.parameters && typeof event.data.parameters === 'object' ? event.data.parameters : {}
     await reportProgress(port, 'building', '执行 Three.js 模型构建')
-    const root = await modelModule.createModel(THREE, parameters)
+    // Reusable component kit is injected as the third factory argument so the
+    // generated module stays self-contained (no imports) while reusing stable
+    // building/campus components.
+    const kit = createProceduralModelKit(THREE)
+    const root = await modelModule.createModel(THREE, parameters, kit)
     if (!root || root.isGroup !== true) {
       throw new Error('createModel(THREE) 必须返回 THREE.Group')
     }
