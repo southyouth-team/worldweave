@@ -60,8 +60,8 @@ function buildRibbonGeometry(THREE, stations, y) {
 
 // 路缘引导线：沿平滑后的左右路缘描边，并在每个控制点画横连线，
 // 端点模式下始终可见 —— 手柄落在描边上，看起来是一整条连起来的路。
-function buildGuideGeometry(THREE, stations, y) {
-  const outline = smoothRoadEdgeStations(stations)
+function buildGuideGeometry(THREE, stations, y, closed = false) {
+  const outline = smoothRoadEdgeStations(stations, { closed })
   const positions = []
   const line = (a, b) => positions.push(a.x, y, a.z, b.x, y, b.z)
   for (let index = 1; index < outline.length; index += 1) {
@@ -103,12 +103,16 @@ export function createSandboxRoadEditor(THREE, deps) {
   let lastSolution = null
   let breakpointPick = false
 
+  function isClosedRoad() {
+    return model?.userData?.proceduralRoad?.closed === true
+  }
+
   function currentWidth() {
     return Math.max(...getRoadEdgeStations(model).map(stationSeparation))
   }
 
   function currentLength() {
-    return pointsTotalLength(edgeStationsToPoints(getRoadEdgeStations(model)))
+    return pointsTotalLength(edgeStationsToPoints(getRoadEdgeStations(model)), isClosedRoad())
   }
 
   // 道路顶面世界高度：预览带、引导线和手柄都要压在路面上方，避免被路面挡住。
@@ -179,14 +183,15 @@ export function createSandboxRoadEditor(THREE, deps) {
   function updatePreview(stations) {
     if (!proxy) return
     const topY = roadSurfaceTopY()
+    const closed = isClosedRoad()
     // 预览按与正式道路相同的曲线取样，拖断点时看到的就是最终弧度
-    const outline = smoothRoadEdgeStations(stations)
+    const outline = smoothRoadEdgeStations(stations, { closed })
     const oldGeometry = proxy.geometry
     proxy.geometry = buildRibbonGeometry(THREE, outline, topY + 0.02)
     oldGeometry?.dispose?.()
     proxy.visible = true
     const oldGuide = guides.geometry
-    guides.geometry = buildGuideGeometry(THREE, stations, topY + 0.05)
+    guides.geometry = buildGuideGeometry(THREE, stations, topY + 0.05, closed)
     oldGuide?.dispose?.()
     guides.visible = true
     editorRoot.updateWorldMatrix(true, true)
@@ -344,12 +349,15 @@ export function createSandboxRoadEditor(THREE, deps) {
     const conflictBounds = bounds.clone()
     conflictBounds.min.y -= 0.06
     conflictBounds.max.y += 0.06
+    const closed = isClosedRoad()
     const reason = outsideWorldReason(bounds)
-      || (areRoadPointsValid(points) ? null : '相邻控制点距离过近（至少 1m）')
+      || (areRoadPointsValid(points, closed)
+        ? null
+        : (closed ? '相邻/首尾控制点距离过近（至少 1m）' : '相邻控制点距离过近（至少 1m）'))
       || getPlacementConflict(conflictBounds, { model, id: model.userData.sandboxModelId })
     setProxyColor(reason)
     const width = Math.max(...stations.map(stationSeparation))
-    return { points, width, length: pointsTotalLength(points), bounds, reason }
+    return { points, width, length: pointsTotalLength(points, closed), bounds, reason }
   }
 
   function onPointerDown(event) {
@@ -408,7 +416,7 @@ export function createSandboxRoadEditor(THREE, deps) {
       lastSolution = {
         points: edgeStationsToPoints(stations),
         width: Math.max(...stations.map(stationSeparation)),
-        length: pointsTotalLength(edgeStationsToPoints(stations)),
+        length: pointsTotalLength(edgeStationsToPoints(stations), isClosedRoad()),
         movingEdge: null,
         reason: null,
       }
@@ -424,7 +432,7 @@ export function createSandboxRoadEditor(THREE, deps) {
       lastSolution = {
         points: edgeStationsToPoints(stations),
         width: Math.max(...stations.map(stationSeparation)),
-        length: pointsTotalLength(edgeStationsToPoints(stations)),
+        length: pointsTotalLength(edgeStationsToPoints(stations), isClosedRoad()),
         movingEdge: moving ? { x: moving.x, z: moving.z } : null,
         reason: null,
       }

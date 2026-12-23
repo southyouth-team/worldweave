@@ -983,6 +983,14 @@ async function runGlobalAssistantOperations(operations) {
         if (committed) objectsById.set(String(targetId), committed)
         if (String(selected?.userData?.sandboxModelId || '') === String(targetId) && committed) selected = committed
       }
+      if (result?.action === 'update_road') {
+        const id = String(result.roadId || targetId || '')
+        const updated = id ? (engine?.getSandboxModel?.(id) || model) : null
+        if (updated) {
+          objectsById.set(id, updated)
+          if (String(selected?.userData?.sandboxModelId || '') === id) selected = updated
+        }
+      }
     },
   })
   globalAssistantCancelRequested = false

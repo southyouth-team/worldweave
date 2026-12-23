@@ -1852,6 +1852,9 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     const replacement = sandboxModels.get(String(id))
     if (!replacement) return false
     if (typeof replacement.userData?.proceduralModelSource === 'string' && replacement.userData.proceduralModelSource.trim()) return true
+    // 闭合环路道路目前没有对应的程序化源码配方（配方按开放折线生成），保留纯折线 v4 模型，
+    // 避免挂上一份不含闭合段的源码导致后续参数重建丢失环路。
+    if (replacement.userData?.proceduralRoad?.closed === true) return false
     const previousRoad = previous?.userData?.proceduralRoad || null
     const recipe = buildReferenceRoadRecipeFromModel(replacement, {
       featureId: previous?.userData?.referenceFeatureId || '',
@@ -1896,51 +1899,68 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     return true
   }
 
-  function commitSandboxRoadEdit(current, solution) {
+  function commitSandboxRoadEdit(current, solution, options = {}) {
     const id = String(current.userData.sandboxModelId)
     const ref = current.userData.builtinAssetRef
-    const width = Number(current.userData?.proceduralRoad?.width) || undefined
-
-    // 折线道路（≥3 控制点）：按世界坐标重建，根固定在原点。
-    if (Array.isArray(solution.points) && solution.points.length > 2) {
-      const replacement = createPolylineRoadModel(THREE, {
-        objectType: ref.objectType,
-        width: Number(solution.width) || width,
-        points: solution.points,
-      })
+    const currentRoad = current.userData?.proceduralRoad || {}
+    const width = Number(currentRoad.width) || undefined
+    const objectType = typeof solution?.objectType === 'string' && ROAD_OBJECT_TYPES.includes(solution.objectType)
+      ? solution.objectType
+      : ref.objectType
+    const currentClosed = currentRoad.closed === true
+    // 端点编辑默认保持原道路闭合状态；update_road 可显式传 closed:false 打开环路。
+    const closed = typeof solution?.closed === 'boolean' ? solution.closed : currentClosed
+    const lockOrbit = options.lockOrbit !== false
+    const targetY = Number.isFinite(Number(solution?.y)) ? Number(solution.y) : current.position.y
+    const metadata = typeof solution?.name === 'string' && solution.name.trim()
+      ? { name: solution.name.trim().slice(0, 120) }
+      : {}
+    const finish = () => {
+      finalizeCommittedRoadEdit(id, current)
+      // replaceSandboxModel 会经选择流程恢复轨道控制；端点模式仍处于激活状态时需重新锁定。
+      if (lockOrbit) cameraRig?.setOrbitInteractionEnabled?.(false)
+      return { ok: true, replacement: sandboxModels.get(id) }
+    }
+    const replacePolyline = (pointsInput, { closedFlag, widthValue }) => {
+      let replacement
+      try {
+        replacement = createPolylineRoadModel(THREE, {
+          objectType,
+          width: widthValue,
+          points: pointsInput,
+          ...(closedFlag ? { closed: true } : {}),
+        })
+      } catch (error) {
+        return { ok: false, reason: error?.message || '道路控制点无效' }
+      }
       const accepted = replaceSandboxModel(id, replacement, {
+        ...metadata,
         transform: {
-          position: { x: 0, y: current.position.y, z: 0 },
+          position: { x: 0, y: targetY, z: 0 },
           rotation: { x: 0, y: 0, z: 0 },
           scale: { x: 1, y: 1, z: 1 },
         },
       })
       if (!accepted) return { ok: false, reason: '道路提交失败' }
-      finalizeCommittedRoadEdit(id, current)
-      cameraRig?.setOrbitInteractionEnabled?.(false)
-      return { ok: true, replacement: sandboxModels.get(id) }
+      return finish()
     }
 
-    // 两控制点：宽度一致时回到直线道路（v1），宽度不同则保留为两点折线（v3/v4）。
+    // 折线道路（≥3 控制点）：按世界坐标重建，根固定在原点；闭合环路保持闭合。
+    if (Array.isArray(solution.points) && solution.points.length > 2) {
+      return replacePolyline(solution.points, {
+        closedFlag: closed === true,
+        widthValue: Number(solution.width) || width || 1,
+      })
+    }
+
+    // 两控制点：闭合环路收成两点时自动打开；宽度一致时回到直线道路（v1），宽度不同则保留为两点折线（v3/v4）。
     if (Array.isArray(solution.points) && solution.points.length === 2) {
       // 边缘点拖拽（端点编辑器）：按左右边缘点原样重建，松手后形状与预览完全一致。
       if (Number.isFinite(solution.points[0]?.lx) && Number.isFinite(solution.points[1]?.lx)) {
-        const replacement = createPolylineRoadModel(THREE, {
-          objectType: ref.objectType,
-          width: Math.max(Number(solution.width) || 0, Number(width) || 0) || 1,
-          points: solution.points,
+        return replacePolyline(solution.points, {
+          closedFlag: false,
+          widthValue: Math.max(Number(solution.width) || 0, Number(width) || 0) || 1,
         })
-        const accepted = replaceSandboxModel(id, replacement, {
-          transform: {
-            position: { x: 0, y: current.position.y, z: 0 },
-            rotation: { x: 0, y: 0, z: 0 },
-            scale: { x: 1, y: 1, z: 1 },
-          },
-        })
-        if (!accepted) return { ok: false, reason: '道路提交失败' }
-      finalizeCommittedRoadEdit(id, current)
-        cameraRig?.setOrbitInteractionEnabled?.(false)
-        return { ok: true, replacement: sandboxModels.get(id) }
       }
       const stations = normalizeSolutionStations(solution.points)
       const [start, end] = stations
@@ -1949,38 +1969,37 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
       const hwEnd = Number.isFinite(end.hw) ? end.hw : hwStart
       const equalWidth = Math.abs(hwStart - hwEnd) <= 1e-3
       if (!equalWidth) {
-        const replacement = createPolylineRoadModel(THREE, {
-          objectType: ref.objectType,
-          width: Math.max(hwStart, hwEnd) * 2,
-          points: [start, end],
+        return replacePolyline([start, end], {
+          closedFlag: false,
+          widthValue: Math.max(hwStart, hwEnd) * 2,
         })
-        const accepted = replaceSandboxModel(id, replacement, {
-          transform: {
-            position: { x: 0, y: current.position.y, z: 0 },
-            rotation: { x: 0, y: 0, z: 0 },
-            scale: { x: 1, y: 1, z: 1 },
-          },
-        })
-        if (!accepted) return { ok: false, reason: '道路提交失败' }
-      finalizeCommittedRoadEdit(id, current)
-        cameraRig?.setOrbitInteractionEnabled?.(false)
-        return { ok: true, replacement: sandboxModels.get(id) }
       }
       const dx = end.x - start.x
       const dz = end.z - start.z
       const rawLength = Math.hypot(dx, dz)
+      if (!Number.isFinite(rawLength) || rawLength < 1) return { ok: false, reason: '道路控制点过近（至少 1m）' }
+      if (rawLength < 2) {
+        // 直线道路生成器最小长度 2m；1~2m 之间用两点折线保留精确几何。
+        return replacePolyline([start, end], { closedFlag: false, widthValue: hwStart * 2 })
+      }
       const clampedLength = Math.min(120, Math.max(2, rawLength))
       const fallbackDirection = rawLength > 0 ? { x: dx / rawLength, z: dz / rawLength } : { x: 1, z: 0 }
-      const replacement = createProceduralRoadModel(THREE, {
-        objectType: ref.objectType,
-        length: clampedLength,
-        width: hwStart * 2,
-      })
+      let replacement
+      try {
+        replacement = createProceduralRoadModel(THREE, {
+          objectType,
+          length: clampedLength,
+          width: hwStart * 2,
+        })
+      } catch (error) {
+        return { ok: false, reason: error?.message || '道路长度/宽度无效' }
+      }
       const accepted = replaceSandboxModel(id, replacement, {
+        ...metadata,
         transform: {
           position: {
             x: start.x + fallbackDirection.x * clampedLength / 2,
-            y: current.position.y,
+            y: targetY,
             z: start.z + fallbackDirection.z * clampedLength / 2,
           },
           rotation: { x: 0, y: Math.atan2(-fallbackDirection.z, fallbackDirection.x), z: 0 },
@@ -1988,17 +2007,21 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
         },
       })
       if (!accepted) return { ok: false, reason: '道路提交失败' }
-      finalizeCommittedRoadEdit(id, current)
-      cameraRig?.setOrbitInteractionEnabled?.(false)
-      return { ok: true, replacement: sandboxModels.get(id) }
+      return finish()
     }
 
-    const replacement = createBuiltinSandboxModel(THREE, null, {
-      category: ref.category,
-      objectType: ref.objectType,
-      parameters: { length: solution.length },
-    })
+    let replacement
+    try {
+      replacement = createBuiltinSandboxModel(THREE, null, {
+        category: ref.category,
+        objectType,
+        parameters: { length: solution.length },
+      })
+    } catch (error) {
+      return { ok: false, reason: error?.message || '道路生成失败' }
+    }
     const accepted = replaceSandboxModel(id, replacement, {
+      ...metadata,
       transform: {
         position: solution.position,
         rotation: solution.rotation,
@@ -2006,10 +2029,30 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
       },
     })
     if (!accepted) return { ok: false, reason: '道路提交失败' }
-      finalizeCommittedRoadEdit(id, current)
-    // replaceSandboxModel 会经选择流程恢复轨道控制；端点模式仍处于激活状态时需重新锁定。
-    cameraRig?.setOrbitInteractionEnabled?.(false)
-    return { ok: true, replacement: sandboxModels.get(id) }
+    return finish()
+  }
+
+  // 全局 AI 动作 update_road 的引擎入口：用与端点编辑相同的道路重建/路口重建/元数据收尾逻辑，
+  // 但不动相机轨道锁定状态。solution: { objectType?, width?, points, closed? }（世界坐标，根归零到 y）。
+  function updateSandboxRoad(id, solution = {}) {
+    const model = sandboxModels.get(String(id))
+    if (!model || !isAnyStretchableRoadModel(model)) {
+      return { ok: false, error: '目标不是可编辑的折线/直线道路模型' }
+    }
+    if (!solution || typeof solution !== 'object' || !Array.isArray(solution.points)) {
+      return { ok: false, error: '缺少有效的道路控制点' }
+    }
+    try {
+      const result = commitSandboxRoadEdit(model, solution, { lockOrbit: false })
+      if (!result?.ok) return { ok: false, error: result?.reason || '道路更新失败' }
+      const replacement = result.replacement || sandboxModels.get(String(id))
+      reattachRoadEditor(id, replacement)
+      callbacks.onSandboxModelsChange?.(getSandboxModels())
+      requestFrame()
+      return { ok: true, replacement }
+    } catch (error) {
+      return { ok: false, error: error?.message || '道路更新失败' }
+    }
   }
 
   // 当前道路的控制点（中心线 + 半宽，世界坐标）；各类模型统一成同一结构。
@@ -2064,13 +2107,20 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     if (!model || !isAnyStretchableRoadModel(model)) return false
     const ref = model.userData.builtinAssetRef
     const width = Number(model.userData.proceduralRoad.width)
+    const closed = model.userData.proceduralRoad.closed === true
     let points
     try {
       points = insertRoadBreakpoints(breakpointSourcePoints(model))
     } catch {
       return false
     }
-    const replacement = createPolylineRoadModel(THREE, { objectType: ref.objectType, width, points })
+    if (!areRoadPointsValid(points, closed)) return false
+    let replacement
+    try {
+      replacement = createPolylineRoadModel(THREE, { objectType: ref.objectType, width, points, ...(closed ? { closed: true } : {}) })
+    } catch {
+      return false
+    }
     const accepted = replaceSandboxModel(String(id), replacement, {
       transform: {
         position: { x: 0, y: model.position.y, z: 0 },
@@ -2094,14 +2144,20 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     if (!Number.isFinite(target?.x) || !Number.isFinite(target?.z)) return false
     const ref = model.userData.builtinAssetRef
     const width = Number(model.userData.proceduralRoad.width)
+    const closed = model.userData.proceduralRoad.closed === true
     let points
     try {
       points = insertRoadBreakpointAt(breakpointSourcePoints(model), target)
     } catch {
       return false
     }
-    if (!areRoadPointsValid(points)) return false
-    const replacement = createPolylineRoadModel(THREE, { objectType: ref.objectType, width, points })
+    if (!areRoadPointsValid(points, closed)) return false
+    let replacement
+    try {
+      replacement = createPolylineRoadModel(THREE, { objectType: ref.objectType, width, points, ...(closed ? { closed: true } : {}) })
+    } catch {
+      return false
+    }
     const accepted = replaceSandboxModel(String(id), replacement, {
       transform: {
         position: { x: 0, y: model.position.y, z: 0 },
@@ -2124,6 +2180,7 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     if (!isPolylineRoadModel(model)) return false
     const ref = model.userData.builtinAssetRef
     const width = Number(model.userData.proceduralRoad.width)
+    const closed = model.userData.proceduralRoad.closed === true
     const currentPoints = breakpointSourcePoints(model)
     let points
     try {
@@ -2148,7 +2205,13 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
       cameraRig?.setOrbitInteractionEnabled?.(false)
       return true
     }
-    const replacement = createPolylineRoadModel(THREE, { objectType: ref.objectType, width, points })
+    if (!areRoadPointsValid(points, closed)) return false
+    let replacement
+    try {
+      replacement = createPolylineRoadModel(THREE, { objectType: ref.objectType, width, points, ...(closed ? { closed: true } : {}) })
+    } catch {
+      return false
+    }
     const accepted = replaceSandboxModel(String(id), replacement, {
       transform: {
         position: { x: 0, y: model.position.y, z: 0 },
@@ -5116,6 +5179,8 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     let mergedId = null
     for (const [id, model] of sandboxModels) {
       if (!isAnyStretchableRoadModel(model)) continue
+      // 闭合环路没有可合并的端点，绘制新路时不与环路合并（相交处由路口面处理）。
+      if (model.userData?.proceduralRoad?.closed === true) continue
       const combined = mergeRoadPointSequences(roadPointsOf(model), points)
       if (!combined || !areRoadPointsValid(combined)) continue
       const replacement = createPolylineRoadModel(THREE, {
@@ -8795,5 +8860,5 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     initialized = false
   }
 
-  return { init, getPhysicsDiagnostics, getMotionProbeReport: () => motionProbe?.analyze() ?? null, getPlayerWaterState, captureSandboxThumbnail, setMode, setViewMode, setVirtualKey, setTransportMode, loadPlayerCharacter, setPlayerCharacterModel, setPlayerCharacterPreset, setPlayerCharacterGender, setPlayerCharacterHeight, getPlayerCharacterPresetState, setPlayerCharacterAnimation, restorePlayerCharacterFallback, serializePlayerCharacter, restorePlayerCharacterFromSnapshot, getPlayerCharacterInfo, refreshSandboxModelSpatial, refreshSandboxModelPresentation, setSandboxModelTransform, setEnvironment, setSandboxModelEnvironmentOverride, clearSandboxModelEnvironmentOverride, resetView, getSandboxWorldState, setSandboxChunkManagement, setSandboxChunkSelection, expandSandboxWorld, removeSandboxWorldChunk, restoreSandboxWorld, addSandboxModel, replaceSandboxModel, replaceSandboxModelVerified, captureSandboxModelVerificationState, getSandboxModelSpatialState, getRenderUpdateCounters: () => ({ requestCount: renderRequestCount, renderedFrameCount }), getSandboxModels, getSandboxModel, focusSandboxModel, serializeSandboxModel, getReferenceFeatureGeometry, getReferenceFeatureBuildingSource, attachModelToReferenceFeature, restoreReferenceFeatureModel, materializeReferenceAutoModel, getReferenceFeatureAutoModelIds, getReferenceEditableFeaturesSummary: () => referenceEditableFeaturesSummary ? { ...referenceEditableFeaturesSummary, byType: { ...referenceEditableFeaturesSummary.byType }, errors: referenceEditableFeaturesSummary.errors.map(item => ({ ...item })) } : null, getReferenceEditableBuildingsSummary: () => referenceEditableFeaturesSummary ? { ...referenceEditableFeaturesSummary, byType: { ...referenceEditableFeaturesSummary.byType }, errors: referenceEditableFeaturesSummary.errors.map(item => ({ ...item })) } : null, getReferenceFeatureOverrides, restoreReferenceFeatureOverrides, rebuildReferenceTreeBatch, notifySandboxModelsChange, getPlayerPosition, getSandboxModelState, setSandboxModelState, applySandboxModelInteraction, selectSandboxModel, setSandboxTransformMode, addSandboxRoadPoint, removeSandboxRoadPoint, beginSandboxRoadBreakpointPick: () => sandboxRoadEditor?.beginBreakpointPick?.() ?? false, cancelSandboxRoadBreakpointPick: () => sandboxRoadEditor?.cancelBreakpointPick?.() ?? false, beginSandboxRoadDrawing, addSandboxRoadDrawingPoint, finishSandboxRoadDrawing, cancelSandboxRoadDrawing, getSandboxRoadDrawingState, beginSandboxFootprintDrawing, beginSandboxFootprintSketch, addSandboxFootprintSketchPoint, undoSandboxFootprintSketchPoint, finishSandboxFootprintSketch, cancelSandboxFootprintSketch, addSandboxFootprintBreakpoint, removeSandboxFootprintBreakpoint, cancelSandboxFootprintDrawing, clearSandboxFootprintRegion, getSandboxFootprintDrawingState, beginSandboxModelPlacement, confirmSandboxModelPlacement, cancelSandboxModelPlacement, unlockSandboxPlacementCandidate, removeSandboxModel, duplicateSandboxModel, enterIndoorPrototype, enterIndoorBuilding, beginGeneratedAssetPlacement, confirmGeneratedAssetPlacement, cancelGeneratedAssetPlacement, moveGeneratedAsset, rotateGeneratedAsset, removeGeneratedAsset, getGeneratedAssets, getIndoorBuildingDefinition, updateIndoorBuildingDefinition, switchIndoorFloor, navigateToIndoorFloor, exitIndoorPrototype, selectObject, clearSelection, updateSceneObject, previewRpgMap, setBuildingTemplates, previewCampusPlan, clearRpgPreview, setWeatherMode, getWeatherModeState, addSandboxWorldChunk, getSandboxExpandMarkerDirections, getSandboxExpandMarkers, dispose, get initialized() { return initialized } }
+  return { init, getPhysicsDiagnostics, getMotionProbeReport: () => motionProbe?.analyze() ?? null, getPlayerWaterState, captureSandboxThumbnail, setMode, setViewMode, setVirtualKey, setTransportMode, loadPlayerCharacter, setPlayerCharacterModel, setPlayerCharacterPreset, setPlayerCharacterGender, setPlayerCharacterHeight, getPlayerCharacterPresetState, setPlayerCharacterAnimation, restorePlayerCharacterFallback, serializePlayerCharacter, restorePlayerCharacterFromSnapshot, getPlayerCharacterInfo, refreshSandboxModelSpatial, refreshSandboxModelPresentation, setSandboxModelTransform, setEnvironment, setSandboxModelEnvironmentOverride, clearSandboxModelEnvironmentOverride, resetView, getSandboxWorldState, setSandboxChunkManagement, setSandboxChunkSelection, expandSandboxWorld, removeSandboxWorldChunk, restoreSandboxWorld, addSandboxModel, replaceSandboxModel, replaceSandboxModelVerified, captureSandboxModelVerificationState, getSandboxModelSpatialState, getRenderUpdateCounters: () => ({ requestCount: renderRequestCount, renderedFrameCount }), getSandboxModels, getSandboxModel, focusSandboxModel, serializeSandboxModel, updateSandboxRoad, getReferenceFeatureGeometry, getReferenceFeatureBuildingSource, attachModelToReferenceFeature, restoreReferenceFeatureModel, materializeReferenceAutoModel, getReferenceFeatureAutoModelIds, getReferenceEditableFeaturesSummary: () => referenceEditableFeaturesSummary ? { ...referenceEditableFeaturesSummary, byType: { ...referenceEditableFeaturesSummary.byType }, errors: referenceEditableFeaturesSummary.errors.map(item => ({ ...item })) } : null, getReferenceEditableBuildingsSummary: () => referenceEditableFeaturesSummary ? { ...referenceEditableFeaturesSummary, byType: { ...referenceEditableFeaturesSummary.byType }, errors: referenceEditableFeaturesSummary.errors.map(item => ({ ...item })) } : null, getReferenceFeatureOverrides, restoreReferenceFeatureOverrides, rebuildReferenceTreeBatch, notifySandboxModelsChange, getPlayerPosition, getSandboxModelState, setSandboxModelState, applySandboxModelInteraction, selectSandboxModel, setSandboxTransformMode, addSandboxRoadPoint, removeSandboxRoadPoint, beginSandboxRoadBreakpointPick: () => sandboxRoadEditor?.beginBreakpointPick?.() ?? false, cancelSandboxRoadBreakpointPick: () => sandboxRoadEditor?.cancelBreakpointPick?.() ?? false, beginSandboxRoadDrawing, addSandboxRoadDrawingPoint, finishSandboxRoadDrawing, cancelSandboxRoadDrawing, getSandboxRoadDrawingState, beginSandboxFootprintDrawing, beginSandboxFootprintSketch, addSandboxFootprintSketchPoint, undoSandboxFootprintSketchPoint, finishSandboxFootprintSketch, cancelSandboxFootprintSketch, addSandboxFootprintBreakpoint, removeSandboxFootprintBreakpoint, cancelSandboxFootprintDrawing, clearSandboxFootprintRegion, getSandboxFootprintDrawingState, beginSandboxModelPlacement, confirmSandboxModelPlacement, cancelSandboxModelPlacement, unlockSandboxPlacementCandidate, removeSandboxModel, duplicateSandboxModel, enterIndoorPrototype, enterIndoorBuilding, beginGeneratedAssetPlacement, confirmGeneratedAssetPlacement, cancelGeneratedAssetPlacement, moveGeneratedAsset, rotateGeneratedAsset, removeGeneratedAsset, getGeneratedAssets, getIndoorBuildingDefinition, updateIndoorBuildingDefinition, switchIndoorFloor, navigateToIndoorFloor, exitIndoorPrototype, selectObject, clearSelection, updateSceneObject, previewRpgMap, setBuildingTemplates, previewCampusPlan, clearRpgPreview, setWeatherMode, getWeatherModeState, addSandboxWorldChunk, getSandboxExpandMarkerDirections, getSandboxExpandMarkers, dispose, get initialized() { return initialized } }
 }

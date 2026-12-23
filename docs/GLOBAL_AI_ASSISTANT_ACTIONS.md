@@ -13,6 +13,8 @@
 | 服务端规划/执行/资产入库 | `server/src/modules/assets/scene-assistant.service.ts` |
 | 前端统一场景清单/空间摘要/按需查询 | `src/components/sandbox/globalAssistantScene.js` |
 | 前端批量布局展开 | `src/components/sandbox/assistantLayout.js` |
+| 前端道路动作规划/校验/自检 | `src/three/sandbox/roadPlanning.js` |
+| 前端折线道路生成/端点数学 | `src/three/sandbox/proceduralRoadGenerator.js`、`src/three/sandbox/roadEndpointMath.js` |
 | 前端执行/撤销/重试 | `src/components/sandbox/globalAssistantExecution.js` |
 | 面板 UI | `src/components/sandbox/GlobalSceneAssistant.vue`、`WorldSandboxMvp.vue` |
 
@@ -73,6 +75,8 @@ AI 输出（向后兼容旧 `operations:[{targetId,instruction,reason}]`）：
 | `delete_instances`（delete/remove_instances） | 编辑台引擎 | 删除实例（不删除共享资产本体），可撤销恢复 | `target.ids` 或 `target.fromAction` |
 | `modify_model`（modify/edit_model） | 服务端 | 保留原有程序化源码修改（仅 `procedural=true` 对象；隔离 Worker 构建验收、失败回滚） | `instruction, selectedPartId?`（恰好一个目标） |
 | `set_instance_override`（override_instance/update_instance） | 编辑台引擎 | 实例级轻量覆盖（不影响共享资产与其他实例） | `materialColor?, appearance?{color,crownColor,trunkColor}, parameters?, state?, environmentOverrides?` |
+| `create_road`（road/add_road/draw_road/place_road/make_road/generate_road/build_road） | 编辑台引擎 | 生成可继续用道路端点/路缘手柄编辑的折线道路（v4）：弯道、逐点变宽/收窄、左右边缘点、闭合环路、可选平滑重采样、端点自动吸附、自动重建路口 | `roadType?, name?, points(中心点/带 hw|width/左右边缘点), closed?, width?, widths?, smooth?/resampleSpacing?, snapToRoadEnds?, snapRadius?, y?` |
+| `update_road`（edit_road/modify_road/reshape_road/road_update/change_road） | 编辑台引擎 | 修改已有折线/直线道路：控制点、逐点宽度、闭合状态、道路类型/名称，自动重建路口并可撤销 | `points?, width?, widths?, closed?, roadType?, name?, smooth?/resampleSpacing?, snapToRoadEnds?, snapRadius?, y?`；`target.ids` 恰好 1 条道路 |
 
 ### 坐标与路径约定
 
@@ -97,6 +101,106 @@ AI 输出（向后兼容旧 `operations:[{targetId,instruction,reason}]`）：
   - `requiresConfirmation` 仅在存在可执行动作时为 true；计划阶段绝不改场景。
 - 查询回环：AI 可返回 `queries`（或在 actions 中用 `query_scene`）；编辑台 `queryGlobalAssistantScene` 在完整引擎对象中过滤
   （类别/kind/assetId/search/within/near/ids/limit≤120），回传后服务端重新规划（最多 2 轮）。
+
+## 3.1 道路动作（`create_road` / `update_road`）
+
+让管理员用自然语言让全局 AI 直接铺设/改造道路；产物仍是原生折线道路模型（`proceduralRoad` version 4 +
+`builtinAssetRef { category:'road', objectType }`），可继续在编辑台用「道路端点」拖控制点/左右路缘手柄、加/删断点；
+选中、删除、复制、变换、碰撞/可行走刷新、序列化存档恢复、协作与发布沿用既有道路模型链路。
+
+### 参数 schema
+
+```jsonc
+{
+  "action": "create_road",
+  "params": {
+    "roadType": "asphalt-road",          // asphalt-road | concrete-road | brick-walkway | stone-path（默认 asphalt-road）
+    "name": "环湖路",
+    "points": [                           // 世界坐标（米）控制点，至少 2 个（闭合环路至少 3 个不同点），上限 500
+      { "x": -40, "z": -30, "hw": 2.5 },  // 中心点 + 半宽 hw（或 {x,z,width}）
+      { "x": 0, "z": -45 },               // 中心点（宽度取 widths[i] / width / 默认宽度）
+      { "lx": 45, "lz": 15, "rx": 40, "rz": 10 } // 左右边缘点（不对称变宽；同一条路不要与中心点混用）
+    ],
+    "closed": true,                       // 闭合环路：首尾隐式相接；末尾重复首点会被自动去掉
+    "width": 6,                           // 统一全宽（1~20m），缺省按道路类型默认：柏油 6 / 水泥 4 / 砖石 2.4 / 石板 2
+    "widths": [4, 6, 6, 4],               // 逐点全宽（与 points 等长），逐点变宽/收窄
+    "smooth": true,                       // 可选平滑重采样；也可直接给 resampleSpacing（1~50m，默认 4m）
+    "snapToRoadEnds": true,               // create_road 默认 true：开放道路起/终点距已有道路端点 ≤ snapRadius 自动吸附
+    "snapRadius": 2.5,                    // 0.5~10m，默认 2.5m
+    "y": 0
+  }
+}
+```
+
+`update_road` 只需 `target.ids` 指定恰好一条已有可拉伸道路（v1 直线 / v2~v4 折线道路），并给出要修改的字段：
+
+- 只给 `width`（统一改宽）或 `widths`（逐点宽度，长度必须等于当前道路控制点数）时沿用现有控制点与闭合状态；
+- 只给 `points` 时默认沿用原道路最大宽度（若给了 `width`/`widths`/点级 `hw` 则按新宽度）；
+- `closed` 切换环路/开放；新控制点少于 3 个且未显式 `closed:true` 时自动改为开放道路并警告；
+- `roadType` 切换道路类型；`smooth`/`resampleSpacing` 对修改后的控制点重采样；`name` 改名；
+- `update_road` 的 `snapToRoadEnds` 默认 false（需要显式开启；吸附目标排除自身）。
+
+### 校验与质量规范（执行前服务端 + 执行时前端双重校验）
+
+- **坐标**：有限数值；世界绝对坐标 ≤ 10000m；场景 `contentBounds` 外扩 `250m` 内允许（与其它动作一致），
+  超出拒绝；在内容边界外但 250m 余量内时给出警告。边缘点左右缘都校验。
+- **控制点数量/长度**：单条道路 ≤ 500 控制点；总长 ≤ 5000m；相邻控制点（闭合环路含闭合段）距离 < 1m 拒绝并指出段序号；
+  连续重复/过近（< 0.05m）点自动合并并给出提示；共线点允许（便于放置宽度变化点）；闭合环路末尾与首点重合（< 0.05m）自动去重。
+- **宽度**：全宽范围 `1 ~ 20m`（对应路缘半宽 0.5~10m 与路缘最小间距 0.8m）；非法宽度拒绝；
+  相邻/逐点宽度变化超过约 1.6 倍且差值 > 0.5m 时给出“宽度变化较大”警告（允许生成）。
+- **自交**：开放道路非相邻线段、闭合环路（含闭合段）非相邻线段相交/重叠（含蝴蝶结）→ 拒绝并指出相交段序号；
+  相邻段共享端点不算自交；平滑重采样后同样重新检测自交与段长。
+- **平滑/重采样**（`smooth: true` 或 `resampleSpacing`）：非均匀三次 Hermite（Catmull-Rom 类）沿中心线/左右路缘取样，
+  开放道路保持起终点精确不变，闭合环路循环取样保证首尾无缝；逐点宽度在相邻控制点间线性插值，边缘点保持左右不对称；
+  重采样后预计点数 > 500 或段长 < 1m（自动裁剪过近采样点）会拒绝/修正并给出清楚原因。
+- **端点吸附**（`snapToRoadEnds`，默认对 create_road 开启、update_road 关闭）：开放道路起点/终点若在 `snapRadius`（默认 2.5m）内
+  存在已有道路端点（开放道路的起点/终点；闭合环路不参与吸附），控制点中心自动吸到该端点（边缘点整体平移）；
+  若吸附会导致与相邻控制点 < 1m 则跳过吸附并警告。吸附目标记入结果摘要（道路名/ID/端点）。
+- **与现有对象关系（警告不阻止，规则明确）**：
+  - 与建筑（`category=building`）、校门/出入口（`isGate`）、水体（`category=water` 或水体命名/polygon/bounds）
+    的路面采样点重叠/穿越 → 明确警告（列名前 3 个）；闭合环路绕湖只要路面轮廓不进水体内就不告警；
+  - 与已有道路大段并行/重叠（重叠长度 ≥ max(15m, 新路总长 40%)）→ 警告（可能叠加闪烁）；
+    端点相接吸附或垂直相交产生路口属于正常接路，不视为冲突；路口面由引擎自动重建，不生成警告；
+  - 所有冲突均为“明确警告、管理员确认后可执行”，不静默忽略也不直接拒绝创作。
+- **执行后自检**（前端 `validateRoadModel`）：生成/替换后的模型必须 `isPolylineRoadModel`（version 4）、
+  `builtinAssetRef.category='road'` 且 objectType 与 `proceduralRoad` 一致、类型/闭合状态/控制点数与计划一致、
+  `proceduralRoad.points` 全为有限边缘坐标、几何非空且包围盒有限、`getRoadStations`/`getRoadEdgeStations` 可读出全部点、
+  宽度在范围内、`getRoadEdgeHandles` 数量 = 控制点数 × 2（保证端点/路缘手柄可编辑）；任一失败：create_road 不落地（引擎未添加/回滚移除），
+  update_road 替换前先在隔离模型自检、失败则保持原道路不变，结果明确报错。
+
+### 执行、路口与撤销
+
+- `create_road`：`buildRoadModelFromSpec` 调用真实 `createPolylineRoadModel` → `validateRoadModel` 预检 →
+  `engine.addSandboxModel(model, { name, position:{x:0,y,z:0}, select:false, deferCallback:true })` →
+  对引擎中模型再次自检 → `notifySandboxModelsChange`。控制点即世界坐标（根在原点，y 为路面基准高度）。
+  `engine.addSandboxModel` 对本道路调用 `rebuildSandboxRoadJunctions()` 自动重建与所有已有道路的路口拼接面（闭合环路占地轮廓同样参与）。
+  撤销快照 `instances-created`，撤销时 `engine.removeSandboxModel` 移除道路并重建路口。
+- `update_road`：`readRoadModelState` 从当前道路读出世界坐标左右边缘点/宽度/类型/闭合状态 →
+  `buildUpdateRoadPlan`（可部分修改）→ 隔离模型自检 → `engine.updateSandboxRoad(id, { objectType, width, points, closed, name, y })`
+  （复用道路端点编辑同一套 `commitSandboxRoadEdit`：重建 v4 折线/直线道路、保留 ID、更新空间/碰撞/可行走/路口、收尾元数据；
+  引擎不支持该 API 时退回 `replaceSandboxModel`）。撤销快照 `road-updates` 保存修改前的完整道路规范，撤销时重建恢复。
+- 闭合环路：`createPolylineRoadModel(..., { closed: true })` 在 `proceduralRoad` 写 `closed: true`，路缘用循环 Hermite 平滑
+  （末点与首点重合以闭合路面），`getRoadFootprint`/`smoothRoadEdgeStations`/`pointsTotalLength`/`areRoadPointsValid` 均支持闭合；
+  道路端点编辑器对闭合环路同样给出全部控制点的左右路缘手柄（拖任意截面/边缘、加/删断点均保持闭合；缩到 2 个点时自动退回开放直线道路）。
+  闭合道路不参与“画路合并端点”和程序化配方源码收尾（保留纯折线 v4 模型，避免源码重建丢闭合）。
+- 结果摘要包含：道路类型、控制点数、总长度、宽度范围、是否闭合、是否吸附端点（目标道路）、警告；
+  后续动作可用 `target.fromAction` 引用 `create_road` 产生的道路 ID（如 `transform_instances`/`delete_instances`）。
+- `road-updates` 为新增撤销快照类型；既有 `modify_model/instances-created/transforms/deletes/overrides/create_asset` 不变。
+  撤销/重试/取消/保存后生效/协作/发布链路与既有动作一致；道路作为普通场景模型条目参与快照（完整 Object3D JSON 往返保留
+  `proceduralRoad.closed` 等元数据），与 PR #16 资产+实例格式兼容。
+
+### 规划提示与示例
+
+- 服务端规划提示词新增道路动作说明与规范、道路/水体/建筑/校门数据用法与示例；
+  `constraints.availableActions/registeredActionNames` 由动作注册表自动生成（含 `create_road`、`update_road`），
+  并注入 `maxRoadPoints/maxRoadLengthMeters/minRoadWidthMeters/maxRoadWidthMeters`。
+- 场景清单 `path.closed` 现在反映闭合环路；`sceneContext.roads` 同步带 `closed`，供 AI 识别环路与避让。
+- 示例（提示词中的通用做法，不写死场景坐标）：
+  - 「绕湖一圈的环路」：从 `sceneInventory/sceneContext` 找到 `category=water` 的 polygon/bounds，沿轮廓外扩约 `路宽/2 + 2~3m`
+    取 6~10 个控制点，`closed:true`、`smooth:true`（`resampleSpacing` 4~6）一次 `create_road`；建筑/道路/校门用于避让。
+  - 「从南门到图书馆加一条弯道，路口变宽」：用 `sceneContext.gates` 取南门坐标、图书馆 `bounds` 取近路一侧入口，
+    给出 3~6 个曲线控制点；起终点靠近已有道路端点自动吸附；用 `widths`/每点 `hw` 做逐点变宽；
+    修改已有道路形状/宽度/闭合用 `update_road`，路口自动重建。
 
 ## 4. 资产创建（`create_asset`）
 
@@ -155,11 +259,18 @@ AI 输出（向后兼容旧 `operations:[{targetId,instruction,reason}]`）：
   旧 `modify` 的源码验收、失败回滚与撤销逻辑保持不变；旧用户/站点 AI 凭证解析逻辑不变。
 - 测试：`server/src/modules/assets/scene-assistant.{service,generators,controller}.spec.ts`、
   `src/components/sandbox/{globalAssistantScene,assistantLayout,globalAssistantExecution}.test.js`、
-  `src/three/engine/createCampusEngine.test.js`（真实引擎 campus-assets 放置/变换/复制/删除/撤销与快照资产引用）、
+  `src/three/sandbox/{roadPlanning,polylineRoad,roadEndpointMath,roadJunctionBuilder,roadSupportSurface}.test.js`（道路规划校验/平滑/闭环/吸附/冲突警告/真实 `createPolylineRoadModel` 自检）、
+  `src/three/engine/createCampusEngine.test.js`（真实引擎：全局 AI 道路动作创建/路口重建/端点手柄/update_road/闭合环路/撤销，以及 campus-assets 放置/变换/复制/删除/撤销与快照资产引用）、
   `src/sandbox/modelAssets.test.js`、既有 `editorUx`/`ai-credentials` 测试。
 - 已知限制：
   - 服务端静态校验不执行浏览器 Worker；若 AI 生成源码通过静态校验但运行时抛错，`create_asset` 会在编辑台 Worker 验证阶段失败并阻止实例创建，但该内容寻址资产记录仍保留在资产库（未被场景引用，不影响场景/发布）；
   - `set_instance_override` 的 `parameters` 只保存为实例覆盖数据，几何参数即时重算请使用模型编辑器或程序化源码修改；
   - GLB 模型的 AI 深度编辑仍走既有 GLB 编辑工作流，`modify_model` 仅支持含程序化源码的对象；
   - 大数量纯实例渲染未引入新的跨实例 InstancedMesh；通过单动作/单计划上限、合理墙段长度、批量构建与进度分片控制负载；
-  - 旧格式（非资产）场景快照中新建资产实例不会自动升级为资产格式快照；当前生产共享世界为 PR #16 资产格式。
+  - 旧格式（非资产）场景快照中新建资产实例不会自动升级为资产格式快照；当前生产共享世界为 PR #16 资产格式；
+  - AI 生成的道路以场景模型条目保存（完整 Object3D JSON 往返，含 `proceduralRoad`/`closed`），不写入全局模型资产库；
+    闭合环路没有对应的程序化源码配方，编辑后保持纯折线 v4（仍可端点/路缘手柄编辑），不参与 `modify_model` 源码修改；
+    `update_road` 仅支持可拉伸直线/折线道路，资产实例化的道路模型请删除后重建或用 `create_road`；
+  - 道路冲突（穿建筑/水体/校门、与已有道路大段重叠）只做采样级几何警告，非精确布尔运算；垂直相交/端点吸附不告警且自动重建路口；
+  - 平滑重采样会按 `resampleSpacing` 增加控制点（上限 500），边缘点左右路缘独立平滑时局部宽度可能略有起伏，属预期；默认 4m 间距，
+    可关闭 `smooth` 保留少量控制点由路缘平滑自行拉出弧度。

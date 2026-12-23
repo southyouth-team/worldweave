@@ -6,6 +6,14 @@ import {
   runGlobalAssistantOperations,
   undoGlobalAssistantSnapshots,
 } from './globalAssistantExecution.js'
+import { createPolylineRoadModel } from '../../three/sandbox/proceduralRoadGenerator.js'
+import {
+  getRoadEdgeHandles,
+  getRoadStations,
+  isClosedRoadModel,
+  isPolylineRoadModel,
+  pointsTotalLength,
+} from '../../three/sandbox/roadEndpointMath.js'
 
 function makeSerializedAsset({
   hashChar = 'a',
@@ -82,6 +90,20 @@ function createFakeEngine() {
       const key = String(id)
       if (!models.has(key)) return false
       models.delete(key)
+      return true
+    },
+    replaceSandboxModel(id, replacement, metadata = {}) {
+      const key = String(id)
+      const current = models.get(key)
+      if (!current || !replacement?.isObject3D || replacement.parent) return false
+      replacement.userData = { ...(replacement.userData || {}), sandboxModelId: key, isSandboxModel: true }
+      if (metadata.name) replacement.name = metadata.name
+      const transform = metadata.transform
+      if (transform?.position) replacement.position.set(Number(transform.position.x) || 0, Number(transform.position.y) || 0, Number(transform.position.z) || 0)
+      if (transform?.rotation) replacement.rotation.set(Number(transform.rotation.x) || 0, Number(transform.rotation.y) || 0, Number(transform.rotation.z) || 0)
+      if (transform?.scale) replacement.scale.set(Number(transform.scale.x) || 1, Number(transform.scale.y) || 1, Number(transform.scale.z) || 1)
+      replacement.updateMatrixWorld?.(true)
+      models.set(key, replacement)
       return true
     },
     setSandboxModelTransform(id, transform = {}) {
@@ -536,6 +558,297 @@ describe('全局 AI 助手新动作执行', () => {
     expect(outcome.result.success).toBe(false)
     expect(outcome.result.error).toBeTruthy()
     expect(outcome.result.action).toBe('modify_model')
+  })
+})
+
+describe('全局 AI 道路动作 create_road / update_road', () => {
+  beforeEach(() => {
+    clearGlobalAssistantAssetCache()
+    vi.restoreAllMocks()
+  })
+
+  function addExistingRoad(engine, { points, width = 4, name = '已有道路', objectType = 'concrete-road' } = {}) {
+    const road = createPolylineRoadModel(THREE, {
+      objectType,
+      width,
+      points: points || [{ x: -30, z: 0 }, { x: 30, z: 0 }],
+    })
+    return engine.addSandboxModel(road, { name, position: { x: 0, y: 0, z: 0 } })
+  }
+
+  it('create_road 生成合法折线道路（v4/road 元数据/逐点宽度/可编辑手柄），可整批撤销移除', async () => {
+    const engine = createFakeEngine()
+    const outcome = await executeGlobalAssistantOperation({
+      id: 'road-op',
+      action: 'create_road',
+      params: {
+        roadType: 'asphalt-road',
+        name: '弯道',
+        points: [{ x: -20, z: 0 }, { x: 0, z: 6 }, { x: 20, z: 0 }],
+        widths: [4, 7, 5],
+      },
+    }, { engine, sceneBounds: { minX: -100, maxX: 100, minZ: -100, maxZ: 100 } })
+    expect(outcome.result).toMatchObject({
+      action: 'create_road',
+      success: true,
+      status: 'success',
+      roadType: 'asphalt-road',
+      controlPoints: 3,
+      closed: false,
+      snapped: { start: false, end: false },
+    })
+    expect(outcome.result.targetId).toBe(outcome.result.createdIds[0])
+    expect(outcome.result.widthRange).toEqual({ min: 4, max: 7 })
+    expect(outcome.result.totalLength).toBeGreaterThan(40)
+    expect(outcome.applied).toBe(true)
+    expect(engine.events.notify).toBeGreaterThan(0)
+
+    const id = outcome.result.createdIds[0]
+    const model = engine.getSandboxModel(id)
+    expect(model).toBeTruthy()
+    expect(model.name).toBe('弯道')
+    expect(isPolylineRoadModel(model)).toBe(true)
+    expect(model.userData.proceduralRoad).toMatchObject({ version: 4, objectType: 'asphalt-road' })
+    expect(model.userData.proceduralRoad.closed).toBeUndefined()
+    expect(model.userData.builtinAssetRef).toEqual({ category: 'road', objectType: 'asphalt-road' })
+    expect(model.userData.sandboxModelId).toBe(id)
+    expect(getRoadEdgeHandles(model)).toHaveLength(6)
+    expect(getRoadStations(model).map(station => Number(station.hw.toFixed(6)))).toEqual([2, 3.5, 2.5])
+
+    expect(outcome.snapshot).toMatchObject({ type: 'instances-created', ids: [id], road: true })
+    const undo = await undoGlobalAssistantSnapshots({ snapshots: [outcome.snapshot], engine })
+    expect(undo.failedSnapshots).toEqual([])
+    expect(engine.getSandboxModel(id)).toBeNull()
+    expect(engine.models.size).toBe(0)
+  })
+
+  it('create_road 闭合环路（绕湖一圈）+ 自动吸附已有道路端点（默认 2.5m）', async () => {
+    const engine = createFakeEngine()
+    const existingId = addExistingRoad(engine, { points: [{ x: 10, z: 0 }, { x: 40, z: 0 }], width: 6 })
+    const loop = await executeGlobalAssistantOperation({
+      id: 'loop-op',
+      action: 'create_road',
+      params: {
+        roadType: 'concrete-road',
+        name: '环湖路',
+        closed: true,
+        smooth: true,
+        resampleSpacing: 10,
+        points: [{ x: -20, z: -20 }, { x: 20, z: -20 }, { x: 20, z: 20 }, { x: -20, z: 20 }],
+        widths: [4, 5, 5, 4],
+      },
+    }, { engine })
+    expect(loop.result).toMatchObject({ success: true, closed: true, roadType: 'concrete-road' })
+    expect(loop.result.controlPoints).toBeGreaterThan(4)
+    const loopModel = engine.getSandboxModel(loop.result.createdIds[0])
+    expect(isClosedRoadModel(loopModel)).toBe(true)
+    expect(loopModel.userData.proceduralRoad.closed).toBe(true)
+    expect(getRoadEdgeHandles(loopModel).length).toBe(loopModel.userData.proceduralRoad.points.length * 2)
+
+    const attached = await executeGlobalAssistantOperation({
+      id: 'attach-op',
+      action: 'create_road',
+      params: {
+        roadType: 'asphalt-road',
+        points: [{ x: 41.2, z: 0.6 }, { x: 55, z: 12 }],
+      },
+    }, { engine, sceneObjects: [] })
+    expect(attached.result.success).toBe(true)
+    expect(attached.result.snapped).toEqual({ start: true, end: false })
+    expect(attached.result.snapTargets.start).toMatchObject({ roadId: existingId, roadName: '已有道路' })
+    const attachedModel = engine.getSandboxModel(attached.result.createdIds[0])
+    const stations = getRoadStations(attachedModel)
+    expect(stations[0].x).toBeCloseTo(40, 5)
+    expect(stations[0].z).toBeCloseTo(0, 5)
+    expect(attached.result.summary).toContain('已吸附已有道路端点')
+    expect(existingId).toBeTruthy()
+  })
+
+  it('create_road 规范校验失败不落地：自交/宽度非法/越界返回失败与原因；批量中其余动作继续', async () => {
+    const engine = createFakeEngine()
+    const bounds = { minX: -50, maxX: 50, minZ: -50, maxZ: 50 }
+    const bowtie = await executeGlobalAssistantOperation({
+      id: 'bad-1',
+      action: 'create_road',
+      params: { points: [{ x: 0, z: 0 }, { x: 10, z: 10 }, { x: 10, z: 0 }, { x: 0, z: 10 }] },
+    }, { engine })
+    expect(bowtie.result.success).toBe(false)
+    expect(bowtie.result.error).toContain('自交')
+    expect(engine.models.size).toBe(0)
+
+    const batch = await runGlobalAssistantOperations({
+      operations: [
+        {
+          id: 'bad-width',
+          action: 'create_road',
+          params: { points: [{ x: 0, z: 0 }, { x: 10, z: 0 }], width: 0.4 },
+        },
+        {
+          id: 'bad-bounds',
+          action: 'create_road',
+          params: { points: [{ x: 0, z: 0 }, { x: 400, z: 0 }] },
+        },
+        {
+          id: 'good-road',
+          action: 'create_road',
+          params: { points: [{ x: 0, z: 0 }, { x: 20, z: 0 }] },
+        },
+      ],
+      engine,
+      sceneBounds: bounds,
+    })
+    expect(batch.results).toHaveLength(3)
+    expect(batch.results[0].success).toBe(false)
+    expect(batch.results[0].error).toContain('小于最小宽度')
+    expect(batch.results[1].success).toBe(false)
+    expect(batch.results[1].error).toContain('超出场景边界')
+    expect(batch.results[2].success).toBe(true)
+    expect(batch.snapshots).toHaveLength(1)
+    expect(batch.failedOperations.map(item => item.id)).toEqual(['bad-width', 'bad-bounds'])
+    expect(engine.models.size).toBe(1)
+  })
+
+  it('create_road 后可用 target.fromAction 继续变换/删除，并整批逆序撤销', async () => {
+    const engine = createFakeEngine()
+    const batch = await runGlobalAssistantOperations({
+      operations: [
+        {
+          id: 'new-road',
+          action: 'create_road',
+          params: { points: [{ x: -10, z: 0 }, { x: 10, z: 0 }], name: '新路' },
+        },
+        {
+          id: 'move-road',
+          action: 'transform_instances',
+          target: { fromAction: 'new-road' },
+          params: { offset: { x: 0, y: 0, z: 5 } },
+        },
+      ],
+      engine,
+    })
+    expect(batch.results.map(item => item.success)).toEqual([true, true])
+    const roadId = batch.results[0].createdIds[0]
+    expect(engine.getSandboxModel(roadId).position.z).toBeCloseTo(5, 5)
+    const undo = await undoGlobalAssistantSnapshots({ snapshots: batch.snapshots, engine })
+    expect(undo.failedSnapshots).toEqual([])
+    expect(engine.models.size).toBe(0)
+  })
+
+  it('update_road 修改已有道路宽度/闭合/类型并保留 ID，撤销恢复原状；非法目标明确失败', async () => {
+    const engine = createFakeEngine()
+    const roadId = addExistingRoad(engine, {
+      objectType: 'concrete-road',
+      width: 4,
+      name: '老路',
+      points: [{ x: -20, z: 0 }, { x: 0, z: 0 }, { x: 20, z: 0 }],
+    })
+    const updated = await executeGlobalAssistantOperation({
+      id: 'update-1',
+      action: 'update_road',
+      target: { ids: [roadId] },
+      params: { widths: [5, 7, 5], roadType: 'asphalt-road' },
+    }, { engine })
+    expect(updated.result).toMatchObject({
+      action: 'update_road',
+      success: true,
+      targetId: roadId,
+      roadId,
+      roadType: 'asphalt-road',
+      controlPoints: 3,
+      closed: false,
+    })
+    expect(updated.result.widthRange).toEqual({ min: 5, max: 7 })
+    expect(updated.result.summary).toContain('已更新')
+    const model = engine.getSandboxModel(roadId)
+    expect(model.name).toBe('老路')
+    expect(model.userData.proceduralRoad.objectType).toBe('asphalt-road')
+    expect(getRoadStations(model).map(station => Number(station.hw.toFixed(6)))).toEqual([2.5, 3.5, 2.5])
+    expect(engine.models.size).toBe(1)
+    expect(updated.snapshot).toMatchObject({ type: 'road-updates' })
+
+    // 闭合 + 平滑
+    const closed = await executeGlobalAssistantOperation({
+      id: 'update-2',
+      action: 'update_road',
+      target: { ids: [roadId] },
+      params: {
+        points: [{ x: -20, z: -20 }, { x: 20, z: -20 }, { x: 20, z: 20 }, { x: -20, z: 20 }],
+        closed: true,
+        smooth: true,
+        resampleSpacing: 20,
+      },
+    }, { engine })
+    expect(closed.result.success).toBe(true)
+    expect(closed.result.closed).toBe(true)
+    expect(isClosedRoadModel(engine.getSandboxModel(roadId))).toBe(true)
+    expect(closed.result.controlPoints).toBeGreaterThan(4)
+
+    // 撤销两次：先回到变宽后的开放路，再回到最初 4m 水泥路
+    const undoClosed = await undoGlobalAssistantSnapshots({ snapshots: [closed.snapshot], engine })
+    expect(undoClosed.failedSnapshots).toEqual([])
+    expect(isClosedRoadModel(engine.getSandboxModel(roadId))).toBe(false)
+    expect(engine.getSandboxModel(roadId).userData.proceduralRoad.objectType).toBe('asphalt-road')
+    const undoUpdated = await undoGlobalAssistantSnapshots({ snapshots: [updated.snapshot], engine })
+    expect(undoUpdated.failedSnapshots).toEqual([])
+    const restored = engine.getSandboxModel(roadId)
+    expect(restored.userData.proceduralRoad.objectType).toBe('concrete-road')
+    expect(getRoadStations(restored).map(station => Number(station.hw.toFixed(6)))).toEqual([2, 2, 2])
+    expect(restored.name).toBe('老路')
+
+    // 非法目标
+    const missing = await executeGlobalAssistantOperation({
+      id: 'update-missing',
+      action: 'update_road',
+      target: { ids: ['ghost-road'] },
+      params: { width: 6 },
+    }, { engine })
+    expect(missing.result.success).toBe(false)
+    expect(missing.result.error).toContain('目标道路不存在')
+
+    const boxId = engine.addSandboxModel(makePlainModel('方块'), { name: '方块' })
+    const notRoad = await executeGlobalAssistantOperation({
+      id: 'update-box',
+      action: 'update_road',
+      target: { ids: [boxId] },
+      params: { width: 6 },
+    }, { engine })
+    expect(notRoad.result.success).toBe(false)
+    expect(notRoad.result.error).toContain('不是可编辑的折线/直线道路模型')
+
+    // 非法参数（宽度超限）不替换原道路
+    const before = engine.getSandboxModel(roadId)
+    const badWidth = await executeGlobalAssistantOperation({
+      id: 'update-bad',
+      action: 'update_road',
+      target: { ids: [roadId] },
+      params: { width: 50 },
+    }, { engine })
+    expect(badWidth.result.success).toBe(false)
+    expect(badWidth.result.error).toContain('超过最大宽度')
+    expect(engine.getSandboxModel(roadId)).toBe(before)
+    expect(pointsTotalLength(getRoadStations(engine.getSandboxModel(roadId)).map(s => ({ x: s.x, z: s.z })))).toBeCloseTo(40, 1)
+  })
+
+  it('update_road 支持平滑重采样改变弯道形状并保持逐点宽度范围', async () => {
+    const engine = createFakeEngine()
+    const roadId = addExistingRoad(engine, { width: 6, points: [{ x: 0, z: 0 }, { x: 20, z: 0 }] })
+    const outcome = await executeGlobalAssistantOperation({
+      id: 'reshape',
+      action: 'update_road',
+      target: { ids: [roadId] },
+      params: {
+        points: [{ x: 0, z: 0 }, { x: 10, z: 8 }, { x: 20, z: 0 }],
+        widths: [4, 8, 4],
+        smooth: true,
+        resampleSpacing: 5,
+      },
+    }, { engine })
+    expect(outcome.result.success).toBe(true)
+    expect(outcome.result.controlPoints).toBeGreaterThan(3)
+    expect(outcome.result.widthRange.max).toBeGreaterThan(4)
+    const model = engine.getSandboxModel(roadId)
+    expect(isPolylineRoadModel(model)).toBe(true)
+    expect(getRoadEdgeHandles(model).length).toBe(model.userData.proceduralRoad.points.length * 2)
   })
 })
 

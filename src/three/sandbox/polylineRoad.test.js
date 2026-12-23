@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 import { createPolylineRoadModel } from './proceduralRoadGenerator.js'
 import {
+  ROAD_CURVE_SUBDIVISIONS,
   areRoadPointsValid,
   getRoadEdgeHandles,
   getRoadEdgeStations,
@@ -11,6 +12,7 @@ import {
   insertRoadBreakpointAt,
   insertRoadBreakpoints,
   insertRoadMidpoint,
+  isClosedRoadModel,
   isPolylineRoadModel,
   mergeRoadPointSequences,
   pointsTotalLength,
@@ -333,4 +335,61 @@ describe('createPolylineRoadModel', () => {
     expect(isPolylineRoadModel(restored)).toBe(true)
     expect(restored.userData.proceduralRoad.points).toHaveLength(3)
   })
+
+  it('闭合环路折线道路：closed 元数据、首尾隐式闭合、循环路缘平滑、手柄/端点数学可用', () => {
+    const model = createPolylineRoadModel(THREE, {
+      objectType: 'asphalt-road',
+      width: 4,
+      closed: true,
+      // 末尾重复首点会被自动去掉
+      points: [
+        { x: 0, z: 0 }, { x: 20, z: 0 }, { x: 20, z: 20 }, { x: 0, z: 20 }, { x: 0.01, z: -0.01 },
+      ],
+    })
+    expect(isPolylineRoadModel(model)).toBe(true)
+    expect(isClosedRoadModel(model)).toBe(true)
+    const road = model.userData.proceduralRoad
+    expect(road).toMatchObject({ version: 4, objectType: 'asphalt-road', closed: true })
+    expect(road.width).toBeCloseTo(4, 6)
+    expect(road.points).toHaveLength(4)
+    expect(getRoadStations(model)).toHaveLength(4)
+    expect(pointsTotalLength(roadPointsAsCenters(road.points), true)).toBeCloseTo(80, 3)
+    expect(pointsTotalLength(roadPointsAsCenters(road.points), false)).toBeCloseTo(60, 3)
+    // 16 段闭合路缘（4 控制点 × 每段 8 细分），首尾路缘重合
+    const stations = getRoadEdgeStations(model)
+    const smooth = smoothRoadEdgeStations(stations, { closed: true, subdivisions: 4 })
+    expect(smooth).toHaveLength(4 * 4 + 1)
+    expect(smooth.at(-1).left).toEqual(smooth[0].left)
+    expect(smooth.at(-1).right).toEqual(smooth[0].right)
+    const footprint = getRoadFootprint(model)
+    expect(footprint.left.at(-1)).toEqual(footprint.left[0])
+    expect(getRoadEdgeHandles(model)).toHaveLength(8)
+    const surface = model.children.find(mesh => mesh.userData.roadFeature)
+    expect(surface.userData.roadFeature.segments).toBe(4 * ROAD_CURVE_SUBDIVISIONS)
+    // 存档往返保留闭合
+    const restored = new THREE.ObjectLoader().parse(JSON.parse(JSON.stringify(model.toJSON())))
+    expect(isClosedRoadModel(restored)).toBe(true)
+    expect(restored.userData.proceduralRoad.closed).toBe(true)
+  })
+
+  it('闭合环路拒绝无效输入：少于 3 个不同控制点、闭合段短于 1m', () => {
+    expect(() => createPolylineRoadModel(THREE, {
+      objectType: 'asphalt-road', width: 4, closed: true,
+      points: [{ x: 0, z: 0 }, { x: 10, z: 0 }, { x: 10, z: 10 }, { x: 0.4, z: 0 }],
+    })).toThrow()
+    expect(() => createPolylineRoadModel(THREE, {
+      objectType: 'asphalt-road', width: 4, closed: true,
+      points: [{ x: 0, z: 0 }, { x: 10, z: 0 }],
+    })).toThrow()
+    expect(isClosedRoadModel(createPolylineRoadModel(THREE, {
+      objectType: 'asphalt-road', width: 4, points: [{ x: 0, z: 0 }, { x: 10, z: 0 }],
+    }))).toBe(false)
+  })
 })
+
+function roadPointsAsCenters(points) {
+  return points.map(point => ({
+    x: (point.lx + point.rx) / 2,
+    z: (point.lz + point.rz) / 2,
+  }))
+}

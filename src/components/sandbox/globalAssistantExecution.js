@@ -32,6 +32,14 @@ import {
   expandPlacementSpec,
   expandTransformAssignments,
 } from './assistantLayout.js'
+import {
+  buildCreateRoadPlan,
+  buildRoadModelFromSpec,
+  buildUpdateRoadPlan,
+  readRoadModelState,
+  roadTypeLabel,
+  validateRoadModel,
+} from '../../three/sandbox/roadPlanning.js'
 
 const DEFAULT_API_BASE = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL) || 'http://localhost:3001/api/v1'
 const ASSET_PATH = '/assets/sandbox-model-assets'
@@ -72,6 +80,18 @@ function operationAction(operation) {
     remove_instances: 'delete_instances',
     override_instance: 'set_instance_override',
     update_instance: 'set_instance_override',
+    road: 'create_road',
+    add_road: 'create_road',
+    draw_road: 'create_road',
+    place_road: 'create_road',
+    make_road: 'create_road',
+    generate_road: 'create_road',
+    build_road: 'create_road',
+    edit_road: 'update_road',
+    modify_road: 'update_road',
+    reshape_road: 'update_road',
+    road_update: 'update_road',
+    change_road: 'update_road',
   }
   return aliases[raw] || raw
 }
@@ -104,6 +124,8 @@ function operationLabel(operation) {
     delete_instances: '删除实例',
     set_instance_override: '设置实例覆盖',
     query_scene: '查询场景',
+    create_road: '新建道路',
+    update_road: '修改道路',
   }
   return labels[action] || action
 }
@@ -118,6 +140,8 @@ function operationSummary(operation) {
   if (action === 'create_asset') return '生成模型资产' + (params.name ? '「' + params.name + '」' : '')
   if (action === 'place_instances') return '批量放置实例' + (params.assetId ? '（' + params.assetId.slice(0, 24) + '）' : '')
   if (action === 'delete_instances') return '删除 ' + operationTargetIds(operation).length + ' 个实例'
+  if (action === 'create_road') return '新建' + roadTypeLabel(params.roadType) + '道路' + (params.name ? '「' + params.name + '」' : '')
+  if (action === 'update_road') return '修改道路' + (operationTargetIds(operation)[0] ? '（' + operationTargetIds(operation)[0] + '）' : '')
   return operationLabel(operation)
 }
 
@@ -1435,6 +1459,252 @@ async function executeSetInstanceOverrideOperation(operation, { engine, context,
   }
 }
 
+// ---- create_road / update_road ----
+function roadResultSummary(prefix, spec, metrics, plan = {}) {
+  const label = roadTypeLabel(spec.roadType)
+  const widthRange = metrics?.widthRange || { min: 0, max: 0 }
+  const widthText = Math.abs(widthRange.max - widthRange.min) < 0.05
+    ? widthRange.max + 'm'
+    : widthRange.min + '~' + widthRange.max + 'm'
+  const parts = [
+    (metrics?.controlPoints || spec.points.length) + ' 个控制点',
+    '总长 ' + (metrics?.totalLength ?? 0) + 'm',
+    '宽 ' + widthText,
+  ]
+  if (spec.closed === true) parts.push('闭合环路')
+  const snapParts = []
+  if (plan.snapped?.start) {
+    const target = plan.snapTargets?.start
+    snapParts.push('起点' + (target?.roadName ? '→' + target.roadName : ''))
+  }
+  if (plan.snapped?.end) {
+    const target = plan.snapTargets?.end
+    snapParts.push('终点' + (target?.roadName ? '→' + target.roadName : ''))
+  }
+  if (snapParts.length) parts.push('已吸附已有道路端点（' + snapParts.join('，') + '）')
+  return prefix + label + (spec.name ? '「' + spec.name + '」' : '') + '：' + parts.join('，')
+}
+
+async function executeCreateRoadOperation(operation, { engine, sceneBounds, sceneObjects, onNotice } = {}) {
+  const opId = String(operation?.id || 'create-road')
+  const params = operationParams(operation)
+  let roadId = ''
+  try {
+    if (!engine || typeof engine.addSandboxModel !== 'function') throw new Error('引擎不支持添加模型 API')
+    onNotice?.({ message: '正在生成道路' + (params.name ? '「' + params.name + '」' : '') + '…' })
+    const plan = buildCreateRoadPlan(params, { sceneObjects, sceneBounds, engine })
+    const spec = plan.spec
+    const model = buildRoadModelFromSpec(spec)
+    model.name = spec.name
+    let metrics = validateRoadModel(model, { spec })
+    try {
+      roadId = String(engine.addSandboxModel(model, {
+        name: spec.name,
+        position: { x: 0, y: spec.y, z: 0 },
+        select: false,
+        deferCallback: true,
+      }) || '')
+      if (!roadId) throw new Error('引擎拒绝添加道路模型')
+      const added = engine.getSandboxModel?.(roadId) || model
+      metrics = validateRoadModel(added, { spec })
+    } catch (error) {
+      if (roadId) removeCreatedModels(engine, [roadId])
+      else {
+        try { disposeSandboxObjectResources(model) } catch { /* ignore */ }
+      }
+      throw error
+    }
+    engine.notifySandboxModelsChange?.()
+    const targetName = String(spec.name || '新建道路').slice(0, 160)
+    const result = {
+      targetId: roadId,
+      targetIds: [roadId],
+      createdIds: [roadId],
+      targetName,
+      action: 'create_road',
+      success: true,
+      status: 'success',
+      error: '',
+      roadId,
+      name: spec.name,
+      roadType: spec.roadType,
+      controlPoints: metrics.controlPoints,
+      totalLength: metrics.totalLength,
+      widthRange: metrics.widthRange,
+      closed: spec.closed === true,
+      snapped: plan.snapped,
+      snapTargets: plan.snapTargets,
+      summary: roadResultSummary('已新建', spec, metrics, plan),
+      warnings: plan.warnings || [],
+    }
+    return {
+      result,
+      snapshot: { type: 'instances-created', ids: [roadId], name: targetName, road: true },
+      applied: true,
+      replacement: engine.getSandboxModel?.(roadId) || model,
+      createdModels: [{ id: roadId, model: engine.getSandboxModel?.(roadId) || model }],
+    }
+  } catch (error) {
+    return failOutcome(
+      'create_road',
+      opId,
+      String(operation?.summary || params.name || '新建道路').slice(0, 160),
+      '道路创建失败：' + (error?.message || '未知错误'),
+    )
+  }
+}
+
+function roadModelTransformForSpec(spec) {
+  return {
+    position: { x: 0, y: Number(spec.y) || 0, z: 0 },
+    rotation: { x: 0, y: 0, z: 0 },
+    scale: { x: 1, y: 1, z: 1 },
+  }
+}
+
+function applyRoadSpecToEngine(engine, id, spec) {
+  const solution = {
+    objectType: spec.roadType,
+    width: Number(spec.width),
+    points: spec.points,
+    closed: spec.closed === true,
+    name: spec.name,
+    y: Number(spec.y) || 0,
+  }
+  if (typeof engine.updateSandboxRoad === 'function') {
+    const outcome = engine.updateSandboxRoad(id, solution)
+    if (!outcome?.ok) throw new Error(outcome?.error || '引擎拒绝更新道路')
+    return outcome.replacement || engine.getSandboxModel?.(id) || null
+  }
+  if (typeof engine.replaceSandboxModel === 'function') {
+    const replacement = buildRoadModelFromSpec(spec)
+    const ok = engine.replaceSandboxModel(id, replacement, {
+      name: spec.name,
+      transform: roadModelTransformForSpec(spec),
+    })
+    if (!ok) {
+      try { disposeSandboxObjectResources(replacement) } catch { /* ignore */ }
+      throw new Error('引擎拒绝替换道路模型')
+    }
+    return engine.getSandboxModel?.(id) || replacement
+  }
+  throw new Error('引擎不支持道路更新 API（updateSandboxRoad / replaceSandboxModel）')
+}
+
+async function executeUpdateRoadOperation(operation, {
+  engine,
+  context,
+  sceneBounds,
+  sceneObjects,
+  onNotice,
+} = {}) {
+  const opId = String(operation?.id || 'update-road')
+  const params = operationParams(operation)
+  let preview = null
+  try {
+    if (!engine || typeof engine.getSandboxModel !== 'function') throw new Error('引擎不支持读取模型 API')
+    const targetIds = resolveRuntimeTargetIds(operation, context)
+    if (targetIds.length !== 1) throw new Error('update_road 每次动作只能修改一条道路（target.ids 长度必须为 1）')
+    const id = targetIds[0]
+    const model = engine.getSandboxModel(id)
+    if (!model) throw new Error('目标道路不存在：' + id)
+    const current = { ...readRoadModelState(model), id }
+    onNotice?.({ message: '正在更新道路' + (model.name ? '「' + model.name + '」' : '') + '…' })
+    const plan = buildUpdateRoadPlan({
+      params,
+      current,
+      sceneObjects,
+      sceneBounds,
+      engine,
+    })
+    const spec = plan.spec
+    // 先在隔离模型上做完整生成与自检，避免引擎里的原道路被无效方案替换。
+    preview = buildRoadModelFromSpec(spec)
+    preview.name = spec.name
+    validateRoadModel(preview, { spec })
+    let replacement = null
+    if (typeof engine.updateSandboxRoad === 'function') {
+      try { disposeSandboxObjectResources(preview) } catch { /* ignore */ }
+      preview = null
+      replacement = applyRoadSpecToEngine(engine, id, spec)
+    } else if (typeof engine.replaceSandboxModel === 'function') {
+      const consumed = preview
+      preview = null
+      const ok = engine.replaceSandboxModel(id, consumed, {
+        name: spec.name,
+        transform: roadModelTransformForSpec(spec),
+      })
+      if (!ok) {
+        try { disposeSandboxObjectResources(consumed) } catch { /* ignore */ }
+        throw new Error('引擎拒绝替换道路模型')
+      }
+      replacement = engine.getSandboxModel?.(id) || consumed
+    } else {
+      throw new Error('引擎不支持道路更新 API（updateSandboxRoad / replaceSandboxModel）')
+    }
+    // 后置自检：替换后的模型仍必须是合法折线道路且手柄可编辑
+    if (!replacement) throw new Error('引擎未返回更新后的道路模型')
+    const metrics = validateRoadModel(replacement, { spec })
+    engine.notifySandboxModelsChange?.()
+    const targetName = String(spec.name || current.name || '道路').slice(0, 160)
+    const result = {
+      targetId: id,
+      targetIds: [id],
+      targetName,
+      action: 'update_road',
+      success: true,
+      status: 'success',
+      error: '',
+      roadId: id,
+      name: spec.name,
+      roadType: spec.roadType,
+      controlPoints: metrics.controlPoints,
+      totalLength: metrics.totalLength,
+      widthRange: metrics.widthRange,
+      closed: spec.closed === true,
+      snapped: plan.snapped,
+      snapTargets: plan.snapTargets,
+      previous: {
+        roadType: current.roadType,
+        closed: current.closed,
+        width: current.width,
+        controlPoints: current.points.length,
+      },
+      summary: roadResultSummary('已更新', spec, metrics, plan),
+      warnings: plan.warnings || [],
+    }
+    const previousRoad = {
+      roadType: current.roadType,
+      name: current.name,
+      closed: current.closed,
+      width: current.width,
+      y: current.y,
+      points: current.points,
+    }
+    return {
+      result,
+      snapshot: {
+        type: 'road-updates',
+        items: [{ id, name: current.name || id, road: previousRoad }],
+        name: targetName,
+      },
+      applied: true,
+      replacement,
+      createdModels: null,
+    }
+  } catch (error) {
+    if (preview) {
+      try { disposeSandboxObjectResources(preview) } catch { /* ignore */ }
+    }
+    return failOutcome(
+      'update_road',
+      opId,
+      String(operation?.summary || params.name || '修改道路').slice(0, 160),
+      '道路更新失败：' + (error?.message || '未知错误'),
+    )
+  }
+}
+
 /**
  * 执行单个动作。旧格式 { targetId, instruction } 仍按 modify_model 执行。
  */
@@ -1485,6 +1755,12 @@ export async function executeGlobalAssistantOperation(operation, {
   }
   if (action === 'set_instance_override') {
     return executeSetInstanceOverrideOperation(op, { engine, context: runtimeContext, sceneBounds, sceneObjects, assetBuilder, assetLoader, apiBase })
+  }
+  if (action === 'create_road') {
+    return executeCreateRoadOperation(op, { engine, sceneBounds, sceneObjects, onNotice })
+  }
+  if (action === 'update_road') {
+    return executeUpdateRoadOperation(op, { engine, context: runtimeContext, sceneBounds, sceneObjects, onNotice })
   }
   if (action === 'query_scene') {
     return {
@@ -1657,7 +1933,8 @@ async function undoLegacyModifySnapshot(snapshot, { engine, executeSource }) {
 function snapshotType(snapshot) {
   if (!snapshot || typeof snapshot !== 'object') return 'modify_model'
   if (snapshot.type === 'transforms' || snapshot.type === 'deletes' || snapshot.type === 'overrides'
-    || snapshot.type === 'instances-created' || snapshot.type === 'create_asset') return snapshot.type
+    || snapshot.type === 'instances-created' || snapshot.type === 'create_asset'
+    || snapshot.type === 'road-updates') return snapshot.type
   if (snapshot.type === 'transform' || snapshot.type === 'delete' || snapshot.type === 'override') {
     return snapshot.type + 's'
   }
@@ -1786,6 +2063,37 @@ export async function undoGlobalAssistantSnapshots({
           status: 'success',
           error: '',
           restoredIds: items.map(item => item.id),
+        })
+      } else if (type === 'road-updates') {
+        const items = Array.isArray(snapshot.items) ? snapshot.items : []
+        const restoredIds = []
+        for (const item of [...items].reverse()) {
+          const existing = engine.getSandboxModel?.(item.id)
+          if (!existing) throw new Error('目标道路已不存在：' + item.id)
+          const road = item.road && typeof item.road === 'object' ? item.road : {}
+          const points = Array.isArray(road.points) ? road.points : []
+          const width = Number(road.width) || 1
+          const spec = {
+            roadType: road.roadType || 'asphalt-road',
+            name: item.name || road.name || existing.name || '道路',
+            closed: road.closed === true,
+            width,
+            y: Number.isFinite(Number(road.y)) ? Number(road.y) : 0,
+            points,
+          }
+          applyRoadSpecToEngine(engine, item.id, spec)
+          restoredIds.push(item.id)
+        }
+        engine.notifySandboxModelsChange?.()
+        changedModels = true
+        results.push({
+          targetId: items[0]?.id || fallbackId,
+          targetName: targetName || ('修改的 ' + items.length + ' 条道路'),
+          action: 'undo_road_update',
+          success: true,
+          status: 'success',
+          error: '',
+          restoredIds,
         })
       } else if (type === 'create_asset') {
         // 资产库不可变，创建的资产保留在资产库（不影响已撤销的场景实例）

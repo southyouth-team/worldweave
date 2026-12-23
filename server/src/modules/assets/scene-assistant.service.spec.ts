@@ -339,6 +339,169 @@ describe('SceneAssistantService', () => {
     expect(warningText).toContain('已剔除');
   });
 
+  it('道路动作 create_road / update_road：规范化参数、摘要、闭合/逐点宽度/边缘点、提示词与校验拒绝', async () => {
+    const assets = createAssetsService();
+    const { service } = createService({ VISION_API_KEY: 'key', VISION_MODEL: 'test', VISION_API_BASE_URL: 'http://vision.local/v1' }, {}, assets);
+    const fetchMock = mockPlanResponse({
+      reply: '已规划道路。',
+      scopeSummary: '绕湖环路与新路',
+      actions: [
+        {
+          id: 'loop-road',
+          action: 'create_road',
+          params: {
+            roadType: 'concrete-road',
+            name: '环湖路',
+            closed: true,
+            smooth: true,
+            resampleSpacing: 6,
+            points: [{ x: -50, z: -40 }, { x: 50, z: -40 }, { x: 50, z: 40 }, { x: -50, z: 40 }],
+            widths: [4, 5, 5, 4],
+          },
+          reason: '绕湖一圈',
+        },
+        {
+          action: 'road',
+          params: {
+            points: [
+              { lx: 0, lz: 2, rx: 0, rz: -3 },
+              { lx: 20, lz: 5, rx: 20, rz: -3 },
+            ],
+          },
+        },
+        {
+          id: 'wide-road',
+          action: 'create_road',
+          params: {
+            points: [{ x: 0, z: 0 }, { x: 20, z: 0 }, { x: 40, z: 0 }],
+            widths: [2, 8, 2],
+          },
+        },
+        {
+          id: 'update-width',
+          action: 'update_road',
+          target: { ids: ['road-1'] },
+          params: { width: 14 },
+        },
+        {
+          id: 'update-shape',
+          action: 'edit_road',
+          target: { ids: ['road-1'] },
+          params: {
+            points: [{ x: -50, z: -200 }, { x: 50, z: -200 }, { x: 0, z: -100 }],
+            closed: true,
+          },
+        },
+        // 以下均应被拒绝
+        { action: 'create_road', params: { roadType: 'lava-road', points: [{ x: 0, z: 0 }, { x: 10, z: 0 }] } },
+        { action: 'create_road', params: { points: [{ x: 0, z: 0 }, { x: 20, z: 0 }], width: 0.5 } },
+        { action: 'create_road', params: { points: [{ x: 0, z: 0 }, { x: 700, z: 0 }] } },
+        { action: 'create_road', params: { points: [{ x: 0, z: 0 }, { x: 10, z: 10 }, { x: 10, z: 0 }, { x: 0, z: 10 }] } },
+        { action: 'create_road', params: { closed: true, points: [{ x: 0, z: 0 }, { x: 10, z: 0 }] } },
+        { action: 'create_road', params: { points: [{ x: 0, z: 0 }, { x: 20, z: 0 }, { x: 40, z: 0 }], widths: [4, 6] } },
+        { action: 'update_road', target: { ids: ['ghost-road'] }, params: { width: 8 } },
+        { action: 'update_road', target: { ids: ['building-1'] }, params: { width: 8 } },
+        { action: 'update_road', target: { ids: ['road-1'] }, params: { name: '只改名' } },
+        { action: 'update_road', target: { ids: ['road-1', 'building-1'] }, params: { width: 8 } },
+      ],
+      warnings: [],
+    });
+    const result = await service.createPlan({
+      message: '绕湖修一圈环路，并把外环北路加宽',
+      sceneObjects,
+      sceneContext,
+    });
+    const body = lastRequestBody(fetchMock);
+    const systemPrompt = body.messages[0].content as string;
+    expect(systemPrompt).toContain('create_road');
+    expect(systemPrompt).toContain('update_road');
+    expect(systemPrompt).toContain('closed:true');
+    expect(systemPrompt).toContain('绕湖一圈');
+    expect(systemPrompt).toContain('resampleSpacing');
+    expect(systemPrompt).toContain('update_road 需 target.ids');
+    const userPayload = JSON.parse(body.messages[body.messages.length - 1].content);
+    expect(userPayload.constraints.availableActions).toEqual(expect.arrayContaining(['create_road', 'update_road']));
+    expect(userPayload.constraints.limits).toMatchObject({
+      maxRoadPoints: 500,
+      maxRoadLengthMeters: 5000,
+      minRoadWidthMeters: 1,
+      maxRoadWidthMeters: 20,
+    });
+
+    expect(result.operations).toHaveLength(5);
+    const [loop, aliasRoad, wide, updateWidth, updateShape] = result.operations;
+    expect(loop).toMatchObject({ id: 'loop-road', action: 'create_road', type: 'create_road', supported: true });
+    expect(loop.params).toMatchObject({
+      roadType: 'concrete-road',
+      name: '环湖路',
+      closed: true,
+      smooth: true,
+      resampleSpacing: 6,
+      snapToRoadEnds: true,
+      width: 5,
+    });
+    expect(loop.params.points).toEqual([
+      { x: -50, z: -40, hw: 2 },
+      { x: 50, z: -40, hw: 2.5 },
+      { x: 50, z: 40, hw: 2.5 },
+      { x: -50, z: 40, hw: 2 },
+    ]);
+    expect(loop.summary).toContain('新建水泥路「环湖路」');
+    expect(loop.summary).toContain('闭合环路');
+
+    expect(aliasRoad).toMatchObject({ action: 'create_road', supported: true });
+    expect(aliasRoad.params.roadType).toBe('asphalt-road');
+    expect(aliasRoad.params.points[0]).toEqual({ lx: 0, lz: 2, rx: 0, rz: -3 });
+    expect(aliasRoad.params.width).toBe(8);
+
+    expect(wide.params.points.map((point: any) => point.hw)).toEqual([1, 4, 1]);
+    expect(wide.warnings?.length).toBeGreaterThan(0);
+    expect(wide.warnings.join('\n')).toContain('宽度变化较大');
+    expect(result.warnings.join('\n')).toContain('create_road：相邻/逐点宽度变化较大');
+
+    expect(updateWidth).toMatchObject({ id: 'update-width', action: 'update_road', supported: true, target: { ids: ['road-1'] } });
+    expect(updateWidth.params).toEqual({ width: 14 });
+    expect(updateWidth.summary).toBe('修改道路（宽 14m）');
+    expect(updateWidth.sourceMeta).toEqual([{ id: 'road-1', name: '外环北路' }]);
+
+    expect(updateShape).toMatchObject({ id: 'update-shape', action: 'update_road', supported: true });
+    expect(updateShape.params.closed).toBe(true);
+    // 只给控制点（未指定宽度）时不注入宽度，执行侧沿用原道路宽度
+    expect(updateShape.params.points).toEqual([
+      { x: -50, z: -200 }, { x: 50, z: -200 }, { x: 0, z: -100 },
+    ]);
+    expect(updateShape.params.width).toBeUndefined();
+    expect(updateShape.summary).toContain('3 个控制点（闭合环路）');
+
+    expect(result.rejected).toHaveLength(10);
+    const errors = result.rejected.map((item) => item.errors.join('；')).join('\n');
+    expect(errors).toContain('未知道路类型');
+    expect(errors).toContain('小于最小宽度 1m');
+    expect(errors).toContain('超出场景边界');
+    expect(errors).toContain('自交');
+    expect(errors).toContain('闭合环路至少需要 3 个不同控制点');
+    expect(errors).toContain('widths 长度');
+    expect(errors).toContain('目标不在当前场景清单中');
+    expect(errors).toContain('不是道路对象');
+    expect(errors).toContain('update_road 至少需要');
+    expect(errors).toContain('只能指定一个 targetId');
+    expect(result.warnings.join('\n')).toContain('未通过规范校验并已剔除');
+    expect(result.requiresConfirmation).toBe(true);
+
+    // 执行接口：道路动作属于编辑台引擎执行（服务端不直接改场景）
+    const dispatched = await service.executeOperation({
+      action: 'create_road',
+      params: { points: [{ x: 0, z: 0 }, { x: 20, z: 0 }] },
+    });
+    expect(dispatched).toMatchObject({ action: 'create_road', executed: false, requiresClientExecution: true });
+    const dispatchedUpdate = await service.executeOperation({
+      action: 'edit_road',
+      target: { ids: ['road-1'] },
+      params: { width: 8 },
+    });
+    expect(dispatchedUpdate).toMatchObject({ action: 'update_road', executed: false, requiresClientExecution: true });
+  });
+
   it('单次计划动作数量上限与实例总量上限生效并明确提示拆分', async () => {
     const assets = createAssetsService();
     const { service } = createService({ VISION_API_KEY: 'key', VISION_MODEL: 'test', VISION_API_BASE_URL: 'http://vision.local/v1' }, {}, assets);

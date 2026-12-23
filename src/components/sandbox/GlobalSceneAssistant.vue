@@ -17,7 +17,7 @@ const sending = ref(false)
 const messages = ref([{
   id: 'welcome',
   role: 'assistant',
-  text: '我是全局 AI 管理助手。你可以用一句自然语言让我创建/生成模型资产、引用资产沿道路批量放置实例、变换/复制/删除任意场景对象，或继续修改程序化模型源码。提交后我会先给出可确认的执行计划，不会直接改动场景。',
+  text: '我是全局 AI 管理助手。你可以用一句自然语言让我创建/生成模型资产、铺设或修改道路（弯道、逐点变宽、闭合环路、接上已有道路并自动重建路口）、引用资产沿道路批量放置实例、变换/复制/删除任意场景对象，或继续修改程序化模型源码。提交后我会先给出可确认的执行计划，不会直接改动场景。',
 }])
 const plan = ref(null)
 const error = ref('')
@@ -31,6 +31,8 @@ const ACTION_LABELS = {
   delete_instances: '删除实例',
   modify_model: '修改模型源码',
   set_instance_override: '实例外观/状态覆盖',
+  create_road: '新建道路',
+  update_road: '修改道路',
 }
 
 const objectById = computed(() => new Map(props.sceneObjects.map(item => [String(item.id), item])))
@@ -65,6 +67,9 @@ function targetLabel(operation) {
   if (operation?.target?.fromAction) return '前序动作「' + operation.target.fromAction + '」创建的实例'
   if (operation?.action === 'create_asset' || operation?.type === 'create_asset') {
     return operation?.params?.name ? '「' + operation.params.name + '」' : '新模型资产'
+  }
+  if (operation?.action === 'create_road' || operation?.type === 'create_road') {
+    return operation?.params?.name ? '「' + operation.params.name + '」' : '新道路'
   }
   if (operation?.params?.assetId) return '资产 ' + String(operation.params.assetId).slice(0, 32)
   return operation?.targetId || ''
@@ -104,10 +109,13 @@ function resultStatusLabel(item) {
     delete_instances: '实例已删除',
     set_instance_override: '覆盖已应用',
     modify_model: '已应用并验证',
-    undo_instances: '已移除新增实例',
+    create_road: '道路已创建',
+    update_road: '道路已更新',
+    undo_instances: '已移除新增实例/道路',
     undo_transform: '已恢复变换',
     undo_delete: '已恢复实例',
     undo_override: '已恢复实例',
+    undo_road_update: '已恢复道路',
     undo_create_asset: '资产保留在资产库',
   }
   return labels[item?.action] || '已执行'
@@ -294,7 +302,7 @@ function execute() {
           :key="(item.targetId || item.action || 'op') + '-' + index"
           :class="{ 'is-failed': !item.success && item.status !== 'pending', 'is-pending': item.status === 'pending' }"
         >
-          <b>{{ item.targetName || item.targetId || actionLabel(item) }}：</b>{{ resultStatusLabel(item) }}<span v-if="item.error"> · {{ item.error }}</span><span v-if="item.status === 'pending' && item.pendingReason"> · {{ item.pendingReason }}</span>
+          <b>{{ item.targetName || item.targetId || actionLabel(item) }}：</b>{{ resultStatusLabel(item) }}<span v-if="item.error"> · {{ item.error }}</span><span v-if="item.status === 'pending' && item.pendingReason"> · {{ item.pendingReason }}</span><span v-if="(item.action === 'create_road' || item.action === 'update_road') && item.summary"> · {{ item.summary }}</span>
           <small v-if="item.warnings?.length" class="global-scene-assistant__result-warning"> · {{ item.warnings.slice(0, 2).join('；') }}</small>
         </li>
       </ul>
@@ -309,12 +317,12 @@ function execute() {
         v-model="draft"
         rows="3"
         maxlength="4000"
-        placeholder="例如：在校园四面道路内侧加一圈围墙，校门处留出缺口；或把教学楼向东平移 5 米…"
+        placeholder="例如：绕湖修一条闭合环路；从南门到图书馆加一条弯道并在路口加宽；在校园四面道路内侧加一圈围墙；或把教学楼向东平移 5 米…"
         @keydown.ctrl.enter.prevent="submit"
       ></textarea>
       <button type="button" :disabled="sending || execution.busy || !draft.trim()" @click="submit">{{ sending ? '分析中…' : '发送' }}</button>
     </div>
-    <p class="global-scene-assistant__footnote">助手按统一动作规范规划（可扩展动作，未注册动作会明确标注不执行）；场景清单包含所有资产实例/树/参考要素及道路中心线、范围与校门位置。执行前需管理员确认，执行后仍需手动保存场景、可整批撤销；源码与资产生成在隔离 Worker 中校验执行。</p>
+    <p class="global-scene-assistant__footnote">助手按统一动作规范规划（可扩展动作，未注册动作会明确标注不执行）；场景清单包含所有资产实例/树/参考要素及道路中心线、水体/建筑轮廓、范围与校门位置。新建/修改道路会生成可用道路端点/路缘手柄继续编辑的折线道路模型并自动重建路口。执行前需管理员确认，执行后仍需手动保存场景、可整批撤销；源码与资产生成在隔离 Worker 中校验执行。</p>
   </aside>
 </template>
 

@@ -7,7 +7,7 @@ import { createSceneAssetGeneratorRegistry } from '../world/campus/sceneAssetGen
 import { createBuiltinSandboxModel, listBuiltinAssets } from '../sandbox/builtinAssetAdapter.js'
 import { createPolylineRoadModel } from '../sandbox/proceduralRoadGenerator.js'
 import { getRoadEndpoints, getRoadEdgeStations, getRoadStations, ROAD_CURVE_SUBDIVISIONS } from '../sandbox/roadEndpointMath.js'
-import { isPolylineRoadModel } from '../sandbox/roadEndpointMath.js'
+import { isClosedRoadModel, isPolylineRoadModel } from '../sandbox/roadEndpointMath.js'
 import { STATIC_BATCH_MARK, STATIC_BATCH_ROOT_NAME } from '../sandbox/staticModelBatcher.js'
 import { applySandboxGlbEditsToModel, normalizeSandboxGlbObject } from '../../components/sandbox/sandboxGlb.js'
 import { clearGlobalAssistantAssetCache, executeGlobalAssistantOperation, runGlobalAssistantOperations, undoGlobalAssistantSnapshots } from '../../components/sandbox/globalAssistantExecution.js'
@@ -4801,5 +4801,127 @@ describe('全局 AI 管理助手 + 模型资产实例（真实引擎）', () => 
     } finally {
       localEngine.dispose()
     }
+  }, 60000)
+})
+
+describe('全局 AI 道路动作 + 真实引擎（create_road / update_road）', () => {
+  it('create_road 生成可编辑折线道路并自动重建路口；update_road 改宽/平滑后可撤销；闭合环路可端点编辑', async () => {
+    const sceneBounds = { minX: -60, maxX: 60, minZ: -30, maxZ: 30 }
+    const spy = vi.spyOn(THREE.Scene.prototype, 'add')
+    const existingId = engine.addSandboxModel(createRoad(20), { position: { x: 0, y: 0.04, z: 0 } })
+    expect(existingId).toBeTruthy()
+
+    const created = await executeGlobalAssistantOperation({
+      id: 'road-1',
+      action: 'create_road',
+      params: {
+        roadType: 'asphalt-road',
+        name: 'AI 弯道',
+        points: [{ x: 0, z: -20 }, { x: 2, z: 0 }, { x: 0, z: 20 }],
+        widths: [5, 7, 5],
+      },
+    }, { engine, sceneBounds, sceneObjects: [] })
+    expect(created.result).toMatchObject({
+      action: 'create_road',
+      success: true,
+      roadType: 'asphalt-road',
+      controlPoints: 3,
+      widthRange: { min: 5, max: 7 },
+    })
+    const roadId = created.result.createdIds[0]
+    const road = engine.getSandboxModel(roadId)
+    expect(road).toBeTruthy()
+    expect(road.name).toBe('AI 弯道')
+    expect(isPolylineRoadModel(road)).toBe(true)
+    expect(road.userData.proceduralRoad).toMatchObject({ version: 4, objectType: 'asphalt-road' })
+    expect(road.userData.builtinAssetRef).toEqual({ category: 'road', objectType: 'asphalt-road' })
+    expect(engine.getSandboxModelSpatialState(roadId).consistent).toBe(true)
+    expect(getRoadStations(road).map(station => Number(station.hw.toFixed(5)))).toEqual([2.5, 3.5, 2.5])
+    // 与既有道路相交：自动生成路口拼接面
+    const junctionGroup = spy.mock.calls.map(call => call[0]).find(object => object?.name === 'sandbox-road-junctions')
+    spy.mockRestore()
+    expect(junctionGroup).toBeTruthy()
+    expect(junctionGroup.children.length).toBeGreaterThan(0)
+
+    // 选中后可直接进入「道路端点」模式，边缘手柄与路缘站位数一致
+    engine.selectSandboxModel(roadId)
+    const { ok, editor } = enterRoadEndpointMode()
+    expect(ok).toBe(true)
+    expect(getEditorHandles(editor)).toHaveLength(6)
+    engine.setSandboxTransformMode('browse')
+
+    // 存档序列化往返保留道路元数据
+    const serialized = engine.serializeSandboxModel(roadId)
+    const restored = new THREE.ObjectLoader().parse(JSON.parse(JSON.stringify(serialized)))
+    expect(isPolylineRoadModel(restored)).toBe(true)
+    expect(restored.userData.proceduralRoad.points).toHaveLength(3)
+
+    // update_road：加宽 + 平滑重采样，ID 不变、路口重建、撤销恢复原控制点与宽度
+    const updated = await executeGlobalAssistantOperation({
+      id: 'road-2',
+      action: 'update_road',
+      target: { ids: [roadId] },
+      params: { widths: [6, 8, 6], smooth: true, resampleSpacing: 15 },
+    }, { engine, sceneBounds, sceneObjects: [] })
+    expect(updated.result).toMatchObject({ action: 'update_road', success: true, targetId: roadId, roadId })
+    expect(updated.result.controlPoints).toBeGreaterThan(3)
+    expect(updated.result.widthRange.max).toBeCloseTo(8, 1)
+    const updatedModel = engine.getSandboxModel(roadId)
+    expect(updatedModel).toBeTruthy()
+    expect(updatedModel.name).toBe('AI 弯道')
+    expect(isPolylineRoadModel(updatedModel)).toBe(true)
+    expect(engine.getSandboxModelSpatialState(roadId).consistent).toBe(true)
+    expect(junctionGroup.children.length).toBeGreaterThan(0)
+    engine.selectSandboxModel(roadId)
+    const updatedEditor = enterRoadEndpointMode().editor
+    expect(getEditorHandles(updatedEditor).length).toBe(updatedModel.userData.proceduralRoad.points.length * 2)
+    engine.setSandboxTransformMode('browse')
+
+    const undoUpdate = await undoGlobalAssistantSnapshots({ snapshots: [updated.snapshot], engine })
+    expect(undoUpdate.failedSnapshots).toEqual([])
+    const restoredOriginal = engine.getSandboxModel(roadId)
+    expect(restoredOriginal.userData.proceduralRoad.points).toHaveLength(3)
+    expect(getRoadStations(restoredOriginal).map(station => Number(station.hw.toFixed(5)))).toEqual([2.5, 3.5, 2.5])
+    expect(junctionGroup.children.length).toBeGreaterThan(0)
+
+    // 闭合环路（绕湖一圈）：闭合元数据、端点手柄可编辑、加断点仍保持闭合
+    const loop = await executeGlobalAssistantOperation({
+      id: 'road-loop',
+      action: 'create_road',
+      params: {
+        roadType: 'concrete-road',
+        name: '环湖路',
+        closed: true,
+        points: [{ x: -45, z: -20 }, { x: -25, z: -20 }, { x: -25, z: 20 }, { x: -45, z: 20 }],
+      },
+    }, { engine, sceneBounds, sceneObjects: [] })
+    expect(loop.result).toMatchObject({ success: true, closed: true, roadType: 'concrete-road' })
+    const loopId = loop.result.createdIds[0]
+    const loopModel = engine.getSandboxModel(loopId)
+    expect(isClosedRoadModel(loopModel)).toBe(true)
+    expect(loopModel.userData.proceduralRoad.closed).toBe(true)
+    expect(engine.getSandboxModelSpatialState(loopId).consistent).toBe(true)
+    engine.selectSandboxModel(loopId)
+    const loopEditor = enterRoadEndpointMode().editor
+    expect(getEditorHandles(loopEditor)).toHaveLength(8)
+    engine.setSandboxTransformMode('browse')
+    expect(engine.addSandboxRoadPoint(loopId)).toBe(true)
+    const loopAfterPoint = engine.getSandboxModel(loopId)
+    expect(isClosedRoadModel(loopAfterPoint)).toBe(true)
+    expect(loopAfterPoint.userData.proceduralRoad.points).toHaveLength(5)
+    const loopSerialized = engine.serializeSandboxModel(loopId)
+    const loopRestored = new THREE.ObjectLoader().parse(JSON.parse(JSON.stringify(loopSerialized)))
+    expect(isClosedRoadModel(loopRestored)).toBe(true)
+    expect(loopRestored.userData.proceduralRoad.points).toHaveLength(5)
+
+    // 撤销顺序：先移除闭合环路，再移除 AI 弯道
+    const undoLoop = await undoGlobalAssistantSnapshots({ snapshots: [loop.snapshot], engine })
+    expect(undoLoop.failedSnapshots).toEqual([])
+    expect(engine.getSandboxModel(loopId)).toBeNull()
+    const undoCreated = await undoGlobalAssistantSnapshots({ snapshots: [created.snapshot], engine })
+    expect(undoCreated.failedSnapshots).toEqual([])
+    expect(engine.getSandboxModel(roadId)).toBeNull()
+    expect(engine.getSandboxModel(existingId)).toBeTruthy()
+    expect(engine.getSandboxModels()).toHaveLength(1)
   }, 60000)
 })
