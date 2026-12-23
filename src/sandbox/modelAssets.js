@@ -18,6 +18,12 @@ export const MODEL_ASSET_ITEM_PATH = '/assets/sandbox-model-assets'
 
 const DEFAULT_API_BASE = import.meta.env?.VITE_API_BASE_URL || 'http://localhost:3001/api/v1'
 const assetCache = new Map() // assetId -> { hash, asset }
+const PERSISTENT_ASSET_DB_NAME = 'worldweave-model-assets'
+const PERSISTENT_ASSET_STORE_NAME = 'assets'
+
+let defaultPersistentCache = null
+let defaultPersistentCacheResolved = false
+let persistentAssetDbPromise = null
 
 function isPlainObject(value) {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
@@ -26,6 +32,129 @@ function isPlainObject(value) {
 function cloneData(value) {
   if (value === undefined || value === null) return value
   return JSON.parse(JSON.stringify(value))
+}
+
+// 序列化资产（如校门）JSON 体积可达数 MB；structuredClone 比 JSON 往返快约 3 倍，
+// 且不会因 JSON 序列化丢失特殊数值语义。不可用时回退 JSON 深拷贝。
+function cloneSerializedObjectData(value) {
+  if (value === undefined || value === null) return value
+  if (typeof structuredClone === 'function') {
+    try { return structuredClone(value) } catch { /* 回退 JSON */ }
+  }
+  return JSON.parse(JSON.stringify(value))
+}
+
+function openPersistentAssetDb() {
+  if (typeof indexedDB === 'undefined') return Promise.resolve(null)
+  if (!persistentAssetDbPromise) {
+    persistentAssetDbPromise = new Promise(resolve => {
+      let request
+      try {
+        request = indexedDB.open(PERSISTENT_ASSET_DB_NAME, 1)
+      } catch {
+        resolve(null)
+        return
+      }
+      request.onupgradeneeded = () => {
+        const db = request.result
+        if (!db.objectStoreNames.contains(PERSISTENT_ASSET_STORE_NAME)) {
+          db.createObjectStore(PERSISTENT_ASSET_STORE_NAME, { keyPath: 'assetId' })
+        }
+      }
+      request.onsuccess = () => {
+        const db = request.result
+        db.onversionchange = () => {
+          try { db.close() } catch { /* ignore */ }
+          persistentAssetDbPromise = null
+        }
+        resolve(db)
+      }
+      request.onerror = () => resolve(null)
+      request.onblocked = () => resolve(null)
+    })
+  }
+  return persistentAssetDbPromise
+}
+
+// 内容寻址资产（assetId + hash 不可变）的本地持久缓存：重复访问时免去数 MB 的批量下载。
+// 仅在浏览器 IndexedDB 可用时启用；任何异常都静默回退到网络请求。
+function createDefaultPersistentAssetCache() {
+  return {
+    async getMany(assetIds) {
+      const db = await openPersistentAssetDb()
+      const result = new Map()
+      if (!db || !Array.isArray(assetIds) || !assetIds.length) return result
+      await new Promise(resolve => {
+        let tx
+        try {
+          tx = db.transaction(PERSISTENT_ASSET_STORE_NAME, 'readonly')
+        } catch {
+          resolve()
+          return
+        }
+        const store = tx.objectStore(PERSISTENT_ASSET_STORE_NAME)
+        for (const assetId of assetIds) {
+          try {
+            const request = store.get(String(assetId))
+            request.onsuccess = () => {
+              const record = request.result
+              if (record?.assetId && record.asset) result.set(String(record.assetId), record)
+            }
+          } catch { /* ignore single record */ }
+        }
+        tx.oncomplete = () => resolve()
+        tx.onerror = () => resolve()
+        tx.onabort = () => resolve()
+      })
+      return result
+    },
+    putMany(records) {
+      if (!Array.isArray(records) || !records.length) return Promise.resolve()
+      const write = async () => {
+        const db = await openPersistentAssetDb()
+        if (!db) return
+        await new Promise(resolve => {
+          let tx
+          try {
+            tx = db.transaction(PERSISTENT_ASSET_STORE_NAME, 'readwrite')
+          } catch {
+            resolve()
+            return
+          }
+          try {
+            const store = tx.objectStore(PERSISTENT_ASSET_STORE_NAME)
+            for (const record of records) {
+              if (record?.assetId && record.asset) store.put(record)
+            }
+          } catch { /* ignore */ }
+          tx.oncomplete = () => resolve()
+          tx.onerror = () => resolve()
+          tx.onabort = () => resolve()
+        })
+      }
+      // 延迟到空闲时机写入，避免阻塞首屏渲染关键路径。
+      if (typeof requestIdleCallback === 'function') {
+        requestIdleCallback(() => { void write() }, { timeout: 3000 })
+        return Promise.resolve()
+      }
+      return new Promise(resolve => {
+        setTimeout(() => { write().finally(resolve) }, 0)
+      })
+    },
+  }
+}
+
+function resolvePersistentAssetCache(option) {
+  if (option === false) return null
+  if (option && typeof option === 'object') return option
+  if (option === true || option === undefined) {
+    if (!defaultPersistentCacheResolved) {
+      defaultPersistentCacheResolved = true
+      defaultPersistentCache = typeof indexedDB !== 'undefined' ? createDefaultPersistentAssetCache() : null
+    }
+    return defaultPersistentCache
+  }
+  return null
 }
 
 function normalizeApiBase(apiBase) {
@@ -175,11 +304,12 @@ export function compactInstanceTransform(model) {
   }
 }
 
-/** 资产库公开批量读取（首页访客/编辑台共用），带内存缓存与逐项校验。 */
+/** 资产库公开批量读取（首页访客/编辑台共用），带内存缓存、IndexedDB 持久缓存与逐项校验。 */
 export async function fetchModelAssets(refs, {
   apiBase = DEFAULT_API_BASE,
   fetchImpl = typeof fetch !== 'undefined' ? fetch : null,
   useCache = true,
+  persistentCache = undefined,
 } = {}) {
   if (typeof fetchImpl !== 'function') throw new Error('当前环境不支持网络请求')
   const normalized = []
@@ -206,13 +336,34 @@ export async function fetchModelAssets(refs, {
     pendingIds.push(assetId)
   }
   if (!pendingIds.length) return { assets: result, missing }
+  const persistent = useCache ? resolvePersistentAssetCache(persistentCache) : null
+  if (persistent && pendingIds.length) {
+    try {
+      const persisted = await persistent.getMany(pendingIds.slice())
+      if (persisted && typeof persisted.forEach === 'function') {
+        persisted.forEach((record, id) => {
+          const assetId = String(id ?? record?.assetId ?? '')
+          const ref = unique.get(assetId)
+          if (!ref || !record?.asset || String(record.asset.assetId || '') !== ref.assetId) return
+          const hash = String(record.hash || record.asset.hash || '').toLowerCase()
+          if (hash !== ref.hash) return
+          result.set(assetId, record.asset)
+          assetCache.set(assetId, { hash, asset: record.asset })
+        })
+      }
+    } catch {
+      // 持久缓存损坏/不可用时静默回退网络。
+    }
+  }
+  const networkPendingIds = pendingIds.filter(assetId => !result.has(assetId))
+  if (!networkPendingIds.length) return { assets: result, missing }
   const base = normalizeApiBase(apiBase)
   let loaded = []
   try {
     const response = await fetchImpl(base + MODEL_ASSET_BATCH_PATH, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ ids: pendingIds }),
+      body: JSON.stringify({ ids: networkPendingIds }),
     })
     const payload = await response.json().catch(() => ({}))
     if (!response.ok) throw new Error(payload?.message || ('模型资产读取失败：HTTP ' + response.status))
@@ -224,7 +375,7 @@ export async function fetchModelAssets(refs, {
     const detail = error?.message || String(error)
     const recovered = []
     let recoveredAny = false
-    for (const assetId of pendingIds) {
+    for (const assetId of networkPendingIds) {
       try {
         const response = await fetchImpl(base + MODEL_ASSET_ITEM_PATH + '/' + encodeURIComponent(assetId), {
           headers: { Accept: 'application/json' },
@@ -247,11 +398,12 @@ export async function fetchModelAssets(refs, {
         if (!missing.includes(assetId)) missing.push(assetId)
       }
     }
-    if (!recoveredAny && missing.length === pendingIds.length) {
+    if (!recoveredAny && missing.length === networkPendingIds.length) {
       throw new Error(detail || '模型资产读取失败')
     }
     loaded = recovered
   }
+  const freshlyLoaded = []
   for (const asset of loaded) {
     if (!isPlainObject(asset) || !asset.assetId) continue
     const ref = unique.get(String(asset.assetId))
@@ -260,7 +412,17 @@ export async function fetchModelAssets(refs, {
       throw new Error('模型资产哈希不一致：' + ref.assetId)
     }
     result.set(ref.assetId, asset)
-    assetCache.set(ref.assetId, { hash: String(asset.hash || '').toLowerCase(), asset })
+    const hash = String(asset.hash || '').toLowerCase()
+    assetCache.set(ref.assetId, { hash, asset })
+    freshlyLoaded.push({ assetId: ref.assetId, hash, asset })
+  }
+  if (persistent && freshlyLoaded.length) {
+    try {
+      const outcome = persistent.putMany(freshlyLoaded)
+      if (outcome && typeof outcome.catch === 'function') outcome.catch(() => {})
+    } catch {
+      // 持久缓存写入失败不影响本次加载。
+    }
   }
   for (const assetId of pendingIds) {
     if (!result.has(assetId) && !missing.includes(assetId)) missing.push(assetId)
@@ -274,6 +436,8 @@ export async function loadSnapshotAssets(snapshot, {
   apiBase = DEFAULT_API_BASE,
   fetchImpl = typeof fetch !== 'undefined' ? fetch : null,
   useCache = true,
+  persistentCache = undefined,
+  knownMissing = null,
 } = {}) {
   const { refs, issues } = collectSnapshotAssetRefs(snapshot)
   if (issues.length) throw new Error(issues[0])
@@ -288,16 +452,23 @@ export async function loadSnapshotAssets(snapshot, {
     }
   }
   const missing = []
+  const alreadyMissing = new Set(Array.isArray(knownMissing) ? knownMissing.map(String) : [])
   const toFetch = refs.filter(ref => {
     const asset = map.get(ref.assetId)
-    if (!asset) return true
+    if (!asset) {
+      if (alreadyMissing.has(ref.assetId)) {
+        if (!missing.includes(ref.assetId)) missing.push(ref.assetId)
+        return false
+      }
+      return true
+    }
     if (ref.hash && String(asset.hash || '').toLowerCase() !== ref.hash) {
       throw new Error('模型资产哈希不一致：' + ref.assetId)
     }
     return false
   })
   if (toFetch.length) {
-    const fetched = await fetchModelAssets(toFetch, { apiBase, fetchImpl, useCache })
+    const fetched = await fetchModelAssets(toFetch, { apiBase, fetchImpl, useCache, persistentCache })
     for (const [id, asset] of fetched.assets) map.set(id, asset)
     for (const id of fetched.missing) missing.push(id)
   }
@@ -415,7 +586,7 @@ function applyReferenceInstanceMetadata(model, asset, instance) {
 function parseSerializedObject(THREE, objectJson, name) {
   if (!isPlainObject(objectJson)) throw new Error('serialized 资产缺少 object 数据')
   const loader = new THREE.ObjectLoader()
-  const model = loader.parse(cloneData(objectJson))
+  const model = loader.parse(cloneSerializedObjectData(objectJson))
   if (!model?.isObject3D) throw new Error('serialized 资产无法还原为 Three.js 模型')
   if (name) model.name = name
   applyTextPlates(THREE, model)

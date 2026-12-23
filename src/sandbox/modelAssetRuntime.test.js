@@ -231,4 +231,81 @@ describe('model snapshot runtime helpers', () => {
     expect(models.get('inst-1').position.toArray()).toEqual([10, 0, 20])
     expect(models.get('inst-1').userData.assetInstance).toBe(true)
   })
+
+  it('streams restore progress with instance counts, yields during bulk restore and rebuilds roads once', async () => {
+    const roadAsset = {
+      ...assetFor(),
+      payload: {
+        schemaVersion: 1,
+        object: {
+          metadata: { version: 4.7 },
+          object: {
+            uuid: 'road', type: 'Group', name: '道路',
+            matrix: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+            children: [],
+            userData: { proceduralRoad: { version: 2, objectType: 'asphalt-road', points: [] } },
+          },
+        },
+      },
+    }
+    const snap = snapshot()
+    snap.models.push({ id: 'inst-3', name: '第三个', assetRef: REF, object: { position: [50, 0, 60] } })
+    const models = new Map()
+    const addOptions = []
+    const engine = {
+      restoreSandboxWorld: vi.fn(() => true),
+      getSandboxModels: vi.fn(() => Array.from(models.keys()).map(id => ({ id, name: id }))),
+      removeSandboxModel: vi.fn(id => { models.delete(String(id)); return true }),
+      addSandboxModel: vi.fn((model, options) => {
+        addOptions.push(options)
+        const id = String(options.id)
+        model.userData = { ...(model.userData || {}), sandboxModelId: id }
+        models.set(id, model)
+        return id
+      }),
+      getSandboxModel: vi.fn(id => models.get(String(id)) || null),
+      selectSandboxModel: vi.fn(),
+      rebuildReferenceTreeBatch: vi.fn(),
+      rebuildSandboxRoadJunctions: vi.fn(),
+      notifySandboxModelsChange: vi.fn(),
+    }
+    const progress = []
+    const yields = []
+    let tick = 0
+    const result = await restoreAssetSnapshotIntoEngine(engine, snap, {
+      assets: [roadAsset],
+      onProgress: entry => progress.push(entry),
+      yieldControl: vi.fn(async () => { yields.push(progress.length) }),
+      yieldIntervalMs: 0,
+      now: () => { tick += 100; return tick },
+    })
+    expect(result.restored).toBe(3)
+    expect(result.failures).toEqual([])
+    expect(progress.map(item => [item.phase, item.processed, item.total, item.added])).toEqual([
+      ['restore', 1, 3, 1],
+      ['restore', 2, 3, 2],
+      ['restore', 3, 3, 3],
+    ])
+    expect(yields).toEqual([1, 2])
+    expect(addOptions.every(options => options.deferRoadJunctionRebuild === true)).toBe(true)
+    expect(addOptions.every(options => options.deferCallback === true && options.select === false)).toBe(true)
+    expect(engine.rebuildReferenceTreeBatch).toHaveBeenCalledTimes(1)
+    expect(engine.rebuildSandboxRoadJunctions).toHaveBeenCalledTimes(1)
+    expect(engine.notifySandboxModelsChange).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not refetch missing assets already known from prefetch', async () => {
+    const snap = snapshot()
+    const fetchImpl = vi.fn()
+    const built = await createModelsFromAssetSnapshot(THREE, snap, new Map(), {
+      apiBase: 'http://api.local/api/v1',
+      fetchImpl,
+      knownMissingAssets: ['sma_' + HASH],
+    })
+    expect(fetchImpl).not.toHaveBeenCalled()
+    expect(built.models).toEqual([])
+    expect(built.missingAssets).toEqual(['sma_' + HASH])
+    expect(built.failures).toHaveLength(2)
+    expect(built.failures[0].error).toMatch(/模型资产不存在/)
+  })
 })
