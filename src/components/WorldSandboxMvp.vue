@@ -33,9 +33,14 @@ import AiResultReview from './sandbox/AiResultReview.vue'
 import GlobalSceneAssistant from './sandbox/GlobalSceneAssistant.vue'
 import AiSettingsDialog from './AiSettingsDialog.vue'
 import {
+  loadGlobalAssistantAsset,
   runGlobalAssistantOperations as runGlobalAssistantOperationsImpl,
   undoGlobalAssistantSnapshots,
 } from './sandbox/globalAssistantExecution.js'
+import {
+  buildGlobalAssistantScene,
+  queryGlobalAssistantScene,
+} from './sandbox/globalAssistantScene.js'
 import {
   aiTaskModeLabel,
   buildSceneResourceItems,
@@ -160,8 +165,9 @@ const compactMode = ref(Boolean(compactMediaQuery?.matches))
 const leftSidebarOpen = ref(!compactMode.value)
 const rightSidebarOpen = ref(!compactMode.value)
 const globalAssistantHistory = ref([])
-const globalAssistantExecution = ref({ busy: false, status: '', results: [], canRetry: false })
+const globalAssistantExecution = ref({ busy: false, status: '', results: [], canRetry: false, cancelable: false })
 const globalAssistantFailedOperations = ref([])
+let globalAssistantCancelRequested = false
 
 // ---- AI 优化后台任务队列（不占全屏工作台、可取消、可排队） ----
 const AI_TASK_MAX_CONCURRENT = 1
@@ -266,46 +272,16 @@ const sceneResourceItems = computed(() => buildSceneResourceItems(
   id => engine?.getSandboxModel?.(id) || null,
   referenceFeatureInfoIndex.value,
 ))
-const globalAssistantObjects = computed(() => {
-  const categories = new Map(sceneResourceItems.value.map(item => [String(item.id), item]))
-  const workspaceObjects = objects.value.map(entry => {
-    const id = String(entry?.id || '')
-    const model = id ? engine?.getSandboxModel?.(id) : null
-    const data = model?.userData || {}
-    const item = categories.get(id) || {}
-    const source = typeof data.proceduralModelSource === 'string' ? data.proceduralModelSource : ''
-    return {
-      id,
-      name: String(entry?.name || model?.name || id),
-      category: item.category || 'custom',
-      typeLabel: item.typeLabel || '模型',
-      featureId: String(data.referenceFeatureId || ''),
-      objectType: String(data.proceduralModelConfig?.objectType || item.typeLabel || '独立 3D 模型'),
-      editable: Boolean(model && source),
-      procedural: Boolean(source),
-      position: model ? { x: model.position.x, y: model.position.y, z: model.position.z } : null,
-      hasSpatialCapabilities: Boolean(data.proceduralModelCapabilityManifest?.capabilities?.spatial),
-      sourceKind: 'workspace-model',
-    }
-  })
-  const referenceRoads = [...referenceFeatureInfoIndex.value.values()]
-    .filter(info => info?.featureType === 'road')
-    .map(info => ({
-      id: 'reference-feature:' + info.featureId,
-      name: info.name || info.featureId,
-      category: 'road',
-      typeLabel: info.typeLabel || '道路',
-      featureId: info.featureId,
-      objectType: info.typeLabel || '道路',
-      editable: false,
-      procedural: false,
-      position: null,
-      hasSpatialCapabilities: false,
-      sourceKind: 'reference-feature',
-    }))
-  const knownIds = new Set(workspaceObjects.map(item => item.id))
-  return [...workspaceObjects, ...referenceRoads.filter(item => !knownIds.has(item.id))]
-})
+const globalAssistantScene = computed(() => buildGlobalAssistantScene({
+  objects: objects.value,
+  getModel: id => engine?.getSandboxModel?.(id) || null,
+  featureInfoIndex: referenceFeatureInfoIndex.value,
+  assetSceneMode: assetSceneModeUi.value,
+  campusContext: assetCampusSceneContext,
+  worldState: worldState.value,
+}))
+const globalAssistantObjects = computed(() => globalAssistantScene.value.objects)
+const globalAssistantSceneContext = computed(() => globalAssistantScene.value.sceneContext)
 const globalAssistantSceneSummary = computed(() => {
   const referenceFeatureCounts = {}
   for (const info of referenceFeatureInfoIndex.value.values()) {
@@ -908,51 +884,138 @@ async function requestGlobalAssistantModification(payload) {
   if (!response.ok) throw new Error(body.message || '管理员全局模型修改失败：HTTP ' + response.status)
   return body.data || body.result || body
 }
+async function requestGlobalAssistantAction(payload) {
+  const response = await fetch(API_BASE + '/admin/scene-assistant/execute', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+  const body = await response.json().catch(() => ({}))
+  if (!response.ok) throw new Error(body.message || '管理员全局场景动作失败：HTTP ' + response.status)
+  return body.data || body.result || body
+}
+function loadGlobalAssistantAssetById(assetId) {
+  return loadGlobalAssistantAsset(assetId, { apiBase: API_BASE })
+}
+function resolveGlobalAssistantQuery(query) {
+  return queryGlobalAssistantScene({
+    objects: objects.value,
+    getModel: id => engine?.getSandboxModel?.(id) || null,
+    featureInfoIndex: referenceFeatureInfoIndex.value,
+    assetSceneMode: assetSceneModeUi.value,
+    query,
+  })
+}
+function syncObjectsByIdFromEngine() {
+  if (!engine) return
+  objectsById.clear()
+  for (const item of engine.getSandboxModels?.() || []) {
+    const id = String(item?.id ?? '')
+    const model = id ? engine.getSandboxModel?.(id) : null
+    if (model) objectsById.set(id, model)
+  }
+  const selectedId = selected?.userData?.sandboxModelId ? String(selected.userData.sandboxModelId) : ''
+  if (selectedId) {
+    const nextSelected = engine.getSandboxModel?.(selectedId) || null
+    selected = nextSelected
+    if (!nextSelected) engine.selectSandboxModel?.(null)
+  }
+}
+function cancelGlobalAssistantOperations() {
+  if (!globalAssistantExecution.value.busy) return
+  globalAssistantCancelRequested = true
+  globalAssistantExecution.value = {
+    ...globalAssistantExecution.value,
+    status: '正在取消执行：等待当前动作安全结束并保留已完成项…',
+  }
+}
 async function runGlobalAssistantOperations(operations) {
   const list = Array.isArray(operations) ? operations.slice(0, 100) : []
   if (!list.length || !engine) return
-  globalAssistantExecution.value = { busy: true, status: '正在按计划逐个生成并校验候选模型…', results: [], canRetry: false }
+  globalAssistantCancelRequested = false
+  globalAssistantExecution.value = { busy: true, status: '正在按计划执行动作…', results: [], canRetry: false, cancelable: true }
+  const sceneBounds = assetCampusSceneContext?.contentBounds || worldState.value?.bounds || null
   const batch = await runGlobalAssistantOperationsImpl({
     operations: list,
     engine,
     requestModification: requestGlobalAssistantModification,
+    requestAction: requestGlobalAssistantAction,
     executeSource: executeProceduralModel,
-    onProgress: ({ processed, total, results, failedOperations }) => {
+    assetLoader: loadGlobalAssistantAssetById,
+    apiBase: API_BASE,
+    sceneBounds,
+    sceneObjects: globalAssistantObjects.value,
+    onNotice: ({ message }) => {
+      if (!globalAssistantExecution.value.busy) return
       globalAssistantExecution.value = {
-        busy: true,
-        status: '已处理 ' + processed + ' / ' + total + ' 项…',
-        results: [...results],
-        canRetry: failedOperations.length > 0,
+        ...globalAssistantExecution.value,
+        status: message,
       }
     },
-    onOperationApplied: ({ targetId, model }) => {
-      const committed = engine?.getSandboxModel?.(targetId) || model
-      if (committed) objectsById.set(targetId, committed)
-      if (String(selected?.userData?.sandboxModelId || '') === targetId && committed) selected = committed
+    shouldCancel: () => globalAssistantCancelRequested,
+    onProgress: ({ processed, total, results, failedOperations, cancelled }) => {
+      globalAssistantExecution.value = {
+        busy: true,
+        status: cancelled
+          ? '正在取消执行（已处理 ' + processed + ' / ' + total + ' 项）…'
+          : '已处理 ' + processed + ' / ' + total + ' 项…',
+        results: [...results],
+        canRetry: failedOperations.length > 0,
+        cancelable: true,
+      }
+    },
+    onOperationApplied: ({ targetId, createdIds, deletedIds, models, model, result }) => {
+      if (Array.isArray(models)) {
+        for (const item of models) if (item?.id && item.model) objectsById.set(String(item.id), item.model)
+      }
+      if (Array.isArray(createdIds)) {
+        for (const id of createdIds) {
+          const created = engine?.getSandboxModel?.(id)
+          if (created) objectsById.set(String(id), created)
+        }
+      }
+      if (Array.isArray(deletedIds)) {
+        for (const id of deletedIds) objectsById.delete(String(id))
+      }
+      if (result?.action === 'modify_model' && targetId) {
+        const committed = engine?.getSandboxModel?.(targetId) || model
+        if (committed) objectsById.set(String(targetId), committed)
+        if (String(selected?.userData?.sandboxModelId || '') === String(targetId) && committed) selected = committed
+      }
     },
   })
+  globalAssistantCancelRequested = false
+  syncObjectsByIdFromEngine()
   globalAssistantFailedOperations.value = batch.failedOperations
   if (batch.snapshots.length) {
     globalAssistantHistory.value.push({ id: 'global-batch-' + Date.now(), snapshots: batch.snapshots })
     if (globalAssistantHistory.value.length > 10) globalAssistantHistory.value.shift()
     syncObjects()
     saveStatus.value = '全局 AI 修改待保存'
+  } else {
+    syncObjects()
   }
   const succeeded = batch.results.filter(item => item.status === 'success').length
   const pending = batch.results.filter(item => item.status === 'pending').length
   const failed = batch.results.filter(item => item.status === 'failed').length
+  const skipped = Math.max(0, list.length - batch.results.length)
   const pendingText = pending ? '，待视觉验收 ' + pending + ' 项' : ''
-  const failedText = failed ? '，失败 ' + failed + ' 项（已回滚，可重试失败项）' : ''
-  const summaryText = '批量执行完成：成功 ' + succeeded + ' 项（已通过实际场景验证）' + pendingText + failedText + '。'
+  const failedText = failed ? '，失败 ' + failed + ' 项（已回滚当前动作，可重试失败项）' : ''
+  const cancelText = batch.cancelled ? '，已取消剩余 ' + skipped + ' 项' : ''
+  const summaryText = (batch.cancelled ? '批量执行已取消：' : '批量执行完成：')
+    + '成功 ' + succeeded + ' 项' + pendingText + failedText + cancelText + '。'
   globalAssistantExecution.value = {
     busy: false,
     status: summaryText,
     results: batch.results,
     canRetry: failed > 0 && batch.failedOperations.length > 0,
+    cancelable: false,
   }
-  message.value = '全局 AI 批量修改完成：成功 ' + succeeded + ' 项'
+  message.value = '全局 AI 批量操作完成：成功 ' + succeeded + ' 项'
     + (pending ? '，待视觉验收 ' + pending + ' 项' : '')
-    + '，失败 ' + failed + ' 项；请检查场景并保存。'
+    + '，失败 ' + failed + ' 项' + (batch.cancelled ? '，已取消剩余 ' + skipped + ' 项' : '')
+    + '；请检查场景并保存。'
 }
 function retryFailedGlobalAssistant() {
   if (!isAdmin.value || globalAssistantExecution.value.busy || !engine || !globalAssistantFailedOperations.value.length) return
@@ -962,11 +1025,13 @@ function retryFailedGlobalAssistant() {
 async function undoGlobalAssistantBatch() {
   if (!isAdmin.value || globalAssistantExecution.value.busy || !globalAssistantHistory.value.length || !engine) return
   const batch = globalAssistantHistory.value.pop()
-  globalAssistantExecution.value = { busy: true, status: '正在恢复最近一次批量修改前的模型版本…', results: [], canRetry: false }
+  globalAssistantExecution.value = { busy: true, status: '正在撤销最近一次批量操作…', results: [], canRetry: false, cancelable: false }
   const outcome = await undoGlobalAssistantSnapshots({
     snapshots: batch.snapshots,
     engine,
     executeSource: executeProceduralModel,
+    assetLoader: loadGlobalAssistantAssetById,
+    apiBase: API_BASE,
     onProgress: ({ processed, total, results }) => {
       if (processed < total) {
         globalAssistantExecution.value = {
@@ -974,22 +1039,17 @@ async function undoGlobalAssistantBatch() {
           status: '已恢复 ' + processed + ' / ' + total + ' 项…',
           results: [...results],
           canRetry: false,
+          cancelable: false,
         }
       }
     },
   })
-  for (const item of outcome.results) {
-    if (!item.success) continue
-    const restored = engine?.getSandboxModel?.(item.targetId)
-    if (!restored) continue
-    objectsById.set(item.targetId, restored)
-    if (String(selected?.userData?.sandboxModelId || '') === item.targetId) selected = restored
-  }
+  syncObjectsByIdFromEngine()
   if (outcome.failedSnapshots.length) {
     globalAssistantHistory.value.push({ id: 'global-batch-retry-' + Date.now(), snapshots: outcome.failedSnapshots })
   }
   syncObjects()
-  saveStatus.value = '批量修改已撤销，待保存'
+  saveStatus.value = '批量操作已撤销，待保存'
   const succeeded = outcome.results.filter(item => item.status === 'success').length
   const failed = outcome.results.filter(item => item.status !== 'success').length
   globalAssistantExecution.value = {
@@ -997,7 +1057,9 @@ async function undoGlobalAssistantBatch() {
     status: '撤销完成：成功恢复 ' + succeeded + ' 项，失败 ' + failed + ' 项。请保存场景。',
     results: outcome.results,
     canRetry: false,
+    cancelable: false,
   }
+  message.value = '已撤销最近一次全局 AI 批量操作（成功 ' + succeeded + ' 项，失败 ' + failed + ' 项）；请检查场景并保存。'
 }
 function closeCompactSidebars() {
   if (!compactMode.value) return
@@ -6409,14 +6471,17 @@ onBeforeUnmount(() => {
       v-if="isAdmin && globalAssistantOpen"
       :scene-objects="globalAssistantObjects"
       :scene-summary="globalAssistantSceneSummary"
+      :scene-context="globalAssistantSceneContext"
       :execution="globalAssistantExecution"
       :can-undo="globalAssistantHistory.length > 0"
       :minimized="globalAssistantMinimized"
+      :query-resolver="resolveGlobalAssistantQuery"
       @close="globalAssistantOpen = false; globalAssistantMinimized = false"
       @minimize="minimizeGlobalAssistant"
       @execute="applyGlobalAssistantPlan"
       @undo="undoGlobalAssistantBatch"
       @retry="retryFailedGlobalAssistant"
+      @cancel="cancelGlobalAssistantOperations"
     />
     <button
       v-if="isAdmin && globalAssistantOpen && globalAssistantMinimized"

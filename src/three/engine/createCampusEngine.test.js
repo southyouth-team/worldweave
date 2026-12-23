@@ -10,7 +10,7 @@ import { getRoadEndpoints, getRoadEdgeStations, getRoadStations, ROAD_CURVE_SUBD
 import { isPolylineRoadModel } from '../sandbox/roadEndpointMath.js'
 import { STATIC_BATCH_MARK, STATIC_BATCH_ROOT_NAME } from '../sandbox/staticModelBatcher.js'
 import { applySandboxGlbEditsToModel, normalizeSandboxGlbObject } from '../../components/sandbox/sandboxGlb.js'
-import { runGlobalAssistantOperations, undoGlobalAssistantSnapshots } from '../../components/sandbox/globalAssistantExecution.js'
+import { clearGlobalAssistantAssetCache, executeGlobalAssistantOperation, runGlobalAssistantOperations, undoGlobalAssistantSnapshots } from '../../components/sandbox/globalAssistantExecution.js'
 import { getReferenceCampusV2TestCollection } from '../../data/campus/reference-v2/referenceCampusV2.fixture.js'
 import { addReferenceSandboxChunk, createReferenceSandboxWorldState } from '../world/campus/campusReferenceSandbox.js'
 import { analyzeModelCollisionCompleteness } from '../sandbox/modelCollisionAnalyzer.js'
@@ -4634,4 +4634,172 @@ describe('真实参考数据配方本地一致性校验', () => {
     // 本地私有数据缺失时上面的测试在 CI 中自动跳过；存在时要求逐项一致。
     expect(issues).toEqual([])
   }, 120000)
+})
+
+describe('全局 AI 管理助手 + 模型资产实例（真实引擎）', () => {
+  it('全局 AI 动作接入真实引擎 campus-assets：引用资产批量放置/变换/复制/删除、快照资产引用与整批撤销', async () => {
+    window.location.search = '?motion-probe=1'
+    clearGlobalAssistantAssetCache()
+    const hash = '9'.repeat(64)
+    const group = new THREE.Group()
+    group.name = '围墙墙段'
+    const mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(6, 2.5, 0.36),
+      new THREE.MeshStandardMaterial({ color: '#c9bfa8' }),
+    )
+    mesh.name = '墙体'
+    mesh.position.y = 1.25
+    group.add(mesh)
+    group.userData = {
+      proceduralModelCapabilityManifest: { version: 1, parameters: [], capabilities: { spatial: { colliders: [] } } },
+    }
+    const asset = {
+      assetId: 'sma_' + hash,
+      assetType: 'serialized',
+      schemaVersion: 1,
+      version: 1,
+      hash,
+      byteSize: 4096,
+      payload: { schemaVersion: 1, object: JSON.parse(JSON.stringify(group.toJSON())) },
+      metadata: { name: '围墙墙段', category: 'wall', typeLabel: '围墙' },
+    }
+    const snapshot = {
+      version: 5,
+      assetFormatVersion: 1,
+      sceneType: 'campus-reference',
+      world: {
+        version: 1,
+        chunkSize: { width: 320, depth: 337 },
+        chunks: [{ x: 0, z: 0 }],
+        bounds: { minX: -800, maxX: 800, minZ: -505, maxZ: 505 },
+      },
+      assets: [{ assetId: asset.assetId, hash, version: 1, assetType: 'serialized' }],
+      models: [],
+      campusScene: {
+        contentBounds: { minX: -800, maxX: 800, minZ: -505, maxZ: 505 },
+        walkableBounds: { minX: -823, maxX: 823, minZ: -528, maxZ: 528 },
+        spawn: { x: 0, z: 0 },
+      },
+    }
+    const localEngine = createCampusEngine(
+      { clientWidth: 800, clientHeight: 600, appendChild() {} },
+      {},
+      {
+        sceneType: 'campus-assets',
+        isometricRpg: true,
+        viewMode: '3d',
+        sandboxFeatures: true,
+        campusScene: resolveCampusSceneContext(snapshot),
+        campusFeatureInfoById: new Map(),
+      },
+    )
+    try {
+      await localEngine.init()
+      const restored = await restoreAssetSnapshotIntoEngine(localEngine, snapshot, { assets: [asset] })
+      expect(restored.failures).toEqual([])
+      const assetLoader = async id => {
+        if (id !== asset.assetId) throw new Error('missing asset')
+        return asset
+      }
+
+      // 放置：沿路径批量创建资产实例（真实 addSandboxModel + 空间注册）
+      const placed = await executeGlobalAssistantOperation({
+        id: 'place-1',
+        action: 'place_instances',
+        params: {
+          assetId: asset.assetId,
+          paths: [{ points: [{ x: -30, z: 0 }, { x: 30, z: 0 }], spacing: 10, offset: 4 }],
+          namePrefix: '围墙',
+        },
+      }, { engine: localEngine, assetLoader })
+      expect(placed.result).toMatchObject({ success: true, count: 7, action: 'place_instances' })
+      const createdIds = placed.result.createdIds
+      expect(createdIds).toHaveLength(7)
+      for (const [index, id] of createdIds.entries()) {
+        const model = localEngine.getSandboxModel(id)
+        expect(model).toBeTruthy()
+        expect(model.name).toBe('围墙 ' + (index + 1))
+        expect(model.position.x).toBeCloseTo(-30 + index * 10, 3)
+        expect(model.position.z).toBeCloseTo(4, 3)
+        expect(model.userData.assetInstance).toBe(true)
+        expect(model.userData.assetRef).toMatchObject({ assetId: asset.assetId, hash, version: 1 })
+        const spatial = localEngine.getSandboxModelSpatialState(id)
+        expect(spatial.consistent, id).toBe(true)
+        const serialized = localEngine.serializeSandboxModel(id)
+        expect(serialized.assetRef).toMatchObject({ assetId: asset.assetId, hash })
+        expect(serialized.overrides?.object).toBeUndefined()
+      }
+      // 保存条目：新实例引用资产，冻结资产清单包含该资产
+      const entriesAfterPlace = collectAssetSnapshotEntries(localEngine)
+      expect(entriesAfterPlace.filter(entry => createdIds.includes(String(entry.id))).every(entry => entry.assetRef?.assetId === asset.assetId)).toBe(true)
+      const snapshotAfterPlace = buildAssetBackedSnapshot({
+        world: localEngine.getSandboxWorldState(),
+        environment: { time: 14, weather: 'clear' },
+        models: entriesAfterPlace,
+        campusScene: resolveCampusSceneContext(snapshot),
+        savedAt: '2026-12-23T00:00:00.000Z',
+      })
+      expect(snapshotAfterPlace.assets).toEqual([{ assetId: asset.assetId, hash, version: 1, assetType: 'serialized' }])
+      expect(snapshotAfterPlace.models.filter(item => createdIds.includes(String(item.id)))).toHaveLength(7)
+
+      // 变换：走 setSandboxModelTransform，位置/空间注册同步，撤销恢复
+      const moved = await executeGlobalAssistantOperation({
+        id: 'move-1',
+        action: 'transform_instances',
+        target: { ids: createdIds.slice(0, 2) },
+        params: { offset: { x: 0, y: 0, z: 5 }, rotYDelta: Math.PI / 2 },
+      }, { engine: localEngine })
+      expect(moved.result).toMatchObject({ success: true, count: 2 })
+      expect(localEngine.getSandboxModel(createdIds[0]).position.z).toBeCloseTo(9, 3)
+      expect(localEngine.getSandboxModel(createdIds[0]).rotation.y).toBeCloseTo(Math.PI / 2, 5)
+      expect(localEngine.getSandboxModelSpatialState(createdIds[0]).consistent).toBe(true)
+      const undoMove = await undoGlobalAssistantSnapshots({ snapshots: [moved.snapshot], engine: localEngine })
+      expect(undoMove.failedSnapshots).toEqual([])
+      expect(localEngine.getSandboxModel(createdIds[0]).position.z).toBeCloseTo(4, 3)
+      expect(localEngine.getSandboxModel(createdIds[0]).rotation.y).toBeCloseTo(0, 5)
+
+      // 复制：共享 assetRef、独立变换，撤销移除副本
+      const dup = await executeGlobalAssistantOperation({
+        id: 'dup-1',
+        action: 'duplicate_instances',
+        target: { ids: [createdIds[0]] },
+        params: { count: 2, offset: { x: 0, y: 0, z: 10 } },
+      }, { engine: localEngine })
+      expect(dup.result).toMatchObject({ success: true, count: 2 })
+      const copyIds = dup.result.createdIds
+      expect(localEngine.getSandboxModels().length).toBe(9)
+      expect(localEngine.getSandboxModel(copyIds[0]).position.z).toBeCloseTo(14, 3)
+      expect(localEngine.serializeSandboxModel(copyIds[0]).assetRef).toMatchObject({ assetId: asset.assetId, hash })
+      expect(localEngine.getSandboxModelSpatialState(copyIds[0]).consistent).toBe(true)
+      const undoDup = await undoGlobalAssistantSnapshots({ snapshots: [dup.snapshot], engine: localEngine })
+      expect(undoDup.failedSnapshots).toEqual([])
+      expect(localEngine.getSandboxModels().length).toBe(7)
+      expect(localEngine.getSandboxModel(copyIds[0])).toBeNull()
+
+      // 删除：只删实例，共享资产仍可读取；撤销恢复原 ID/位置/assetRef
+      const del = await executeGlobalAssistantOperation({
+        id: 'del-1',
+        action: 'delete_instances',
+        target: { ids: [createdIds[2]] },
+      }, { engine: localEngine, assetLoader })
+      expect(del.result).toMatchObject({ success: true, count: 1 })
+      expect(localEngine.getSandboxModel(createdIds[2])).toBeNull()
+      expect(localEngine.getSandboxModels().length).toBe(6)
+      const undoDel = await undoGlobalAssistantSnapshots({ snapshots: [del.snapshot], engine: localEngine, assetLoader })
+      expect(undoDel.failedSnapshots).toEqual([])
+      const restoredModel = localEngine.getSandboxModel(createdIds[2])
+      expect(restoredModel).toBeTruthy()
+      expect(restoredModel.position.x).toBeCloseTo(-10, 3)
+      expect(restoredModel.position.z).toBeCloseTo(4, 3)
+      expect(restoredModel.userData.assetRef).toMatchObject({ assetId: asset.assetId, hash })
+      expect(localEngine.getSandboxModels().length).toBe(7)
+
+      // 撤销放置整批：全部新实例移除
+      const undoPlace = await undoGlobalAssistantSnapshots({ snapshots: [placed.snapshot], engine: localEngine })
+      expect(undoPlace.failedSnapshots).toEqual([])
+      expect(localEngine.getSandboxModels().length).toBe(0)
+    } finally {
+      localEngine.dispose()
+    }
+  }, 60000)
 })
