@@ -944,6 +944,38 @@ describe('道路路口拼接面', () => {
     expect(group.children).toHaveLength(0)
     expect(engine.getSandboxModel(firstId)).toBeTruthy()
   })
+
+  it('deferRoadJunctionRebuild 批量恢复时不逐条重建，显式重建后生成路口面', () => {
+    const addSpy = vi.spyOn(THREE.Scene.prototype, 'add')
+    engine.addSandboxModel(createRoad(20), {
+      position: { x: 0, y: 0, z: 0 },
+      deferRoadJunctionRebuild: true,
+    })
+    engine.addSandboxModel(createPolylineRoadModel(THREE, {
+      objectType: 'asphalt-road',
+      width: 4,
+      points: [{ x: 0, z: -10 }, { x: 0, z: 10 }],
+    }), {
+      position: { x: 0, y: 0, z: 0 },
+      deferRoadJunctionRebuild: true,
+    })
+    const groupsDuringBulkAdd = addSpy.mock.calls
+      .map(call => call[0])
+      .filter(object => object?.name === 'sandbox-road-junctions')
+    addSpy.mockRestore()
+    expect(groupsDuringBulkAdd).toHaveLength(0)
+
+    const rebuildSpy = vi.spyOn(THREE.Scene.prototype, 'add')
+    expect(engine.rebuildSandboxRoadJunctions).toBeTypeOf('function')
+    engine.rebuildSandboxRoadJunctions()
+    const group = rebuildSpy.mock.calls
+      .map(call => call[0])
+      .find(object => object?.name === 'sandbox-road-junctions')
+    rebuildSpy.mockRestore()
+    expect(group).toBeTruthy()
+    expect(group.children.length).toBeGreaterThan(0)
+    expect(group.children[0].name).toBe('road-junction-patch')
+  })
 })
 
 describe('replaceSandboxModel 提交变换', () => {

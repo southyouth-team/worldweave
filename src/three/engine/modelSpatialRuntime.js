@@ -7,40 +7,60 @@ import { resolveCapabilityRecords } from '../sandbox/capabilityControl.js'
 import { analyzeModelTraversability } from '../sandbox/modelTraversabilityAnalyzer.js'
 import { analyzeModelCollisionCompleteness } from '../sandbox/modelCollisionAnalyzer.js'
 
-export function collectModelMovementObstacles(THREE, root, ownerId, { includeAllHeights = false } = {}) {
+export function collectModelMovementObstacles(THREE, root, ownerId, { includeAllHeights = false, worldMatrixUpdated = false } = {}) {
   if (!THREE?.Box3 || !root?.traverse || !ownerId) return []
   const manifest = root.userData?.proceduralModelCapabilityManifest
   const colliders = manifest?.capabilities?.spatial?.colliders
   if (!Array.isArray(colliders) || !colliders.length) return []
 
-  root.updateWorldMatrix(true, true)
-  const parts = new Map()
-  root.traverse(object => {
-    const id = object.userData?.componentId
-    if (id != null) parts.set(String(id), object)
-  })
+  if (!worldMatrixUpdated) root.updateWorldMatrix(true, true)
+  const rootComponentId = root.userData?.componentId != null ? String(root.userData.componentId) : null
+  const targetsOnlyRoot = root.userData?.referenceTreeProxy === true
+    && rootComponentId !== null
+    && colliders.every(collider => collider && collider.targetPartId === rootComponentId)
+  let parts = null
+  if (!targetsOnlyRoot) {
+    parts = new Map()
+    root.traverse(object => {
+      const id = object.userData?.componentId
+      if (id != null) parts.set(String(id), object)
+    })
+  }
 
   const control = root.userData?.proceduralModelCapabilityControlDocument || {}
-  const definitions = colliders.filter(collider => collider && typeof collider.targetPartId === 'string').map(collider => ({
-    capabilityId: 'spatial.collider.' + String(collider.id || collider.targetPartId) + '.blocksMovement',
-    scope: { targetType: 'part', targetId: collider.targetPartId },
-    value: { blocksMovement: collider.blocksMovement !== false },
-  }))
-  const resolved = resolveCapabilityRecords({
-    definitions,
-    proposals: control.inference?.proposals || [],
-    overrides: control.overrides || [],
-  })
-  const resolvedByKey = new Map(resolved.map(record => [
-    record.capabilityId + ':' + String(record.scope?.targetId || '*'),
-    record,
-  ]))
+  const overrides = Array.isArray(control.overrides) ? control.overrides : []
+  const proposals = Array.isArray(control.inference?.proposals) ? control.inference.proposals : []
+  // 无碰撞能力覆盖/推断时无需走完整的 capability 解析；绝大多数程序化模型属于此路径。
+  const needsCapabilityResolution = overrides.some(record => String(record?.capabilityId || '').startsWith('spatial.collider.'))
+    || proposals.some(record => String(record?.capabilityId || '').startsWith('spatial.collider.'))
+  let resolvedByKey = null
+  if (needsCapabilityResolution) {
+    const definitions = colliders.filter(collider => collider && typeof collider.targetPartId === 'string').map(collider => ({
+      capabilityId: 'spatial.collider.' + String(collider.id || collider.targetPartId) + '.blocksMovement',
+      scope: { targetType: 'part', targetId: collider.targetPartId },
+      value: { blocksMovement: collider.blocksMovement !== false },
+    }))
+    const resolved = resolveCapabilityRecords({
+      definitions,
+      proposals,
+      overrides,
+    })
+    resolvedByKey = new Map(resolved.map(record => [
+      record.capabilityId + ':' + String(record.scope?.targetId || '*'),
+      record,
+    ]))
+  }
+  const parameterDefinitions = Array.isArray(manifest.parameters)
+    ? manifest.parameters
+    : (Array.isArray(root.userData?.proceduralModelParameters) ? root.userData.proceduralModelParameters : [])
+  const boundParameters = parameterDefinitions.filter(parameter => parameter && typeof parameter.id === 'string' && Array.isArray(parameter.bindings) && parameter.bindings.length)
+  const parameterValues = root.userData?.proceduralModelParameterValues || {}
   const obstacles = []
   for (const collider of colliders) {
     if (!collider || collider.enabled === false) continue
     if (collider.shape !== 'box' || typeof collider.targetPartId !== 'string') continue
     const capabilityId = 'spatial.collider.' + String(collider.id || collider.targetPartId) + '.blocksMovement'
-    const capability = resolvedByKey.get(capabilityId + ':' + collider.targetPartId)
+    const capability = resolvedByKey?.get(capabilityId + ':' + collider.targetPartId)
     const hasUserOverride = capability?.source === 'user-override'
     let blocksMovement = capability?.value?.blocksMovement ?? collider.blocksMovement !== false
 
@@ -50,13 +70,8 @@ export function collectModelMovementObstacles(THREE, root, ownerId, { includeAll
     // Model parameters may bind to a capability property without coupling the
     // parameter UI to a particular model category. Explicit capability overrides
     // remain authoritative; otherwise a bound parameter controls this collider.
-    const parameterDefinitions = Array.isArray(manifest.parameters)
-      ? manifest.parameters
-      : (Array.isArray(root.userData?.proceduralModelParameters) ? root.userData.proceduralModelParameters : [])
-    const parameterValues = root.userData?.proceduralModelParameterValues || {}
     let hasParameterBinding = false
-    for (const parameter of (hasUserOverride ? [] : parameterDefinitions)) {
-      if (!parameter || typeof parameter.id !== 'string' || !Array.isArray(parameter.bindings)) continue
+    for (const parameter of (hasUserOverride || !boundParameters.length ? [] : boundParameters)) {
       const binding = parameter.bindings.find(item =>
         item && item.capabilityId === capabilityId && item.property === 'blocksMovement')
       if (!binding) continue
@@ -70,7 +85,7 @@ export function collectModelMovementObstacles(THREE, root, ownerId, { includeAll
       break
     }
 
-    const part = parts.get(collider.targetPartId)
+    const part = targetsOnlyRoot ? root : parts?.get(collider.targetPartId)
     if (!part) continue
     const condition = collider.stateCondition
     const partStateBinding = part.userData?.stateBinding
@@ -141,10 +156,12 @@ export function collectModelMovementObstacles(THREE, root, ownerId, { includeAll
  * Collects declared standing/traversal surfaces from real model geometry.
  * Returned mesh references are transient Runtime handles, never manifest data.
  */
-export function collectModelSupportSurfaces(root, ownerId) {
+export function collectModelSupportSurfaces(root, ownerId, { worldMatrixUpdated = false } = {}) {
   if (!root?.traverse || !ownerId) return []
+  // 树代理只含隐藏选中标记，几何由 InstancedMesh 渲染，不存在可站立面。
+  if (root.userData?.referenceTreeProxy === true) return []
 
-  root.updateWorldMatrix(true, true)
+  if (!worldMatrixUpdated) root.updateWorldMatrix(true, true)
   const declarations = root.userData?.proceduralModelCapabilityManifest?.capabilities?.spatial?.surfaces
   const parts = new Map()
   root.traverse(object => {
@@ -419,14 +436,16 @@ export function collectModelTraversalTrimeshes(THREE, model, ownerId) {
  * that the renderer currently owns, so removed declarations cannot leave stale
  * obstacle or Mesh handles behind.
  */
-export function refreshModelSpatialRegistration(THREE, model, collisionWorld) {
+export function refreshModelSpatialRegistration(THREE, model, collisionWorld, { replaceExisting = true } = {}) {
   const ownerId = model?.userData?.sandboxModelId
   if (!ownerId || !collisionWorld) return 0
   model.updateWorldMatrix?.(true, true)
-  collisionWorld.removeObstaclesByOwner?.(String(ownerId))
-  collisionWorld.removeSupportSurfacesByOwner?.(String(ownerId))
-  const obstacles = collectModelMovementObstacles(THREE, model, ownerId)
-  const surfaces = collectModelSupportSurfaces(model, ownerId)
+  if (replaceExisting) {
+    collisionWorld.removeObstaclesByOwner?.(String(ownerId))
+    collisionWorld.removeSupportSurfacesByOwner?.(String(ownerId))
+  }
+  const obstacles = collectModelMovementObstacles(THREE, model, ownerId, { worldMatrixUpdated: true })
+  const surfaces = collectModelSupportSurfaces(model, ownerId, { worldMatrixUpdated: true })
   let added = 0
   for (const obstacle of obstacles) {
     if (collisionWorld.addObstacle(obstacle, ownerId)) added += 1

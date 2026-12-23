@@ -5,6 +5,7 @@ import {
   MODEL_ASSET_FORMAT_VERSION,
   MODEL_ASSET_SNAPSHOT_VERSION,
   buildAssetManifestFromModels,
+  buildModelFromAsset,
   buildModelFromAssetAsync,
   buildModelFromLegacyEntry,
   collectSnapshotAssetRefs,
@@ -238,6 +239,13 @@ export async function createModelsFromAssetSnapshot(THREE_IMPL, snapshot, assets
   fetchImpl = typeof fetch !== 'undefined' ? fetch : null,
   treeProxy = true,
   onError = null,
+  onProgress = null,
+  onModelBuilt = null,
+  yieldControl = null,
+  yieldIntervalMs = 60,
+  now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now()),
+  knownMissingAssets = null,
+  persistentCache = undefined,
 } = {}) {
   const models = []
   const failures = []
@@ -249,6 +257,8 @@ export async function createModelsFromAssetSnapshot(THREE_IMPL, snapshot, assets
       assets: assetsInput || null,
       apiBase,
       fetchImpl,
+      knownMissing: knownMissingAssets,
+      persistentCache,
     })
     assetMap = loaded.assets
     missingAssets = loaded.missing || []
@@ -258,45 +268,74 @@ export async function createModelsFromAssetSnapshot(THREE_IMPL, snapshot, assets
     assetMap = new Map(assetsInput.filter(asset => asset?.assetId).map(asset => [String(asset.assetId), asset]))
   }
   const map = assetMap instanceof Map ? assetMap : new Map()
+  const total = items.length
+  let processed = 0
+  let lastYieldAt = now()
+  const pushModel = (entry, item) => {
+    models.push(entry)
+    if (!onModelBuilt) return null
+    return onModelBuilt(entry, item)
+  }
   for (const item of items) {
-    if (!item || item.id === undefined || item.id === null) continue
+    if (!item || item.id === undefined || item.id === null) {
+      processed += 1
+      onProgress?.({ phase: 'build', processed, total, id: null, name: '' })
+      continue
+    }
     try {
       if (item.assetRef) {
         const asset = map.get(String(item.assetRef.assetId))
         if (!asset) throw new Error('模型资产不存在：' + String(item.assetRef.assetId))
-        const built = await buildModelFromAssetAsync(THREE_IMPL, asset, item, {
+        const buildOptions = {
           apiBase,
           treeProxy,
           name: item.name || '',
-        })
-        models.push({
+        }
+        // recipe/serialized 等同步资产直接构建，避免每个实例一次额外的 Promise 微任务。
+        const assetType = String(asset.assetType || '')
+        const built = assetType === 'procedural' || assetType === 'glb'
+          ? await buildModelFromAssetAsync(THREE_IMPL, asset, item, buildOptions)
+          : buildModelFromAsset(THREE_IMPL, asset, item, buildOptions)
+        const pushed = pushModel({
           id: String(item.id),
           name: item.name || built.model.name || String(item.id),
           model: built.model,
           treeProxy: built.treeProxy === true,
           assetRef: item.assetRef,
           entry: item,
-        })
-        continue
-      }
-      if (extractSandboxGlbRef(item)) continue // GLB 由调用方使用现有异步加载器处理
-      if (item.referenceModel) {
+        }, item)
+        if (pushed && typeof pushed.then === 'function') await pushed
+      } else if (extractSandboxGlbRef(item)) {
+        // GLB 由调用方使用现有异步加载器处理
+      } else if (item.referenceModel) {
         throw new Error('旧格式 referenceModel 条目不能在没有参考底景数据时重建：' + String(item.id))
-      }
-      if (item.object && (item.object.object || item.object.metadata || item.object.type)) {
+      } else if (item.object && (item.object.object || item.object.metadata || item.object.type)) {
         const model = buildModelFromLegacyEntry(THREE_IMPL, item)
-        models.push({
+        const pushed = pushModel({
           id: String(item.id),
           name: item.name || model.name || String(item.id),
           model,
           treeProxy: false,
           assetRef: null,
           entry: item,
-        })
+        }, item)
+        if (pushed && typeof pushed.then === 'function') await pushed
       }
     } catch (error) {
       failures.push({ id: String(item.id), name: item.name || String(item.id), error: error?.message || String(error), entry: item })
       onError?.(error, item)
+    }
+    processed += 1
+    onProgress?.({
+      phase: 'build',
+      processed,
+      total,
+      id: String(item.id),
+      name: item.name || '',
+    })
+    if (yieldControl && processed < total && now() - lastYieldAt >= yieldIntervalMs) {
+      await yieldControl()
+      lastYieldAt = now()
     }
   }
   return { models, failures, missingAssets }
@@ -310,10 +349,16 @@ export async function createModelsFromAssetSnapshot(THREE_IMPL, snapshot, assets
  */
 export async function restoreAssetSnapshotIntoEngine(engine, snapshot, {
   assets = null,
+  missingAssets = null,
   apiBase = '',
   fetchImpl = typeof fetch !== 'undefined' ? fetch : null,
   clearExisting = true,
   onError = null,
+  onProgress = null,
+  yieldControl = null,
+  yieldIntervalMs = 60,
+  now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now()),
+  persistentCache = undefined,
 } = {}) {
   if (!engine) throw new Error('引擎尚未初始化')
   if (!isAssetBackedSnapshot(snapshot)) throw new Error('快照不是模型资产实例格式')
@@ -326,15 +371,11 @@ export async function restoreAssetSnapshotIntoEngine(engine, snapshot, {
       engine.removeSandboxModel?.(String(item.id))
     }
   }
-  const { models, failures, missingAssets } = await createModelsFromAssetSnapshot(THREE, snapshot, assets, {
-    apiBase,
-    fetchImpl,
-    treeProxy: true,
-    onError,
-  })
   const added = []
-  const addFailures = [...failures]
-  for (const built of models) {
+  const addFailures = []
+  let hasRoadModel = false
+  // 逐个实例「构建 → 加入引擎」，进度可单调反映已恢复数量；道路路口拼接在全部加入后统一重建一次。
+  const addBuiltModel = (built) => {
     try {
       const transform = readInstanceTransform(built.entry)
       const registeredId = engine.addSandboxModel(built.model, {
@@ -343,13 +384,39 @@ export async function restoreAssetSnapshotIntoEngine(engine, snapshot, {
         position: { x: transform.position[0], y: transform.position[1], z: transform.position[2] },
         select: false,
         deferCallback: true,
+        deferRoadJunctionRebuild: true,
       })
       added.push(registeredId)
+      if (built.model?.userData?.proceduralRoad || built.model?.userData?.referenceSceneFeatureKind === 'road') {
+        hasRoadModel = true
+      }
     } catch (error) {
       addFailures.push({ id: built.id, name: built.name, error: error?.message || String(error) })
       onError?.(error, built.entry)
     }
   }
+  const built = await createModelsFromAssetSnapshot(THREE, snapshot, assets, {
+    apiBase,
+    fetchImpl,
+    treeProxy: true,
+    onError,
+    onModelBuilt: addBuiltModel,
+    onProgress: (progress) => {
+      onProgress?.({
+        ...progress,
+        phase: 'restore',
+        added: added.length,
+        failed: addFailures.length,
+      })
+    },
+    yieldControl,
+    yieldIntervalMs,
+    now,
+    knownMissingAssets: missingAssets,
+    persistentCache,
+  })
+  addFailures.unshift(...built.failures)
+  const resolvedMissingAssets = built.missingAssets
   // 恢复 GLB 模型（旧格式兼容条目，不改格式）。
   const glbItems = (Array.isArray(snapshot.models) ? snapshot.models : []).filter(item => (
     item && !item.assetRef && extractSandboxGlbRef(item)
@@ -376,6 +443,7 @@ export async function restoreAssetSnapshotIntoEngine(engine, snapshot, {
           },
           select: false,
           deferCallback: true,
+          deferRoadJunctionRebuild: true,
         })
         added.push(registeredId)
       } catch (error) {
@@ -384,6 +452,7 @@ export async function restoreAssetSnapshotIntoEngine(engine, snapshot, {
     }
   }
   engine.rebuildReferenceTreeBatch?.()
+  if (hasRoadModel) engine.rebuildSandboxRoadJunctions?.()
   engine.notifySandboxModelsChange?.()
   if (snapshot.selectedModelId) {
     const selected = engine.getSandboxModel?.(String(snapshot.selectedModelId))
@@ -394,7 +463,7 @@ export async function restoreAssetSnapshotIntoEngine(engine, snapshot, {
   return {
     restored: added.length,
     failures: addFailures,
-    missingAssets,
+    missingAssets: resolvedMissingAssets,
     worldRestored: worldRestored !== false,
   }
 }

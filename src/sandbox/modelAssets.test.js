@@ -338,4 +338,101 @@ describe('buildModelFromAsset', () => {
     expect(collider.size.y).toBeCloseTo(1, 5)
     expect(node.userData.proceduralModelCapabilityManifest.capabilities.spatial.colliders[0]).toBe(collider)
   })
+
+  it('reuses persistent content-addressed cache, ignores stale hashes and stores newly fetched assets', async () => {
+    clearModelAssetCache()
+    const cachedAsset = recipeAsset('building', buildingRecipe(), {}, HASH)
+    const stored = new Map([['sma_' + HASH, { assetId: 'sma_' + HASH, hash: HASH, asset: cachedAsset }]])
+    const persistentCache = {
+      getMany: vi.fn(async ids => new Map(ids.filter(id => stored.has(id)).map(id => [id, stored.get(id)]))),
+      putMany: vi.fn(records => {
+        for (const record of records) stored.set(record.assetId, record)
+      }),
+    }
+    const fetchImpl = vi.fn()
+    const cached = await fetchModelAssets([assetRef(HASH)], {
+      apiBase: 'http://api.local/api/v1', fetchImpl, persistentCache,
+    })
+    expect(cached.assets.get('sma_' + HASH)).toBe(cachedAsset)
+    expect(fetchImpl).not.toHaveBeenCalled()
+    expect(persistentCache.getMany).toHaveBeenCalledWith(['sma_' + HASH])
+
+    // 缓存中 hash 不一致：视为陈旧数据丢弃并走网络，成功后写回新记录。
+    clearModelAssetCache()
+    stored.set('sma_' + HASH, {
+      assetId: 'sma_' + HASH,
+      hash: HASH_B,
+      asset: recipeAsset('building', buildingRecipe(), {}, HASH_B),
+    })
+    const networkAsset = recipeAsset('building', buildingRecipe(), {}, HASH)
+    fetchImpl.mockImplementationOnce(async (url, options) => {
+      expect(JSON.parse(options.body).ids).toEqual(['sma_' + HASH])
+      return new Response(JSON.stringify({ assets: [networkAsset], missing: [] }), {
+        status: 200, headers: { 'content-type': 'application/json' },
+      })
+    })
+    const refreshed = await fetchModelAssets([assetRef(HASH)], {
+      apiBase: 'http://api.local/api/v1', fetchImpl, persistentCache,
+    })
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+    expect(refreshed.assets.get('sma_' + HASH)).toEqual(networkAsset)
+    expect(persistentCache.putMany).toHaveBeenCalledWith([
+      expect.objectContaining({ assetId: 'sma_' + HASH, hash: HASH }),
+    ])
+    expect(persistentCache.putMany.mock.calls[0][0][0].asset).toEqual(networkAsset)
+    expect(stored.get('sma_' + HASH).hash).toBe(HASH)
+
+    // 再次读取直接命中内存缓存，不重复访问持久缓存或网络。
+    const memoryHit = await fetchModelAssets([assetRef(HASH)], {
+      apiBase: 'http://api.local/api/v1', fetchImpl, persistentCache,
+    })
+    expect(memoryHit.assets.get('sma_' + HASH)).toEqual(networkAsset)
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+    expect(persistentCache.getMany).toHaveBeenCalledTimes(2)
+  })
+
+  it('skips known-missing assets when loading snapshot assets after prefetch', async () => {
+    const asset = recipeAsset('building', buildingRecipe(), {}, HASH)
+    const snapshot = {
+      assetFormatVersion: 1,
+      assets: [assetRef(HASH), assetRef(HASH_B, 'sma_b')],
+      models: [
+        { id: 'a', assetRef: assetRef(HASH) },
+        { id: 'b', assetRef: assetRef(HASH_B, 'sma_b') },
+      ],
+    }
+    const fetchImpl = vi.fn()
+    const loaded = await loadSnapshotAssets(snapshot, {
+      assets: [asset],
+      knownMissing: ['sma_b'],
+      apiBase: 'http://api.local/api/v1',
+      fetchImpl,
+    })
+    expect(fetchImpl).not.toHaveBeenCalled()
+    expect(loaded.assets.get('sma_' + HASH)).toBe(asset)
+    expect(loaded.missing).toEqual(['sma_b'])
+  })
+
+  it('clones serialized asset payloads so instance metadata never mutates cached asset data', () => {
+    const group = new THREE.Group()
+    group.name = '门楼'
+    group.userData = { keep: 'yes' }
+    group.add(new THREE.Mesh(new THREE.BoxGeometry(2, 3, 1), new THREE.MeshStandardMaterial({ color: '#8b6d57' })))
+    const asset = {
+      assetId: 'sma_' + HASH,
+      assetType: 'serialized',
+      version: 1,
+      hash: HASH,
+      payload: { schemaVersion: 1, object: group.toJSON() },
+      metadata: { typeLabel: '完整模型' },
+    }
+    const originalRootUserData = JSON.parse(JSON.stringify(asset.payload.object.object.userData))
+    const built = buildModelFromAsset(THREE, asset, {
+      id: 'gate-1', name: '东门', assetRef: assetRef(HASH), object: { position: [1, 0, 2] },
+      info: { featureId: 'bld-gate', name: '东门' },
+    })
+    expect(built.model.userData.assetInstance).toBe(true)
+    expect(asset.payload.object.object.userData).toEqual(originalRootUserData)
+    expect(asset.payload.object.object.userData.assetInstance).toBeUndefined()
+  })
 })

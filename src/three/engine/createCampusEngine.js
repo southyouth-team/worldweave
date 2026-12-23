@@ -2770,8 +2770,8 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     return modelAnimationRuntime.register(String(id), model, getCurrentEnvironmentSnapshot())
   }
 
-  function refreshSandboxModelSpatial(model) {
-    const spatialCount = refreshModelSpatialRegistration(THREE, model, collisionWorld)
+  function refreshSandboxModelSpatial(model, options = {}) {
+    const spatialCount = refreshModelSpatialRegistration(THREE, model, collisionWorld, options)
     if (isBlankSandbox) refreshModelPhysicsRegistration(THREE, model, physicsRuntime)
     const ownerId = model?.userData?.sandboxModelId
     if (ownerId) {
@@ -2806,8 +2806,9 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     model.name = options.name || model.name || 'AI 建模组 ' + sandboxModelSequence
     if (options.position) model.position.set(Number(options.position.x) || 0, Number(options.position.y) || 0, Number(options.position.z) || 0)
     else if (cameraRig?.player) model.position.set(cameraRig.player.x + 3, 0, cameraRig.player.z + 3)
-    model.traverse(object => { if (object.isMesh) { object.castShadow = true; object.receiveShadow = true } })
-    if (model.userData?.referenceTreeProxy) {
+    const treeProxyModel = model.userData?.referenceTreeProxy === true
+    if (!treeProxyModel) model.traverse(object => { if (object.isMesh) { object.castShadow = true; object.receiveShadow = true } })
+    if (treeProxyModel) {
       // 逻辑树代理不进入渲染场景树（由 InstancedMesh 统一渲染），避免 1527×2 个节点拖慢每帧场景遍历。
       if (!referenceTreeProxyGroup) {
         referenceTreeProxyGroup = new THREE.Group()
@@ -2818,17 +2819,19 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
       scene.add(model)
     }
     sandboxModels.set(id, model)
-    refreshSandboxModelSpatial(model)
+    refreshSandboxModelSpatial(model, { replaceExisting: false })
     // ObjectLoader 恢复后以持久化世界状态重建灯光/材质等运行时属性。
     applyWorldStateBindings(model, model.userData.worldState || {})
     applySandboxLightingState(model, model.userData.worldState || {})
     applySandboxEnvironmentBindings(model)
     // 静态装饰 mesh 按材质合批，把数百个 draw call 降到材质数量级；部件子树受保护不参与。
     // GLB 模型保留原始网格节点，支持按部件编辑材质/显隐/变换与碰撞开关。
-    if (!model.userData?.sandboxGlbAssetId) batchStaticModel(model)
+    // 树代理仅含隐藏选中标记，实际由共享 InstancedMesh 渲染，跳过合批扫描。
+    if (!model.userData?.sandboxGlbAssetId && !treeProxyModel) batchStaticModel(model)
     referenceLod?.addRoot(model)
     registerSandboxModelAnimation(model)
-    if (!referenceBulkSeeding && isAnyStretchableRoadModel(model)) rebuildSandboxRoadJunctions()
+    const deferRoadJunctionRebuild = options.deferRoadJunctionRebuild === true || referenceBulkSeeding
+    if (!deferRoadJunctionRebuild && isAnyStretchableRoadModel(model)) rebuildSandboxRoadJunctions()
     if (options.select !== false) selectSandboxModel(id)
     invalidateShadowMap()
     requestFrame()
@@ -3172,11 +3175,11 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     parent.add(replacement)
     removeSandboxModelSpatialRegistration(key)
     sandboxModels.set(key, replacement)
-    refreshSandboxModelSpatial(replacement)
+    refreshSandboxModelSpatial(replacement, { replaceExisting: false })
     applyWorldStateBindings(replacement, replacement.userData.worldState || {})
     applySandboxLightingState(replacement, replacement.userData.worldState || {})
     applySandboxEnvironmentBindings(replacement)
-    if (!replacement.userData?.sandboxGlbAssetId) batchStaticModel(replacement)
+    if (!replacement.userData?.sandboxGlbAssetId && replacement.userData?.referenceTreeProxy !== true) batchStaticModel(replacement)
     registerSandboxModelAnimation(replacement)
     if (isAnyStretchableRoadModel(replacement)) rebuildSandboxRoadJunctions()
     if (current.userData?.referenceTreeProxy) deactivateReferenceTreeBatchModel(current)
@@ -4091,7 +4094,17 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
   }
 
   // ---- 1527 棵参考树的 InstancedMesh 代理渲染与逐棵逻辑模型同步 ----
-  function treeProxyInstanceMatrix(model, shadow = false) {
+  const treeProxyMatrixScratch = {
+    local: new THREE.Matrix4(),
+    tree: new THREE.Matrix4(),
+    shadow: new THREE.Matrix4(),
+    zero: new THREE.Matrix4().makeScale(0, 0, 0),
+    origin: new THREE.Vector3(0, 0, 0),
+    quaternion: new THREE.Quaternion(),
+    scale: new THREE.Vector3(),
+  }
+
+  function computeTreeProxyMatrices(model, { tree, shadow }) {
     const dimensions = model?.userData?.treeVegetation || {}
     const crown = Math.max(0.5, Number(dimensions.crownRadiusM) || Number(model?.userData?.treeCrownRadiusM) || 3)
     const height = Math.max(1, Number(dimensions.heightM) || Number(model?.userData?.treeHeightM) || 8)
@@ -4100,13 +4113,15 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     // treeVegetation 中的基准尺寸为 1；旧参考树根节点缩放为 1，基准尺寸即真实冠幅/树高。
     // 接触阴影厚度保持世界 1 倍，不随实例高度缩放。
     const rootScaleY = Math.max(1e-4, Math.abs(Number(model.scale?.y) || 1))
-    const shadowScaleY = shadow ? (1 / rootScaleY) : height
-    const local = new THREE.Matrix4().compose(
-      new THREE.Vector3(0, 0, 0),
-      new THREE.Quaternion(),
-      new THREE.Vector3(crown, shadowScaleY, crown),
-    )
-    return new THREE.Matrix4().multiplyMatrices(model.matrixWorld, local)
+    const scratch = treeProxyMatrixScratch
+    scratch.scale.set(crown, height, crown)
+    scratch.local.compose(scratch.origin, scratch.quaternion, scratch.scale)
+    if (tree) tree.multiplyMatrices(model.matrixWorld, scratch.local)
+    if (shadow) {
+      scratch.scale.set(crown, 1 / rootScaleY, crown)
+      scratch.local.compose(scratch.origin, scratch.quaternion, scratch.scale)
+      shadow.multiplyMatrices(model.matrixWorld, scratch.local)
+    }
   }
 
   function updateReferenceTreeBatchEntry(model, active = true) {
@@ -4114,9 +4129,11 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     const record = referenceTreeBatch.records.get(id)
     if (!record) return false
     record.active = active === true
-    const zero = new THREE.Matrix4().makeScale(0, 0, 0)
+    const zero = treeProxyMatrixScratch.zero
     const mesh = referenceTreeBatch.meshes[record.variant]
-    const treeMatrix = treeProxyInstanceMatrix(model, false)
+    const treeMatrix = treeProxyMatrixScratch.tree
+    const shadowMatrix = treeProxyMatrixScratch.shadow
+    computeTreeProxyMatrices(model, { tree: treeMatrix, shadow: shadowMatrix })
     if (mesh) {
       mesh.setMatrixAt(record.index, record.active ? treeMatrix : zero)
       mesh.instanceMatrix.needsUpdate = true
@@ -4126,7 +4143,7 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
       referenceTreeBatch.trunkMesh.instanceMatrix.needsUpdate = true
     }
     if (referenceTreeBatch.shadowMesh) {
-      referenceTreeBatch.shadowMesh.setMatrixAt(record.shadowIndex, record.active ? treeProxyInstanceMatrix(model, true) : zero)
+      referenceTreeBatch.shadowMesh.setMatrixAt(record.shadowIndex, record.active ? shadowMatrix : zero)
       referenceTreeBatch.shadowMesh.instanceMatrix.needsUpdate = true
     }
     return true
@@ -8860,5 +8877,5 @@ export function createCampusEngine(container, callbacks = {}, options = {}) {
     initialized = false
   }
 
-  return { init, getPhysicsDiagnostics, getMotionProbeReport: () => motionProbe?.analyze() ?? null, getPlayerWaterState, captureSandboxThumbnail, setMode, setViewMode, setVirtualKey, setTransportMode, loadPlayerCharacter, setPlayerCharacterModel, setPlayerCharacterPreset, setPlayerCharacterGender, setPlayerCharacterHeight, getPlayerCharacterPresetState, setPlayerCharacterAnimation, restorePlayerCharacterFallback, serializePlayerCharacter, restorePlayerCharacterFromSnapshot, getPlayerCharacterInfo, refreshSandboxModelSpatial, refreshSandboxModelPresentation, setSandboxModelTransform, setEnvironment, setSandboxModelEnvironmentOverride, clearSandboxModelEnvironmentOverride, resetView, getSandboxWorldState, setSandboxChunkManagement, setSandboxChunkSelection, expandSandboxWorld, removeSandboxWorldChunk, restoreSandboxWorld, addSandboxModel, replaceSandboxModel, replaceSandboxModelVerified, captureSandboxModelVerificationState, getSandboxModelSpatialState, getRenderUpdateCounters: () => ({ requestCount: renderRequestCount, renderedFrameCount }), getSandboxModels, getSandboxModel, focusSandboxModel, serializeSandboxModel, updateSandboxRoad, getReferenceFeatureGeometry, getReferenceFeatureBuildingSource, attachModelToReferenceFeature, restoreReferenceFeatureModel, materializeReferenceAutoModel, getReferenceFeatureAutoModelIds, getReferenceEditableFeaturesSummary: () => referenceEditableFeaturesSummary ? { ...referenceEditableFeaturesSummary, byType: { ...referenceEditableFeaturesSummary.byType }, errors: referenceEditableFeaturesSummary.errors.map(item => ({ ...item })) } : null, getReferenceEditableBuildingsSummary: () => referenceEditableFeaturesSummary ? { ...referenceEditableFeaturesSummary, byType: { ...referenceEditableFeaturesSummary.byType }, errors: referenceEditableFeaturesSummary.errors.map(item => ({ ...item })) } : null, getReferenceFeatureOverrides, restoreReferenceFeatureOverrides, rebuildReferenceTreeBatch, notifySandboxModelsChange, getPlayerPosition, getSandboxModelState, setSandboxModelState, applySandboxModelInteraction, selectSandboxModel, setSandboxTransformMode, addSandboxRoadPoint, removeSandboxRoadPoint, beginSandboxRoadBreakpointPick: () => sandboxRoadEditor?.beginBreakpointPick?.() ?? false, cancelSandboxRoadBreakpointPick: () => sandboxRoadEditor?.cancelBreakpointPick?.() ?? false, beginSandboxRoadDrawing, addSandboxRoadDrawingPoint, finishSandboxRoadDrawing, cancelSandboxRoadDrawing, getSandboxRoadDrawingState, beginSandboxFootprintDrawing, beginSandboxFootprintSketch, addSandboxFootprintSketchPoint, undoSandboxFootprintSketchPoint, finishSandboxFootprintSketch, cancelSandboxFootprintSketch, addSandboxFootprintBreakpoint, removeSandboxFootprintBreakpoint, cancelSandboxFootprintDrawing, clearSandboxFootprintRegion, getSandboxFootprintDrawingState, beginSandboxModelPlacement, confirmSandboxModelPlacement, cancelSandboxModelPlacement, unlockSandboxPlacementCandidate, removeSandboxModel, duplicateSandboxModel, enterIndoorPrototype, enterIndoorBuilding, beginGeneratedAssetPlacement, confirmGeneratedAssetPlacement, cancelGeneratedAssetPlacement, moveGeneratedAsset, rotateGeneratedAsset, removeGeneratedAsset, getGeneratedAssets, getIndoorBuildingDefinition, updateIndoorBuildingDefinition, switchIndoorFloor, navigateToIndoorFloor, exitIndoorPrototype, selectObject, clearSelection, updateSceneObject, previewRpgMap, setBuildingTemplates, previewCampusPlan, clearRpgPreview, setWeatherMode, getWeatherModeState, addSandboxWorldChunk, getSandboxExpandMarkerDirections, getSandboxExpandMarkers, dispose, get initialized() { return initialized } }
+  return { init, getPhysicsDiagnostics, getMotionProbeReport: () => motionProbe?.analyze() ?? null, getPlayerWaterState, captureSandboxThumbnail, setMode, setViewMode, setVirtualKey, setTransportMode, loadPlayerCharacter, setPlayerCharacterModel, setPlayerCharacterPreset, setPlayerCharacterGender, setPlayerCharacterHeight, getPlayerCharacterPresetState, setPlayerCharacterAnimation, restorePlayerCharacterFallback, serializePlayerCharacter, restorePlayerCharacterFromSnapshot, getPlayerCharacterInfo, refreshSandboxModelSpatial, refreshSandboxModelPresentation, setSandboxModelTransform, setEnvironment, setSandboxModelEnvironmentOverride, clearSandboxModelEnvironmentOverride, resetView, getSandboxWorldState, setSandboxChunkManagement, setSandboxChunkSelection, expandSandboxWorld, removeSandboxWorldChunk, restoreSandboxWorld, addSandboxModel, replaceSandboxModel, replaceSandboxModelVerified, captureSandboxModelVerificationState, getSandboxModelSpatialState, getRenderUpdateCounters: () => ({ requestCount: renderRequestCount, renderedFrameCount }), getSandboxModels, getSandboxModel, focusSandboxModel, serializeSandboxModel, updateSandboxRoad, getReferenceFeatureGeometry, getReferenceFeatureBuildingSource, attachModelToReferenceFeature, restoreReferenceFeatureModel, materializeReferenceAutoModel, getReferenceFeatureAutoModelIds, getReferenceEditableFeaturesSummary: () => referenceEditableFeaturesSummary ? { ...referenceEditableFeaturesSummary, byType: { ...referenceEditableFeaturesSummary.byType }, errors: referenceEditableFeaturesSummary.errors.map(item => ({ ...item })) } : null, getReferenceEditableBuildingsSummary: () => referenceEditableFeaturesSummary ? { ...referenceEditableFeaturesSummary, byType: { ...referenceEditableFeaturesSummary.byType }, errors: referenceEditableFeaturesSummary.errors.map(item => ({ ...item })) } : null, getReferenceFeatureOverrides, restoreReferenceFeatureOverrides, rebuildReferenceTreeBatch, rebuildSandboxRoadJunctions, notifySandboxModelsChange, getPlayerPosition, getSandboxModelState, setSandboxModelState, applySandboxModelInteraction, selectSandboxModel, setSandboxTransformMode, addSandboxRoadPoint, removeSandboxRoadPoint, beginSandboxRoadBreakpointPick: () => sandboxRoadEditor?.beginBreakpointPick?.() ?? false, cancelSandboxRoadBreakpointPick: () => sandboxRoadEditor?.cancelBreakpointPick?.() ?? false, beginSandboxRoadDrawing, addSandboxRoadDrawingPoint, finishSandboxRoadDrawing, cancelSandboxRoadDrawing, getSandboxRoadDrawingState, beginSandboxFootprintDrawing, beginSandboxFootprintSketch, addSandboxFootprintSketchPoint, undoSandboxFootprintSketchPoint, finishSandboxFootprintSketch, cancelSandboxFootprintSketch, addSandboxFootprintBreakpoint, removeSandboxFootprintBreakpoint, cancelSandboxFootprintDrawing, clearSandboxFootprintRegion, getSandboxFootprintDrawingState, beginSandboxModelPlacement, confirmSandboxModelPlacement, cancelSandboxModelPlacement, unlockSandboxPlacementCandidate, removeSandboxModel, duplicateSandboxModel, enterIndoorPrototype, enterIndoorBuilding, beginGeneratedAssetPlacement, confirmGeneratedAssetPlacement, cancelGeneratedAssetPlacement, moveGeneratedAsset, rotateGeneratedAsset, removeGeneratedAsset, getGeneratedAssets, getIndoorBuildingDefinition, updateIndoorBuildingDefinition, switchIndoorFloor, navigateToIndoorFloor, exitIndoorPrototype, selectObject, clearSelection, updateSceneObject, previewRpgMap, setBuildingTemplates, previewCampusPlan, clearRpgPreview, setWeatherMode, getWeatherModeState, addSandboxWorldChunk, getSandboxExpandMarkerDirections, getSandboxExpandMarkers, dispose, get initialized() { return initialized } }
 }

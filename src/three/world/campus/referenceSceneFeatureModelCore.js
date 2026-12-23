@@ -61,20 +61,28 @@ function buildRibbonGeometry(THREE, samples, halfWidth, topY, bottomY) {
     lefts.push({ ...lefts[0] });
     rights.push({ ...rights[0] });
   }
-  const positions = [];
-  const tri = (a, b, c) => positions.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+  const hasBottom = bottomY !== null && bottomY !== undefined;
+  const segmentCount = Math.max(0, count - 1);
+  const positions = new Float32Array(segmentCount * (hasBottom ? 6 : 2) * 9);
+  let cursor = 0;
+  const tri = (ax, ay, az, bx, by, bz, cx, cy, cz) => {
+    positions[cursor] = ax; positions[cursor + 1] = ay; positions[cursor + 2] = az;
+    positions[cursor + 3] = bx; positions[cursor + 4] = by; positions[cursor + 5] = bz;
+    positions[cursor + 6] = cx; positions[cursor + 7] = cy; positions[cursor + 8] = cz;
+    cursor += 9;
+  };
   for (let index = 1; index < count; index += 1) {
     const a = index - 1;
     const b = index;
     const la = lefts[a], lb = lefts[b], ra = rights[a], rb = rights[b];
     // Winding must produce an upward-facing top deck (+Y); support raycasts use its face normal.
-    tri([la.x, topY, la.z], [rb.x, topY, rb.z], [ra.x, topY, ra.z]);
-    tri([la.x, topY, la.z], [lb.x, topY, lb.z], [rb.x, topY, rb.z]);
-    if (bottomY !== null && bottomY !== undefined) {
-      tri([la.x, topY, la.z], [la.x, bottomY, la.z], [lb.x, bottomY, lb.z]);
-      tri([la.x, topY, la.z], [lb.x, bottomY, lb.z], [lb.x, topY, lb.z]);
-      tri([ra.x, topY, ra.z], [rb.x, topY, rb.z], [rb.x, bottomY, rb.z]);
-      tri([ra.x, topY, ra.z], [rb.x, bottomY, rb.z], [ra.x, bottomY, ra.z]);
+    tri(la.x, topY, la.z, rb.x, topY, rb.z, ra.x, topY, ra.z);
+    tri(la.x, topY, la.z, lb.x, topY, lb.z, rb.x, topY, rb.z);
+    if (hasBottom) {
+      tri(la.x, topY, la.z, la.x, bottomY, la.z, lb.x, bottomY, lb.z);
+      tri(la.x, topY, la.z, lb.x, bottomY, lb.z, lb.x, topY, lb.z);
+      tri(ra.x, topY, ra.z, rb.x, topY, rb.z, rb.x, bottomY, rb.z);
+      tri(ra.x, topY, ra.z, rb.x, bottomY, rb.z, ra.x, bottomY, ra.z);
     }
   }
   const geometry = new THREE.BufferGeometry();

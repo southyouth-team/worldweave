@@ -205,6 +205,88 @@ function addMergedMesh(THREE, part, geometries, material, name, castShadow, lodT
   return mesh;
 }
 
+// 窗户等重复盒体批量合并：先取一份非索引 BoxGeometry 模板，再按变换写入顶点数组。
+// 结果与「逐个 BoxGeometry.applyMatrix4 → toNonIndexed → mergeBoxGeometries」一致，
+// 但避免为上千扇窗框/玻璃创建临时几何对象（89 栋建筑恢复时的主要耗时）。
+function createBoxTemplate(THREE, size) {
+  const geometry = new THREE.BoxGeometry(size[0], size[1], size[2]).toNonIndexed();
+  const position = geometry.getAttribute('position');
+  const normal = geometry.getAttribute('normal');
+  const uv = geometry.getAttribute('uv');
+  const template = {
+    vertexCount: position.count,
+    positions: new Float32Array(position.array),
+    normals: normal ? new Float32Array(normal.array) : null,
+    uvs: uv ? new Float32Array(uv.array) : null,
+  };
+  geometry.dispose();
+  return template;
+}
+
+function mergeTransformedBoxes(THREE, template, placements) {
+  const count = placements.length;
+  if (!count) return null;
+  const vertexCount = template.vertexCount;
+  const positions = new Float32Array(count * vertexCount * 3);
+  const normals = template.normals ? new Float32Array(count * vertexCount * 3) : null;
+  const uvs = template.uvs ? new Float32Array(count * vertexCount * 2) : null;
+  const templatePositions = template.positions;
+  const templateNormals = template.normals;
+  const templateUvs = template.uvs;
+  for (let index = 0; index < count; index += 1) {
+    const placement = placements[index];
+    const rotationY = placement.rotationY || 0;
+    const cos = Math.cos(rotationY);
+    const sin = Math.sin(rotationY);
+    const tx = placement.x || 0;
+    const ty = placement.y || 0;
+    const tz = placement.z || 0;
+    const vertexBase = index * vertexCount;
+    const positionBase = vertexBase * 3;
+    const uvBase = vertexBase * 2;
+    for (let vertex = 0; vertex < vertexCount; vertex += 1) {
+      const offset = vertex * 3;
+      const x = templatePositions[offset];
+      const y = templatePositions[offset + 1];
+      const z = templatePositions[offset + 2];
+      positions[positionBase + offset] = cos * x + sin * z + tx;
+      positions[positionBase + offset + 1] = y + ty;
+      positions[positionBase + offset + 2] = -sin * x + cos * z + tz;
+      if (normals) {
+        const nx = templateNormals[offset];
+        const ny = templateNormals[offset + 1];
+        const nz = templateNormals[offset + 2];
+        normals[positionBase + offset] = cos * nx + sin * nz;
+        normals[positionBase + offset + 1] = ny;
+        normals[positionBase + offset + 2] = -sin * nx + cos * nz;
+      }
+      if (uvs) {
+        const uvOffset = vertex * 2;
+        uvs[uvBase + uvOffset] = templateUvs[uvOffset];
+        uvs[uvBase + uvOffset + 1] = templateUvs[uvOffset + 1];
+      }
+    }
+  }
+  const merged = new THREE.BufferGeometry();
+  merged.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  if (normals) merged.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  if (uvs) merged.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  merged.computeBoundingBox();
+  merged.computeBoundingSphere();
+  return merged;
+}
+
+function addMergedBoxMesh(THREE, part, template, placements, material, name, castShadow, lodTier) {
+  if (!placements.length) return null;
+  const mesh = new THREE.Mesh(mergeTransformedBoxes(THREE, template, placements), material);
+  mesh.name = name;
+  mesh.castShadow = castShadow === true;
+  mesh.receiveShadow = true;
+  if (lodTier) mesh.userData.lodTier = lodTier;
+  part.add(mesh);
+  return mesh;
+}
+
 function buildFootprintShape(THREE, recipe) {
   return new THREE.Shape(recipe.footprint.map(point => new THREE.Vector2(point.x, point.y)));
 }
@@ -484,8 +566,7 @@ export function createReferenceBuildingModelCore(THREE, RECIPE, params = {}) {
   const floorLayout = getBuildingFloorLayout(buildingHeight, floors, RECIPE.metricWindowHeightRatio * floorHeight);
   const windowHeight = floorLayout.windowHeight;
   const windowWidth = Math.max(0.5, Math.min(4, windowHeight * RECIPE.windowWidthRatio));
-  const windowFrameGeos = [];
-  const windowGlassGeos = [];
+  const windowPlacements = [];
   outline.forEach((point, index) => {
     const next = outline[(index + 1) % outline.length];
     const dx = next.x - point.x;
@@ -512,23 +593,30 @@ export function createReferenceBuildingModelCore(THREE, RECIPE, params = {}) {
       const centerX = point.x + dx * t + normalX * windowNormalOffset;
       const centerZ = -(point.y + dy * t) + normalZ * windowNormalOffset;
       floorLayout.windowCenters.forEach(centerY => {
-        windowFrameGeos.push(makeBoxGeometry(
-          THREE,
-          [windowWidth + 0.12, windowHeight + 0.12, 0.075],
-          { x: centerX, y: centerY, z: centerZ },
-          angle,
-        ));
-        windowGlassGeos.push(makeBoxGeometry(
-          THREE,
-          [windowWidth, windowHeight, 0.085],
-          { x: centerX, y: centerY, z: centerZ },
-          angle,
-        ));
+        windowPlacements.push({ x: centerX, y: centerY, z: centerZ, rotationY: angle });
       });
     });
   });
-  addMergedMesh(THREE, windowsPart, windowFrameGeos, matWindowTrim, '建筑窗框', false, 'detail');
-  addMergedMesh(THREE, windowsPart, windowGlassGeos, matWindow, '建筑窗玻璃', false, 'window');
+  addMergedBoxMesh(
+    THREE,
+    windowsPart,
+    createBoxTemplate(THREE, [windowWidth + 0.12, windowHeight + 0.12, 0.075]),
+    windowPlacements,
+    matWindowTrim,
+    '建筑窗框',
+    false,
+    'detail',
+  );
+  addMergedBoxMesh(
+    THREE,
+    windowsPart,
+    createBoxTemplate(THREE, [windowWidth, windowHeight, 0.085]),
+    windowPlacements,
+    matWindow,
+    '建筑窗玻璃',
+    false,
+    'window',
+  );
 
   edges.forEach(edge => {
     if (edge.length < 0.2) return;

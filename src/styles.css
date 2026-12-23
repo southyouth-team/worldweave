@@ -134,7 +134,10 @@ button { font: inherit; }
 kbd { min-width: 48px; padding: 3px 6px; border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 9px; color: var(--glass-ink); background: rgba(255, 255, 255, 0.36); font: 10px 'Noto Sans SC', sans-serif; text-align: center; }
 .control-foot { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--glass-line); color: var(--glass-ink-dim); font-size: 10px; }
 .loading-screen { position: absolute; z-index: 10; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: var(--glass-ink); background: linear-gradient(160deg, #e8f0ea, #d3e2da); font-size: 13px; letter-spacing: 1px; transition: opacity 0.4s; }
+.loading-screen .loading-title { max-width: min(86vw, 420px); text-align: center; font-variant-numeric: tabular-nums; }
 .loading-screen span { color: var(--glass-ink-soft); font-size: 10.5px; letter-spacing: 0.6px; }
+.loading-progress { width: min(260px, 62vw); height: 4px; border-radius: 999px; overflow: hidden; background: rgba(15, 46, 38, 0.12); }
+.loading-progress-bar { height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, #2fbf94, #315f49); transition: width 0.18s ease; }
 .loader { width: 27px; height: 27px; border: 2px solid rgba(15, 46, 38, 0.14); border-top-color: #2fbf94; border-radius: 50%; animation: spin 0.8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .error-toast { position: absolute; z-index: 12; left: 50%; top: 100px; transform: translateX(-50%); padding: 10px 16px; color: #fff; background: rgba(201, 79, 67, 0.92); border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 12px; backdrop-filter: blur(14px); font-size: 12px; }

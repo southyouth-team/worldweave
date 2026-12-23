@@ -1,12 +1,7 @@
 <script setup>
 import { computed, defineAsyncComponent, onMounted, onBeforeUnmount, ref } from 'vue'
-import * as THREE from 'three'
-import { createCampusEngine } from './three/engine/createCampusEngine.js'
-import { loadGlobalPublishedSnapshot, HOMEPAGE_SNAPSHOT_KEY } from './components/sandbox/homepageSnapshot.js'
-import { applyTextPlates } from './three/sandbox/textPlateRuntime.js'
-import { extractSandboxGlbRef, loadSandboxGlbSnapshotItems } from './components/sandbox/sandboxGlb.js'
-import { WEATHER_MODES } from './three/engine/weatherRuntime.js'
-import { collectSnapshotReferenceFeatureOverrides } from './three/engine/referenceFeatureEdit.js'
+import { HOMEPAGE_SNAPSHOT_KEY } from './components/sandbox/homepageSnapshot.js'
+import { HOMEPAGE_LOAD_STAGES, loadHomepageScene } from './sandbox/homepageSceneLoader.js'
 import BrandLogo from './components/BrandLogo.vue'
 import AiSettingsDialog from './components/AiSettingsDialog.vue'
 import { applyDocumentBranding, loadSiteSettings, siteSettings } from './site/siteSettings.js'
@@ -36,11 +31,6 @@ const BuildingFootprintEditor = defineAsyncComponent(() => import('./components/
 import { loadCampusSceneData } from './three/scene/loadCampusSceneData.js'
 import { createSceneDocument } from './three/scene/sceneDocument.js'
 import { CAMPUS_BUILDING_FOOTPRINTS } from './data/campus/campusLayout.js'
-import { formatReferenceCampusV2StatusText } from './data/campus/reference-v2/referenceCampusV2.js'
-import { loadReferenceCampusV2 } from './data/campus/reference-v2/loadReferenceCampusV2.js'
-import { isReferenceCampusSnapshot } from './three/world/campus/campusReferenceSandbox.js'
-import { isAssetBackedSnapshot } from './sandbox/modelAssets.js'
-import { resolveCampusSceneContext, restoreAssetSnapshotIntoEngine } from './sandbox/modelAssetRuntime.js'
 import { expandIndoorBuilding } from './three/indoor/indoorBuildingDefinitions.js'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001/api/v1'
@@ -64,6 +54,27 @@ const activeMode = ref('overview')
 const transportMode = ref('walk')
 const transportModes = [{ id: 'walk', label: '步行' }, { id: 'bicycle', label: '自行车' }, { id: 'scooter', label: '滑板车' }, { id: 'shuttle', label: '观光车' }, { id: 'glider', label: '滑翔伞' }]
 const loading = ref(true)
+const loadingProgress = ref({
+  stage: HOMEPAGE_LOAD_STAGES.SNAPSHOT,
+  percent: 0,
+  message: '正在读取发布版本',
+})
+// 构建 1666 个实例时进度回调非常密集：限制 Vue 响应式/DOM 更新频率，避免每个实例都重渲染整页。
+let lastLoadingProgressAt = 0
+let lastLoadingProgressStage = ''
+function handleLoadingProgress(progress) {
+  if (!progress) return
+  const now = typeof performance !== 'undefined' ? performance.now() : Date.now()
+  const stageChanged = progress.stage !== lastLoadingProgressStage
+  const finished = progress.stage === HOMEPAGE_LOAD_STAGES.FINALIZE
+    || progress.stage === HOMEPAGE_LOAD_STAGES.READY
+    || (progress.total > 0 && progress.processed >= progress.total)
+  if (stageChanged || finished || now - lastLoadingProgressAt >= 80) {
+    loadingProgress.value = progress
+    lastLoadingProgressAt = now
+    lastLoadingProgressStage = progress.stage
+  }
+}
 const aiSettingsOpen = ref(false)
 const errorMessage = ref('')
 const engineReady = ref(false)
@@ -400,14 +411,6 @@ const publishedInfo = ref(null)
 const referenceCampusInfo = ref('')
 const helpOpen = ref(false)
 
-function formatPublishedAt(value) {
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
-  return date.toLocaleString('zh-CN', {
-    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
-  })
-}
-
 function openBuildingFromPixelMap(payload) {
   const buildingId = payload?.buildingId
   if (!(campusPlanDocument.value?.buildings || CAMPUS_BUILDING_FOOTPRINTS).some(item => item.id === buildingId)) return
@@ -516,77 +519,6 @@ async function handleBrowserNavigation() {
   engine?.setMode('overview')
 }
 
-// 首页环境：沿用沙盒发布的环境参数（时间、天气、风力、人工照明）
-function applyPublishedSandboxEnvironment(snapshot) {
-  if (!engine || !snapshot?.environment) return
-  const environment = snapshot.environment
-  const weather = String(environment.weather || 'clear')
-  const intensity = Number(environment.weatherIntensity)
-  const wind = Number(environment.wind)
-  engine.setEnvironment?.({
-    time: Number.isFinite(Number(environment.time)) ? Number(environment.time) : 14,
-    weather: environment.weatherEnabled !== false && weather === 'rain' ? 'rain' : 'clear',
-    wind: environment.windEnabled === false ? 0 : (Number.isFinite(wind) ? Math.min(1, Math.max(0, wind / 100)) : 0.2),
-    windDirection: environment.windDirection,
-    artificialLightingEnabled: environment.artificialLightingEnabled !== false,
-  })
-  const weatherMode = Object.prototype.hasOwnProperty.call(WEATHER_MODES, weather) ? weather : 'clear'
-  engine.setWeatherMode?.(weatherMode, Number.isFinite(intensity) ? Math.min(1, Math.max(0, intensity / 100)) : 0.5)
-}
-
-// 首页发布数据：把沙盒发布快照里的模型恢复到首页场景（只换内容，不动首页交互与相机）
-async function restorePublishedSandboxModels(snapshot, { apiBase = API_BASE } = {}) {
-  if (!engine || !Array.isArray(snapshot?.models)) return 0
-  const loader = new THREE.ObjectLoader()
-  let restored = 0
-  const glbItems = []
-  for (const item of snapshot.models) {
-    try {
-      // 未修改的参考要素使用轻量描述（referenceModel），首页参考底景已原生呈现，跳过重建避免 1667 个警告。
-      if (item?.referenceModel) continue
-      if (extractSandboxGlbRef(item)) {
-        // GLB 条目只保存资源引用，稍后按 API base 解析公开 content URL 后异步加载。
-        glbItems.push(item)
-        continue
-      }
-      if (!item?.object) continue
-      const model = loader.parse(item.object)
-      model.name = item.name || model.name || '已发布模型'
-      applyTextPlates(THREE, model)
-      engine.addSandboxModel(model, {
-        name: model.name,
-        id: item.id ? String(item.id) : undefined,
-        position: { x: model.position.x, y: model.position.y, z: model.position.z },
-      })
-      restored += 1
-    } catch (error) {
-      console.warn('[HomepageSnapshot] 恢复发布模型失败', item?.id, error)
-    }
-  }
-  if (glbItems.length) {
-    const results = await loadSandboxGlbSnapshotItems(glbItems, { apiBase })
-    for (const result of results) {
-      if (!result.model || !engine) {
-        console.warn('[HomepageSnapshot] GLB 模型加载失败', result.id, result.error)
-        continue
-      }
-      const model = result.model
-      try {
-        engine.addSandboxModel(model, {
-          name: model.name,
-          id: result.id || undefined,
-          position: { x: model.position.x, y: model.position.y, z: model.position.z },
-        })
-        restored += 1
-      } catch (error) {
-        console.warn('[HomepageSnapshot] GLB 模型恢复失败', result.id, error)
-      }
-    }
-  }
-  engine?.selectSandboxModel?.(null)
-  return restored
-}
-
 onMounted(async () => {
   // 登录 / 申请 / 改密 / 管理后台不渲染首页视口，不能初始化首页 3D 引擎。
   if (isSandboxRoute || isAssetWorkshopRoute || isAssetTemplateLabRoute || isAuthPageRoute || isAdminRoute) return
@@ -601,121 +533,47 @@ onMounted(async () => {
     // 首页 3D 内容优先来自 MVP 发布：世界区块、环境参数与模型都从发布快照恢复；
     // 新格式发布快照（模型资产 + 场景实例）不再加载参考校园 v2 底景数据，只构建地面/环境并从资产库还原实例；
     // 旧格式快照/无发布数据时保持原流程（参考校园 v2 底景或空白世界）。
-    const publishedSnapshot = await loadGlobalPublishedSnapshot({ apiBase: API_BASE })
-    const publishedWorld = publishedSnapshot?.world || null
-    const assetBackedSnapshot = isAssetBackedSnapshot(publishedSnapshot)
-    let referenceLoad = null
-    let referenceFeatureCollection = null
-    let publishedReferenceWorld = false
-    if (!assetBackedSnapshot) {
-      referenceLoad = await loadReferenceCampusV2({ apiBase: API_BASE })
-      // 由参考校园沙盒发布的快照仍保留参考校园底景，只把发布模型与环境叠加到首页；旧空白沙盒发布快照沿用空白世界。
-      publishedReferenceWorld = Boolean(publishedSnapshot && isReferenceCampusSnapshot(publishedSnapshot))
-      referenceFeatureCollection = !publishedSnapshot || publishedReferenceWorld ? referenceLoad.dataset : null
-    }
-    const worldBounds = {
-      width: Number(publishedWorld?.chunkSize?.width) > 0 ? Number(publishedWorld.chunkSize.width) : 54,
-      depth: Number(publishedWorld?.chunkSize?.depth) > 0 ? Number(publishedWorld.chunkSize.depth) : 42,
-    }
-    const engineOptions = assetBackedSnapshot
-      ? {
-          sceneType: 'campus-assets',
-          isometricRpg: true,
-          viewMode: viewMode.value,
-          campusScene: resolveCampusSceneContext(publishedSnapshot),
-        }
-      : referenceFeatureCollection
-        ? { sceneType: 'campus-reference', isometricRpg: true, viewMode: viewMode.value, featureCollection: referenceFeatureCollection }
-        : { sceneType: 'blank-sandbox', isometricRpg: true, viewMode: viewMode.value, worldBounds }
-    engine = createCampusEngine(viewport.value, {
-      onObjectSelected: (object) => { selectedObject.value = object },
-      onIndoorPromptChange: (state) => { indoorPrompt.value = state?.visible ? state : null },
-      onIndoorStateChange: (state) => {
-        indoorPrototypeActive.value = Boolean(state.active)
-        if (state.active) {
-          indoorFloor.value = state.floor
-          indoorFloors.value = state.floors || [state.floor]
-          indoorBuildingName.value = state.buildingName || '教学楼'
-          if (indoorDefinition.value) indoorDefinition.value.floors = indoorDefinition.value.floors.filter(floor => state.floors.includes(floor.level))
-          nearIndoorStairs.value = Boolean(state.nearStairs)
-          nearIndoorRoom.value = state.nearRoom || null
-          activeIndoorRoom.value = state.activeRoom || null
-          if (state.activeRoom) indoorPrompt.value = { visible: true, text: '按 E 返回走廊' }
-          else if (state.nearRoom) indoorPrompt.value = { visible: true, text: `按 E 进入 ${state.nearRoom.roomName}` }
-          else if (state.nearStairs) indoorPrompt.value = { visible: true, text: '按 E 沿楼梯上下楼' }
-          else indoorPrompt.value = null
-        } else {
-          indoorFloor.value = 1; indoorFloors.value = [1]; nearIndoorStairs.value = false
-          indoorEditorOpen.value = false
-          nearIndoorRoom.value = null; activeIndoorRoom.value = null; indoorPrompt.value = null
-        }
+    // 加载状态机聚焦在 homepageSceneLoader：资产预取与引擎初始化并行，恢复完成并渲染首帧后才关闭加载遮罩。
+    const result = await loadHomepageScene({
+      viewport: viewport.value,
+      apiBase: API_BASE,
+      activeMode: activeMode.value,
+      viewMode: viewMode.value,
+      callbacks: {
+        onObjectSelected: (object) => { selectedObject.value = object },
+        onIndoorPromptChange: (state) => { indoorPrompt.value = state?.visible ? state : null },
+        onIndoorStateChange: (state) => {
+          indoorPrototypeActive.value = Boolean(state.active)
+          if (state.active) {
+            indoorFloor.value = state.floor
+            indoorFloors.value = state.floors || [state.floor]
+            indoorBuildingName.value = state.buildingName || '教学楼'
+            if (indoorDefinition.value) indoorDefinition.value.floors = indoorDefinition.value.floors.filter(floor => state.floors.includes(floor.level))
+            nearIndoorStairs.value = Boolean(state.nearStairs)
+            nearIndoorRoom.value = state.nearRoom || null
+            activeIndoorRoom.value = state.activeRoom || null
+            if (state.activeRoom) indoorPrompt.value = { visible: true, text: '按 E 返回走廊' }
+            else if (state.nearRoom) indoorPrompt.value = { visible: true, text: `按 E 进入 ${state.nearRoom.roomName}` }
+            else if (state.nearStairs) indoorPrompt.value = { visible: true, text: '按 E 沿楼梯上下楼' }
+            else indoorPrompt.value = null
+          } else {
+            indoorFloor.value = 1; indoorFloors.value = [1]; nearIndoorStairs.value = false
+            indoorEditorOpen.value = false
+            nearIndoorRoom.value = null; activeIndoorRoom.value = null; indoorPrompt.value = null
+          }
+        },
       },
-      onReady: () => {
-        loading.value = false
-        engineReady.value = true
-      },
-      onError: (error) => {
-        errorMessage.value = error?.message || '三维场景初始化失败'
-        loading.value = false
-      },
-    }, engineOptions)
-    await engine.init()
-    if (referenceFeatureCollection) {
-      referenceCampusInfo.value = formatReferenceCampusV2StatusText(referenceFeatureCollection.metadata?.counts)
-      console.info(
-        '[ReferenceCampus] 首页已加载校园参考数据 v2（参考数据，非测绘）',
-        referenceFeatureCollection.metadata?.counts,
-        referenceLoad.isFallback ? '（仓库内置示例/降级数据）' : '（来自后端接口）',
-      )
+      onLoadingChange: (visible) => { loading.value = visible },
+      onProgress: handleLoadingProgress,
+      onError: (_error, message) => { errorMessage.value = message || _error?.message || '三维场景初始化失败' },
+      onEngine: (instance) => { engine = instance },
+      onEngineReady: () => { engineReady.value = true },
+      onPublishedInfo: (info) => { publishedInfo.value = info },
+      onReferenceInfo: (info) => { referenceCampusInfo.value = info },
+    })
+    if (result.ok && requestedBuildingId && CAMPUS_BUILDING_FOOTPRINTS.some(item => item.id === requestedBuildingId)) {
+      await enterSelectedBuilding()
     }
-    if (assetBackedSnapshot) {
-      // 新格式：地面/环境已由 campus-assets 场景创建；世界地块与全部实例从资产库还原。
-      const restored = await restoreAssetSnapshotIntoEngine(engine, publishedSnapshot, { apiBase: API_BASE })
-      if (restored.failures.length) {
-        console.warn('[HomepageSnapshot] 部分模型资产实例恢复失败：', restored.failures.slice(0, 5))
-      }
-      applyPublishedSandboxEnvironment(publishedSnapshot)
-      publishedInfo.value = {
-        chunks: Array.isArray(publishedWorld?.chunks) ? publishedWorld.chunks.length : 1,
-        models: restored.restored,
-        publishedAtText: formatPublishedAt(publishedSnapshot.publishedAt || publishedSnapshot.savedAt),
-      }
-      console.info('[HomepageSnapshot] 首页已从模型资产库恢复场景实例，数量：' + restored.restored)
-    } else {
-      if (publishedWorld) {
-        // 参考校园发布快照也恢复世界：重建扩建/回收地块的地面、边框、可行走范围与总览取景；
-        // 无效或旧格式 world 返回 false 时保留默认参考校园世界。
-        const restoredWorld = engine.restoreSandboxWorld?.(publishedWorld)
-        if (!restoredWorld) {
-          if (publishedReferenceWorld) console.info('[ReferenceCampus] 已发布快照的世界区块无效或为旧格式，保留默认参考校园世界')
-          else console.warn('[HomepageSnapshot] 世界区块恢复失败，保留默认区块')
-        }
-      }
-      if (publishedReferenceWorld) {
-        console.info('[ReferenceCampus] 已发布快照基于参考校园底景，首页保留参考校园并叠加发布模型')
-      }
-      if (publishedSnapshot) {
-        const restored = await restorePublishedSandboxModels(publishedSnapshot)
-        console.info('[HomepageSnapshot] 首页已加载发布内容，模型数：' + restored)
-        // 发布快照里被修改/替换过的参考要素（建筑/道路/水体/运动场/树等）带有底景覆盖关系：
-        // 恢复发布模型后要隐藏原参考底景（并停用其碰撞），否则底景原件会和发布模型重叠，
-        // 例如编辑器里改好的东北体育场跑道会被底景原运动场盖在下面看不见。
-        if (referenceFeatureCollection) {
-          const overrides = collectSnapshotReferenceFeatureOverrides(publishedSnapshot)
-          const applied = engine.restoreReferenceFeatureOverrides?.(overrides) ?? 0
-          if (overrides.length) console.info('[HomepageSnapshot] 已应用发布快照的底景覆盖：' + applied + '/' + overrides.length)
-        }
-        applyPublishedSandboxEnvironment(publishedSnapshot)
-        publishedInfo.value = {
-          chunks: Array.isArray(publishedWorld?.chunks) ? publishedWorld.chunks.length : 1,
-          models: restored,
-          publishedAtText: formatPublishedAt(publishedSnapshot.publishedAt || publishedSnapshot.savedAt),
-        }
-      }
-    }
-    // 发布世界尺寸可能与默认区块不同，恢复后按实际世界范围重新取景。
-    engine.setMode(activeMode.value)
-    if (requestedBuildingId && CAMPUS_BUILDING_FOOTPRINTS.some(item => item.id === requestedBuildingId)) await enterSelectedBuilding()
   } catch (error) {
     errorMessage.value = error?.message || '三维场景初始化失败'
     loading.value = false
@@ -965,10 +823,13 @@ onBeforeUnmount(() => {
       </section></div><div class="indoor-layout-actions"><button class="indoor-save-layout" :disabled="indoorLayoutSaving" @click="saveIndoorLayout">{{ indoorLayoutSaving ? "保存中…" : "保存室内布局" }}</button><button class="indoor-history-button" @click="loadIndoorLayoutVersions">历史版本</button></div><div v-if="indoorHistoryOpen" class="indoor-history-list"><div v-if="!indoorLayoutVersions.length">暂无历史版本</div><div v-for="version in indoorLayoutVersions" :key="version.revision" class="indoor-history-item"><span>版本 {{ version.revision }} · {{ new Date(version.created_at).toLocaleString() }}</span><button :disabled="indoorLayoutSaving || Number(version.revision) === indoorLayoutRevision" @click="restoreIndoorLayoutVersion(version.revision)">恢复</button></div></div><p>{{ indoorEditorMessage }}</p>
     </aside>
     <div v-if="indoorPrompt" class="indoor-interaction-prompt">{{ indoorPrompt.text }}</div>
-    <div v-if="loading" class="loading-screen">
+    <div v-if="loading" class="loading-screen" role="status" aria-live="polite">
       <div class="loader"></div>
-      <div>正在加载世界</div>
-      <span>INITIALIZING SCENE</span>
+      <div class="loading-title">{{ loadingProgress.message || '正在加载世界' }}</div>
+      <div class="loading-progress" aria-hidden="true">
+        <div class="loading-progress-bar" :style="{ width: Math.max(0, Math.min(100, Number(loadingProgress.percent) || 0)) + '%' }"></div>
+      </div>
+      <span>{{ Number(loadingProgress.percent) > 0 ? loadingProgress.percent + '% · ' : '' }}INITIALIZING SCENE</span>
     </div>
     <aside v-if="selectedObject && !showEditor" style="position:absolute;right:24px;top:110px;z-index:12;min-width:190px;padding:14px 16px;background:rgba(255,255,255,.94);border:1px solid #d7ded7;border-radius:6px;color:#34443b;box-shadow:0 8px 24px rgba(30,50,40,.12)">
       <div style="font-size:10px;letter-spacing:1px;color:#7a887e">{{ selectedObject.interaction ? '已选中室内交互对象' : '已选中对象' }}</div>

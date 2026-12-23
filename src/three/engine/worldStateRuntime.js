@@ -4,6 +4,7 @@
  */
 export function applyWorldStateBindings(root, state = {}) {
   if (!root?.traverse || !state || typeof state !== 'object') return 0
+  if (!Object.keys(state).length) return 0
   let applied = 0
   root.traverse(object => {
     const binding = object.userData?.stateBinding

@@ -23,13 +23,20 @@ export function createSandboxInteractionIndex(THREE) {
     // Preserve the legacy model-root interaction when no part declares one.
     if (!targets.length) targets.push(model)
 
-    const inverseRoot = new THREE.Matrix4().copy(model.matrixWorld).invert()
+    let inverseRoot = null
     const entries = targets.map(target => {
       const point = target.userData?.interactionPoint
-      const worldPosition = point && typeof point === 'object'
-        ? target.localToWorld(new THREE.Vector3(Number(point.x) || 0, Number(point.y) || 0, Number(point.z) || 0))
-        : target.getWorldPosition(new THREE.Vector3())
-      const localPosition = worldPosition.applyMatrix4(inverseRoot)
+      let localPosition
+      if (target === model && !(point && typeof point === 'object')) {
+        // 模型根自身的交互点即矩阵原点：局部坐标恒为 0，无需再求逆矩阵。
+        localPosition = new THREE.Vector3()
+      } else {
+        inverseRoot = inverseRoot || new THREE.Matrix4().copy(model.matrixWorld).invert()
+        const worldPosition = point && typeof point === 'object'
+          ? target.localToWorld(new THREE.Vector3(Number(point.x) || 0, Number(point.y) || 0, Number(point.z) || 0))
+          : target.getWorldPosition(new THREE.Vector3())
+        localPosition = worldPosition.applyMatrix4(inverseRoot)
+      }
       const config = target.userData?.interactionConfig || model.userData?.interactionConfig || {}
       return {
         target,
