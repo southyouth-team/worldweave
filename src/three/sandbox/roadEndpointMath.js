@@ -47,7 +47,7 @@ export function isPolylineRoadModel(root) {
     && (road.version === 2 || road.version === 3 || road.version === 4)
     && ROAD_OBJECT_TYPES.includes(road.objectType)
     && Array.isArray(road.points)
-    && road.points.length >= 2
+    && road.points.length >= (road.closed === true ? 3 : 2)
     && road.points.every(point => {
       if (Number.isFinite(point?.x) && Number.isFinite(point?.z)) return true
       return Number.isFinite(point?.lx) && Number.isFinite(point?.lz)
@@ -98,6 +98,11 @@ export function isAnyStretchableRoadModel(root) {
   return isStretchableRoadModel(root) || isPolylineRoadModel(root)
 }
 
+// 闭合环路道路（首尾控制点隐式相接）。
+export function isClosedRoadModel(root) {
+  return isPolylineRoadModel(root) && root?.userData?.proceduralRoad?.closed === true
+}
+
 // 折线道路的控制点（世界坐标）；直线道路返回两端点世界坐标。
 export function getRoadPoints(root) {
   if (isPolylineRoadModel(root)) {
@@ -107,7 +112,7 @@ export function getRoadPoints(root) {
   throw new TypeError('无效的道路参数')
 }
 
-export function pointsTotalLength(points) {
+export function pointsTotalLength(points, closed = false) {
   const centers = points.map(point => (
     Number.isFinite(point?.x)
       ? { x: point.x, z: point.z }
@@ -116,6 +121,11 @@ export function pointsTotalLength(points) {
   let total = 0
   for (let index = 1; index < centers.length; index += 1) {
     total += Math.hypot(centers[index].x - centers[index - 1].x, centers[index].z - centers[index - 1].z)
+  }
+  if (closed === true && centers.length >= 2) {
+    const first = centers[0]
+    const last = centers[centers.length - 1]
+    total += Math.hypot(first.x - last.x, first.z - last.z)
   }
   return total
 }
@@ -213,9 +223,9 @@ export function insertRoadBreakpointAt(points, target) {
   return [...points.slice(0, bestIndex), inserted, ...points.slice(bestIndex)]
 }
 
-// 单段长度限制校验：相邻控制点过近视为无效。
-export function areRoadPointsValid(points) {
-  if (!Array.isArray(points) || points.length < 2) return false
+// 单段长度限制校验：相邻控制点过近视为无效；闭合环路还要求首尾段（闭合段）不短于最小段长。
+export function areRoadPointsValid(points, closed = false) {
+  if (!Array.isArray(points) || points.length < (closed === true ? 3 : 2)) return false
   const centers = points.map(point => (
     Number.isFinite(point?.x)
       ? { x: point.x, z: point.z }
@@ -224,10 +234,17 @@ export function areRoadPointsValid(points) {
         : null)
   ))
   if (centers.some(center => !center)) return false
-  return centers.every((center, index) => {
+  const validSegments = centers.every((center, index) => {
     if (index === 0) return true
     return Math.hypot(center.x - centers[index - 1].x, center.z - centers[index - 1].z) >= ROAD_SEGMENT_MIN_LENGTH
   })
+  if (!validSegments) return false
+  if (closed === true) {
+    const first = centers[0]
+    const last = centers[centers.length - 1]
+    return Math.hypot(first.x - last.x, first.z - last.z) >= ROAD_SEGMENT_MIN_LENGTH
+  }
+  return true
 }
 
 // ---- 绘制道路：端点吸附与自动接合 ----
@@ -307,12 +324,17 @@ function clampHalfWidth(value) {
   return THREE.MathUtils.clamp(value, ROAD_EDGE_HALF_WIDTH_LIMITS.min, ROAD_EDGE_HALF_WIDTH_LIMITS.max)
 }
 
-// 每个控制点的单位法线：取相邻线段法线的平均值（端点用相邻段法线）。
-export function getRoadStationNormals(stations) {
+// 每个控制点的单位法线：取相邻线段法线的平均值（端点用相邻段法线；闭合环路首尾相邻）。
+export function getRoadStationNormals(stations, closed = false) {
   const normals = []
-  for (let index = 0; index < stations.length; index += 1) {
-    const prev = stations[Math.max(0, index - 1)]
-    const next = stations[Math.min(stations.length - 1, index + 1)]
+  const count = stations.length
+  for (let index = 0; index < count; index += 1) {
+    const prev = closed === true
+      ? stations[(index - 1 + count) % count]
+      : stations[Math.max(0, index - 1)]
+    const next = closed === true
+      ? stations[(index + 1) % count]
+      : stations[Math.min(count - 1, index + 1)]
     let dx = next.x - prev.x
     let dz = next.z - prev.z
     const length = Math.hypot(dx, dz)
@@ -459,8 +481,71 @@ function sampleMonotoneChain(values, subdivisions) {
  * 左右路缘各自独立插值：拖哪一侧就只改哪一侧的曲线，对面路缘逐点保持不变；
  * 插值用单调三次曲线，不会冲过控制点范围，转弯处不会一侧鼓包。
  */
-export function smoothRoadEdgeStations(stations, { subdivisions = ROAD_CURVE_SUBDIVISIONS } = {}) {
+// 闭合环路：循环 Catmull-Rom（端点用首尾邻居），每段均匀取样并回到起点（末尾点与首点重合）。
+function sampleCyclicChain(points, subdivisions) {
+  const count = points.length
+  const lengths = []
+  for (let index = 0; index < count; index += 1) {
+    const next = points[(index + 1) % count]
+    const current = points[index]
+    lengths.push(Math.hypot(next.x - current.x, next.z - current.z))
+  }
+  const chainTangents = (key) => {
+    const tangents = []
+    for (let index = 0; index < count; index += 1) {
+      const prevIndex = (index - 1 + count) % count
+      const nextIndex = (index + 1) % count
+      const hPrev = lengths[prevIndex]
+      const hNext = lengths[index]
+      const slopePrev = hPrev > 1e-6 ? (points[index][key] - points[prevIndex][key]) / hPrev : 0
+      const slopeNext = hNext > 1e-6 ? (points[nextIndex][key] - points[index][key]) / hNext : 0
+      const weight = hPrev + hNext
+      tangents.push(weight > 1e-6 ? (slopePrev * hNext + slopeNext * hPrev) / weight : 0)
+    }
+    return tangents
+  }
+  const tangentX = chainTangents('x')
+  const tangentZ = chainTangents('z')
+  const samples = []
+  for (let index = 0; index < count; index += 1) {
+    const nextIndex = (index + 1) % count
+    const current = points[index]
+    const next = points[nextIndex]
+    const h = lengths[index] > 1e-6 ? lengths[index] : 1
+    const m0x = tangentX[index] * h
+    const m0z = tangentZ[index] * h
+    const m1x = tangentX[nextIndex] * h
+    const m1z = tangentZ[nextIndex] * h
+    for (let step = 0; step < subdivisions; step += 1) {
+      const t = step / subdivisions
+      const t2 = t * t
+      const t3 = t2 * t
+      const h00 = 2 * t3 - 3 * t2 + 1
+      const h10 = t3 - 2 * t2 + t
+      const h01 = -2 * t3 + 3 * t2
+      const h11 = t3 - t2
+      samples.push({
+        x: h00 * current.x + h10 * m0x + h01 * next.x + h11 * m1x,
+        z: h00 * current.z + h10 * m0z + h01 * next.z + h11 * m1z,
+      })
+    }
+  }
+  samples.push({ x: points[0].x, z: points[0].z })
+  return samples
+}
+
+export function smoothRoadEdgeStations(stations, { subdivisions = ROAD_CURVE_SUBDIVISIONS, closed = false } = {}) {
   if (!Array.isArray(stations) || stations.length < 2) throw new TypeError('道路至少需要两个控制点')
+  if (closed === true) {
+    if (stations.length < 3) throw new TypeError('闭合环路道路至少需要三个控制点')
+    const steps = Math.max(1, Math.floor(Number(subdivisions) || ROAD_CURVE_SUBDIVISIONS))
+    const left = sampleCyclicChain(stations.map(station => station.left), steps)
+    const right = sampleCyclicChain(stations.map(station => station.right), steps)
+    return left.map((point, index) => ({
+      left: { x: point.x, z: point.z },
+      right: { x: right[index].x, z: right[index].z },
+    }))
+  }
   if (stations.length < 3) {
     return stations.map(station => ({
       left: { x: station.left.x, z: station.left.z },
@@ -483,7 +568,8 @@ export function smoothRoadEdgeStations(stations, { subdivisions = ROAD_CURVE_SUB
  * 左链正向 + 右链反向即闭合多边形 —— 占地/选择轮廓都按道路形状而不是包围盒。
  */
 export function getRoadFootprint(root) {
-  const outline = smoothRoadEdgeStations(getRoadEdgeStations(root))
+  const closed = root?.userData?.proceduralRoad?.closed === true
+  const outline = smoothRoadEdgeStations(getRoadEdgeStations(root), { closed })
   return {
     left: outline.map(station => ({ x: station.left.x, z: station.left.z })),
     right: outline.map(station => ({ x: station.right.x, z: station.right.z })),

@@ -37,6 +37,26 @@ export const SCENE_ASSISTANT_LIMITS = Object.freeze({
   defaultPathSpacing: 6,
   boundsMarginMeters: 250,
   maxAbsoluteCoordinate: 10000,
+  /** 道路动作（create_road / update_road）规范上限 */
+  maxRoadPoints: 500,
+  maxRoadLengthMeters: 5000,
+  minRoadWidthMeters: 1,
+  maxRoadWidthMeters: 20,
+  minRoadSegmentMeters: 1,
+  roadDuplicatePointTolerance: 0.05,
+  defaultRoadSnapRadius: 2.5,
+  minRoadSnapRadius: 0.5,
+  maxRoadSnapRadius: 10,
+  defaultRoadSmoothSpacing: 4,
+  minRoadSmoothSpacing: 1,
+  maxRoadSmoothSpacing: 50,
+});
+
+export const ROAD_TYPE_DEFS: Record<string, { label: string; defaultWidth: number }> = Object.freeze({
+  'asphalt-road': { label: '柏油路', defaultWidth: 6 },
+  'concrete-road': { label: '水泥路', defaultWidth: 4 },
+  'brick-walkway': { label: '砖石人行道', defaultWidth: 2.4 },
+  'stone-path': { label: '石板步道', defaultWidth: 2 },
 });
 
 export const ACTION_ALIASES: Record<string, string> = {
@@ -63,6 +83,18 @@ export const ACTION_ALIASES: Record<string, string> = {
   set_override: 'set_instance_override',
   query: 'query_scene',
   inspect_scene: 'query_scene',
+  road: 'create_road',
+  add_road: 'create_road',
+  draw_road: 'create_road',
+  place_road: 'create_road',
+  make_road: 'create_road',
+  generate_road: 'create_road',
+  build_road: 'create_road',
+  edit_road: 'update_road',
+  modify_road: 'update_road',
+  reshape_road: 'update_road',
+  road_update: 'update_road',
+  change_road: 'update_road',
 };
 
 export interface SceneAssistantActionDef {
@@ -138,6 +170,22 @@ export const SCENE_ASSISTANT_ACTION_DEFS: readonly SceneAssistantActionDef[] = O
     description: '为实例设置轻量实例级覆盖（不影响共享资产与其他实例）：材质/外观颜色、状态、环境覆盖、参数值。',
     params: '{ materialColor?: "#rrggbb", appearance?: {color?,crownColor?,trunkColor?,crownDarkColor?,crownLightColor?}, parameters?: object, state?: object, environmentOverrides?: object }；target.ids 或 target.fromAction',
     example: '{"action":"set_instance_override","target":{"ids":["inst-1"]},"params":{"appearance":{"crownColor":"#7fa35f"}}}',
+  },
+  {
+    name: 'create_road',
+    label: '新建道路',
+    clientSide: true,
+    description: '在世界坐标中生成一条可继续用道路端点/路缘手柄编辑的折线道路（version 4 折线道路：proceduralRoad + builtinAssetRef category=road）。支持弯曲道路、逐点变宽/收窄、左右边缘点（不对称变宽）、闭合环路（closed:true，至少 3 个不同控制点）、可选平滑重采样；开放道路起点/终点靠近已有道路端点时默认自动吸附对接，创建后自动重建道路路口面，加入场景走引擎 addSandboxModel（可选中/碰撞/可行走/快照/协作/发布/整批撤销）。',
+    params: '{ roadType?: "asphalt-road"|"concrete-road"|"brick-walkway"|"stone-path"(默认 asphalt-road), name?: string, points: Array<{x,z}|{x,z,hw|width}|{lx,lz,rx,rz}|[x,z]>(世界坐标米), closed?: boolean, width?: number(1~20m), widths?: number[](逐点全宽，与 points 等长), smooth?: boolean|number, resampleSpacing?: number(1~50m，默认 4), snapToRoadEnds?: boolean(默认 true), snapRadius?: number(0.5~10m，默认 2.5), y?: number }',
+    example: '{"action":"create_road","params":{"roadType":"asphalt-road","name":"环湖路","closed":true,"smooth":true,"points":[{"x":-40,"z":-30,"hw":2.5},{"x":0,"z":-45,"hw":3},{"x":40,"z":-30,"hw":3},{"x":45,"z":10,"hw":2.5},{"x":0,"z":30,"hw":2.5},{"x":-45,"z":10,"hw":2.5}]}}',
+  },
+  {
+    name: 'update_road',
+    label: '修改道路',
+    clientSide: true,
+    description: '修改场景中已有的可拉伸折线/直线道路（中心线控制点、逐点宽度、闭合状态、道路类型、名称）。可只给需要改的字段：给 points 替换控制点（世界坐标，格式同 create_road），或只给 width/widths 在现有控制点上统一/逐点改宽，closed 切换环路/开放；同样走道路生成/校验与引擎道路重建（自动重建路口，可撤销）。',
+    params: '{ roadType?, name?, points?, closed?, width?, widths?, smooth?/resampleSpacing?, snapToRoadEnds?(默认 false), snapRadius?, y? }；target.ids 必须恰好一个道路对象 ID',
+    example: '{"action":"update_road","target":{"ids":["sandbox_12"]},"params":{"widths":[5,7,7,5],"closed":true}}',
   },
 ]);
 
@@ -457,6 +505,461 @@ function normalizePathSpec(rawInput: unknown, bounds: SceneBounds2D | null, labe
   return { points, spacing, offset, rotationY, align, startOffset, endOffset, closed, count, y, scale };
 }
 
+// ---- 道路动作（create_road / update_road）规范校验 ----
+export type NormalizedRoadPoint =
+  | { x: number; z: number; hw?: number }
+  | { lx: number; lz: number; rx: number; rz: number };
+
+export interface NormalizedRoadParamsResult {
+  params: Record<string, any>;
+  warnings: string[];
+}
+
+function roadPointCenter(point: NormalizedRoadPoint): { x: number; z: number } {
+  if ('x' in point) return { x: point.x, z: point.z };
+  return { x: (point.lx + point.rx) / 2, z: (point.lz + point.rz) / 2 };
+}
+
+function roadPointHalfWidth(point: NormalizedRoadPoint): number {
+  if ('x' in point) return Number.isFinite(point.hw) ? Number(point.hw) : NaN;
+  return Math.hypot(point.rx - point.lx, point.rz - point.lz) / 2;
+}
+
+function requireRoadWidth(value: unknown, label: string): number {
+  const width = requireFinite(value, label);
+  if (width < SCENE_ASSISTANT_LIMITS.minRoadWidthMeters - 1e-9) {
+    throw new Error(label + ' ' + (Math.round(width * 100) / 100) + 'm 小于最小宽度 ' + SCENE_ASSISTANT_LIMITS.minRoadWidthMeters + 'm（道路两侧路缘最小间距 0.8m 限制）');
+  }
+  if (width > SCENE_ASSISTANT_LIMITS.maxRoadWidthMeters + 1e-9) {
+    throw new Error(label + ' ' + (Math.round(width * 100) / 100) + 'm 超过最大宽度 ' + SCENE_ASSISTANT_LIMITS.maxRoadWidthMeters + 'm');
+  }
+  return width;
+}
+
+function checkRoadWorldPoint(x: number, z: number, bounds: SceneBounds2D | null, label: string): void {
+  const limit = SCENE_ASSISTANT_LIMITS.maxAbsoluteCoordinate;
+  if (Math.abs(x) > limit || Math.abs(z) > limit) throw new Error(label + ' 坐标超出世界坐标范围');
+  const allowed = readInfiniteBounds(bounds);
+  if (x < allowed.minX || x > allowed.maxX || z < allowed.minZ || z > allowed.maxZ) {
+    throw new Error(label + ' 超出场景边界（允许范围含 ' + SCENE_ASSISTANT_LIMITS.boundsMarginMeters + 'm 余量）');
+  }
+}
+
+function roadOrientation(a: { x: number; z: number }, b: { x: number; z: number }, c: { x: number; z: number }): number {
+  return (b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x);
+}
+
+function roadPointOnSegment(a: { x: number; z: number }, b: { x: number; z: number }, point: { x: number; z: number }): boolean {
+  const eps = 1e-7;
+  return point.x >= Math.min(a.x, b.x) - eps && point.x <= Math.max(a.x, b.x) + eps
+    && point.z >= Math.min(a.z, b.z) - eps && point.z <= Math.max(a.z, b.z) + eps;
+}
+
+function roadSegmentsIntersect(
+  a: { x: number; z: number },
+  b: { x: number; z: number },
+  c: { x: number; z: number },
+  d: { x: number; z: number },
+): boolean {
+  const eps = 1e-7;
+  const o1 = roadOrientation(a, b, c);
+  const o2 = roadOrientation(a, b, d);
+  const o3 = roadOrientation(c, d, a);
+  const o4 = roadOrientation(c, d, b);
+  const straddles = (first: number, second: number) => (first > eps && second < -eps) || (first < -eps && second > eps);
+  if (straddles(o1, o2) && straddles(o3, o4)) return true;
+  if (Math.abs(o1) <= eps && roadPointOnSegment(a, b, c)) return true;
+  if (Math.abs(o2) <= eps && roadPointOnSegment(a, b, d)) return true;
+  if (Math.abs(o3) <= eps && roadPointOnSegment(c, d, a)) return true;
+  if (Math.abs(o4) <= eps && roadPointOnSegment(c, d, b)) return true;
+  return false;
+}
+
+function findRoadSelfIntersection(centers: Array<{ x: number; z: number }>, closed: boolean): { a: number; b: number } | null {
+  if (centers.length < 3) return null;
+  const count = centers.length;
+  const segmentCount = closed ? count : count - 1;
+  const segments: Array<[{ x: number; z: number }, { x: number; z: number }]> = [];
+  for (let index = 0; index < segmentCount; index += 1) {
+    segments.push([centers[index], centers[(index + 1) % count]]);
+  }
+  for (let first = 0; first < segmentCount; first += 1) {
+    for (let second = first + 1; second < segmentCount; second += 1) {
+      if (second === first + 1) continue;
+      if (closed && first === 0 && second === segmentCount - 1) continue;
+      if (roadSegmentsIntersect(segments[first][0], segments[first][1], segments[second][0], segments[second][1])) {
+        return { a: first + 1, b: second + 1 };
+      }
+    }
+  }
+  return null;
+}
+
+interface RoadSmoothOptions {
+  enabled: boolean;
+  spacing: number;
+  explicitSpacing: boolean;
+}
+
+function resolveRoadSmoothOptions(raw: Record<string, any>, label: string): RoadSmoothOptions {
+  const rawSmooth = raw.smooth ?? raw.resample ?? raw.smoothCurve;
+  const rawSpacing = raw.resampleSpacing ?? raw.smoothSpacing ?? raw.resampleStep;
+  let enabled = false;
+  let spacing: number = SCENE_ASSISTANT_LIMITS.defaultRoadSmoothSpacing;
+  let explicitSpacing = false;
+  if (rawSmooth === true) enabled = true;
+  else if (typeof rawSmooth === 'number') {
+    if (!Number.isFinite(rawSmooth) || rawSmooth <= 0) throw new Error(label + '.smooth 必须是布尔值或正数间距');
+    enabled = true;
+    spacing = rawSmooth;
+    explicitSpacing = true;
+  } else if (rawSmooth !== undefined && rawSmooth !== false) {
+    throw new Error(label + '.smooth 必须是布尔值或正数间距');
+  }
+  if (rawSpacing !== undefined) {
+    if (rawSmooth === false) throw new Error(label + ' 在 smooth=false 时不能设置 resampleSpacing');
+    spacing = requireRange(rawSpacing, label + '.resampleSpacing', SCENE_ASSISTANT_LIMITS.minRoadSmoothSpacing, SCENE_ASSISTANT_LIMITS.maxRoadSmoothSpacing);
+    enabled = true;
+    explicitSpacing = true;
+  }
+  return { enabled, spacing, explicitSpacing };
+}
+
+function estimateRoadResampledPointCount(points: NormalizedRoadPoint[], closed: boolean, spacing: number): number {
+  const centers = points.map(roadPointCenter);
+  const count = centers.length;
+  const segmentCount = closed ? count : count - 1;
+  let total = closed ? 0 : 1;
+  for (let index = 0; index < segmentCount; index += 1) {
+    const next = centers[(index + 1) % count];
+    const length = Math.hypot(next.x - centers[index].x, next.z - centers[index].z);
+    total += Math.max(1, Math.ceil(length / spacing - 1e-9));
+  }
+  return total;
+}
+
+function normalizeRoadPointsSpec(
+  raw: Record<string, any>,
+  options: { defaultWidth: number; bounds: SceneBounds2D | null; closed: boolean; label: string; allowImplicitWidths?: boolean },
+): { format: 'center' | 'edge'; points: NormalizedRoadPoint[]; widthMin: number | null; widthMax: number | null; totalLength: number; warnings: string[] } {
+  const { defaultWidth, bounds, closed, label } = options;
+  const rawPoints = raw.points;
+  if (!Array.isArray(rawPoints)) throw new Error(label + ' 缺少 points 控制点数组');
+  if (rawPoints.length < 2) throw new Error(label + ' 至少需要 2 个控制点');
+  if (rawPoints.length > SCENE_ASSISTANT_LIMITS.maxRoadPoints) {
+    throw new Error(label + ' 控制点数量 ' + rawPoints.length + ' 超过上限 ' + SCENE_ASSISTANT_LIMITS.maxRoadPoints);
+  }
+  interface ParsedShape {
+    kind: 'center' | 'edge';
+    x?: number;
+    z?: number;
+    hw?: number;
+    width?: number;
+    lx?: number;
+    lz?: number;
+    rx?: number;
+    rz?: number;
+  }
+  const shapes: ParsedShape[] = rawPoints.map((input: unknown, index: number) => {
+    const pointLabel = label + '.points[' + index + ']';
+    if (Array.isArray(input)) {
+      if (input.length < 2) throw new Error(pointLabel + ' 至少需要 x/z 坐标');
+      return {
+        kind: 'center',
+        x: requireFinite(input[0], pointLabel + '.x'),
+        z: requireFinite(input[1], pointLabel + '.z'),
+      };
+    }
+    if (!isPlainObject(input)) {
+      throw new Error(pointLabel + ' 格式无效（应为 {x,z[,hw]}、[x,z] 或 {lx,lz,rx,rz}）');
+    }
+    const hasEdge = ['lx', 'lz', 'rx', 'rz'].some((key) => input[key] !== undefined);
+    if (hasEdge) {
+      return {
+        kind: 'edge',
+        lx: requireFinite(input.lx, pointLabel + '.lx'),
+        lz: requireFinite(input.lz, pointLabel + '.lz'),
+        rx: requireFinite(input.rx, pointLabel + '.rx'),
+        rz: requireFinite(input.rz, pointLabel + '.rz'),
+      };
+    }
+    const shape: ParsedShape = {
+      kind: 'center',
+      x: requireFinite(input.x, pointLabel + '.x'),
+      z: requireFinite(input.z, pointLabel + '.z'),
+    };
+    if (input.width !== undefined) shape.width = requireFinite(input.width, pointLabel + '.width');
+    else if (input.hw !== undefined) shape.hw = requireFinite(input.hw, pointLabel + '.hw');
+    else if (input.halfWidth !== undefined) shape.hw = requireFinite(input.halfWidth, pointLabel + '.halfWidth');
+    return shape;
+  });
+  const edgeCount = shapes.filter((shape) => shape.kind === 'edge').length;
+  if (edgeCount > 0 && edgeCount < shapes.length) {
+    throw new Error(label + ' points 不能混用中心点 {x,z} 与左右边缘点 {lx,lz,rx,rz} 两种格式');
+  }
+  const format: 'center' | 'edge' = edgeCount === shapes.length ? 'edge' : 'center';
+  const warnings: string[] = [];
+  let normalizedPoints: NormalizedRoadPoint[];
+
+  if (format === 'edge') {
+    normalizedPoints = shapes.map((shape, index) => {
+      const pointLabel = label + '.points[' + index + ']';
+      checkRoadWorldPoint(shape.lx as number, shape.lz as number, bounds, pointLabel + ' 左缘');
+      checkRoadWorldPoint(shape.rx as number, shape.rz as number, bounds, pointLabel + ' 右缘');
+      const separation = Math.hypot((shape.rx as number) - (shape.lx as number), (shape.rz as number) - (shape.lz as number));
+      requireRoadWidth(separation, pointLabel + ' 路宽（左右边缘间距）');
+      return { lx: shape.lx as number, lz: shape.lz as number, rx: shape.rx as number, rz: shape.rz as number };
+    });
+  } else {
+    const hasPointWidth = shapes.some((shape) => shape.hw !== undefined || shape.width !== undefined);
+    const keepImplicitWidths = options.allowImplicitWidths === true
+      && !hasPointWidth
+      && raw.width === undefined
+      && raw.widths === undefined;
+    if (keepImplicitWidths) {
+      // update_road 只改控制点形状时不注入默认宽度：执行侧沿用原道路宽度。
+      normalizedPoints = shapes.map((shape, index) => {
+        const pointLabel = label + '.points[' + index + ']';
+        checkRoadWorldPoint(shape.x as number, shape.z as number, bounds, pointLabel);
+        return { x: shape.x as number, z: shape.z as number };
+      });
+    } else {
+      const uniformWidth = raw.width === undefined ? undefined : requireRoadWidth(raw.width, label + '.width');
+      let widthsArray: number[] | null = null;
+      if (raw.widths !== undefined) {
+        if (!Array.isArray(raw.widths)) throw new Error(label + '.widths 必须是宽度数组');
+        if (raw.widths.length !== rawPoints.length) {
+          throw new Error(label + '.widths 长度（' + raw.widths.length + '）必须与 points 控制点数量（' + rawPoints.length + '）一致');
+        }
+        widthsArray = raw.widths.map((value: unknown, index: number) =>
+          requireRoadWidth(value, label + '.widths[' + index + ']'));
+      }
+      normalizedPoints = shapes.map((shape, index) => {
+        const pointLabel = label + '.points[' + index + ']';
+        checkRoadWorldPoint(shape.x as number, shape.z as number, bounds, pointLabel);
+        let width: number;
+        if (shape.hw !== undefined) width = shape.hw * 2;
+        else if (shape.width !== undefined) width = shape.width;
+        else if (widthsArray) width = widthsArray[index];
+        else if (uniformWidth !== undefined) width = uniformWidth;
+        else width = defaultWidth;
+        requireRoadWidth(width, pointLabel + ' 宽度');
+        return { x: shape.x as number, z: shape.z as number, hw: width / 2 };
+      });
+    }
+  }
+
+  // 清理重复点：闭合环路去掉与首点重合的末尾点；合并连续重复/过近（< 0.05m）点。
+  if (closed) {
+    while (normalizedPoints.length >= 3) {
+      const first = roadPointCenter(normalizedPoints[0]);
+      const last = roadPointCenter(normalizedPoints[normalizedPoints.length - 1]);
+      if (Math.hypot(first.x - last.x, first.z - last.z) <= SCENE_ASSISTANT_LIMITS.roadDuplicatePointTolerance) {
+        normalizedPoints = normalizedPoints.slice(0, -1);
+      } else {
+        break;
+      }
+    }
+  }
+  const deduped: NormalizedRoadPoint[] = [];
+  let removed = 0;
+  for (const point of normalizedPoints) {
+    const previous = deduped[deduped.length - 1];
+    if (previous) {
+      const a = roadPointCenter(previous);
+      const b = roadPointCenter(point);
+      if (Math.hypot(a.x - b.x, a.z - b.z) <= SCENE_ASSISTANT_LIMITS.roadDuplicatePointTolerance) {
+        removed += 1;
+        continue;
+      }
+    }
+    deduped.push(point);
+  }
+  if (removed > 0) {
+    warnings.push('已自动合并 ' + removed + ' 个重复/过近（< ' + SCENE_ASSISTANT_LIMITS.roadDuplicatePointTolerance + 'm）控制点');
+  }
+  if (deduped.length < (closed ? 3 : 2)) {
+    throw new Error(closed ? label + ' 闭合环路至少需要 3 个不同控制点' : label + ' 至少需要 2 个不同控制点');
+  }
+  if (deduped.length > SCENE_ASSISTANT_LIMITS.maxRoadPoints) {
+    throw new Error(label + ' 控制点数量超过上限 ' + SCENE_ASSISTANT_LIMITS.maxRoadPoints);
+  }
+  normalizedPoints = deduped;
+
+  const centers = normalizedPoints.map(roadPointCenter);
+  for (let index = 1; index < centers.length; index += 1) {
+    const length = Math.hypot(centers[index].x - centers[index - 1].x, centers[index].z - centers[index - 1].z);
+    if (length < SCENE_ASSISTANT_LIMITS.minRoadSegmentMeters - 1e-9) {
+      throw new Error(label + ' 第 ' + (index + 1) + ' 与 ' + (index + 2) + ' 个控制点距离 '
+        + (Math.round(length * 100) / 100) + 'm，小于最小段长 ' + SCENE_ASSISTANT_LIMITS.minRoadSegmentMeters + 'm，请合并或移开控制点');
+    }
+  }
+  if (closed) {
+    const closing = Math.hypot(centers[centers.length - 1].x - centers[0].x, centers[centers.length - 1].z - centers[0].z);
+    if (closing < SCENE_ASSISTANT_LIMITS.minRoadSegmentMeters - 1e-9) {
+      throw new Error(label + ' 闭合环路首尾控制点（最后一个与第 1 个）距离 '
+        + (Math.round(closing * 100) / 100) + 'm，小于最小段长 ' + SCENE_ASSISTANT_LIMITS.minRoadSegmentMeters + 'm');
+    }
+  }
+  const totalLength = polylineLength(centers, closed);
+  if (totalLength > SCENE_ASSISTANT_LIMITS.maxRoadLengthMeters) {
+    throw new Error(label + ' 道路总长度约 ' + Math.round(totalLength) + 'm 超过上限 ' + SCENE_ASSISTANT_LIMITS.maxRoadLengthMeters + 'm，请分段创建');
+  }
+  const selfHit = findRoadSelfIntersection(centers, closed);
+  if (selfHit) {
+    throw new Error(label + ' 道路中心线自交（第 ' + selfHit.a + ' 段与第 ' + selfHit.b + ' 段相交），请调整控制点');
+  }
+  const widths = normalizedPoints.map((point) => roadPointHalfWidth(point) * 2).filter((value) => Number.isFinite(value));
+  const widthMin = widths.length ? Math.min(...widths) : null;
+  const widthMax = widths.length ? Math.max(...widths) : null;
+  if (widthMin !== null && widthMax !== null && widthMax - widthMin > 0.5 && widthMax / Math.max(0.01, widthMin) > 1.6) {
+    warnings.push('相邻/逐点宽度变化较大（最窄 ' + (Math.round(widthMin * 10) / 10) + 'm，最宽 ' + (Math.round(widthMax * 10) / 10) + 'm），请确认是否为预期的逐点变宽/收窄');
+  }
+  return { format, points: normalizedPoints, widthMin, widthMax, totalLength, warnings };
+}
+
+function resolveRoadTypeValue(raw: Record<string, any>, fallback: string, label: string): string {
+  const text = cleanString(raw.roadType ?? raw.type ?? raw.objectType, 60).toLowerCase();
+  if (!text) return fallback;
+  if (!ROAD_TYPE_DEFS[text]) {
+    throw new Error(label + ' 未知道路类型：' + text + '（可用：' + Object.keys(ROAD_TYPE_DEFS).join('、') + '）');
+  }
+  return text;
+}
+
+export function normalizeCreateRoadParams(rawInput: unknown, bounds: SceneBounds2D | null): NormalizedRoadParamsResult {
+  const raw = isPlainObject(rawInput) ? rawInput : {};
+  const label = 'create_road';
+  const roadType = resolveRoadTypeValue(raw, 'asphalt-road', label);
+  if (raw.closed !== undefined && typeof raw.closed !== 'boolean') throw new Error(label + '.closed 必须是布尔值');
+  const closed = raw.closed === true;
+  const spec = normalizeRoadPointsSpec(raw, {
+    defaultWidth: ROAD_TYPE_DEFS[roadType].defaultWidth,
+    bounds,
+    closed,
+    label,
+  });
+  const smooth = resolveRoadSmoothOptions(raw, label);
+  if (smooth.enabled) {
+    const estimate = estimateRoadResampledPointCount(spec.points, closed, smooth.spacing);
+    if (estimate > SCENE_ASSISTANT_LIMITS.maxRoadPoints) {
+      throw new Error(label + ' 平滑重采样后预计 ' + estimate + ' 个控制点，超过上限 '
+        + SCENE_ASSISTANT_LIMITS.maxRoadPoints + '，请增大 resampleSpacing 或减少控制点');
+    }
+  }
+  if (raw.snapToRoadEnds !== undefined && typeof raw.snapToRoadEnds !== 'boolean') {
+    throw new Error(label + '.snapToRoadEnds 必须是布尔值');
+  }
+  const snapRadius = raw.snapRadius === undefined
+    ? undefined
+    : requireRange(raw.snapRadius, label + '.snapRadius', SCENE_ASSISTANT_LIMITS.minRoadSnapRadius, SCENE_ASSISTANT_LIMITS.maxRoadSnapRadius);
+  const y = raw.y === undefined ? undefined : requireRange(raw.y, label + '.y', -200, 1000);
+  const name = cleanString(raw.name, 100);
+  const alias = cleanString(raw.alias, 80);
+  const params: Record<string, any> = {
+    roadType,
+    ...(name ? { name } : {}),
+    ...(alias ? { alias } : {}),
+    closed,
+    points: spec.points,
+    width: Math.round((spec.widthMax ?? ROAD_TYPE_DEFS[roadType].defaultWidth) * 1000) / 1000,
+    snapToRoadEnds: raw.snapToRoadEnds !== false,
+    ...(snapRadius !== undefined ? { snapRadius } : {}),
+    ...(y !== undefined ? { y } : {}),
+    ...(smooth.enabled ? { smooth: true } : {}),
+    ...(smooth.enabled && smooth.explicitSpacing ? { resampleSpacing: smooth.spacing } : {}),
+  };
+  return { params, warnings: spec.warnings };
+}
+
+export function normalizeUpdateRoadParams(rawInput: unknown, bounds: SceneBounds2D | null): NormalizedRoadParamsResult {
+  const raw = isPlainObject(rawInput) ? rawInput : {};
+  const label = 'update_road';
+  const geometryKeys = ['points', 'width', 'widths', 'closed', 'roadType', 'type', 'objectType', 'smooth', 'resample', 'resampleSpacing', 'smoothSpacing'];
+  if (!geometryKeys.some((key) => raw[key] !== undefined)) {
+    throw new Error('update_road 至少需要 points/width/widths/closed/roadType/smooth 之一');
+  }
+  const warnings: string[] = [];
+  const normalized: Record<string, any> = {};
+  if (raw.roadType !== undefined || raw.type !== undefined || raw.objectType !== undefined) {
+    normalized.roadType = resolveRoadTypeValue(raw, 'asphalt-road', label);
+  }
+  if (raw.closed !== undefined) {
+    if (typeof raw.closed !== 'boolean') throw new Error(label + '.closed 必须是布尔值');
+    normalized.closed = raw.closed;
+  }
+  if (raw.name !== undefined) {
+    const name = cleanString(raw.name, 100);
+    if (name) normalized.name = name;
+  }
+  if (raw.y !== undefined) normalized.y = requireRange(raw.y, label + '.y', -200, 1000);
+  if (raw.snapToRoadEnds !== undefined) {
+    if (typeof raw.snapToRoadEnds !== 'boolean') throw new Error(label + '.snapToRoadEnds 必须是布尔值');
+    normalized.snapToRoadEnds = raw.snapToRoadEnds;
+  }
+  if (raw.snapRadius !== undefined) {
+    normalized.snapRadius = requireRange(raw.snapRadius, label + '.snapRadius', SCENE_ASSISTANT_LIMITS.minRoadSnapRadius, SCENE_ASSISTANT_LIMITS.maxRoadSnapRadius);
+  }
+  const smooth = resolveRoadSmoothOptions(raw, label);
+  if (smooth.enabled) {
+    normalized.smooth = true;
+    if (smooth.explicitSpacing) normalized.resampleSpacing = smooth.spacing;
+  }
+  if (raw.points !== undefined) {
+    const closedForValidation = raw.closed === true;
+    const defaultType = typeof normalized.roadType === 'string' ? normalized.roadType : 'asphalt-road';
+    const spec = normalizeRoadPointsSpec(raw, {
+      defaultWidth: ROAD_TYPE_DEFS[defaultType].defaultWidth,
+      bounds,
+      closed: closedForValidation,
+      label,
+      allowImplicitWidths: true,
+    });
+    warnings.push(...spec.warnings);
+    if (smooth.enabled) {
+      const estimate = estimateRoadResampledPointCount(spec.points, closedForValidation, smooth.spacing);
+      if (estimate > SCENE_ASSISTANT_LIMITS.maxRoadPoints) {
+        throw new Error(label + ' 平滑重采样后预计 ' + estimate + ' 个控制点，超过上限 '
+          + SCENE_ASSISTANT_LIMITS.maxRoadPoints + '，请增大 resampleSpacing 或减少控制点');
+      }
+    }
+    normalized.points = spec.points;
+    if (spec.widthMax !== null) normalized.width = Math.round(spec.widthMax * 1000) / 1000;
+  } else {
+    if (raw.width !== undefined) normalized.width = requireRoadWidth(raw.width, label + '.width');
+    if (raw.widths !== undefined) {
+      if (!Array.isArray(raw.widths)) throw new Error(label + '.widths 必须是宽度数组');
+      if (!raw.widths.length) throw new Error(label + '.widths 不能为空');
+      if (raw.widths.length > SCENE_ASSISTANT_LIMITS.maxRoadPoints) {
+        throw new Error(label + '.widths 数量超过上限 ' + SCENE_ASSISTANT_LIMITS.maxRoadPoints);
+      }
+      normalized.widths = raw.widths.map((value: unknown, index: number) =>
+        requireRoadWidth(value, label + '.widths[' + index + ']'));
+    }
+  }
+  return { params: normalized, warnings };
+}
+
+export function summarizeRoadParams(params: Record<string, any>): {
+  controlPoints: number;
+  totalLength: number;
+  widthMin: number;
+  widthMax: number;
+  closed: boolean;
+} {
+  const points: NormalizedRoadPoint[] = Array.isArray(params.points) ? params.points : [];
+  const closed = params.closed === true;
+  const centers = points.map(roadPointCenter);
+  const widths = points.map((point) => roadPointHalfWidth(point) * 2).filter((value) => Number.isFinite(value));
+  return {
+    controlPoints: points.length,
+    totalLength: polylineLength(centers, closed),
+    widthMin: widths.length ? Math.min(...widths) : 0,
+    widthMax: widths.length ? Math.max(...widths) : 0,
+    closed,
+  };
+}
+
 export function estimatePathPlacementCount(spec: NormalizedPathSpec): number {
   if (spec.count !== null) return spec.count;
   const total = polylineLength(spec.points, spec.closed);
@@ -757,6 +1260,8 @@ function collectActionParams(raw: Record<string, any>, action: string): Record<s
     modify_model: ['instruction', 'selectedPartId'],
     set_instance_override: ['materialColor', 'appearance', 'parameters', 'state', 'environmentOverrides'],
     query_scene: ['query', 'ids', 'category', 'categories', 'kind', 'kinds', 'assetId', 'assetIds', 'search', 'within', 'near', 'limit'],
+    create_road: ['roadType', 'objectType', 'name', 'points', 'closed', 'width', 'widths', 'smooth', 'resample', 'resampleSpacing', 'smoothSpacing', 'snapToRoadEnds', 'snapRadius', 'y', 'alias'],
+    update_road: ['roadType', 'objectType', 'name', 'points', 'closed', 'width', 'widths', 'smooth', 'resample', 'resampleSpacing', 'smoothSpacing', 'snapToRoadEnds', 'snapRadius', 'y'],
   };
   for (const key of topLevelKeys[action] || []) {
     if (params[key] === undefined && raw[key] !== undefined) params[key] = raw[key];
@@ -792,6 +1297,32 @@ function summaryForAction(action: string, params: Record<string, any>, target: {
       return '设置 ' + targetCount + ' 个实例的覆盖（外观/状态/参数）';
     case 'query_scene':
       return '查询场景对象';
+    case 'create_road': {
+      const label = ROAD_TYPE_DEFS[params.roadType]?.label || '道路';
+      const info = summarizeRoadParams(params);
+      const namePart = params.name ? '「' + cleanString(params.name, 40) + '」' : '';
+      const widthText = Math.abs(info.widthMax - info.widthMin) < 0.05
+        ? info.widthMax.toFixed(1)
+        : info.widthMin.toFixed(1) + '~' + info.widthMax.toFixed(1);
+      return '新建' + label + namePart + '（' + info.controlPoints + ' 个控制点，约 '
+        + Math.round(info.totalLength) + 'm，宽 ' + widthText + 'm' + (info.closed ? '，闭合环路' : '') + '）';
+    }
+    case 'update_road': {
+      const parts: string[] = [];
+      if (Array.isArray(params.points) && params.points.length) {
+        const info = summarizeRoadParams(params);
+        parts.push(info.controlPoints + ' 个控制点' + (params.closed === true ? '（闭合环路）' : '')
+          + (info.widthMax > 0 ? '，约 ' + Math.round(info.totalLength) + 'm' : ''));
+      } else {
+        if (params.width !== undefined) parts.push('宽 ' + params.width + 'm');
+        if (Array.isArray(params.widths)) parts.push('逐点宽度 ' + params.widths.length + ' 个');
+        if (typeof params.closed === 'boolean') parts.push(params.closed ? '闭合环路' : '开放道路');
+      }
+      if (params.roadType) parts.push('类型改为' + (ROAD_TYPE_DEFS[params.roadType]?.label || params.roadType));
+      if (params.name) parts.push('名称「' + cleanString(params.name, 40) + '」');
+      if (!parts.length) parts.push('更新参数');
+      return '修改道路（' + parts.join('，') + '）';
+    }
     default:
       return action;
   }
@@ -881,6 +1412,7 @@ export function normalizeAssistantActions(rawActionsInput: unknown, context: Ass
       const params = collectActionParams(raw, action);
       let estimate = 0;
       let normalizedParams: Record<string, any> = {};
+      const opWarnings: string[] = [];
 
       if (action === 'create_asset') {
         normalizedParams = normalizeCreateAssetParams(params);
@@ -1080,10 +1612,24 @@ export function normalizeAssistantActions(rawActionsInput: unknown, context: Ass
         if (!Object.keys(normalized).length) throw new Error('set_instance_override 需要 materialColor/appearance/parameters/state/environmentOverrides 之一');
         normalizedParams = normalized;
         estimate = target.ids.length || resolveProducedTargetCount(target, producedEstimateByAction);
+      } else if (action === 'create_road') {
+        const result = normalizeCreateRoadParams(params, bounds);
+        normalizedParams = result.params;
+        opWarnings.push(...result.warnings);
+        estimate = 0;
+        registerProduced(opId, 1);
+        const alias = cleanString(params.alias, 80);
+        if (alias) registerProduced(alias, 1);
+      } else if (action === 'update_road') {
+        if (target.ids.length !== 1) throw new Error('update_road 每次动作只能指定一个 targetId');
+        const result = normalizeUpdateRoadParams(params, bounds);
+        normalizedParams = result.params;
+        opWarnings.push(...result.warnings);
+        estimate = 1;
       }
 
       // 目标存在性校验（list actions 与 modify）
-      if (action !== 'create_asset' && action !== 'place_instances') {
+      if (action !== 'create_asset' && action !== 'place_instances' && action !== 'create_road') {
         if (target.ids.length) {
           const missing = target.ids.filter((id) => !context.knownObjects.has(id) && id !== target.fromAction);
           if (missing.length) {
@@ -1096,6 +1642,13 @@ export function normalizeAssistantActions(rawActionsInput: unknown, context: Ass
             }
             if (seenModifyTargets.has(target.ids[0])) throw new Error('同一目标在本次计划中重复 modify_model');
             seenModifyTargets.add(target.ids[0]);
+          }
+          if (action === 'update_road') {
+            const meta = context.knownObjects.get(target.ids[0]);
+            const hasPath = Array.isArray(meta?.path?.points) && meta.path.points.length >= 2;
+            if (meta && meta.category !== 'road' && !hasPath) {
+              throw new Error('目标“' + (meta.name || meta.id) + '”不是道路对象；update_road 只能修改场景中的折线/直线道路');
+            }
           }
         }
         if (target.fromAction && !target.ids.length && !instanceProducers.has(target.fromAction)) {
@@ -1147,6 +1700,10 @@ export function normalizeAssistantActions(rawActionsInput: unknown, context: Ass
         }
       }
       if (action === 'create_asset') operation.assetId = 'pending:' + opId;
+      if (opWarnings.length) {
+        operation.warnings = opWarnings.slice(0, 5);
+        for (const warning of opWarnings.slice(0, 5)) warnings.push('#' + (index + 1) + ' ' + action + '：' + warning);
+      }
       operations.push(operation);
     } catch (error: any) {
       rejectedCount += 1;
@@ -1181,6 +1738,8 @@ export function buildSceneAssistantActionPrompt(): string {
     '朝向：rotY 为绕 Y 轴弧度；place_instances 路径切线排布时 rotY = atan2(-dz, dx)，使模型局部 +X 轴沿路径方向。因此用 create_asset 生成墙段/围栏等沿路径排布的模型时，请让模型局部原点居中、长度沿局部 +X、底面落在 y=0（参数化 wall 生成器已满足该约定）。',
     '路径 offset：正值沿法线 n = (-dz, dx) 偏移（即局部 +Z 方向），负值反向；请结合校园 bounds 中心与道路位置判断哪一侧是校园内侧。',
     '路径排布：points 为折线路径（世界坐标 x/z），spacing 为沿路径间距（米，默认 ' + SCENE_ASSISTANT_LIMITS.defaultPathSpacing + '），可选 count（精确数量，均分整条路径）、startOffset/endOffset（两端留空，便于避让校门/路口）、closed（闭合环线）、align（tangent 默认 / fixed + rotationY）、offset、y、scale。',
+    '道路动作（create_road / update_road，编辑台引擎执行）：roadType 可选 asphalt-road（柏油路，默认宽 6m）/ concrete-road（水泥路，4m）/ brick-walkway（砖石人行道，2.4m）/ stone-path（石板步道，2m）。points 是世界坐标（米）控制点数组，支持中心点 {x,z}、带宽度 {x,z,hw}（hw 为半宽）或 {x,z,width}、左右边缘点 {lx,lz,rx,rz}（不对称变宽；同一条道路不要混用中心点与边缘点）；width 统一宽度（1~20m），widths 为逐点全宽数组（与 points 等长，用于逐点变宽/收窄），也可每个点给 hw。closed:true 生成首尾相接的闭合环路（至少 3 个不同控制点，如绕湖一圈；末尾重复首点会被自动去掉）。smooth:true（或 resampleSpacing 1~50m，默认 4m）会按平滑曲线重采样中心线/路缘，让少量控制点拉出顺滑弯道；不开启时控制点之间路缘本身也会平滑弯曲。snapToRoadEnds 默认 true：开放道路起点/终点距已有道路端点 ≤ 2.5m（snapRadius 0.5~10m）会自动吸附对接；创建/修改后引擎自动重建与其它道路的路口面。update_road 需 target.ids 指定恰好一条已有道路（可拉伸的折线/直线道路），可只给 points/width/widths/closed/roadType/smooth 中需要修改的字段：只给 points 时默认沿用原道路宽度，只给 width/widths 时沿用现有控制点，closed 切换环路/开放。',
+    '道路规范：控制点/边缘坐标必须有限且在场景边界内（含 ' + SCENE_ASSISTANT_LIMITS.boundsMarginMeters + 'm 余量）；相邻控制点（含闭合段）≥ ' + SCENE_ASSISTANT_LIMITS.minRoadSegmentMeters + 'm；单条道路 ≤ ' + SCENE_ASSISTANT_LIMITS.maxRoadPoints + ' 个控制点、总长 ≤ ' + SCENE_ASSISTANT_LIMITS.maxRoadLengthMeters + 'm；宽度 ' + SCENE_ASSISTANT_LIMITS.minRoadWidthMeters + '~' + SCENE_ASSISTANT_LIMITS.maxRoadWidthMeters + 'm；中心线不得自交（开放道路非相邻段、闭合环路蝴蝶结）；重复/过近（<0.05m）控制点自动合并，过短段（1m~）会被拒绝。与建筑/水体/校门重叠穿越或与已有道路大段并行重叠会在执行时给出明确警告（确认后仍可执行）；与已有道路端点相接或垂直相交属于正常接路/路口，会自动重建路口面，不视为冲突。',
     '资产引用：place_instances 的 assetId 必须是资产目录 assetCatalog 中已有的 assetId，或本次计划中前面 create_asset 动作的 id（或 params.alias）。create_asset 支持 mode="ai"（文本/参考图自由生成任意程序化模型）、mode="procedural"（直接给出自包含源码）、mode="parametric"（内置快速生成器，当前可用：' + listParametricGenerators().map((item) => item.name + '=' + item.label + '（' + item.description + '）').join('；') + '）、mode="existing"（复用目录资产）。',
     '新增/自定义动作：若现有动作不足，可以在 actions 中提出未注册动作（框架会保留标记 unsupported 并要求你在 reply 说明），但不要编造已有动作不存在的字段或静默省略失败。',
     '场景操作无需避开参考要素/树/资产实例：所有场景对象都可被 transform_instances / duplicate_instances / delete_instances / set_instance_override 操作；只有 procedural=true 的对象支持 modify_model（源码修改）。',
@@ -1196,7 +1755,9 @@ export function buildSceneAssistantActionPrompt(): string {
     '',
     '验收提示（自然语言场景）：',
     '- 例如「在校园四面加上围墙」/「沿外围主干道内侧加一圈围墙」：先根据 sceneContext.roads 中心线、sceneContext.bounds 与 sceneContext.gates 判断外围道路与校园内侧；用 create_asset 生成合适的墙段程序化资产（可 mode="parametric", generator="wall" 设长度/高度/厚度/颜色/门洞，或 mode="ai" 生成任意样式），再按每条道路内侧设置 paths（使用 offset/id 避让，遇校门/路口用 startOffset/endOffset 或拆成多段留缺口，并避开建筑与道路中心线）；必要时分成 4 条边多个 place_instances 动作，保证不超单动作数量上限。',
-    '- 修改现有对象：资产实例/树/建筑用 transform_instances、duplicate_instances、delete_instances、set_instance_override；程序化源码模型继续用 modify_model。',
+    '- 例如「绕湖一圈修一条环路」：从 sceneInventory / sceneContext 中找到水体（category=water，可能带 polygon/bounds）；沿水体轮廓外扩约（路宽/2 + 2~3m）取 6~10 个顺时针或逆时针控制点（不落进水体内），closed:true，smooth:true（可配 resampleSpacing 4~6），用 create_road 一次生成；用建筑/校门/已有道路范围避让，必要时在 warnings 说明穿行/临水情况。',
+    '- 例如「从南门到图书馆加一条弯道，路口变宽」：用 sceneContext.gates 找南门坐标，用图书馆 bounds 取靠路一侧入口点；在两点之间按道路/空地走向给 3~6 个曲线控制点，起点或终点靠近已有道路端点时会自动吸附（snapToRoadEnds 默认 true）；变宽用 widths（如靠路口 7m、弯中 5m，全长逐点给出）或每个点 hw；新路用 create_road，修改已有道路形状/宽度/闭合用 update_road，路口面自动重建。',
+    '- 修改现有对象：资产实例/树/建筑用 transform_instances、duplicate_instances、delete_instances、set_instance_override；程序化源码模型继续用 modify_model；折线/直线道路的形状、宽度、闭合状态用 update_road。',
     '- 大批量实例：用沿路径等距排布并选择合理墙段长度（例如 6-12m），必要时拆成多个动作（单动作 ≤ ' + SCENE_ASSISTANT_LIMITS.maxInstancesPerAction + '，单计划 ≤ ' + SCENE_ASSISTANT_LIMITS.maxTotalInstancesPerPlan + '）。',
     '- 不要虚构运行时碰撞检测结论；可提示“执行后由引擎按实际实例更新碰撞/可行走并做越界/重叠警告”。',
   ].join('\n');

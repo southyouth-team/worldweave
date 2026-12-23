@@ -277,8 +277,9 @@ const ROAD_EDGE_MATERIAL = Object.freeze({
 /**
  * 多端点折线道路（version 4）：每个控制点存左右边缘点，
  * 路缘在控制点之间用 Catmull-Rom 平滑出弧度；手柄放在路缘上，拖哪边路跟哪边。
+ * closed: true 时为首尾隐式相接的闭合环路（至少 3 个不同控制点；若末尾重复首点会自动去掉）。
  */
-export function createPolylineRoadModel(THREE, { objectType, width, points } = {}) {
+export function createPolylineRoadModel(THREE, { objectType, width, points, closed: closedInput } = {}) {
   const definition = DEFINITION_BY_TYPE[objectType]
   if (!definition || !ROAD_OBJECT_TYPES.includes(objectType)) {
     throw new Error(`未知道路类型：${String(objectType)}`)
@@ -286,14 +287,30 @@ export function createPolylineRoadModel(THREE, { objectType, width, points } = {
   if (typeof width !== 'number' || !Number.isFinite(width) || width <= 0) {
     throw new TypeError('道路宽度必须是正数')
   }
-  if (!Array.isArray(points) || !areRoadPointsValid(points)) {
-    throw new TypeError('折线道路控制点无效（至少两个点且相邻距离不小于 1m）')
+  const closed = closedInput === true
+  let sourcePoints = points
+  if (closed && Array.isArray(points) && points.length >= 3) {
+    const centerOf = point => (Number.isFinite(point?.x)
+      ? { x: Number(point.x), z: Number(point.z) }
+      : (Number.isFinite(point?.lx) && Number.isFinite(point?.rx)
+        ? { x: (Number(point.lx) + Number(point.rx)) / 2, z: (Number(point.lz) + Number(point.rz)) / 2 }
+        : null))
+    const first = centerOf(points[0])
+    const last = centerOf(points[points.length - 1])
+    if (first && last && Math.hypot(first.x - last.x, first.z - last.z) < 0.05) {
+      sourcePoints = points.slice(0, -1)
+    }
+  }
+  if (!Array.isArray(sourcePoints) || !areRoadPointsValid(sourcePoints, closed)) {
+    throw new TypeError(closed
+      ? '闭合环路道路控制点无效（至少三个点且所有相邻段含闭合段不小于 1m）'
+      : '折线道路控制点无效（至少两个点且相邻距离不小于 1m）')
   }
 
   const materials = createRoadMaterials(THREE, objectType)
   const fallbackHalf = width / 2
   // 兼容旧格式（中心线 + 半宽）与新的左右边缘点格式。
-  const centers = points.map(point => (
+  const centers = sourcePoints.map(point => (
     Number.isFinite(point?.x)
       ? {
         x: Number(point.x),
@@ -302,8 +319,8 @@ export function createPolylineRoadModel(THREE, { objectType, width, points } = {
       }
       : null
   ))
-  const normals = centers.every(Boolean) ? getRoadStationNormals(centers) : null
-  const stations = points.map((point, index) => {
+  const normals = centers.every(Boolean) ? getRoadStationNormals(centers, closed) : null
+  const stations = sourcePoints.map((point, index) => {
     if (Number.isFinite(point?.lx)) {
       return {
         left: { x: Number(point.lx), z: Number(point.lz) },
@@ -320,8 +337,8 @@ export function createPolylineRoadModel(THREE, { objectType, width, points } = {
     station.right.x - station.left.x,
     station.right.z - station.left.z,
   ))
-  // 左右路缘各自平滑取样：控制点位置不变，段内拉出弧度。
-  const curveStations = smoothRoadEdgeStations(stations)
+  // 左右路缘各自平滑取样：控制点位置不变，段内拉出弧度；闭合环路末点与首点重合以闭合路面。
+  const curveStations = smoothRoadEdgeStations(stations, { closed })
   const left = curveStations.map(station => station.left)
   const right = curveStations.map(station => station.right)
   const centerline = left.map((point, index) => ({
@@ -462,6 +479,7 @@ export function createPolylineRoadModel(THREE, { objectType, width, points } = {
       rx: station.right.x,
       rz: station.right.z,
     })),
+    ...(closed ? { closed: true } : {}),
   }
   return root
 }

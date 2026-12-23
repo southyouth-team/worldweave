@@ -145,7 +145,7 @@ function extractRoadPath(model, data) {
   return {
     points: simplifyPoints(worldPoints, MAX_PATH_POINTS).map(roundPoint),
     ...(width ? { width: round(width, 2) } : {}),
-    closed: false,
+    closed: road?.closed === true,
   }
 }
 
