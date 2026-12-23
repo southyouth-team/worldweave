@@ -37,9 +37,13 @@ function buildRibbonGeometry(THREE, samples, halfWidth, topY, bottomY) {
   const count = samples.length;
   const lefts = [];
   const rights = [];
-  for (let index = 0; index < count; index += 1) {
-    const prev = samples[Math.max(0, index - 1)];
-    const next = samples[Math.min(count - 1, index + 1)];
+  const closed = count > 3
+    && Math.abs(samples[0].x - samples[count - 1].x) < 1e-6
+    && Math.abs(samples[0].z - samples[count - 1].z) < 1e-6;
+  const uniqueCount = closed ? count - 1 : count;
+  for (let index = 0; index < uniqueCount; index += 1) {
+    const prev = closed ? samples[(index - 1 + uniqueCount) % uniqueCount] : samples[Math.max(0, index - 1)];
+    const next = closed ? samples[(index + 1) % uniqueCount] : samples[Math.min(count - 1, index + 1)];
     let tx = next.x - prev.x;
     let tz = next.z - prev.z;
     const length = Math.hypot(tx, tz) || 1;
@@ -47,8 +51,15 @@ function buildRibbonGeometry(THREE, samples, halfWidth, topY, bottomY) {
     tz /= length;
     const nx = -tz;
     const nz = tx;
-    lefts.push({ x: samples[index].x + nx * halfWidth, z: samples[index].z + nz * halfWidth });
-    rights.push({ x: samples[index].x - nx * halfWidth, z: samples[index].z - nz * halfWidth });
+    const half = Array.isArray(halfWidth)
+      ? (Number.isFinite(halfWidth[index]) ? halfWidth[index] : halfWidth[0])
+      : halfWidth;
+    lefts.push({ x: samples[index].x + nx * half, z: samples[index].z + nz * half });
+    rights.push({ x: samples[index].x - nx * half, z: samples[index].z - nz * half });
+  }
+  if (closed) {
+    lefts.push({ ...lefts[0] });
+    rights.push({ ...rights[0] });
   }
   const positions = [];
   const tri = (a, b, c) => positions.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
@@ -73,11 +84,18 @@ function buildRibbonGeometry(THREE, samples, halfWidth, topY, bottomY) {
   return geometry;
 }
 
-function computeRoadEdgeStations(controlPoints, halfWidth) {
+// 控制点逐点左右边缘点：halfWidths 可为统一数值（旧 recipe）或与 controlPoints 等长的逐点半宽数组。
+function computeRoadEdgeStations(controlPoints, halfWidths) {
   const points = Array.isArray(controlPoints) ? controlPoints : [];
-  return points.map((point, index) => {
-    const prev = points[Math.max(0, index - 1)];
-    const next = points[Math.min(points.length - 1, index + 1)];
+  const closed = points.length > 3
+    && Math.abs(points[0].x - points[points.length - 1].x) < 1e-6
+    && Math.abs(points[0].z - points[points.length - 1].z) < 1e-6;
+  const uniqueCount = closed ? points.length - 1 : points.length;
+  const stations = [];
+  for (let index = 0; index < uniqueCount; index += 1) {
+    const point = points[index];
+    const prev = closed ? points[(index - 1 + uniqueCount) % uniqueCount] : points[Math.max(0, index - 1)];
+    const next = closed ? points[(index + 1) % uniqueCount] : points[Math.min(points.length - 1, index + 1)];
     let tx = next.x - prev.x;
     let tz = next.z - prev.z;
     const length = Math.hypot(tx, tz) || 1;
@@ -85,12 +103,63 @@ function computeRoadEdgeStations(controlPoints, halfWidth) {
     tz /= length;
     const nx = -tz;
     const nz = tx;
-    return {
+    const rawHalf = Array.isArray(halfWidths) ? Number(halfWidths[index]) : Number(halfWidths);
+    const halfWidth = Number.isFinite(rawHalf) && rawHalf > 0 ? rawHalf : 1;
+    stations.push({
       lx: Number((point.x + nx * halfWidth).toFixed(4)),
       lz: Number((point.z + nz * halfWidth).toFixed(4)),
       rx: Number((point.x - nx * halfWidth).toFixed(4)),
       rz: Number((point.z - nz * halfWidth).toFixed(4)),
-    };
+    });
+  }
+  // 闭合环路首尾控制点重合：直接复制首站边缘点，保证接缝处左右边缘完全重合。
+  if (closed) stations.push({ ...stations[0] });
+  return stations;
+}
+
+/**
+ * 逐控制点宽度分布（RECIPE.widthProfile，对齐 controlPoints 的整幅宽度，单位米）。
+ * 兼容旧 recipe：缺少 widthProfile / 长度不匹配 / 数值非法时返回 null，按 widthM 均匀宽处理。
+ */
+function resolveRoadWidthProfile(RECIPE, controlPoints, widthScale) {
+  const profile = Array.isArray(RECIPE.widthProfile) ? RECIPE.widthProfile : null;
+  if (!profile || !Array.isArray(controlPoints) || profile.length !== controlPoints.length || controlPoints.length < 2) {
+    return null;
+  }
+  const widths = profile.map(value => {
+    const number = Number(value);
+    return Number.isFinite(number) && number > 0 ? Math.max(0.8, number * widthScale) : NaN;
+  });
+  if (widths.some(value => !Number.isFinite(value))) return null;
+  return widths;
+}
+
+// 把控制点上的逐点宽度投射到渲染采样点：取采样点到控制折线最近线段的投影，线性插值宽度。
+function projectRoadSampleWidths(samples, controlPoints, pointWidths) {
+  if (!Array.isArray(samples) || !Array.isArray(controlPoints) || controlPoints.length < 2 || !pointWidths) return null;
+  return samples.map(sample => {
+    if (!sample || !Number.isFinite(sample.x) || !Number.isFinite(sample.z)) return pointWidths[0];
+    let bestDistance = Infinity;
+    let bestWidth = pointWidths[0];
+    for (let index = 1; index < controlPoints.length; index += 1) {
+      const a = controlPoints[index - 1];
+      const b = controlPoints[index];
+      const dx = b.x - a.x;
+      const dz = b.z - a.z;
+      const lengthSquared = dx * dx + dz * dz;
+      let t = lengthSquared > 1e-12
+        ? ((sample.x - a.x) * dx + (sample.z - a.z) * dz) / lengthSquared
+        : 0;
+      t = Math.max(0, Math.min(1, t));
+      const px = a.x + dx * t;
+      const pz = a.z + dz * t;
+      const distance = Math.hypot(sample.x - px, sample.z - pz);
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        bestWidth = pointWidths[index - 1] + (pointWidths[index] - pointWidths[index - 1]) * t;
+      }
+    }
+    return bestWidth;
   });
 }
 
@@ -149,10 +218,18 @@ function createRoadModel(THREE, RECIPE, params) {
   const samples = Array.isArray(RECIPE.samples) && RECIPE.samples.length >= 2
     ? RECIPE.samples
     : [{ x: 0, z: 0 }, { x: 1, z: 0 }];
+  const controlPoints = Array.isArray(RECIPE.controlPoints) && RECIPE.controlPoints.length >= 2
+    ? RECIPE.controlPoints
+    : samples;
+  // 逐控制点宽度分布（widthProfile）：缺省/非法时回退到旧 recipe 的统一 widthM；渲染采样点宽度由控制折线投影插值。
+  const pointWidths = resolveRoadWidthProfile(RECIPE, controlPoints, widthScale);
+  const sampleWidths = pointWidths ? projectRoadSampleWidths(samples, controlPoints, pointWidths) : null;
+  const surfaceHalfWidths = sampleWidths ? sampleWidths.map(value => value / 2) : width / 2;
+  const curbHalfWidths = sampleWidths ? sampleWidths.map(value => (value * 1.22) / 2) : (width * 1.22) / 2;
   const edgeMaterial = makeMaterial(THREE, p.curbColor || RECIPE.curbColor, { roughness: 0.9, side: THREE.DoubleSide });
   const surfaceMaterial = makeMaterial(THREE, p.surfaceColor || RECIPE.surfaceColor, { roughness: 0.92, side: THREE.DoubleSide });
   const curbMesh = new THREE.Mesh(
-    buildRibbonGeometry(THREE, samples, width * 1.22 / 2, curbTop, curbBottom),
+    buildRibbonGeometry(THREE, samples, curbHalfWidths, curbTop, curbBottom),
     edgeMaterial,
   );
   curbMesh.name = '道路路缘';
@@ -160,7 +237,7 @@ function createRoadModel(THREE, RECIPE, params) {
   curbMesh.receiveShadow = true;
   curbPart.add(curbMesh);
   const surfaceMesh = new THREE.Mesh(
-    buildRibbonGeometry(THREE, samples, width / 2, surfaceTop, curbTop),
+    buildRibbonGeometry(THREE, samples, surfaceHalfWidths, surfaceTop, curbTop),
     surfaceMaterial,
   );
   surfaceMesh.name = '道路路面';
@@ -179,8 +256,13 @@ function createRoadModel(THREE, RECIPE, params) {
   const hasMedian = Boolean(RECIPE.medianColor) && Number.isFinite(medianWidthM) && medianWidthM > 0;
   const medianWidth = hasMedian ? Math.min(width, medianWidthM * widthScale) : 0;
   if (hasMedian) {
+    // 有逐点宽度时，中央绿化带随路面宽度等比例加宽（保持基础宽度的比例）。
+    const medianRatio = width > 0 ? medianWidth / width : 0;
+    const medianHalfWidths = sampleWidths
+      ? sampleWidths.map(value => (value * medianRatio) / 2)
+      : medianWidth / 2;
     const medianMesh = new THREE.Mesh(
-      buildRibbonGeometry(THREE, samples, medianWidth / 2, surfaceTop + 0.05, surfaceTop + 0.01),
+      buildRibbonGeometry(THREE, samples, medianHalfWidths, surfaceTop + 0.05, surfaceTop + 0.01),
       makeMaterial(THREE, RECIPE.medianColor, { roughness: 0.93 }),
     );
     medianMesh.name = '道路中央绿化带';
@@ -188,14 +270,13 @@ function createRoadModel(THREE, RECIPE, params) {
     surfacePart.add(medianMesh);
   }
 
-  const controlPoints = Array.isArray(RECIPE.controlPoints) && RECIPE.controlPoints.length >= 2
-    ? RECIPE.controlPoints
-    : samples;
-  const edgePoints = computeRoadEdgeStations(controlPoints, width / 2);
+  const controlHalfWidths = pointWidths ? pointWidths.map(value => value / 2) : width / 2;
+  const edgePoints = computeRoadEdgeStations(controlPoints, controlHalfWidths);
+  const metaWidth = pointWidths ? Math.max(...pointWidths) : width;
   root.userData.proceduralRoad = {
     version: 4,
     objectType: RECIPE.objectType,
-    width,
+    width: metaWidth,
     points: edgePoints,
     ...(hasMedian ? { medianColor: RECIPE.medianColor, medianWidth } : {}),
   };

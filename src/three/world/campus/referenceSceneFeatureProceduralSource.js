@@ -107,7 +107,7 @@ function cleanRecipeForRecipeLiteral(recipe = {}) {
     'kind', 'featureId', 'name', 'areaType', 'polygon', 'holes', 'ripples', 'rect',
     'surfaceColor', 'curbColor', 'medianColor', 'medianWidthM', 'bedColor', 'waterColor', 'rippleColor',
     'borderColor', 'fieldColor', 'markColor',
-    'widthM', 'isBridge', 'objectType', 'samples', 'controlPoints',
+    'widthM', 'widthProfile', 'relayoutVersion', 'isBridge', 'objectType', 'samples', 'controlPoints',
     'crownRadiusM', 'heightM', 'variant', 'treeType', 'treeTypeName',
     'trunkColor', 'crownDarkColor', 'crownColor', 'crownLightColor',
     'footprint', 'width', 'depth', 'typeLabel',
