@@ -60,10 +60,27 @@ function samplesToFootprint(samples, halfWidth) {
     tz /= length
     const nx = -tz
     const nz = tx
-    lefts.push({ x: samples[index].x + nx * halfWidth, z: samples[index].z + nz * halfWidth })
-    rights.push({ x: samples[index].x - nx * halfWidth, z: samples[index].z - nz * halfWidth })
+    const half = Array.isArray(halfWidth)
+      ? (Number.isFinite(halfWidth[index]) ? halfWidth[index] : halfWidth[0])
+      : halfWidth
+    lefts.push({ x: samples[index].x + nx * half, z: samples[index].z + nz * half })
+    rights.push({ x: samples[index].x - nx * half, z: samples[index].z - nz * half })
   }
   return [...lefts, ...rights.reverse()]
+}
+
+// 闭合环路首尾边缘点重合时，把采样点局部还原为逐点宽度（用于重建 footprint）。
+function smoothSampleWidths(stationWidths, sampleCount, subdivisions) {
+  if (!Array.isArray(stationWidths) || stationWidths.length < 2 || subdivisions < 1) return null
+  const widths = []
+  for (let index = 0; index < sampleCount; index += 1) {
+    const station = index / subdivisions
+    const left = Math.min(stationWidths.length - 1, Math.floor(station))
+    const right = Math.min(stationWidths.length - 1, left + 1)
+    const t = station - left
+    widths.push(stationWidths[left] + (stationWidths[right] - stationWidths[left]) * t)
+  }
+  return widths
 }
 
 export function buildReferenceRoadRecipe(feature, info, { transform, center } = {}) {
@@ -212,9 +229,11 @@ export function buildReferenceRoadRecipeFromModel(model, { featureId = '', name 
   const road = model?.userData?.proceduralRoad
   const allowed = ['asphalt-road', 'concrete-road', 'brick-walkway', 'stone-path']
   if (!road || !allowed.includes(road.objectType)) return null
-  const widthM = Number(road.width) > 0 ? Number(road.width) : 4
+  const fallbackWidthM = Number(road.width) > 0 ? Number(road.width) : 4
   let samples = []
   let controlPoints = []
+  let stationWidths = null
+  let sampleWidths = null
   if ((road.version === 2 || road.version === 3 || road.version === 4) && Array.isArray(road.points) && road.points.length >= 2) {
     // proceduralRoad.points 为模型局部坐标（version 4 为左右边缘点）。
     if (road.version === 4) {
@@ -222,6 +241,10 @@ export function buildReferenceRoadRecipeFromModel(model, { featureId = '', name 
         left: { x: Number(point.lx), z: Number(point.lz) },
         right: { x: Number(point.rx), z: Number(point.rz) },
       }))
+      stationWidths = stations.map(station => Math.hypot(
+        station.right.x - station.left.x,
+        station.right.z - station.left.z,
+      ))
       const smooth = smoothRoadEdgeStations(stations)
       samples = smooth.map(station => ({
         x: round((station.left.x + station.right.x) / 2, 3),
@@ -231,6 +254,10 @@ export function buildReferenceRoadRecipeFromModel(model, { featureId = '', name 
         x: round((Number(point.lx) + Number(point.rx)) / 2, 3),
         z: round((Number(point.lz) + Number(point.rz)) / 2, 3),
       }))
+      const subdivisions = stations.length > 1
+        ? Math.round((smooth.length - 1) / (stations.length - 1))
+        : 1
+      sampleWidths = smoothSampleWidths(stationWidths, smooth.length, Math.max(1, subdivisions))
     } else {
       samples = road.points.map(point => ({ x: round(Number(point.x), 3), z: round(Number(point.z), 3) }))
       controlPoints = samples.map(point => ({ ...point }))
@@ -242,6 +269,11 @@ export function buildReferenceRoadRecipeFromModel(model, { featureId = '', name 
     controlPoints = samples.map(point => ({ ...point }))
   }
   if (samples.length < 2 || controlPoints.length < 2) return null
+  const widthsValid = Array.isArray(stationWidths)
+    && stationWidths.every(value => Number.isFinite(value) && value > 0)
+  const varied = widthsValid
+    && Math.max(...stationWidths) - Math.min(...stationWidths) > 0.02
+  const widthM = varied ? round(Math.min(...stationWidths), 3) : fallbackWidthM
   const bridge = isBridge === true || model?.userData?.referenceRoadIsBridge === true
   const featureName = String(name || model.name || model.userData?.referenceFeatureName || '参考道路')
   // 端点/断点编辑后沿用原模型路面/路缘材质色（保留原 kind 的 Demo 道路色），缺失再用 Demo 默认色。
@@ -255,11 +287,15 @@ export function buildReferenceRoadRecipeFromModel(model, { featureId = '', name 
     objectType: road.objectType,
     samples,
     controlPoints,
-    footprint: samplesToFootprint(samples, widthM / 2),
+    footprint: samplesToFootprint(
+      samples,
+      varied && sampleWidths ? sampleWidths.map(value => value / 2) : widthM / 2,
+    ),
     surfaceColor: surfaceColor || defaultColors.surface,
     curbColor: curbColor || defaultColors.curb,
     typeLabel: bridge ? '道路（桥）' : '道路',
   }
+  if (varied) recipe.widthProfile = stationWidths.map(value => round(value, 3))
   if (!bridge && medianColor) {
     recipe.medianColor = medianColor
     recipe.medianWidthM = round(Math.min(widthM * 0.16, 0.56 / 0.13), 3)
